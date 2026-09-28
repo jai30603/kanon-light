@@ -16,11 +16,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sparkles, Search, Bell, User, Bookmark, Grid } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MOCK_CURRENT_USER } from "@/lib/mock/data";
+import { UserProfile } from "@/lib/types";
 
-export function Header() {
+export interface HeaderProps {
+  currentUser?: UserProfile;
+}
+
+export function Header({ currentUser }: HeaderProps) {
   const pathname = usePathname();
   const { openSearch } = useGlobalSearch();
+
+  const user = currentUser || {
+    displayName: "Aoi Kisaragi",
+    username: "kanon_pilot",
+    initials: "AK",
+  };
 
   const navLinks = [
     { label: "Explore", href: "/", exact: true },
@@ -35,7 +45,7 @@ export function Header() {
         <div className="flex items-center gap-6 md:gap-8">
           <Link
             href="/"
-            className="text-text hover:text-primary flex items-center gap-2 font-bold tracking-tight transition-colors focus:outline-none"
+            className="text-text hover:text-primary focus-visible:ring-primary flex items-center gap-2 rounded font-bold tracking-tight transition-colors focus:outline-none focus-visible:ring-1"
           >
             <div className="bg-primary/15 border-primary/30 text-primary flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] border">
               <Sparkles className="h-4 w-4" />
@@ -76,7 +86,7 @@ export function Header() {
             type="button"
             onClick={openSearch}
             aria-label="Open search dialog"
-            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-primary flex cursor-pointer items-center gap-2 rounded-[var(--radius-button)] border px-2.5 py-1.5 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-primary flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[var(--radius-button)] border px-2.5 py-1.5 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
           >
             <Search className="text-muted h-3.5 w-3.5" />
             <span className="hidden text-[11px] sm:inline">
@@ -91,7 +101,7 @@ export function Header() {
           <button
             type="button"
             aria-label="Notifications"
-            className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors focus-visible:ring-1 focus-visible:outline-none"
           >
             <Bell className="h-4 w-4" />
             <span className="bg-primary absolute top-2 right-2 h-1.5 w-1.5 rounded-full" />
@@ -109,8 +119,8 @@ export function Header() {
                 className="focus-visible:ring-primary cursor-pointer rounded-[var(--radius-button)] p-0.5 focus:outline-none focus-visible:ring-2"
               >
                 <UserAvatar
-                  name={MOCK_CURRENT_USER.displayName}
-                  initials={MOCK_CURRENT_USER.initials}
+                  name={user.displayName}
+                  initials={user.initials}
                   size="sm"
                 />
               </button>
@@ -118,16 +128,16 @@ export function Header() {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="flex flex-col space-y-0.5">
                 <span className="text-text text-xs font-semibold normal-case">
-                  {MOCK_CURRENT_USER.displayName}
+                  {user.displayName}
                 </span>
                 <span className="text-muted font-mono text-[10px] lowercase">
-                  @{MOCK_CURRENT_USER.username}
+                  @{user.username}
                 </span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link
-                  href={`/u/${MOCK_CURRENT_USER.username}`}
+                  href={`/u/${user.username}`}
                   className="flex cursor-pointer items-center gap-2"
                 >
                   <User className="text-muted h-3.5 w-3.5" />

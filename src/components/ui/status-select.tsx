@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { LibraryStatus, MediaType } from "@/lib/mock/data";
+import { LibraryStatus, MediaType } from "@/lib/types";
 import {
   DropdownMenu,
   DropdownMenuTrigger,

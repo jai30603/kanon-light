@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { MOCK_TITLES } from "@/lib/mock/data";
+import { Title } from "@/lib/types";
 import { TypeBadge, RatingBadge } from "@/components/ui/badge";
 import { Search, Sparkles, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,15 @@ export function useGlobalSearch() {
   return React.useContext(GlobalSearchContext);
 }
 
-export function GlobalSearch({ children }: { children: React.ReactNode }) {
+export interface GlobalSearchProps {
+  children: React.ReactNode;
+  searchItems?: Title[];
+}
+
+export function GlobalSearch({
+  children,
+  searchItems = [],
+}: GlobalSearchProps) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const router = useRouter();
@@ -45,17 +53,17 @@ export function GlobalSearch({ children }: { children: React.ReactNode }) {
 
   const results = React.useMemo(() => {
     if (!query.trim()) {
-      return MOCK_TITLES.slice(0, 5); // Default trending suggestions
+      return searchItems.slice(0, 5); // Default trending suggestions
     }
     const q = query.toLowerCase();
-    return MOCK_TITLES.filter(
+    return searchItems.filter(
       (t) =>
         t.title.toLowerCase().includes(q) ||
         t.nativeTitle.toLowerCase().includes(q) ||
         t.genres.some((g) => g.toLowerCase().includes(q)) ||
         t.studiosOrAuthors.some((s) => s.toLowerCase().includes(q))
     );
-  }, [query]);
+  }, [query, searchItems]);
 
   const handleSelect = (slug: string) => {
     setOpen(false);
@@ -76,7 +84,8 @@ export function GlobalSearch({ children }: { children: React.ReactNode }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search anime, manga, manhwa, authors..."
-              className="text-text placeholder:text-muted flex-1 bg-transparent text-sm outline-none"
+              className="text-text placeholder:text-muted flex-1 bg-transparent text-sm outline-none focus:outline-none"
+              aria-label="Search anime, manga, and manhwa"
               autoFocus
             />
             <kbd className="border-border bg-surface text-muted hidden items-center rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
@@ -100,7 +109,7 @@ export function GlobalSearch({ children }: { children: React.ReactNode }) {
                   key={title.id}
                   type="button"
                   onClick={() => handleSelect(title.slug)}
-                  className="hover:bg-surface-2 group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-button)] p-2 text-left transition-colors"
+                  className="hover:bg-surface-2 group focus-visible:ring-primary flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-button)] p-2 text-left transition-colors focus-visible:ring-1 focus-visible:outline-none"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div
@@ -116,7 +125,7 @@ export function GlobalSearch({ children }: { children: React.ReactNode }) {
                         {title.title}
                       </div>
                       <div className="text-muted flex items-center gap-2 text-[11px]">
-                        <span>{title.releaseYear}</span>
+                        <span>{title.year}</span>
                         <span>•</span>
                         <span className="truncate">{title.genres[0]}</span>
                       </div>

@@ -15,8 +15,9 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Framework**: Next.js (App Router, latest version)
 - **Language**: TypeScript (`strict: true` enabled)
 - **Styling**: Tailwind CSS + shadcn/ui architecture
-- **Animation**: Motion (`framer-motion` / `motion`)
-- **Theme**: `next-themes` (Dark theme enforced as default)
+- **Typography**: Two-font system loaded via `next/font` (Inter for UI, Space Grotesk for Headings, Tabular numbers for data)
+- **Animation**: Motion (`framer-motion` / `motion`) with strict `prefers-reduced-motion` compliance
+- **Theme**: `next-themes` (Dark theme default + Light theme + 4 accent palettes: purple, cyan, amber, rose)
 - **Database & Auth**: Supabase (PostgreSQL + Auth) via `@supabase/ssr`
 - **ORM & Migrations**: Drizzle ORM + `drizzle-kit`
 - **Code Quality**: ESLint + Prettier (with Tailwind plugin)
@@ -38,11 +39,12 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Primary (Purple)**: `#8B5CF6` (`--primary` / `bg-primary`, `text-primary`)
 - **Cyan**: `#06B6D4` (`--cyan` / `text-cyan`, `bg-cyan`)
 - **Amber**: `#F59E0B` (`--amber` / `text-amber`, `bg-amber`)
+- **Rose**: `#F43F5E` (`--rose` / `text-rose`, `bg-rose`)
 - **Success**: `#22C55E` (`--success` / `text-success`, `bg-success`)
 - **Danger**: `#EF4444` (`--danger` / `text-danger`, `bg-danger`)
 - **Text (Primary)**: `#F5F5F5` (`--text` / `text-text`)
 - **Text (Secondary)**: `#A1A1AA` (`--text-secondary` / `text-text-secondary`)
-- **Muted**: `#71717A` (`--muted` / `text-muted`)
+- **Muted**: `#9CA3AF` (Dark) / `#576071` (Light) (`--muted` / `text-muted` - WCAG AA compliant)
 
 ### Radii Tokens
 
@@ -50,61 +52,52 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Cards**: `8px` (`--radius-card`)
 - **Panels**: `10px` (`--radius-panel`)
 
-### Mandatory Token Rule
+### Mandatory Token & Styling Rules
 
-- **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface`, `text-primary`, `border-border`, `rounded-[var(--radius-card)]`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes (like `#08090D`) inside JSX / TSX or CSS classes.
+1. **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface`, `text-primary`, `border-border`, `rounded-[var(--radius-card)]`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes inside JSX / TSX or CSS classes.
+2. **TWO-FONT SYSTEM**: Only Inter (UI / body / numbers with `tabular-nums`) and Space Grotesk (Headings) via `next/font`.
+3. **MOCK DATA HYGIENE**: Mock data lives exclusively in `src/lib/mock`. Components receive data strictly via props; components never import from `src/lib/mock`.
+4. **NO EXTERNAL IMAGES/ASSETS**: All covers and placeholders are rendered via pure CSS/SVG gradients.
 
 ---
 
-## 4. Folder Structure
+## 4. Component Inventory (`src/components/`)
 
-```
-kanon-light/
-├── AGENTS.md                 # Project constraints & agent guidelines
-├── .env.example              # Environment variable template
-├── drizzle.config.ts         # Drizzle kit configuration
-├── src/
-│   ├── app/                  # Next.js App Router (pages, layouts, routes)
-│   ├── components/
-│   │   ├── ui/               # Reusable primitives (buttons, inputs, dialogs)
-│   │   └── layout/           # Structural layout components (Header, Footer, Nav)
-│   ├── features/             # Domain modules
-│   │   ├── auth/             # Supabase auth, session handling, user flows
-│   │   ├── catalog/          # Anime/Manga/Manhwa catalog, filters, search
-│   │   ├── ratings/          # Rating scoring systems & aggregate stats
-│   │   ├── library/          # Tracking (Watching, Reading, Completed, etc.)
-│   │   ├── reviews/          # User reviews, reactions, spoiler controls
-│   │   └── profile/          # User public profiles, statistics, showcases
-│   ├── lib/                  # Utilities, Supabase clients (SSR), helper functions
-│   │   ├── supabase/         # SSR clients, middleware helpers
-│   │   └── utils.ts          # clsx + twMerge utility
-│   ├── db/                   # Database connection and Drizzle ORM schemas
-│   │   ├── schema/           # Drizzle table schemas
-│   │   └── index.ts          # Postgres client & Drizzle db instance
-│   └── styles/
-│       └── tokens.css        # CSS variables & design tokens definition
-```
+- **Primitives (`src/components/ui/`)**: `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge`, `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`.
+- **Domain Components (`src/components/ui/`)**:
+  - `TitleCard`: CSS gradient poster placeholder, metadata, hover lift.
+  - `TitleRow` & `TitleGrid`: Responsive carousel row with navigation buttons and multi-column grid.
+  - `VerdictSelector`: 4-tier verdict picker (_Skip_, _Decent_, _Recommended_, _Masterpiece_) defined centrally in `src/lib/verdict-config.ts`.
+  - `VerdictMeter`: Semicircle animated SVG gauge + segmented breakdown.
+  - `StatusSelect`: Library status menu (_Watching/Reading_, _Completed_, _Plan to_, _On Hold_, _Dropped_).
+  - `ReviewCard`: Review card with spoiler blur toggle, like counter, and a11y screen-reader protection.
+- **Layout Shell (`src/components/layout/`)**:
+  - `Header`: Desktop navigation, search trigger (`⌘K`), notification icon, theme popover, avatar menu.
+  - `MobileTabBar`: Fixed bottom navigation with safe-area insets.
+  - `GlobalSearch`: Quick search modal overlay with keyboard shortcut (`⌘K` / `Ctrl+K`).
+  - `ThemeSwitcher`: Color mode (`dark`/`light`/`auto`) + 4-accent selector (`purple`, `cyan`, `amber`, `rose`).
+  - `Footer`: Legal links and branding.
 
 ---
 
 ## 5. Development Phases (0 to 7)
 
-1. **Phase 0: Project Setup** (Current)
-   - Tooling, strict TypeScript, Tailwind v4 + design tokens, Drizzle config, Supabase SSR skeleton, folder structure, git repository.
-2. **Phase 1: Authentication & User Accounts**
-   - Supabase Auth integration, session management, user profile records in Postgres.
-3. **Phase 2: Media Catalog & Importer Architecture**
-   - Anime, manga, and manhwa data schemas, media detail views, search/filter foundation.
-4. **Phase 3: Ratings & Reviews Engine**
-   - 10-point / custom rating system, user text reviews, spoiler flags, community reactions.
-5. **Phase 4: Library Tracking**
-   - Status tracking (Watching, Reading, Completed, Dropped, Plan to Watch/Read), progress counters, re-watch/re-read tracking.
-6. **Phase 5: User Profiles & Statistics**
-   - Public profile showcases, rating distributions, genre breakdowns, favorite media highlights.
-7. **Phase 6: Taste-Matching & Discovery Engine**
-   - Taste Circle similarity matching algorithms, taste overlap scores, personalized recommendations.
-8. **Phase 7: Performance, Polish & Production Readiness**
-   - Edge caching, image optimization, SEO metadata, dark-mode tuning, deployment.
+- [x] **Phase 0: Project Setup**
+  - Tooling, strict TypeScript, Tailwind v4 + design tokens, Drizzle config, Supabase SSR skeleton, folder structure, git repository.
+- [x] **Phase 1: Design System & App Shell**
+  - Dark/Light + 4 Accents, 2-font system, complete component library, responsive App Shell, fake mock pages (`/`, `/title/[slug]`, `/u/[username]`, `/browse`, `/library`).
+- [ ] **Phase 2: Authentication & User Accounts**
+  - Supabase Auth integration, session management, user profile records in Postgres.
+- [ ] **Phase 3: Media Catalog & Importer Architecture**
+  - Anime, manga, and manhwa data schemas, media detail views, search/filter foundation.
+- [ ] **Phase 4: Ratings & Reviews Engine**
+  - 4-tier verdict system, user text reviews, spoiler flags, community reactions.
+- [ ] **Phase 5: Library Tracking**
+  - Status tracking, progress counters, re-watch/re-read tracking.
+- [ ] **Phase 6: User Profiles & Statistics**
+  - Public profile showcases, rating distributions, genre breakdowns, favorite media highlights.
+- [ ] **Phase 7: Taste-Matching & Discovery Engine**
+  - Taste Circle similarity matching algorithms, taste overlap scores, personalized recommendations.
 
 ---
 
@@ -114,7 +107,7 @@ kanon-light/
 
 - ❌ Following / social feed
 - ❌ Custom user collections
-- ❌ Taste Circle / matching (reserved for Phase 6)
+- ❌ Taste Circle / matching (reserved for Phase 7)
 - ❌ Discussions / forum threads / polls
 - ❌ Reputation or badge gamification systems
 - ❌ In-app notifications engine
@@ -133,13 +126,3 @@ kanon-light/
 - `pnpm format:check`: Verifies code formatting with Prettier
 - `pnpm db:generate`: Generates Drizzle migrations
 - `pnpm db:push`: Pushes schema directly to database
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->

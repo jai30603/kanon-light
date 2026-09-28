@@ -3,13 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { MockTitle } from "@/lib/mock/data";
+import { Title } from "@/lib/types";
 import { TypeBadge, RatingBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Sparkles } from "lucide-react";
 
 export interface TitleCardProps {
-  title: MockTitle;
+  title: Title;
   aspectRatio?: "poster" | "square" | "wide";
   showRating?: boolean;
   className?: string;
@@ -70,7 +70,7 @@ export function TitleCard({
 
           {/* Bottom gradient shadow for readable bottom details */}
           <div className="from-background/95 text-muted absolute inset-x-0 bottom-0 flex h-16 items-end justify-between bg-gradient-to-t to-transparent p-2 font-mono text-[11px]">
-            <span>{title.releaseYear}</span>
+            <span>{title.year}</span>
             <span className="max-w-[100px] truncate text-right">
               {title.format}
             </span>

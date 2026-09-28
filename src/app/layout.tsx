@@ -1,29 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { Header } from "@/components/layout/header";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { Footer } from "@/components/layout/footer";
 import { GlobalSearch } from "@/components/layout/global-search";
+import { MOCK_CURRENT_USER, MOCK_TITLES } from "@/lib/mock/data";
 import "./globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
+  weight: ["400", "500", "600", "700"],
 });
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-heading",
   subsets: ["latin"],
   display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  display: "swap",
+  weight: ["600", "700"],
 });
 
 export const viewport: Viewport = {
@@ -61,7 +58,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} bg-background text-text flex min-h-screen flex-col font-sans antialiased`}
+        className={`${inter.variable} ${spaceGrotesk.variable} bg-background text-text flex min-h-screen flex-col font-sans antialiased`}
       >
         <ThemeProvider
           attribute="class"
@@ -70,13 +67,13 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <ToastProvider>
-            <GlobalSearch>
-              <Header />
-              <main className="flex flex-1 flex-col pb-16 md:pb-0">
+            <GlobalSearch searchItems={MOCK_TITLES}>
+              <Header currentUser={MOCK_CURRENT_USER} />
+              <main className="flex flex-1 flex-col pb-20 md:pb-0">
                 {children}
               </main>
               <Footer />
-              <MobileTabBar />
+              <MobileTabBar currentUser={MOCK_CURRENT_USER} />
             </GlobalSearch>
           </ToastProvider>
         </ThemeProvider>

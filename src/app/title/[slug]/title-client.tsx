@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MockTitle, MockReview, LibraryStatus } from "@/lib/mock/data";
+import { Title, Review, LibraryStatus } from "@/lib/types";
 import { TypeBadge, RatingBadge, GenreChip } from "@/components/ui/badge";
 import { TitleRow } from "@/components/ui/title-row";
 import { VerdictMeter } from "@/components/ui/verdict-meter";
@@ -30,9 +30,9 @@ import {
 import { cn } from "@/lib/utils";
 
 export interface TitleClientViewProps {
-  title: MockTitle;
-  initialReviews: MockReview[];
-  relatedTitles: MockTitle[];
+  title: Title;
+  initialReviews: Review[];
+  relatedTitles: Title[];
 }
 
 export function TitleClientView({
@@ -46,7 +46,7 @@ export function TitleClientView({
   const [libraryStatus, setLibraryStatus] =
     React.useState<LibraryStatus | null>(null);
   const [isFavorite, setIsFavorite] = React.useState(false);
-  const [reviews, setReviews] = React.useState<MockReview[]>(initialReviews);
+  const [reviews, setReviews] = React.useState<Review[]>(initialReviews);
 
   // Review Dialog State
   const [dialogOpen, setDialogOpen] = React.useState(false);
@@ -59,7 +59,7 @@ export function TitleClientView({
     e.preventDefault();
     if (!newReviewContent.trim()) return;
 
-    const created: MockReview = {
+    const created: Review = {
       id: `r-${Date.now()}`,
       titleSlug: title.slug,
       titleName: title.title,
@@ -130,7 +130,7 @@ export function TitleClientView({
               <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                 <TypeBadge type={title.type} size="default" />
                 <span className="text-text-secondary border-border bg-surface-2 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs">
-                  {title.releaseYear}
+                  {title.year}
                 </span>
                 <span className="text-text-secondary border-border bg-surface-2 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs">
                   {title.format}
@@ -170,7 +170,7 @@ export function TitleClientView({
                     <Button
                       variant={userVerdict ? "default" : "secondary"}
                       size="default"
-                      className="gap-1.5"
+                      className="min-h-[36px] gap-1.5"
                     >
                       <Star
                         className={cn("h-4 w-4", userVerdict && "fill-current")}
@@ -178,13 +178,13 @@ export function TitleClientView({
                       <span>
                         {userVerdict
                           ? `Verdict: ${VERDICT_CONFIG[userVerdict].label}`
-                          : "Log Verdict / Review"}
+                          : "Rate"}
                       </span>
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-md">
                     <DialogHeader>
-                      <DialogTitle>Log Verdict for {title.title}</DialogTitle>
+                      <DialogTitle>Rate {title.title}</DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleAddReview} className="space-y-4 pt-2">
                       <div className="space-y-2">
@@ -249,8 +249,13 @@ export function TitleClientView({
                   variant={isFavorite ? "destructive" : "outline"}
                   size="default"
                   onClick={() => setIsFavorite(!isFavorite)}
-                  aria-label="Toggle Favorite"
-                  className={cn(isFavorite && "border-rose bg-rose text-white")}
+                  aria-label={
+                    isFavorite ? "Remove from favorites" : "Add to favorites"
+                  }
+                  className={cn(
+                    "min-h-[36px]",
+                    isFavorite && "border-rose bg-rose text-white"
+                  )}
                 >
                   <Heart
                     className={cn(
@@ -297,7 +302,7 @@ export function TitleClientView({
                   variant="outline"
                   size="sm"
                   onClick={() => setDialogOpen(true)}
-                  className="gap-1 text-xs"
+                  className="min-h-[36px] gap-1 text-xs"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Write Review
@@ -355,7 +360,7 @@ export function TitleClientView({
                     Premiere
                   </span>
                   <span className="text-text font-mono">
-                    {title.season || title.releaseYear}
+                    {title.season || title.year}
                   </span>
                 </div>
 

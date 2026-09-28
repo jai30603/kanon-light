@@ -2,7 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
-import { MediaType } from "@/lib/mock/data";
+import { MediaType } from "@/lib/types";
 
 const badgeVariants = cva(
   "inline-flex items-center rounded-[var(--radius-button)] border px-2 py-0.5 text-xs font-semibold tracking-wide transition-colors focus:outline-none focus:ring-1 focus:ring-primary select-none",

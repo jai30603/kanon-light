@@ -7,22 +7,23 @@
   --border: #292d36;
 
   /* Accent default (Purple) */
+  --purple: #8b5cf6;
   --primary: #8b5cf6;
   --primary-hover: #7c3aed;
   --primary-foreground: #ffffff;
   --primary-subtle: rgba(139, 92, 246, 0.15);
 
-  /* Semantic status colors */
+  /* Semantic status & Accent palette colors */
   --cyan: #06b6d4;
   --amber: #f59e0b;
   --rose: #f43f5e;
   --success: #22c55e;
   --danger: #ef4444;
 
-  /* Typography */
+  /* Typography (WCAG AA & AAA compliant across all dark surfaces) */
   --text: #f5f5f5;
   --text-secondary: #a1a1aa;
-  --muted: #71717a;
+  --muted: #9ca3af;
 
   /* Radii */
   --radius-button: 6px;
@@ -60,7 +61,7 @@ html:not(.dark) {
 
   --text: #0d0f14;
   --text-secondary: #4b5263;
-  --muted: #737b8d;
+  --muted: #576071;
 
   --success: #16a34a;
   --danger: #dc2626;
@@ -89,7 +90,7 @@ html:not(.dark) {
 
   --text: #f5f5f5;
   --text-secondary: #a1a1aa;
-  --muted: #71717a;
+  --muted: #9ca3af;
 
   --success: #22c55e;
   --danger: #ef4444;

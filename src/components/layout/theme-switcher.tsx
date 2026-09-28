@@ -25,10 +25,10 @@ export function ThemeSwitcher() {
   );
 
   const accents: { id: AccentColor; label: string; color: string }[] = [
-    { id: "purple", label: "Purple", color: "bg-[#8B5CF6]" },
-    { id: "cyan", label: "Cyan", color: "bg-[#06B6D4]" },
-    { id: "amber", label: "Amber", color: "bg-[#F59E0B]" },
-    { id: "rose", label: "Rose", color: "bg-[#F43F5E]" },
+    { id: "purple", label: "Purple", color: "bg-purple" },
+    { id: "cyan", label: "Cyan", color: "bg-cyan" },
+    { id: "amber", label: "Amber", color: "bg-amber" },
+    { id: "rose", label: "Rose", color: "bg-rose" },
   ];
 
   if (!isMounted) {

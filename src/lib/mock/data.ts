@@ -1,82 +1,8 @@
-import { VerdictLevel } from "@/lib/verdict-config";
+import { Title, Review, UserProfile } from "@/lib/types";
 
-export type MediaType = "anime" | "manga" | "manhwa";
+export * from "@/lib/types";
 
-export type LibraryStatus =
-  "watching" | "reading" | "completed" | "plan_to" | "on_hold" | "dropped";
-
-export interface MockTitle {
-  id: string;
-  slug: string;
-  title: string;
-  nativeTitle: string;
-  type: MediaType;
-  format: string; // "TV (24 eps)", "Manga (ongoing)", "Webtoon (150+ ch)"
-  releaseYear: number;
-  season?: string;
-  status: "releasing" | "completed" | "upcoming";
-  synopsis: string;
-  genres: string[];
-  studiosOrAuthors: string[];
-  score: number; // e.g., 9.2
-  rank: number;
-  popularity: number;
-  coverGradient: string;
-  backdropGradient: string;
-  verdictDistribution: {
-    1: number; // Skip
-    2: number; // Decent
-    3: number; // Recommended
-    4: number; // Masterpiece
-  };
-  totalReviews: number;
-  totalTracking: number;
-}
-
-export interface MockReview {
-  id: string;
-  titleSlug: string;
-  titleName: string;
-  titleType: MediaType;
-  username: string;
-  displayName: string;
-  userInitials: string;
-  userColor: string; // Token-based color utility
-  verdict: VerdictLevel;
-  content: string;
-  isSpoiler: boolean;
-  createdAt: string;
-  likes: number;
-  replies: number;
-}
-
-export interface MockUserProfile {
-  username: string;
-  displayName: string;
-  initials: string;
-  color: string;
-  bio: string;
-  joinedDate: string;
-  stats: {
-    animeWatched: number;
-    mangaRead: number;
-    manhwaRead: number;
-    totalReviews: number;
-    meanScore: number;
-  };
-  verdictCounts: Record<VerdictLevel, number>;
-  favorites: MockTitle[];
-  libraryItems: {
-    title: MockTitle;
-    status: LibraryStatus;
-    userVerdict?: VerdictLevel;
-    progress: string;
-    updatedAt: string;
-  }[];
-  recentReviews: MockReview[];
-}
-
-export const MOCK_TITLES: MockTitle[] = [
+export const MOCK_TITLES: Title[] = [
   {
     id: "t-1",
     slug: "frieren-beyond-journeys-end",
@@ -84,12 +10,13 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "葬送のフリーレン",
     type: "anime",
     format: "TV (28 eps)",
-    releaseYear: 2023,
+    year: 2023,
     season: "Fall 2023",
     status: "completed",
     synopsis:
       "The demon king has been defeated, and the victorious hero party returns home before disbanding. The four—mage Frieren, hero Himmel, priest Heiter, and warrior Eisen—reminisce about their decade-long journey as the moment to bid each other farewell arrives. But the passing of time is different for elves...",
     genres: ["Fantasy", "Adventure", "Drama", "Slice of Life"],
+    episodesOrChapters: "28 eps",
     studiosOrAuthors: ["Madhouse", "Kanehito Yamada"],
     score: 9.38,
     rank: 1,
@@ -112,11 +39,12 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "나 혼자만 레벨업",
     type: "manhwa",
     format: "Webtoon (200 ch)",
-    releaseYear: 2018,
+    year: 2018,
     status: "completed",
     synopsis:
       "In a world where hunters—humans who possess magical abilities—must battle deadly monsters to protect the human race from certain annihilation, a notoriously weak hunter named Sung Jinwoo finds himself in a struggle for survival...",
     genres: ["Action", "Fantasy", "Supernatural"],
+    episodesOrChapters: "200 ch",
     studiosOrAuthors: ["Chugong", "DUBU (REDICE STUDIO)"],
     score: 8.84,
     rank: 2,
@@ -139,12 +67,13 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "ヴィンランド・サガ",
     type: "anime",
     format: "TV (48 eps across 2 seasons)",
-    releaseYear: 2019,
+    year: 2019,
     season: "Summer 2019",
     status: "completed",
     synopsis:
       "Young Thorfinn grew up listening to the stories of old sailors that had traveled the ocean and reached the place of legend, Vinland. It's said to be warm and fertile, a place where there would be no need for fighting. That is not at all like the frozen village in Iceland where he was born...",
     genres: ["Action", "Adventure", "Drama", "Historical"],
+    episodesOrChapters: "48 eps",
     studiosOrAuthors: ["WIT Studio", "MAPPA", "Makoto Yukimura"],
     score: 9.15,
     rank: 3,
@@ -167,11 +96,12 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "전지적 독자 시점",
     type: "manhwa",
     format: "Webtoon (220+ ch)",
-    releaseYear: 2020,
+    year: 2020,
     status: "releasing",
     synopsis:
       "Dokja was an average office worker whose sole interest was reading his favorite web novel 'Three Ways to Survive the Apocalypse'. But when the novel suddenly becomes reality, he is the only person who knows how the world will end.",
     genres: ["Action", "Fantasy", "Psychological", "Supernatural"],
+    episodesOrChapters: "220+ ch",
     studiosOrAuthors: ["sing N song", "Sleepy-C (REDICE STUDIO)"],
     score: 9.04,
     rank: 4,
@@ -194,11 +124,12 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "ベルセルク",
     type: "manga",
     format: "Manga (370+ ch)",
-    releaseYear: 1989,
+    year: 1989,
     status: "releasing",
     synopsis:
       "Guts, a former mercenary now known as the 'Black Swordsman', is out for revenge. Born from a corpse and forged in blood, he wields a massive blade in a grim, unforgiving dark fantasy world where apostles roam and destiny is written in sacrifice.",
     genres: ["Action", "Dark Fantasy", "Horror", "Psychological"],
+    episodesOrChapters: "370+ ch",
     studiosOrAuthors: ["Kentarou Miura", "Studio Gaga"],
     score: 9.47,
     rank: 5,
@@ -221,11 +152,12 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "역대급 영지 설계사",
     type: "manhwa",
     format: "Webtoon (140+ ch)",
-    releaseYear: 2021,
+    year: 2021,
     status: "releasing",
     synopsis:
       "When civil engineering student Suho Kim falls asleep reading a fantasy novel, he wakes up as Lloyd Frontera—a lazy, debt-ridden noble doomed to ruin. Armed with his modern engineering degree and unhinged facial expressions, he turns the estate around.",
     genres: ["Comedy", "Fantasy", "Isekai"],
+    episodesOrChapters: "140+ ch",
     studiosOrAuthors: ["BK_Moon", "Kim Hyunsoo"],
     score: 8.92,
     rank: 6,
@@ -248,11 +180,12 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "モンスター",
     type: "manga",
     format: "Manga (162 ch)",
-    releaseYear: 1994,
+    year: 1994,
     status: "completed",
     synopsis:
       "Kenzou Tenma, an elite neurosurgeon in Germany, defies his director to operate on a critically injured boy rather than the city mayor. Nine years later, that boy reappears as a calculated, charismatic sociopath creating murders in the shadows.",
     genres: ["Drama", "Mystery", "Psychological", "Thriller"],
+    episodesOrChapters: "162 ch",
     studiosOrAuthors: ["Naoki Urasawa"],
     score: 9.18,
     rank: 7,
@@ -275,12 +208,13 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "サイバーパンク エッジランナーズ",
     type: "anime",
     format: "ONA (10 eps)",
-    releaseYear: 2022,
+    year: 2022,
     season: "Fall 2022",
     status: "completed",
     synopsis:
       "A street kid trying to survive in a technology and body modification-obsessed city of the future. Having everything to lose, he chooses to stay alive by becoming an edgerunner: a mercenary outlaw also known as a cyberpunk.",
     genres: ["Action", "Sci-Fi", "Cyberpunk", "Tragedy"],
+    episodesOrChapters: "10 eps",
     studiosOrAuthors: ["Trigger", "CD PROJEKT RED", "Hiroyuki Imaishi"],
     score: 8.62,
     rank: 8,
@@ -303,11 +237,12 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "내가 키운 S급들",
     type: "manhwa",
     format: "Webtoon (130+ ch)",
-    releaseYear: 2021,
+    year: 2021,
     status: "releasing",
     synopsis:
       "An F-class hunter whose younger brother is an esteemed S-rank sacrifices himself in a deadly dungeon. Given a second chance with a regression skill and the unique ability to nurture others into S-class powerhouses, he sets out to live quietly.",
     genres: ["Action", "Fantasy", "Supernatural"],
+    episodesOrChapters: "130+ ch",
     studiosOrAuthors: ["Geunseo", "Biwan"],
     score: 8.35,
     rank: 9,
@@ -330,12 +265,13 @@ export const MOCK_TITLES: MockTitle[] = [
     nativeTitle: "ダンジョン飯",
     type: "anime",
     format: "TV (24 eps)",
-    releaseYear: 2024,
+    year: 2024,
     season: "Winter 2024",
     status: "completed",
     synopsis:
       "When young adventurer Laios and his company are attacked and soundly thrashed by a red dragon deep in a dungeon, the party loses all its money and provisions. They're determined to get back and save their companion—by eating monsters along the way!",
     genres: ["Comedy", "Fantasy", "Gourmet", "Adventure"],
+    episodesOrChapters: "24 eps",
     studiosOrAuthors: ["Trigger", "Ryoko Kui"],
     score: 8.76,
     rank: 10,
@@ -353,7 +289,7 @@ export const MOCK_TITLES: MockTitle[] = [
   },
 ];
 
-export const MOCK_REVIEWS: MockReview[] = [
+export const MOCK_REVIEWS: Review[] = [
   {
     id: "r-1",
     titleSlug: "frieren-beyond-journeys-end",
@@ -458,7 +394,7 @@ export const MOCK_REVIEWS: MockReview[] = [
   },
 ];
 
-export const MOCK_CURRENT_USER: MockUserProfile = {
+export const MOCK_CURRENT_USER: UserProfile = {
   username: "kanon_pilot",
   displayName: "Aoi Kisaragi",
   initials: "AK",
@@ -537,16 +473,16 @@ export const MOCK_CURRENT_USER: MockUserProfile = {
   recentReviews: [MOCK_REVIEWS[0], MOCK_REVIEWS[2], MOCK_REVIEWS[3]],
 };
 
-// Helper query functions
-export function getTitleBySlug(slug: string): MockTitle | undefined {
+// Helper query functions for page routes
+export function getTitleBySlug(slug: string): Title | undefined {
   return MOCK_TITLES.find((t) => t.slug === slug);
 }
 
-export function getReviewsByTitleSlug(slug: string): MockReview[] {
+export function getReviewsByTitleSlug(slug: string): Review[] {
   return MOCK_REVIEWS.filter((r) => r.titleSlug === slug);
 }
 
-export function getTrendingTitles(): MockTitle[] {
+export function getTrendingTitles(): Title[] {
   return [
     MOCK_TITLES[0],
     MOCK_TITLES[1],
@@ -556,7 +492,7 @@ export function getTrendingTitles(): MockTitle[] {
   ];
 }
 
-export function getRecentlyAddedTitles(): MockTitle[] {
+export function getRecentlyAddedTitles(): Title[] {
   return [
     MOCK_TITLES[9],
     MOCK_TITLES[5],
@@ -566,13 +502,13 @@ export function getRecentlyAddedTitles(): MockTitle[] {
   ];
 }
 
-export function getTopManhwaTitles(): MockTitle[] {
+export function getTopManhwaTitles(): Title[] {
   return MOCK_TITLES.filter((t) => t.type === "manhwa");
 }
 
 export function getMostInterestedThisWeek(): {
   rank: number;
-  title: MockTitle;
+  title: Title;
   interestDelta: string;
 }[] {
   return [

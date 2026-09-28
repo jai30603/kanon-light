@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MockTitle } from "@/lib/mock/data";
+import { Title } from "@/lib/types";
 import { TitleCard } from "@/components/ui/title-card";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export interface TitleRowProps {
   title: string;
   subtitle?: string;
-  items: MockTitle[];
+  items: Title[];
   action?: React.ReactNode;
   className?: string;
 }

@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { MockReview } from "@/lib/mock/data";
+import { Review } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { VERDICT_CONFIG } from "@/lib/verdict-config";
 import { Heart, MessageSquare, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ReviewCardProps {
-  review: MockReview;
+  review: Review;
   showTitleLink?: boolean;
   className?: string;
 }
@@ -49,7 +49,7 @@ export function ReviewCard({
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={`/u/${review.username}`}
-            className="group flex items-center gap-2.5 focus:outline-none"
+            className="group focus-visible:ring-primary flex items-center gap-2.5 rounded-[var(--radius-button)] focus:outline-none focus-visible:ring-1"
           >
             <UserAvatar
               name={review.displayName}
@@ -87,14 +87,14 @@ export function ReviewCard({
           Review for{" "}
           <Link
             href={`/title/${review.titleSlug}`}
-            className="text-text hover:text-primary font-medium transition-colors"
+            className="text-text hover:text-primary focus-visible:ring-primary rounded font-medium transition-colors focus-visible:ring-1 focus-visible:outline-none"
           >
             {review.titleName}
           </Link>
         </div>
       )}
 
-      {/* Review Content & Spoiler Handling */}
+      {/* Review Content & Accessible Spoiler Handling */}
       <div className="relative">
         {review.isSpoiler && (
           <div className="border-border/40 mb-2 flex items-center justify-between gap-2 border-b pb-1.5">
@@ -105,7 +105,12 @@ export function ReviewCard({
             <button
               type="button"
               onClick={() => setIsSpoilerHidden(!isSpoilerHidden)}
-              className="text-text-secondary hover:text-text inline-flex cursor-pointer items-center gap-1 font-mono text-[11px]"
+              aria-label={
+                isSpoilerHidden
+                  ? "Reveal spoiler content"
+                  : "Hide spoiler content"
+              }
+              className="text-text-secondary hover:text-text focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] focus-visible:ring-1 focus-visible:outline-none"
             >
               {isSpoilerHidden ? (
                 <>
@@ -120,10 +125,20 @@ export function ReviewCard({
           </div>
         )}
 
+        {/* Screen reader notice when spoiler is blurred */}
+        {review.isSpoiler && isSpoilerHidden && (
+          <p className="sr-only" aria-live="polite">
+            Review text is hidden because it contains spoilers. Activate the
+            reveal button to read.
+          </p>
+        )}
+
         <div
+          aria-hidden={review.isSpoiler && isSpoilerHidden}
           className={cn(
             "text-text-secondary text-xs leading-relaxed transition-all sm:text-sm",
-            isSpoilerHidden &&
+            review.isSpoiler &&
+              isSpoilerHidden &&
               "pointer-events-none opacity-40 blur-sm select-none"
           )}
         >
@@ -136,8 +151,9 @@ export function ReviewCard({
         <button
           type="button"
           onClick={handleLike}
+          aria-label={liked ? "Unlike review" : "Like review"}
           className={cn(
-            "inline-flex cursor-pointer items-center gap-1.5 transition-colors",
+            "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1.5 rounded px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
             liked ? "text-rose font-medium" : "hover:text-text"
           )}
         >

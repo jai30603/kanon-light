@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { MockUserProfile } from "@/lib/mock/data";
+import { UserProfile } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ReviewCard } from "@/components/ui/review-card";
@@ -20,7 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export interface ProfileClientViewProps {
-  profile: MockUserProfile;
+  profile: UserProfile;
 }
 
 export function ProfileClientView({ profile }: ProfileClientViewProps) {

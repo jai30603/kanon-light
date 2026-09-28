@@ -1,10 +1,10 @@
 import * as React from "react";
-import { MockTitle } from "@/lib/mock/data";
+import { Title } from "@/lib/types";
 import { TitleCard } from "@/components/ui/title-card";
 import { cn } from "@/lib/utils";
 
 export interface TitleGridProps {
-  items: MockTitle[];
+  items: Title[];
   className?: string;
   columns?: "compact" | "default";
 }

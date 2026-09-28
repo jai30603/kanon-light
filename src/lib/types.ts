@@ -1,0 +1,80 @@
+import { VerdictLevel } from "@/lib/verdict-config";
+
+export type MediaType = "anime" | "manga" | "manhwa";
+
+export type LibraryStatus =
+  "watching" | "reading" | "completed" | "plan_to" | "on_hold" | "dropped";
+
+export interface Title {
+  id: string;
+  slug: string;
+  type: MediaType;
+  title: string;
+  nativeTitle: string;
+  year: number;
+  format: string; // e.g., "TV (28 eps)", "Webtoon (200 ch)"
+  season?: string;
+  status: "releasing" | "completed" | "upcoming";
+  synopsis: string;
+  genres: string[];
+  episodesOrChapters: string; // e.g., "28 eps" or "200 ch"
+  studiosOrAuthors: string[];
+  score: number; // e.g., 9.38
+  rank: number;
+  popularity: number;
+  coverGradient: string;
+  backdropGradient: string;
+  verdictDistribution: {
+    1: number; // Skip
+    2: number; // Decent
+    3: number; // Recommended
+    4: number; // Masterpiece
+  };
+  totalReviews: number;
+  totalTracking: number;
+}
+
+export interface Review {
+  id: string;
+  titleSlug: string;
+  titleName: string;
+  titleType: MediaType;
+  username: string;
+  displayName: string;
+  userInitials: string;
+  userColor: string;
+  verdict: VerdictLevel;
+  content: string;
+  isSpoiler: boolean;
+  createdAt: string;
+  likes: number;
+  replies: number;
+}
+
+export interface LibraryEntry {
+  title: Title;
+  status: LibraryStatus;
+  userVerdict?: VerdictLevel;
+  progress: string;
+  updatedAt: string;
+}
+
+export interface UserProfile {
+  username: string;
+  displayName: string;
+  initials: string;
+  color: string;
+  bio: string;
+  joinedDate: string;
+  stats: {
+    animeWatched: number;
+    mangaRead: number;
+    manhwaRead: number;
+    totalReviews: number;
+    meanScore: number;
+  };
+  verdictCounts: Record<VerdictLevel, number>;
+  favorites: Title[];
+  libraryItems: LibraryEntry[];
+  recentReviews: Review[];
+}

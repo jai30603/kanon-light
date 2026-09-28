@@ -6,17 +6,24 @@ import { usePathname } from "next/navigation";
 import { useGlobalSearch } from "@/components/layout/global-search";
 import { Compass, Grid, Search, Bookmark, User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UserProfile } from "@/lib/types";
 
-export function MobileTabBar() {
+export interface MobileTabBarProps {
+  currentUser?: UserProfile;
+}
+
+export function MobileTabBar({ currentUser }: MobileTabBarProps) {
   const pathname = usePathname();
   const { openSearch } = useGlobalSearch();
+
+  const username = currentUser?.username || "kanon_pilot";
 
   const tabs = [
     { label: "Explore", href: "/", icon: Compass, exact: true },
     { label: "Browse", href: "/browse", icon: Grid },
     { label: "Search", action: openSearch, icon: Search },
     { label: "Library", href: "/library", icon: Bookmark },
-    { label: "Profile", href: "/u/kanon_pilot", icon: User },
+    { label: "Profile", href: `/u/${username}`, icon: User },
   ];
 
   return (
@@ -37,7 +44,8 @@ export function MobileTabBar() {
                 key={tab.label}
                 type="button"
                 onClick={tab.action}
-                className="text-muted hover:text-text flex flex-1 cursor-pointer flex-col items-center justify-center py-1 transition-colors focus:outline-none"
+                aria-label="Open global search"
+                className="text-muted hover:text-text focus-visible:ring-primary flex min-h-[44px] flex-1 cursor-pointer flex-col items-center justify-center rounded py-1 transition-colors focus:outline-none focus-visible:ring-1"
               >
                 <Icon className="h-4 w-4" />
                 <span className="mt-1 text-[10px] font-medium">
@@ -51,8 +59,9 @@ export function MobileTabBar() {
             <Link
               key={tab.label}
               href={tab.href!}
+              aria-label={tab.label}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center py-1 transition-colors focus:outline-none",
+                "focus-visible:ring-primary flex min-h-[44px] flex-1 flex-col items-center justify-center rounded py-1 transition-colors focus:outline-none focus-visible:ring-1",
                 isActive
                   ? "text-primary font-semibold"
                   : "text-muted hover:text-text"
