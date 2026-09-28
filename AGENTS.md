@@ -86,8 +86,8 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Tooling, strict TypeScript, Tailwind v4 + design tokens, Drizzle config, Supabase SSR skeleton, folder structure, git repository.
 - [x] **Phase 1: Design System & App Shell**
   - Dark/Light + 4 Accents, 2-font system, complete component library, responsive App Shell, fake mock pages (`/`, `/title/[slug]`, `/u/[username]`, `/browse`, `/library`).
-- [ ] **Phase 2: Authentication & User Accounts**
-  - Supabase Auth integration, session management, user profile records in Postgres.
+- [x] **Phase 2: Authentication & User Accounts**
+  - Supabase Auth integration via `@supabase/ssr`, server actions with Zod validation, session middleware and protected routes (`/settings`, `/library`), `profiles` table with constraints & RLS, settings suite (Profile, Account, Privacy, Danger Zone account deletion).
 - [ ] **Phase 3: Media Catalog & Importer Architecture**
   - Anime, manga, and manhwa data schemas, media detail views, search/filter foundation.
 - [ ] **Phase 4: Ratings & Reviews Engine**
@@ -101,7 +101,35 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 6. NOT-BUILDING-YET List (Strict Prohibition)
+## 6. Database & Authentication Architecture (Phase 2)
+
+### Profiles Table Schema (`public.profiles`)
+
+- `id`: `uuid` primary key references `auth.users(id)` ON DELETE CASCADE.
+- `username`: `varchar(20)` not null (3-20 chars, lowercase letters, numbers, underscore).
+  - Case-insensitive unique index on `lower(username)`.
+  - CHECK constraint: `username ~ '^[a-z0-9_]{3,20}$' AND username = lower(username)`.
+  - CHECK constraint: `username NOT IN ('admin', 'root', 'support', 'kanon', 'kanonlight', 'moderator', 'settings', 'login', 'signup', 'api', 'help', 'null', 'undefined')`.
+- `display_name`: `varchar(40)`
+- `bio`: `varchar(200)`
+- `avatar_color`: `text` not null default `'text-primary'` (one of 8 deterministic color tokens).
+- `is_private`: `boolean` not null default `false`.
+- `created_at` & `updated_at`: `timestamptz` with automatic updated_at trigger.
+
+### Row Level Security (RLS) Rules for Profiles
+
+- **SELECT**: Viewable by anyone if `is_private = false`, or if viewer is the profile owner (`auth.uid() = id`).
+- **UPDATE**: Authenticated users can update only their own row (`auth.uid() = id`).
+- **INSERT / DELETE**: No client-side direct insert/delete policies. Inserts are handled exclusively by the secure `handle_new_user` trigger on `auth.users`, and deletion cascades from auth user deletion.
+
+### Strict Server-Only Rule for Service Role Key
+
+- `SUPABASE_SERVICE_ROLE_KEY` is strictly used in server-only code guarded with `import "server-only"`.
+- It is never exposed to the client or imported by client components.
+
+---
+
+## 7. NOT-BUILDING-YET List (Strict Prohibition)
 
 **Do NOT build or add any of the following features on your own until explicitly directed in their scheduled phase:**
 
@@ -118,11 +146,22 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 7. Verification Commands
+## 8. Verification Commands
 
 - `pnpm dev`: Starts Next.js development server
 - `pnpm build`: Validates TypeScript strict mode and creates production build
 - `pnpm lint`: Runs ESLint
+- `pnpm test`: Runs Vitest test suite
 - `pnpm format:check`: Verifies code formatting with Prettier
 - `pnpm db:generate`: Generates Drizzle migrations
 - `pnpm db:push`: Pushes schema directly to database
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

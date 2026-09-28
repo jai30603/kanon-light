@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useGlobalSearch } from "@/components/layout/global-search";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { UserAvatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -14,29 +15,43 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Sparkles, Search, Bell, User, Bookmark, Grid } from "lucide-react";
+import {
+  Sparkles,
+  Search,
+  Bell,
+  User,
+  Bookmark,
+  Settings,
+  LogOut,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { UserProfile } from "@/lib/types";
+import { SessionUser, UserProfile } from "@/lib/types";
+import { logoutAction } from "@/features/auth/actions";
 
 export interface HeaderProps {
-  currentUser?: UserProfile;
+  currentUser?: SessionUser | UserProfile | null;
 }
 
 export function Header({ currentUser }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { openSearch } = useGlobalSearch();
-
-  const user = currentUser || {
-    displayName: "Aoi Kisaragi",
-    username: "kanon_pilot",
-    initials: "AK",
-  };
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
   const navLinks = [
     { label: "Explore", href: "/", exact: true },
     { label: "Browse", href: "/browse" },
     { label: "Library", href: "/library" },
   ];
+
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    try {
+      await logoutAction();
+    } catch {
+      router.push("/login");
+    }
+  }
 
   return (
     <header className="border-border bg-surface/90 sticky top-0 z-40 w-full border-b backdrop-blur-md">
@@ -79,7 +94,7 @@ export function Header({ currentUser }: HeaderProps) {
           </nav>
         </div>
 
-        {/* Right: Search, Notification, Theme Switcher, Avatar */}
+        {/* Right: Search, Notification, Theme Switcher, Avatar / Auth Buttons */}
         <div className="flex items-center gap-2 sm:gap-2.5">
           {/* Global Search Trigger */}
           <button
@@ -97,77 +112,99 @@ export function Header({ currentUser }: HeaderProps) {
             </kbd>
           </button>
 
-          {/* Notification Placeholder */}
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors focus-visible:ring-1 focus-visible:outline-none"
-          >
-            <Bell className="h-4 w-4" />
-            <span className="bg-primary absolute top-2 right-2 h-1.5 w-1.5 rounded-full" />
-          </button>
+          {/* Notification Button */}
+          {currentUser && (
+            <button
+              type="button"
+              aria-label="Notifications"
+              className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            >
+              <Bell className="h-4 w-4" />
+              <span className="bg-primary absolute top-2 right-2 h-1.5 w-1.5 rounded-full" />
+            </button>
+          )}
 
           {/* Theme Customizer Switcher */}
           <ThemeSwitcher />
 
-          {/* Avatar Profile Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="User profile menu"
-                className="focus-visible:ring-primary cursor-pointer rounded-[var(--radius-button)] p-0.5 focus:outline-none focus-visible:ring-2"
-              >
-                <UserAvatar
-                  name={user.displayName}
-                  initials={user.initials}
-                  size="sm"
-                />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="flex flex-col space-y-0.5">
-                <span className="text-text text-xs font-semibold normal-case">
-                  {user.displayName}
-                </span>
-                <span className="text-muted font-mono text-[10px] lowercase">
-                  @{user.username}
-                </span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link
-                  href={`/u/${user.username}`}
-                  className="flex cursor-pointer items-center gap-2"
+          {/* User Avatar Menu or Log in / Sign up buttons */}
+          {currentUser ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="User profile menu"
+                  className="focus-visible:ring-primary cursor-pointer rounded-[var(--radius-button)] p-0.5 focus:outline-none focus-visible:ring-2"
                 >
-                  <User className="text-muted h-3.5 w-3.5" />
-                  <span>Public Profile</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link
-                  href="/library"
-                  className="flex cursor-pointer items-center gap-2"
+                  <UserAvatar
+                    name={currentUser.displayName || currentUser.username}
+                    initials={currentUser.initials}
+                    size="sm"
+                  />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="flex flex-col space-y-0.5">
+                  <span className="text-text truncate text-xs font-semibold normal-case">
+                    {currentUser.displayName || currentUser.username}
+                  </span>
+                  <span className="text-muted truncate font-mono text-[10px] lowercase">
+                    @{currentUser.username}
+                  </span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link
+                    href={`/u/${currentUser.username}`}
+                    className="flex cursor-pointer items-center gap-2"
+                  >
+                    <User className="text-muted h-3.5 w-3.5" />
+                    <span>Public Profile</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link
+                    href="/library"
+                    className="flex cursor-pointer items-center gap-2"
+                  >
+                    <Bookmark className="text-muted h-3.5 w-3.5" />
+                    <span>Personal Library</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link
+                    href="/settings"
+                    className="flex cursor-pointer items-center gap-2"
+                  >
+                    <Settings className="text-muted h-3.5 w-3.5" />
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  disabled={isLoggingOut}
+                  onClick={handleLogout}
+                  className="text-danger focus:text-danger flex cursor-pointer items-center gap-2"
                 >
-                  <Bookmark className="text-muted h-3.5 w-3.5" />
-                  <span>Personal Library</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link
-                  href="/browse"
-                  className="flex cursor-pointer items-center gap-2"
-                >
-                  <Grid className="text-muted h-3.5 w-3.5" />
-                  <span>Browse Catalog</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem disabled className="text-muted text-[11px]">
-                <span>Phase 1: Mock Session</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <Link href="/login">
+                <Button variant="ghost" size="sm">
+                  Log in
+                </Button>
+              </Link>
+              <Link href="/signup">
+                <Button variant="default" size="sm">
+                  Sign up
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </header>

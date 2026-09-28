@@ -4,26 +4,28 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useGlobalSearch } from "@/components/layout/global-search";
-import { Compass, Grid, Search, Bookmark, User } from "lucide-react";
+import { Compass, Grid, Search, Bookmark, User, LogIn } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { UserProfile } from "@/lib/types";
+import { SessionUser, UserProfile } from "@/lib/types";
 
 export interface MobileTabBarProps {
-  currentUser?: UserProfile;
+  currentUser?: SessionUser | UserProfile | null;
 }
 
 export function MobileTabBar({ currentUser }: MobileTabBarProps) {
   const pathname = usePathname();
   const { openSearch } = useGlobalSearch();
 
-  const username = currentUser?.username || "kanon_pilot";
+  const profileHref = currentUser ? `/u/${currentUser.username}` : "/login";
+  const profileLabel = currentUser ? "Profile" : "Log In";
+  const ProfileIcon = currentUser ? User : LogIn;
 
   const tabs = [
     { label: "Explore", href: "/", icon: Compass, exact: true },
     { label: "Browse", href: "/browse", icon: Grid },
     { label: "Search", action: openSearch, icon: Search },
     { label: "Library", href: "/library", icon: Bookmark },
-    { label: "Profile", href: `/u/${username}`, icon: User },
+    { label: profileLabel, href: profileHref, icon: ProfileIcon },
   ];
 
   return (

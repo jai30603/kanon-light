@@ -59,13 +59,24 @@ export interface LibraryEntry {
   updatedAt: string;
 }
 
+export interface SessionUser {
+  id: string;
+  username: string;
+  displayName: string;
+  initials: string;
+  avatarColor: string;
+  isPrivate?: boolean;
+}
+
 export interface UserProfile {
+  id?: string;
   username: string;
   displayName: string;
   initials: string;
   color: string;
   bio: string;
   joinedDate: string;
+  isPrivate?: boolean;
   stats: {
     animeWatched: number;
     mangaRead: number;

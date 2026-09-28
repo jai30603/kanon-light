@@ -7,6 +7,7 @@ import { UserAvatar } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ReviewCard } from "@/components/ui/review-card";
 import { TypeBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { VERDICT_CONFIG, VERDICT_LEVELS } from "@/lib/verdict-config";
 import {
@@ -16,14 +17,20 @@ import {
   Sparkles,
   MessageSquare,
   Bookmark,
+  Settings,
+  Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ProfileClientViewProps {
   profile: UserProfile;
+  isOwner?: boolean;
 }
 
-export function ProfileClientView({ profile }: ProfileClientViewProps) {
+export function ProfileClientView({
+  profile,
+  isOwner,
+}: ProfileClientViewProps) {
   const [selectedVerdictFilter, setSelectedVerdictFilter] =
     React.useState<string>("all");
 
@@ -66,17 +73,35 @@ export function ProfileClientView({ profile }: ProfileClientViewProps) {
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div>
-                  <h1 className="font-heading text-text text-2xl font-black sm:text-3xl">
-                    {profile.displayName}
-                  </h1>
+                  <div className="flex items-center justify-center gap-2 sm:justify-start">
+                    <h1 className="font-heading text-text text-2xl font-black sm:text-3xl">
+                      {profile.displayName}
+                    </h1>
+                    {profile.isPrivate && (
+                      <span className="bg-surface-2 border-border text-muted rounded border px-1.5 py-0.5 font-mono text-[10px]">
+                        Private
+                      </span>
+                    )}
+                  </div>
                   <span className="text-muted font-mono text-xs">
                     @{profile.username}
                   </span>
                 </div>
 
-                <div className="text-muted inline-flex items-center gap-1.5 self-center font-mono text-xs sm:self-auto">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>{profile.joinedDate}</span>
+                <div className="flex items-center gap-3 self-center sm:self-auto">
+                  <div className="text-muted inline-flex items-center gap-1.5 font-mono text-xs">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>{profile.joinedDate}</span>
+                  </div>
+
+                  {isOwner && (
+                    <Link href="/settings">
+                      <Button variant="secondary" size="sm" className="gap-1.5">
+                        <Settings className="h-3.5 w-3.5" />
+                        <span>Edit Profile</span>
+                      </Button>
+                    </Link>
+                  )}
                 </div>
               </div>
 
@@ -163,6 +188,16 @@ export function ProfileClientView({ profile }: ProfileClientViewProps) {
 
       {/* Main Tabs Section */}
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        {/* Sample data notice */}
+        <div className="border-border bg-surface text-text-secondary mb-6 flex items-center gap-2 rounded-[var(--radius-card)] border p-3 text-xs">
+          <Info className="text-primary h-4 w-4 shrink-0" />
+          <span>
+            <strong>Phase 2 Note:</strong> User identity, profile metadata, and
+            settings are connected. Activity and library tracking below are
+            sample data until Phases 4 & 5.
+          </span>
+        </div>
+
         <Tabs defaultValue="library" className="space-y-6">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <TabsList className="h-10">

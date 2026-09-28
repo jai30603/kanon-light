@@ -1,0 +1,354 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { db } from "@/db";
+import { profiles } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import {
+  updateProfileSchema,
+  updatePrivacySchema,
+  changeEmailSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+} from "@/lib/validation/auth";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+export interface ProfileActionResult<T = unknown> {
+  success: boolean;
+  error?: string;
+  fieldErrors?: Record<string, string[]>;
+  message?: string;
+  data?: T;
+}
+
+/**
+ * Updates public profile fields (display name, bio, avatar color).
+ */
+export async function updateProfileAction(
+  prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      error: "You must be logged in to update your profile.",
+    };
+  }
+
+  const rawData = {
+    displayName: formData.get("displayName") || "",
+    bio: formData.get("bio") || "",
+    avatarColor: formData.get("avatarColor"),
+  };
+
+  const parsed = updateProfileSchema.safeParse(rawData);
+  if (!parsed.success) {
+    return {
+      success: false,
+      fieldErrors: parsed.error.flatten().fieldErrors,
+      error: "Please correct the errors in the profile form.",
+    };
+  }
+
+  const { displayName, bio, avatarColor } = parsed.data;
+
+  try {
+    if (process.env.DATABASE_URL) {
+      await db
+        .update(profiles)
+        .set({
+          displayName: displayName || null,
+          bio: bio || null,
+          avatarColor,
+          updatedAt: new Date(),
+        })
+        .where(eq(profiles.id, user.id));
+    }
+
+    revalidatePath("/settings");
+    revalidatePath(`/u/${user.user_metadata?.username || ""}`);
+    return { success: true, message: "Profile updated successfully!" };
+  } catch (error) {
+    console.error("Failed to update profile:", error);
+    return {
+      success: false,
+      error: "Failed to update profile. Please try again.",
+    };
+  }
+}
+
+/**
+ * Updates profile privacy setting.
+ */
+export async function updatePrivacyAction(
+  prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      success: false,
+      error: "You must be logged in to update privacy settings.",
+    };
+  }
+
+  const rawData = {
+    isPrivate:
+      formData.get("isPrivate") === "true" ||
+      formData.get("isPrivate") === "on",
+  };
+
+  const parsed = updatePrivacySchema.safeParse(rawData);
+  if (!parsed.success) {
+    return { success: false, error: "Invalid privacy setting." };
+  }
+
+  const { isPrivate } = parsed.data;
+
+  try {
+    if (process.env.DATABASE_URL) {
+      await db
+        .update(profiles)
+        .set({
+          isPrivate,
+          updatedAt: new Date(),
+        })
+        .where(eq(profiles.id, user.id));
+    }
+
+    revalidatePath("/settings");
+    revalidatePath(`/u/${user.user_metadata?.username || ""}`);
+    return {
+      success: true,
+      message: `Profile visibility updated to ${isPrivate ? "Private" : "Public"}.`,
+    };
+  } catch (error) {
+    console.error("Failed to update privacy:", error);
+    return { success: false, error: "Failed to update privacy settings." };
+  }
+}
+
+/**
+ * Requests an email change (triggers confirmation flow).
+ */
+export async function changeEmailAction(
+  prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "You must be logged in." };
+  }
+
+  const rawData = {
+    newEmail: formData.get("newEmail"),
+  };
+
+  const parsed = changeEmailSchema.safeParse(rawData);
+  if (!parsed.success) {
+    return {
+      success: false,
+      fieldErrors: parsed.error.flatten().fieldErrors,
+      error: "Please provide a valid email address.",
+    };
+  }
+
+  const { newEmail } = parsed.data;
+
+  const { error } = await supabase.auth.updateUser({
+    email: newEmail,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message || "Failed to update email.",
+    };
+  }
+
+  return {
+    success: true,
+    message:
+      "A confirmation email has been sent to your new email address. Please click the link to confirm.",
+  };
+}
+
+/**
+ * Changes password after verifying current password.
+ */
+export async function changePasswordAction(
+  prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user || !user.email) {
+    return { success: false, error: "You must be logged in." };
+  }
+
+  const rawData = {
+    currentPassword: formData.get("currentPassword"),
+    newPassword: formData.get("newPassword"),
+    confirmNewPassword: formData.get("confirmNewPassword"),
+  };
+
+  const parsed = changePasswordSchema.safeParse(rawData);
+  if (!parsed.success) {
+    return {
+      success: false,
+      fieldErrors: parsed.error.flatten().fieldErrors,
+      error: "Please resolve the password errors.",
+    };
+  }
+
+  const { currentPassword, newPassword } = parsed.data;
+
+  // Verify current password first
+  const { error: verifyError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+
+  if (verifyError) {
+    return {
+      success: false,
+      error: "Incorrect current password.",
+      fieldErrors: { currentPassword: ["Current password is incorrect"] },
+    };
+  }
+
+  // Update password
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (updateError) {
+    return {
+      success: false,
+      error: updateError.message || "Failed to update password.",
+    };
+  }
+
+  return {
+    success: true,
+    message: "Password changed successfully!",
+  };
+}
+
+/**
+ * Signs user out of all sessions/devices.
+ */
+export async function logoutAllDevicesAction(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut({ scope: "global" });
+  redirect("/login");
+}
+
+/**
+ * Danger Zone: Delete user account completely.
+ * Uses the server-only admin client with the service role key to delete auth.users (cascades to profile).
+ */
+export async function deleteAccountAction(
+  prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user || !user.email) {
+    return {
+      success: false,
+      error: "You must be logged in to perform this action.",
+    };
+  }
+
+  const rawData = {
+    usernameConfirmation: formData.get("usernameConfirmation"),
+    password: formData.get("password"),
+  };
+
+  const parsed = deleteAccountSchema.safeParse(rawData);
+  if (!parsed.success) {
+    return {
+      success: false,
+      fieldErrors: parsed.error.flatten().fieldErrors,
+      error: "Please provide both confirmation username and password.",
+    };
+  }
+
+  const { usernameConfirmation, password } = parsed.data;
+
+  // Verify username match
+  const expectedUsername = user.user_metadata?.username;
+  if (
+    !expectedUsername ||
+    usernameConfirmation.toLowerCase() !== expectedUsername.toLowerCase()
+  ) {
+    return {
+      success: false,
+      error: "The username you typed does not match your current username.",
+      fieldErrors: {
+        usernameConfirmation: ["Username does not match"],
+      },
+    };
+  }
+
+  // Verify password
+  const { error: verifyError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password,
+  });
+
+  if (verifyError) {
+    return {
+      success: false,
+      error: "Incorrect password. Account deletion aborted.",
+      fieldErrors: { password: ["Incorrect password"] },
+    };
+  }
+
+  try {
+    const adminClient = createAdminClient();
+    const { error: deleteError } = await adminClient.auth.admin.deleteUser(
+      user.id
+    );
+
+    if (deleteError) {
+      console.error("Failed to delete user via admin API:", deleteError);
+      return {
+        success: false,
+        error: "Failed to delete account. Please try again.",
+      };
+    }
+
+    await supabase.auth.signOut();
+  } catch (err) {
+    console.error("Account deletion exception:", err);
+    return {
+      success: false,
+      error: "Failed to delete account due to a server error.",
+    };
+  }
+
+  redirect("/account-deleted");
+}

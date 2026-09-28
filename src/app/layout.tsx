@@ -6,7 +6,9 @@ import { Header } from "@/components/layout/header";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { Footer } from "@/components/layout/footer";
 import { GlobalSearch } from "@/components/layout/global-search";
-import { MOCK_CURRENT_USER, MOCK_TITLES } from "@/lib/mock/data";
+import { MOCK_TITLES } from "@/lib/mock/data";
+import { getCurrentUser } from "@/lib/auth/get-user";
+import { SessionUser } from "@/lib/types";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,11 +38,26 @@ export const metadata: Metadata = {
     "Track your anime, manga, and manhwa library, share ratings and reviews, and connect with fellow fans.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await getCurrentUser();
+
+  const currentUser: SessionUser | null = session
+    ? {
+        id: session.profile.id,
+        username: session.profile.username,
+        displayName: session.profile.displayName || session.profile.username,
+        initials: (session.profile.displayName || session.profile.username)
+          .slice(0, 2)
+          .toUpperCase(),
+        avatarColor: session.profile.avatarColor,
+        isPrivate: session.profile.isPrivate,
+      }
+    : null;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -68,12 +85,12 @@ export default function RootLayout({
         >
           <ToastProvider>
             <GlobalSearch searchItems={MOCK_TITLES}>
-              <Header currentUser={MOCK_CURRENT_USER} />
+              <Header currentUser={currentUser} />
               <main className="flex flex-1 flex-col pb-20 md:pb-0">
                 {children}
               </main>
               <Footer />
-              <MobileTabBar currentUser={MOCK_CURRENT_USER} />
+              <MobileTabBar currentUser={currentUser} />
             </GlobalSearch>
           </ToastProvider>
         </ThemeProvider>
