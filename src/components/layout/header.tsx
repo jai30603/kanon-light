@@ -1,29 +1,163 @@
+"use client";
+
+import * as React from "react";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useGlobalSearch } from "@/components/layout/global-search";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
+import { UserAvatar } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { Sparkles, Search, Bell, User, Bookmark, Grid } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { MOCK_CURRENT_USER } from "@/lib/mock/data";
 
 export function Header() {
+  const pathname = usePathname();
+  const { openSearch } = useGlobalSearch();
+
+  const navLinks = [
+    { label: "Explore", href: "/", exact: true },
+    { label: "Browse", href: "/browse" },
+    { label: "Library", href: "/library" },
+  ];
+
   return (
-    <header className="border-border bg-surface/90 sticky top-0 z-50 w-full border-b backdrop-blur-md">
+    <header className="border-border bg-surface/90 sticky top-0 z-40 w-full border-b backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-6">
+        {/* Left: Logo & Desktop Navigation */}
+        <div className="flex items-center gap-6 md:gap-8">
           <Link
             href="/"
-            className="text-text hover:text-primary flex items-center gap-2 font-bold tracking-tight transition-colors"
+            className="text-text hover:text-primary flex items-center gap-2 font-bold tracking-tight transition-colors focus:outline-none"
           >
             <div className="bg-primary/15 border-primary/30 text-primary flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] border">
               <Sparkles className="h-4 w-4" />
             </div>
-            <span className="text-base tracking-wider uppercase">
+            <span className="font-heading text-base font-extrabold tracking-wider uppercase">
               Kanon Light
             </span>
           </Link>
+
+          {/* Desktop Navigation Links */}
+          <nav className="hidden items-center gap-1 md:flex">
+            {navLinks.map((link) => {
+              const isActive = link.exact
+                ? pathname === link.href
+                : pathname.startsWith(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={cn(
+                    "focus-visible:ring-primary rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-1",
+                    isActive
+                      ? "bg-surface-2 text-text border-border border font-semibold"
+                      : "text-text-secondary hover:text-text hover:bg-surface-2/60"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="border-border bg-surface-2 text-text-secondary inline-flex items-center gap-1.5 rounded-[var(--radius-button)] border px-2.5 py-1 text-xs font-medium">
-            <span className="bg-cyan h-1.5 w-1.5 animate-pulse rounded-full" />
-            Phase 0: Setup
-          </span>
+        {/* Right: Search, Notification, Theme Switcher, Avatar */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Global Search Trigger */}
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Open search dialog"
+            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-primary flex cursor-pointer items-center gap-2 rounded-[var(--radius-button)] border px-2.5 py-1.5 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+          >
+            <Search className="text-muted h-3.5 w-3.5" />
+            <span className="hidden text-[11px] sm:inline">
+              Search titles...
+            </span>
+            <kbd className="border-border bg-surface py-0.2 text-muted hidden items-center rounded border px-1 font-mono text-[9px] lg:inline-flex">
+              ⌘K
+            </kbd>
+          </button>
+
+          {/* Notification Placeholder */}
+          <button
+            type="button"
+            aria-label="Notifications"
+            className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors focus-visible:ring-1 focus-visible:outline-none"
+          >
+            <Bell className="h-4 w-4" />
+            <span className="bg-primary absolute top-2 right-2 h-1.5 w-1.5 rounded-full" />
+          </button>
+
+          {/* Theme Customizer Switcher */}
+          <ThemeSwitcher />
+
+          {/* Avatar Profile Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="User profile menu"
+                className="focus-visible:ring-primary cursor-pointer rounded-[var(--radius-button)] p-0.5 focus:outline-none focus-visible:ring-2"
+              >
+                <UserAvatar
+                  name={MOCK_CURRENT_USER.displayName}
+                  initials={MOCK_CURRENT_USER.initials}
+                  size="sm"
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel className="flex flex-col space-y-0.5">
+                <span className="text-text text-xs font-semibold normal-case">
+                  {MOCK_CURRENT_USER.displayName}
+                </span>
+                <span className="text-muted font-mono text-[10px] lowercase">
+                  @{MOCK_CURRENT_USER.username}
+                </span>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link
+                  href={`/u/${MOCK_CURRENT_USER.username}`}
+                  className="flex cursor-pointer items-center gap-2"
+                >
+                  <User className="text-muted h-3.5 w-3.5" />
+                  <span>Public Profile</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  href="/library"
+                  className="flex cursor-pointer items-center gap-2"
+                >
+                  <Bookmark className="text-muted h-3.5 w-3.5" />
+                  <span>Personal Library</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  href="/browse"
+                  className="flex cursor-pointer items-center gap-2"
+                >
+                  <Grid className="text-muted h-3.5 w-3.5" />
+                  <span>Browse Catalog</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled className="text-muted text-[11px]">
+                <span>Phase 1: Mock Session</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
     </header>
