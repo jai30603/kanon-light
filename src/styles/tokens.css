@@ -1,0 +1,63 @@
+:root {
+  /* Backgrounds and Surfaces */
+  --background: #08090d;
+  --surface: #101217;
+  --surface-2: #15171d;
+  --elevated: #1a1d24;
+
+  /* Borders & Dividers */
+  --border: #292d36;
+
+  /* Accent Colors */
+  --primary: #8b5cf6; /* Primary purple */
+  --primary-foreground: #ffffff;
+  --cyan: #06b6d4;
+  --amber: #f59e0b;
+  --success: #22c55e;
+  --danger: #ef4444;
+
+  /* Typography Colors */
+  --text: #f5f5f5;
+  --text-secondary: #a1a1aa;
+  --muted: #71717a;
+
+  /* Radii */
+  --radius-button: 6px;
+  --radius-input: 6px;
+  --radius-card: 8px;
+  --radius-panel: 10px;
+
+  /* shadcn/ui Compatibility Mappings */
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--elevated);
+  --popover-foreground: var(--text);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted-foreground: var(--muted);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--text);
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --input: var(--border);
+  --ring: var(--primary);
+  --radius: 6px;
+}
+
+.dark {
+  --background: #08090d;
+  --surface: #101217;
+  --surface-2: #15171d;
+  --elevated: #1a1d24;
+  --border: #292d36;
+  --primary: #8b5cf6;
+  --primary-foreground: #ffffff;
+  --cyan: #06b6d4;
+  --amber: #f59e0b;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --text: #f5f5f5;
+  --text-secondary: #a1a1aa;
+  --muted: #71717a;
+}
