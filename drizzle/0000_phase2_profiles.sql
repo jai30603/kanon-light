@@ -10,8 +10,11 @@ CREATE TABLE IF NOT EXISTS public.rate_limits (
   expires_at timestamptz NOT NULL
 );
 
--- Index on expires_at for efficient garbage collection
+-- Index on expires_at for efficient cleanup
 CREATE INDEX IF NOT EXISTS rate_limits_expires_at_idx ON public.rate_limits (expires_at);
+
+-- Enable RLS on rate_limits with NO policies (direct server/service-role only, denying all client-side access)
+ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
 
 -- 2. Create profiles table
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -82,7 +85,7 @@ BEGIN
     'moderator', 'settings', 'login', 'signup', 'api',
     'help', 'null', 'undefined'
   ) THEN
-    -- Generate safe fallback username: user_<first_8_uuid>
+    -- Fallback to generated safe username: user_ + 8 random chars from uuid
     v_clean_username := 'user_' || substr(replace(NEW.id::text, '-', ''), 1, 8);
   ELSE
     v_clean_username := v_raw_username;
@@ -101,7 +104,7 @@ BEGIN
 
   RETURN NEW;
 EXCEPTION WHEN OTHERS THEN
-  -- Never abort auth.users creation if profile insertion encounters an unexpected issue
+  -- Safeguard: never block auth.users creation if profile insertion encounters an issue
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -112,7 +115,7 @@ CREATE TRIGGER on_auth_user_created
   FOR EACH ROW
   EXECUTE FUNCTION public.handle_new_user();
 
--- 5. Row Level Security (RLS)
+-- 5. Row Level Security (RLS) for profiles
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 -- Drop existing policies if any
@@ -134,6 +137,6 @@ CREATE POLICY "Users can update their own profile"
   USING (auth.uid() = id)
   WITH CHECK (auth.uid() = id);
 
--- Note: No client-side INSERT or DELETE policies.
+-- Note: No client-side INSERT or DELETE policies on profiles.
 -- INSERT is handled by the security definer trigger on auth.users.
 -- DELETE is handled by ON DELETE CASCADE when the auth user is deleted via the Admin API.

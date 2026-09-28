@@ -12,7 +12,7 @@ import {
   usernameSchema,
 } from "@/lib/validation/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getClientIp } from "@/lib/server-utils";
+import { getClientIp, sanitizeNextUrl } from "@/lib/server-utils";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -26,10 +26,26 @@ export interface ActionResult<T = unknown> {
 
 /**
  * Checks if a given username is valid and available.
+ * Rate limited to 30 requests per minute per IP.
  */
 export async function checkUsernameAvailabilityAction(
   username: string
 ): Promise<{ available: boolean; message?: string }> {
+  // Rate limit: 30 checks per minute per IP
+  const ip = await getClientIp();
+  const rateLimit = await checkRateLimit({
+    key: `username-check:${ip}`,
+    maxAttempts: 30,
+    windowMs: 60 * 1000,
+  });
+
+  if (!rateLimit.success) {
+    return {
+      available: false,
+      message: "Too many checks. Please wait a moment.",
+    };
+  }
+
   const parsed = usernameSchema.safeParse(username);
   if (!parsed.success) {
     return {
@@ -56,8 +72,7 @@ export async function checkUsernameAvailabilityAction(
     }
 
     return { available: true, message: "Username is available" };
-  } catch (error) {
-    console.error("Error checking username availability:", error);
+  } catch {
     // Allow progression if database check fails in offline mock environment
     return { available: true };
   }
@@ -214,8 +229,7 @@ export async function loginAction(
   }
 
   const next = formData.get("next") as string | null;
-  const targetUrl =
-    next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const targetUrl = sanitizeNextUrl(next);
 
   redirect(targetUrl);
 }

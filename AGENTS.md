@@ -116,11 +116,27 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - `is_private`: `boolean` not null default `false`.
 - `created_at` & `updated_at`: `timestamptz` with automatic updated_at trigger.
 
-### Row Level Security (RLS) Rules for Profiles
+### Row Level Security (RLS) Rules
 
-- **SELECT**: Viewable by anyone if `is_private = false`, or if viewer is the profile owner (`auth.uid() = id`).
-- **UPDATE**: Authenticated users can update only their own row (`auth.uid() = id`).
-- **INSERT / DELETE**: No client-side direct insert/delete policies. Inserts are handled exclusively by the secure `handle_new_user` trigger on `auth.users`, and deletion cascades from auth user deletion.
+- **`public.profiles`**:
+  - **SELECT**: Viewable by anyone if `is_private = false`, or if viewer is the profile owner (`auth.uid() = id`).
+  - **UPDATE**: Authenticated users can update only their own row (`auth.uid() = id`).
+  - **INSERT / DELETE**: No client-side direct insert/delete policies. Inserts are handled exclusively by the secure `handle_new_user` trigger on `auth.users`, and deletion cascades from auth user deletion.
+- **`public.rate_limits`**:
+  - RLS is ENABLED with zero client policies. Only the server (service role or direct DB connection) has read/write access.
+
+### Content Security Policy (CSP) Architecture
+
+- Defined in `next.config.ts`.
+- `style-src 'self' 'unsafe-inline'`: Required for `next-themes` dynamic `:root` accent CSS variables and Tailwind style injection without layout shifts.
+- `script-src 'self' 'unsafe-inline' 'unsafe-eval'`: Required for Next.js App Router client hydration and Turbopack runtime.
+- `connect-src 'self' https://*.supabase.co wss://*.supabase.co`: Required for Supabase Auth API calls and Realtime websocket subscriptions.
+- `img-src 'self' blob: data:` & `font-src 'self'`: Strict local image and font delivery (no external third-party assets).
+
+### Database Migrations
+
+- Migrations are defined in `drizzle/0000_phase2_profiles.sql`.
+- Applied directly by running the SQL file in the **Supabase SQL Editor** (or via automated migration runners).
 
 ### Strict Server-Only Rule for Service Role Key
 
@@ -153,8 +169,6 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - `pnpm lint`: Runs ESLint
 - `pnpm test`: Runs Vitest test suite
 - `pnpm format:check`: Verifies code formatting with Prettier
-- `pnpm db:generate`: Generates Drizzle migrations
-- `pnpm db:push`: Pushes schema directly to database
 
 <!-- BEGIN:nextjs-agent-rules -->
 

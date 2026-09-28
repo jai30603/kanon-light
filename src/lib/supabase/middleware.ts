@@ -50,7 +50,10 @@ export async function updateSession(request: NextRequest) {
   if (isProtected && !user) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";
-    redirectUrl.searchParams.set("next", pathname);
+    redirectUrl.searchParams.set(
+      "next",
+      pathname.startsWith("/") && !pathname.startsWith("//") ? pathname : "/"
+    );
     return NextResponse.redirect(redirectUrl);
   }
 

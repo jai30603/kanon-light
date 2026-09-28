@@ -1,17 +1,27 @@
 import { headers } from "next/headers";
+export { sanitizeNextUrl } from "@/lib/utils";
 
 /**
- * Extracts client IP safely from request headers.
+ * Extracts client IP safely from request headers:
+ * 1. cf-connecting-ip (Cloudflare)
+ * 2. First IP in x-forwarded-for
+ * 3. Fallback to "unknown"
  */
 export async function getClientIp(): Promise<string> {
   const headerList = await headers();
+
+  const cfIp = headerList.get("cf-connecting-ip");
+  if (cfIp) {
+    return cfIp.trim();
+  }
+
   const forwarded = headerList.get("x-forwarded-for");
   if (forwarded) {
-    return forwarded.split(",")[0].trim();
+    const firstIp = forwarded.split(",")[0]?.trim();
+    if (firstIp) {
+      return firstIp;
+    }
   }
-  const realIp = headerList.get("x-real-ip");
-  if (realIp) {
-    return realIp.trim();
-  }
-  return "127.0.0.1";
+
+  return "unknown";
 }

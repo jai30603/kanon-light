@@ -1,10 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
+import { sanitizeNextUrl } from "@/lib/server-utils";
 import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  const next = searchParams.get("next");
 
   if (code) {
     const supabase = await createClient();
@@ -13,8 +14,7 @@ export async function GET(request: Request) {
       const forwardedHost = request.headers.get("x-forwarded-host");
       const isLocalEnv = process.env.NODE_ENV === "development";
 
-      const sanitizedNext =
-        next.startsWith("/") && !next.startsWith("//") ? next : "/";
+      const sanitizedNext = sanitizeNextUrl(next);
 
       if (isLocalEnv) {
         return NextResponse.redirect(`${origin}${sanitizedNext}`);
