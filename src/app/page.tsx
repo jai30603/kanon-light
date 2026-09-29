@@ -202,6 +202,7 @@ export default async function ExplorePage() {
                           title={item.title}
                           type={item.type}
                           year={item.year}
+                          coverUrl={item.coverImageUrl}
                           size="xs"
                           aspectRatio="poster"
                           showTypeBadge={false}

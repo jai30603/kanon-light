@@ -16,6 +16,7 @@ interface SearchItem {
   title: string;
   year: number;
   genres: string[];
+  coverImageUrl?: string | null;
 }
 
 interface GlobalSearchContextType {
@@ -251,6 +252,7 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
                           title={title.title}
                           type={title.type}
                           year={title.year}
+                          coverUrl={title.coverImageUrl}
                           size="xs"
                           aspectRatio="poster"
                           showTypeBadge={false}

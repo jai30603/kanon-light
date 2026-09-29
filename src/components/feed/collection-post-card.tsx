@@ -100,6 +100,7 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
                   title={item.title}
                   type={item.type}
                   year={item.year}
+                  coverUrl={item.coverUrl}
                   size="xs"
                   aspectRatio="poster"
                   showTypeBadge={false}

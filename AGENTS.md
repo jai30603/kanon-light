@@ -368,7 +368,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Palette Generation**: 12 curated dark/cinematic multi-layer radial and linear gradients built strictly from token CSS variables (`--brand-orange`, `--brand-red`, `--purple`, `--cyan`, `--amber`, `--rose`, `--success`, `--border`).
 - **Geometric Texture Patterns**: 4 lightweight inline SVG motifs (diagonal architectural bands, concentric radiance arcs, dot matrix grid, isometric diamond wireframe) rendered at low opacity (`50-70%`) below typographic layers.
 - **Decoupled Informational Badges**: Media type badges (`Anime`, `Manga`, `Manhwa`) use fixed semantic token palettes (`orange`, `amber`, `cyan`) decoupled from the user's active theme accent.
-- **Pure CSS/SVG Performance**: 0 HTTP requests, no external image service, instant deterministic hydration without layout shifts.
+- **Hybrid Real Poster & Pure CSS/SVG Fallback**: Renders real poster images (`cover_source_url` from catalog) with zero-layout-shift deterministic geometric art and typography fallback if remote images are unavailable or fail to load.
 
 ---
 
@@ -377,8 +377,8 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **[RESOLVED] Full Light Mode QA**: Completed full audit across all 9 routes and all accent palettes. Fixed primary button foreground contrast (`text-primary-foreground`), notification badge contrast, decoupled type badges, and card borders.
 - **[RESOLVED] Card Redesigns**: Redesigned `TitleCard`, `ReviewPostCard`, and `CollectionPostCard` with `GeneratedCover`, refined typography hierarchy, and smooth spoiler blur reveals.
 - **[RESOLVED] Placeholder Logo Treatment**: Refined `BrandLogo` with a custom abstract geometric prism mark and sharp letter-spaced typography, ready for drop-in asset replacement.
+- **[RESOLVED] Poster Images Enabled**: Enabled poster image rendering across all anime, manga, and manhwa catalog cards with CSP configuration and deterministic fallback.
 - **Real Logo Integration**: Awaiting final SVG/PNG brand vector assets from design (single component swap in `BrandLogo`).
-- **Real Posters**: Awaiting licensed image source agreement before rendering any remote covers (`cover_source_url` remains strictly un-rendered).
 - **Realtime Push Notifications**: Realtime push for notifications (toast + live badge update while user is online) is not yet working — notifications ARE correctly created and visible in the inbox on refresh/reopen, but live delivery without a refresh is unconfirmed/broken. Diagnostic logging already exists in `notifications-context.tsx` (channel status + INSERT payload logs) to resume debugging later. Not a blocker for other phases.
 
 <!-- BEGIN:nextjs-agent-rules -->

@@ -129,6 +129,7 @@ export function mapRowToTitle(
     score: 8.5,
     rank: row.sourcePopularityRank ?? 999,
     popularity: row.sourcePopularityRank ?? 1000,
+    coverImageUrl: row.coverSourceUrl,
     coverGradient: gradients.cover,
     backdropGradient: gradients.backdrop,
     verdictDistribution: {

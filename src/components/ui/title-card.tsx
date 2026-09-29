@@ -35,13 +35,14 @@ export function TitleCard({
         className="focus-visible:ring-primary block rounded-[var(--radius-card)] focus:outline-none focus-visible:ring-2"
       >
         <div className="border-border group-hover:border-primary/50 relative overflow-hidden rounded-[var(--radius-card)] border transition-all duration-200 group-hover:shadow-lg">
-          {/* Deterministic Generated Cover Art */}
+          {/* Deterministic Generated Cover Art with Poster image support */}
           <GeneratedCover
             id={title.id}
             title={title.title}
             type={title.type}
             year={title.year}
             format={title.format}
+            coverUrl={title.coverImageUrl}
             aspectRatio={aspectRatio}
             showTypeBadge={true}
             showDetails={true}

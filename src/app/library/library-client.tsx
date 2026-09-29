@@ -235,6 +235,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                         title={item.title.title}
                         type={item.title.type}
                         year={item.title.year}
+                        coverUrl={item.title.coverImageUrl}
                         size="xs"
                         aspectRatio="poster"
                         showTypeBadge={false}

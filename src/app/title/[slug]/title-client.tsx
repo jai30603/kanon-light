@@ -381,6 +381,7 @@ export function TitleClientView({
                 type={title.type}
                 year={title.year}
                 format={title.format}
+                coverUrl={title.coverImageUrl}
                 size="lg"
                 aspectRatio="poster"
                 showTypeBadge={true}

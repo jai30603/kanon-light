@@ -14,6 +14,7 @@ export interface GeneratedCoverProps {
   type?: MediaType | string;
   year?: number | string | null;
   format?: string | null;
+  coverUrl?: string | null;
   size?: CoverSize;
   aspectRatio?: CoverAspectRatio;
   showTypeBadge?: boolean;
@@ -246,12 +247,16 @@ export function GeneratedCover({
   type,
   year,
   format,
+  coverUrl,
   size = "md",
   aspectRatio = "poster",
   showTypeBadge = true,
   showDetails = true,
   className,
 }: GeneratedCoverProps) {
+  const [hasImageError, setHasImageError] = React.useState(false);
+  const showRealPoster = Boolean(coverUrl && !hasImageError);
+
   // Compute deterministic seed from ID or Title
   const seed = hashString(id || title);
   const paletteIdx = seed % COVER_PALETTES.length;
@@ -282,20 +287,38 @@ export function GeneratedCover({
   return (
     <div
       className={cn(
-        "relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border text-white transition-all duration-300 select-none",
+        "bg-surface-2 relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border text-white transition-all duration-300 select-none",
         aspectClass,
         className
       )}
       style={{
-        background: palette.gradient,
+        background: showRealPoster ? undefined : palette.gradient,
         borderColor: palette.accentBorder,
       }}
     >
-      {/* 1. Underlying SVG Geometric Texture */}
-      {renderPattern(patternIdx, palette.patternColor)}
+      {/* 1. Real Poster Image Layer (if available) */}
+      {showRealPoster ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={coverUrl!}
+            alt={title}
+            loading="lazy"
+            onError={() => setHasImageError(true)}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          {/* Bottom vignette gradient for metadata legibility */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+        </>
+      ) : (
+        <>
+          {/* 1b. Underlying SVG Geometric Texture fallback */}
+          {renderPattern(patternIdx, palette.patternColor)}
 
-      {/* 2. Radial Depth Lighting & Edge Softener */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+          {/* 2. Radial Depth Lighting & Edge Softener */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+        </>
+      )}
 
       {/* 3. Top Section: Type Badge (Fixed decoupled token colors) */}
       <div className="relative z-10 flex items-start justify-between p-2 sm:p-2.5">
@@ -305,45 +328,49 @@ export function GeneratedCover({
         <div />
       </div>
 
-      {/* 4. Center / Middle Graphic Identity: Title Typography */}
-      {isXs ? (
-        <div className="relative z-10 flex flex-1 items-center justify-center p-1 text-center font-mono text-[10px] font-bold tracking-wider text-white/90">
-          {initials}
-        </div>
-      ) : isSm ? (
-        <div className="relative z-10 flex flex-1 flex-col justify-center px-2 py-1 text-left">
-          <h4 className="font-heading line-clamp-2 text-[11px] leading-tight font-bold tracking-tight text-white drop-shadow-md">
-            {title}
-          </h4>
-        </div>
-      ) : (
-        <div className="relative z-10 flex flex-1 flex-col justify-end p-3 sm:p-3.5">
-          {/* Subtle Decorative Category Accent Line */}
-          <div
-            className="mb-1.5 h-0.5 w-6 rounded-full"
-            style={{
-              backgroundColor: palette.patternColor.replace("0.1", "0.8"),
-            }}
-          />
+      {/* 4. Center / Middle Graphic Identity: Title Typography (Shown on fallback or large hero) */}
+      {!showRealPoster &&
+        (isXs ? (
+          <div className="relative z-10 flex flex-1 items-center justify-center p-1 text-center font-mono text-[10px] font-bold tracking-wider text-white/90">
+            {initials}
+          </div>
+        ) : isSm ? (
+          <div className="relative z-10 flex flex-1 flex-col justify-center px-2 py-1 text-left">
+            <h4 className="font-heading line-clamp-2 text-[11px] leading-tight font-bold tracking-tight text-white drop-shadow-md">
+              {title}
+            </h4>
+          </div>
+        ) : (
+          <div className="relative z-10 flex flex-1 flex-col justify-end p-3 sm:p-3.5">
+            {/* Subtle Decorative Category Accent Line */}
+            <div
+              className="mb-1.5 h-0.5 w-6 rounded-full"
+              style={{
+                backgroundColor: palette.patternColor.replace("0.1", "0.8"),
+              }}
+            />
 
-          <h3
-            className={cn(
-              "font-heading font-extrabold tracking-tight text-white drop-shadow-md",
-              isLg
-                ? "line-clamp-4 text-xl leading-tight sm:text-2xl"
-                : "line-clamp-3 text-xs leading-snug sm:text-sm"
-            )}
-          >
-            {title}
-          </h3>
-        </div>
-      )}
+            <h3
+              className={cn(
+                "font-heading font-extrabold tracking-tight text-white drop-shadow-md",
+                isLg
+                  ? "line-clamp-4 text-xl leading-tight sm:text-2xl"
+                  : "line-clamp-3 text-xs leading-snug sm:text-sm"
+              )}
+            >
+              {title}
+            </h3>
+          </div>
+        ))}
+
+      {/* Spacer if real poster is shown and no typography is in the center */}
+      {showRealPoster && <div className="flex-1" />}
 
       {/* 5. Bottom Metadata Bar (Year & Format) */}
       {showDetails && !isXs && !isSm && (year || format) && (
-        <div className="relative z-10 flex items-center justify-between border-t border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[10px] text-white/80 backdrop-blur-xs sm:px-3.5">
+        <div className="relative z-10 flex items-center justify-between border-t border-white/10 bg-black/50 px-3 py-1.5 font-mono text-[10px] text-white/90 backdrop-blur-xs sm:px-3.5">
           <span>{year || "—"}</span>
-          <span className="max-w-[120px] truncate tracking-wider text-white/60 uppercase">
+          <span className="max-w-[120px] truncate tracking-wider text-white/70 uppercase">
             {format || type || "Title"}
           </span>
         </div>

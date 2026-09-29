@@ -35,6 +35,7 @@ export interface CollectionItemDetail {
     title: string;
     type: MediaType;
     year: number | null;
+    coverImageUrl?: string | null;
   };
 }
 
@@ -175,6 +176,7 @@ export async function getCollectionDetail(
       titleName: schema.titles.title,
       titleType: schema.titles.type,
       titleYear: schema.titles.year,
+      titleCoverUrl: schema.titles.coverSourceUrl,
     })
     .from(schema.collectionItems)
     .innerJoin(
@@ -198,6 +200,7 @@ export async function getCollectionDetail(
       title: item.titleName,
       type: item.titleType as MediaType,
       year: item.titleYear,
+      coverImageUrl: item.titleCoverUrl,
     },
   }));
 

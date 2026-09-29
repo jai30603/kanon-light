@@ -20,6 +20,7 @@ export interface ReviewFeedPayload {
   titleName: string;
   titleType: MediaType;
   titleYear: number | null;
+  titleCoverUrl?: string | null;
   verdict: number; // 1-4
   body: string;
   containsSpoilers: boolean;
@@ -33,6 +34,7 @@ export interface CollectionFeedItemPreview {
   title: string;
   type: MediaType;
   year: number | null;
+  coverUrl?: string | null;
 }
 
 export interface CollectionFeedPayload {
@@ -241,6 +243,7 @@ export async function getGlobalFeed(options: {
         titleName: schema.titles.title,
         titleType: schema.titles.type,
         titleYear: schema.titles.year,
+        titleCoverUrl: schema.titles.coverSourceUrl,
       })
       .from(schema.reviews)
       .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
@@ -269,6 +272,7 @@ export async function getGlobalFeed(options: {
         titleName: r.titleName,
         titleType: r.titleType as MediaType,
         titleYear: r.titleYear,
+        titleCoverUrl: r.titleCoverUrl,
         verdict: r.verdict,
         body: r.body,
         containsSpoilers: r.containsSpoilers,
@@ -299,6 +303,7 @@ export async function getGlobalFeed(options: {
               title: schema.titles.title,
               type: schema.titles.type,
               year: schema.titles.year,
+              coverUrl: schema.titles.coverSourceUrl,
             })
             .from(schema.collectionItems)
             .innerJoin(
@@ -325,6 +330,7 @@ export async function getGlobalFeed(options: {
             title: i.title,
             type: i.type as MediaType,
             year: i.year,
+            coverUrl: i.coverUrl,
           })),
         });
       })

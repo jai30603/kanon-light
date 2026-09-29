@@ -106,7 +106,7 @@ export async function searchTitles(
           OR a.normalized_name LIKE ${containsPattern}
           OR similarity(a.normalized_name, ${normalized}) >= 0.15
         )
-      GROUP BY t.id, t.slug, t.type, t.title, t.year, t.source_popularity_rank, t.normalized_title
+      GROUP BY t.id, t.slug, t.type, t.title, t.year, t.cover_source_url, t.source_popularity_rank, t.normalized_title
     )
     SELECT 
       id,
@@ -114,6 +114,7 @@ export async function searchTitles(
       type,
       title,
       year,
+      cover_source_url,
       match_score,
       match_reason
     FROM matched_titles
@@ -131,6 +132,7 @@ export async function searchTitles(
     type: string;
     title: string;
     year: number | null;
+    cover_source_url?: string | null;
     match_score: number | string;
     match_reason: string;
   }>;
@@ -164,6 +166,7 @@ export async function searchTitles(
     type: r.type as MediaType,
     title: r.title,
     year: r.year ?? 2024,
+    coverImageUrl: r.cover_source_url,
     genres: genresByTitle.get(r.id) || [],
     reason: r.match_reason,
     score: Number(r.match_score),

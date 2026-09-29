@@ -26,6 +26,7 @@ export interface Title {
   score: number; // e.g., 9.38
   rank: number;
   popularity: number;
+  coverImageUrl?: string | null;
   coverGradient: string;
   backdropGradient: string;
   verdictDistribution: {

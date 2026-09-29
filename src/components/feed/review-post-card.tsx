@@ -118,6 +118,7 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
               title={review.titleName}
               type={review.titleType}
               year={review.titleYear}
+              coverUrl={review.titleCoverUrl}
               size="xs"
               aspectRatio="poster"
               showTypeBadge={false}
