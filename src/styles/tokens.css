@@ -6,14 +6,19 @@
   --elevated: #1a1d24;
   --border: #292d36;
 
-  /* Accent default (Purple) */
-  --purple: #8b5cf6;
-  --primary: #8b5cf6;
-  --primary-hover: #7c3aed;
-  --primary-foreground: #ffffff;
-  --primary-subtle: rgba(139, 92, 246, 0.15);
+  /* Brand Colors & Default Accent (Warm Orange-Red Identity) */
+  --brand-orange: #ff6a1a;
+  --brand-red: #ff3d2e;
+  --brand-gradient: linear-gradient(135deg, #ff7a1a 0%, #ff3d2e 100%);
 
-  /* Semantic status & Accent palette colors */
+  --primary: #ff6a1a;
+  --primary-hover: #e55a0f;
+  --primary-foreground: #ffffff;
+  --primary-subtle: rgba(255, 106, 26, 0.15);
+  --ring: #ff6a1a;
+
+  /* Semantic status & Fixed Accent palette colors */
+  --purple: #8b5cf6;
   --cyan: #06b6d4;
   --amber: #f59e0b;
   --rose: #f43f5e;
@@ -45,23 +50,24 @@
   --destructive: var(--danger);
   --destructive-foreground: #ffffff;
   --input: var(--border);
-  --ring: var(--primary);
   --radius: 6px;
 }
 
-/* Light Theme */
+/* ==========================================================================
+   Light Theme (Warm off-white structured aesthetic with crisp borders)
+   ========================================================================== */
 .light,
 [data-theme="light"],
 html:not(.dark) {
-  --background: #f4f4f7;
+  --background: #fafaf9;
   --surface: #ffffff;
-  --surface-2: #eaebf0;
-  --elevated: #e2e4eb;
-  --border: #d4d7e2;
+  --surface-2: #f5f4f2;
+  --elevated: #ffffff;
+  --border: #e5e3df;
 
-  --text: #0d0f14;
-  --text-secondary: #4b5263;
-  --muted: #576071;
+  --text: #14140f;
+  --text-secondary: #5a5850;
+  --muted: #86847a;
 
   --success: #16a34a;
   --danger: #dc2626;
@@ -69,7 +75,7 @@ html:not(.dark) {
   --foreground: var(--text);
   --card: var(--surface);
   --card-foreground: var(--text);
-  --popover: var(--surface);
+  --popover: var(--elevated);
   --popover-foreground: var(--text);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--text);
@@ -109,11 +115,19 @@ html:not(.dark) {
 }
 
 /* ==========================================================================
-   Accent Themes: purple (default), cyan, amber, rose
+   Accent Themes: orange (brand default), purple, cyan, amber, rose
    ========================================================================== */
 
-[data-accent="purple"],
+[data-accent="orange"],
 :root:not([data-accent]) {
+  --primary: #ff6a1a;
+  --primary-hover: #e55a0f;
+  --primary-foreground: #ffffff;
+  --primary-subtle: rgba(255, 106, 26, 0.15);
+  --ring: #ff6a1a;
+}
+
+[data-accent="purple"] {
   --primary: #8b5cf6;
   --primary-hover: #7c3aed;
   --primary-foreground: #ffffff;

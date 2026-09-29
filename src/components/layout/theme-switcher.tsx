@@ -25,6 +25,7 @@ export function ThemeSwitcher() {
   );
 
   const accents: { id: AccentColor; label: string; color: string }[] = [
+    { id: "orange", label: "Orange (Brand)", color: "bg-brand-orange" },
     { id: "purple", label: "Purple", color: "bg-purple" },
     { id: "cyan", label: "Cyan", color: "bg-cyan" },
     { id: "amber", label: "Amber", color: "bg-amber" },

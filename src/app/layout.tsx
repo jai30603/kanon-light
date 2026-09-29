@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Inter, Sora } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { Header } from "@/components/layout/header";
@@ -17,11 +17,11 @@ const inter = Inter({
   weight: ["400", "500", "600", "700"],
 });
 
-const spaceGrotesk = Space_Grotesk({
+const sora = Sora({
   variable: "--font-heading",
   subsets: ["latin"],
   display: "swap",
-  weight: ["600", "700"],
+  weight: ["600", "700", "800"],
 });
 
 export const viewport: Viewport = {
@@ -66,7 +66,11 @@ export default async function RootLayout({
               (function() {
                 try {
                   var a = localStorage.getItem('kanon-accent');
-                  if (a) document.documentElement.setAttribute('data-accent', a);
+                  if (a) {
+                    document.documentElement.setAttribute('data-accent', a);
+                  } else {
+                    document.documentElement.setAttribute('data-accent', 'orange');
+                  }
                 } catch(e) {}
               })();
             `,
@@ -74,7 +78,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} bg-background text-text flex min-h-screen flex-col font-sans antialiased`}
+        className={`${inter.variable} ${sora.variable} bg-background text-text flex min-h-screen flex-col font-sans antialiased`}
       >
         <ThemeProvider
           attribute="class"

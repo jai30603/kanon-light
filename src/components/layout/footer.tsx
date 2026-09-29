@@ -1,19 +1,14 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 export function Footer() {
   return (
     <footer className="border-border bg-surface border-t py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary/15 border-primary/30 text-primary flex h-6 w-6 items-center justify-center rounded-[var(--radius-button)] border">
-              <Sparkles className="h-3.5 w-3.5" />
-            </div>
-            <span className="font-heading text-text text-xs font-bold tracking-wider uppercase">
-              Kanon Light
-            </span>
-            <span className="text-muted text-xs">
+          <div className="flex items-center gap-3">
+            <BrandLogo size="sm" href="/" />
+            <span className="text-muted hidden text-xs sm:inline">
               — Social anime, manga & manhwa platform
             </span>
           </div>

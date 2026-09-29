@@ -15,18 +15,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sparkles,
-  Search,
-  Bell,
-  User,
-  Bookmark,
-  Settings,
-  LogOut,
-} from "lucide-react";
+import { Search, Bell, User, Bookmark, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SessionUser, UserProfile } from "@/lib/types";
 import { logoutAction } from "@/features/auth/actions";
+
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 export interface HeaderProps {
   currentUser?: SessionUser | UserProfile | null;
@@ -58,17 +52,7 @@ export function Header({ currentUser }: HeaderProps) {
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
         {/* Left: Logo & Desktop Navigation */}
         <div className="flex items-center gap-6 md:gap-8">
-          <Link
-            href="/"
-            className="text-text hover:text-primary focus-visible:ring-primary flex items-center gap-2 rounded font-bold tracking-tight transition-colors focus:outline-none focus-visible:ring-1"
-          >
-            <div className="bg-primary/15 border-primary/30 text-primary flex h-7 w-7 items-center justify-center rounded-[var(--radius-button)] border">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <span className="font-heading text-base font-extrabold tracking-wider uppercase">
-              Kanon Light
-            </span>
-          </Link>
+          <BrandLogo size="md" href="/" />
 
           {/* Desktop Navigation Links */}
           <nav className="hidden items-center gap-1 md:flex">

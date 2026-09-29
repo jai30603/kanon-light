@@ -15,9 +15,9 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Framework**: Next.js (App Router, latest version)
 - **Language**: TypeScript (`strict: true` enabled)
 - **Styling**: Tailwind CSS + shadcn/ui architecture
-- **Typography**: Two-font system loaded via `next/font` (Inter for UI, Space Grotesk for Headings, Tabular numbers for data)
+- **Typography**: Two-font system loaded via `next/font` (Inter for UI, Sora for Headings and Brand Wordmarks, Tabular numbers for data)
 - **Animation**: Motion (`framer-motion` / `motion`) with strict `prefers-reduced-motion` compliance
-- **Theme**: `next-themes` (Dark theme default + Light theme + 4 accent palettes: purple, cyan, amber, rose)
+- **Theme**: `next-themes` (Dark theme default + Rebuilt warm Light theme + 5 accent palettes: orange [brand default], purple, cyan, amber, rose)
 - **Database & Auth**: Supabase (PostgreSQL + Auth) via `@supabase/ssr`
 - **ORM & Migrations**: Drizzle ORM + `drizzle-kit`
 - **Code Quality**: ESLint + Prettier (with Tailwind plugin)
@@ -27,24 +27,37 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ## 3. Design Tokens & Styling Rules
 
-**Aesthetic Core**: Dark, dense, cinematic, structured. Small radii, crisp borders over shadows, no heavy glassmorphism or glow, content first.
+**Aesthetic Core**: Dark, dense, cinematic, structured. Warm geometric light mode. Small radii, crisp borders over shadows, no heavy glassmorphism or glow, content first.
 
-### Color Palette (CSS Variables in `src/styles/tokens.css`)
+### Brand Identity & Colors (CSS Variables in `src/styles/tokens.css`)
+
+- **Brand Orange**: `#FF6A1A` (`--brand-orange` / default `--primary`)
+- **Brand Red**: `#FF3D2E` (`--brand-red`)
+- **Brand Gradient**: `linear-gradient(135deg, #FF7A1A 0%, #FF3D2E 100%)` (`--brand-gradient` - for logo mark, key CTAs, and hero accents only)
+- **Selectable Accents**: Orange (default), Purple (`#8B5CF6`), Cyan (`#06B6D4`), Amber (`#F59E0B`), Rose (`#F43F5E`)
+- **Verdict Tier Colors (Fixed & Decoupled)**: Tier 1 Skip: Danger (`#EF4444`), Tier 2 Decent: Amber (`#F59E0B`), Tier 3 Recommended: Cyan (`#06B6D4`), Tier 4 Masterpiece: Purple (`#8B5CF6`).
+
+### Dark Mode Tokens (Default)
 
 - **Background**: `#08090D` (`--background` / `bg-background`)
 - **Surface**: `#101217` (`--surface` / `bg-surface`)
 - **Surface-2**: `#15171D` (`--surface-2` / `bg-surface-2`)
 - **Elevated**: `#1A1D24` (`--elevated` / `bg-elevated`)
 - **Border**: `#292D36` (`--border` / `border-border`)
-- **Primary (Purple)**: `#8B5CF6` (`--primary` / `bg-primary`, `text-primary`)
-- **Cyan**: `#06B6D4` (`--cyan` / `text-cyan`, `bg-cyan`)
-- **Amber**: `#F59E0B` (`--amber` / `text-amber`, `bg-amber`)
-- **Rose**: `#F43F5E` (`--rose` / `text-rose`, `bg-rose`)
-- **Success**: `#22C55E` (`--success` / `text-success`, `bg-success`)
-- **Danger**: `#EF4444` (`--danger` / `text-danger`, `bg-danger`)
 - **Text (Primary)**: `#F5F5F5` (`--text` / `text-text`)
 - **Text (Secondary)**: `#A1A1AA` (`--text-secondary` / `text-text-secondary`)
-- **Muted**: `#9CA3AF` (Dark) / `#576071` (Light) (`--muted` / `text-muted` - WCAG AA compliant)
+- **Muted**: `#9CA3AF` (`--muted` / `text-muted` - WCAG AA compliant)
+
+### Light Mode Tokens (Rebuilt)
+
+- **Background**: `#FAFAF9` (warm off-white)
+- **Surface**: `#FFFFFF`
+- **Surface-2**: `#F5F4F2`
+- **Elevated**: `#FFFFFF` (with visible border)
+- **Border**: `#E5E3DF`
+- **Text (Primary)**: `#14140F` (near-black)
+- **Text (Secondary)**: `#5A5850` (verified > 4.5:1 contrast against all light surfaces)
+- **Muted**: `#86847A`
 
 ### Radii Tokens
 
@@ -55,7 +68,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 ### Mandatory Token & Styling Rules
 
 1. **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface`, `text-primary`, `border-border`, `rounded-[var(--radius-card)]`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes inside JSX / TSX or CSS classes.
-2. **TWO-FONT SYSTEM**: Only Inter (UI / body / numbers with `tabular-nums`) and Space Grotesk (Headings) via `next/font`.
+2. **TWO-FONT SYSTEM**: Inter (UI / body / numbers with `tabular-nums`) and Sora (Headings / Wordmark) via `next/font`.
 3. **MOCK DATA HYGIENE**: Mock data lives exclusively in `src/lib/mock`. Components receive data strictly via props; components never import from `src/lib/mock`.
 4. **NO EXTERNAL IMAGES/ASSETS**: All covers and placeholders are rendered via pure CSS/SVG gradients.
 
@@ -63,7 +76,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ## 4. Component Inventory (`src/components/`)
 
-- **Primitives (`src/components/ui/`)**: `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge`, `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`, `SampleDataNote` (centralized mock preview indicator).
+- **Primitives (`src/components/ui/`)**: `BrandLogo`, `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge`, `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`, `SampleDataNote` (centralized mock preview indicator).
 - **Domain Components (`src/components/ui/`)**:
   - `TitleCard`: CSS gradient poster placeholder, metadata, hover lift.
   - `TitleRow` & `TitleGrid`: Responsive carousel row with navigation buttons and multi-column grid.
@@ -72,10 +85,10 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - `StatusSelect`: Library status menu (_Watching/Reading_, _Completed_, _Plan to_, _On Hold_, _Dropped_).
   - `ReviewCard`: Review card with spoiler blur toggle, like counter, and a11y screen-reader protection.
 - **Layout Shell (`src/components/layout/`)**:
-  - `Header`: Desktop navigation, search trigger (`⌘K`), notification icon, theme popover, avatar menu.
+  - `Header`: Desktop navigation, search trigger (`⌘K`), notification icon, theme popover, avatar menu, BrandLogo lockup.
   - `MobileTabBar`: Fixed bottom navigation with safe-area insets.
   - `GlobalSearch`: Quick search modal overlay with keyboard shortcut (`⌘K` / `Ctrl+K`).
-  - `ThemeSwitcher`: Color mode (`dark`/`light`/`auto`) + 4-accent selector (`purple`, `cyan`, `amber`, `rose`).
+  - `ThemeSwitcher`: Color mode (`dark`/`light`/`auto`) + 5-accent selector (`orange` [brand], `purple`, `cyan`, `amber`, `rose`).
   - `Footer`: Legal links and branding.
 
 ---

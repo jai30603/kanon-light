@@ -6,7 +6,7 @@ import {
   type ThemeProviderProps,
 } from "next-themes";
 
-export type AccentColor = "purple" | "cyan" | "amber" | "rose";
+export type AccentColor = "orange" | "purple" | "cyan" | "amber" | "rose";
 
 interface AccentContextType {
   accent: AccentColor;
@@ -14,7 +14,7 @@ interface AccentContextType {
 }
 
 const AccentContext = React.createContext<AccentContextType>({
-  accent: "purple",
+  accent: "orange",
   setAccent: () => {},
 });
 
@@ -23,16 +23,19 @@ export function useAccent() {
 }
 
 function getStoredAccent(): AccentColor {
-  if (typeof window === "undefined") return "purple";
+  if (typeof window === "undefined") return "orange";
   try {
     const stored = localStorage.getItem("kanon-accent") as AccentColor;
-    if (stored && ["purple", "cyan", "amber", "rose"].includes(stored)) {
+    if (
+      stored &&
+      ["orange", "purple", "cyan", "amber", "rose"].includes(stored)
+    ) {
       return stored;
     }
   } catch {
     // ignore
   }
-  return "purple";
+  return "orange";
 }
 
 function subscribeToAccent(callback: () => void) {
@@ -45,7 +48,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   const accent = React.useSyncExternalStore(
     subscribeToAccent,
     getStoredAccent,
-    () => "purple" as AccentColor
+    () => "orange" as AccentColor
   );
 
   const setAccent = React.useCallback((newAccent: AccentColor) => {
