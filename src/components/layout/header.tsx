@@ -15,12 +15,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Search, Bell, User, Bookmark, Settings, LogOut } from "lucide-react";
+import { Search, User, Bookmark, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SessionUser, UserProfile } from "@/lib/types";
 import { logoutAction } from "@/features/auth/actions";
 
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 export interface HeaderProps {
   currentUser?: SessionUser | UserProfile | null;
@@ -97,16 +98,9 @@ export function Header({ currentUser }: HeaderProps) {
             </kbd>
           </button>
 
-          {/* Notification Button */}
+          {/* Notification Bell with Dropdown Inbox & Realtime Indicator */}
           {currentUser && (
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors focus-visible:ring-1 focus-visible:outline-none"
-            >
-              <Bell className="h-4 w-4" />
-              <span className="bg-primary absolute top-2 right-2 h-1.5 w-1.5 rounded-full" />
-            </button>
+            <NotificationBell currentUsername={currentUser.username} />
           )}
 
           {/* Theme Customizer Switcher */}

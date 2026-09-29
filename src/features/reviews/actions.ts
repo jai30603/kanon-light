@@ -11,6 +11,7 @@ import {
 } from "@/lib/validation/ratings";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { createNotification } from "@/features/notifications/queries";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -249,6 +250,7 @@ export async function toggleReviewLikeAction(
       .select({
         id: schema.reviews.id,
         userId: schema.reviews.userId,
+        titleId: schema.reviews.titleId,
         likeCount: schema.reviews.likeCount,
       })
       .from(schema.reviews)
@@ -295,6 +297,15 @@ export async function toggleReviewLikeAction(
         reviewId,
       });
       liked = true;
+
+      // Create In-App Notification for review owner
+      await createNotification({
+        recipientId: targetReview.userId,
+        actorId: session.user.id,
+        type: "review_like",
+        reviewId: targetReview.id,
+        titleId: targetReview.titleId,
+      });
     }
 
     // Query refreshed likeCount

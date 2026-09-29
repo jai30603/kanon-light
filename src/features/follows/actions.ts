@@ -11,6 +11,7 @@ import {
 } from "@/lib/validation/social";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { createNotification } from "@/features/notifications/queries";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -101,7 +102,10 @@ export async function followUserAction(
       )
       .limit(1);
 
+    let followId: string;
+
     if (existing.length > 0) {
+      followId = existing[0].id;
       if (existing[0].status === followStatus) {
         return {
           success: true,
@@ -117,14 +121,26 @@ export async function followUserAction(
         })
         .where(eq(schema.follows.id, existing[0].id));
     } else {
-      await db.insert(schema.follows).values({
-        followerId: session.user.id,
-        followingId: targetUserId,
-        status: followStatus,
-        createdAt: new Date(),
-        respondedAt: followStatus === "accepted" ? new Date() : null,
-      });
+      const [inserted] = await db
+        .insert(schema.follows)
+        .values({
+          followerId: session.user.id,
+          followingId: targetUserId,
+          status: followStatus,
+          createdAt: new Date(),
+          respondedAt: followStatus === "accepted" ? new Date() : null,
+        })
+        .returning({ id: schema.follows.id });
+      followId = inserted.id;
     }
+
+    // Create In-App Notification for target user
+    await createNotification({
+      recipientId: targetUserId,
+      actorId: session.user.id,
+      type: followStatus === "pending" ? "follow_request" : "new_follower",
+      followId,
+    });
 
     revalidatePath(`/u/${targetUser.username}`);
     revalidatePath(`/u/${session.profile.username}`);
@@ -248,6 +264,14 @@ export async function respondFollowRequestAction(
           respondedAt: new Date(),
         })
         .where(eq(schema.follows.id, followId));
+
+      // Notify the original follower that their request was accepted
+      await createNotification({
+        recipientId: request[0].followerId,
+        actorId: session.user.id,
+        type: "follow_accepted",
+        followId,
+      });
     } else {
       await db.delete(schema.follows).where(eq(schema.follows.id, followId));
     }

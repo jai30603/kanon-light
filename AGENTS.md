@@ -109,7 +109,9 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - 4-tier verdict system (`Skip`, `Decent`, `Recommended`, `Masterpiece`), trigger-maintained `titles_verdict_summary` table, real library tracking (`watching`, `completed`, `plan_to`, `on_hold`, `dropped`), user text reviews with spoiler toggles and reactions, profile statistics and real library/reviews views.
 - [x] **Phase 6: Following System, Collections & Public Post Feed**
   - Follow request/approval system for private profiles, collections management & reordering, public timeline posts feed (`review`, `collection_share`, `badge` shell), cursor pagination, and rights-gated feed visibility.
-- [ ] **Phase 7: User Profiles & Taste-Matching Engine**
+- [x] **Phase 7: In-App Real-Time Notifications & Inbox**
+  - In-app notifications table with RLS, Supabase Realtime publication, trigger hooks on follow/accept/like actions, strict self-notification prevention, unread badge counter, and interactive dropdown inbox with mark-as-read controls.
+- [ ] **Phase 8: User Profiles & Taste-Matching Engine**
   - Public profile showcases, rating distributions, genre breakdowns, Taste Circle similarity matching algorithms, taste overlap scores, personalized recommendations.
 
 ---
@@ -272,7 +274,41 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 11. Content Security Policy (CSP) & Migrations
+## 11. In-App Notifications & Real-Time Delivery (Phase 7)
+
+### Database Schemas & Types
+
+- **`public.notifications`**:
+  - `recipient_id`: references `auth.users(id)` ON DELETE CASCADE.
+  - `actor_id`: references `auth.users(id)` ON DELETE CASCADE null (for system notices).
+  - `type`: `'follow_request' | 'follow_accepted' | 'new_follower' | 'review_like'`.
+  - `follow_id`: references `public.follows(id)` ON DELETE CASCADE null.
+  - `review_id`: references `public.reviews(id)` ON DELETE CASCADE null.
+  - `title_id`: references `public.titles(id)` ON DELETE CASCADE null (denormalized for fast rendering).
+  - `is_read`: boolean default `false`.
+  - CHECK constraint enforcing type-appropriate foreign keys.
+  - Indexes on `(recipient_id, created_at desc)` and `(recipient_id, is_read)`.
+
+### Notification Creation & Strict Rules
+
+1. **NO SELF-NOTIFICATIONS**: Actions performed on one's own content (e.g. self-follow, self-like) never create notification rows.
+2. **LIKE / UNLIKE IDEMPOTENCY**: Liking creates a `review_like` notification for the review author. Unliking does **not** delete the notification row (matching modern social network conventions).
+3. **FOLLOW WORKFLOWS**:
+   - Following a private profile creates `follow_request`.
+   - Following a public profile creates `new_follower`.
+   - Approving a follow request creates `follow_accepted` for the original requester.
+   - Denying a follow request creates no notification.
+4. **REALTIME DASHBOARD REQUIREMENT**:
+   - Supabase Realtime publication is added via migration (`drizzle/0004_phase7_notifications.sql`).
+   - One-time dashboard confirmation: Database > Replication > enable for the `notifications` table.
+5. **ROW LEVEL SECURITY (RLS)**:
+   - **SELECT / UPDATE**: Authenticated users can only read and mark-as-read their own notifications (`auth.uid() = recipient_id`).
+   - **INSERT**: Server-only (notifications are created strictly within authenticated server actions).
+   - **DELETE**: No client delete policy.
+
+---
+
+## 12. Content Security Policy (CSP) & Migrations
 
 ### Content Security Policy (CSP) Architecture
 
@@ -284,7 +320,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Database Migrations
 
-- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`, `drizzle/0001_phase3_catalog.sql`, `drizzle/0002_phase5_ratings.sql`, `drizzle/0003_phase6_social.sql`).
+- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`, `drizzle/0001_phase3_catalog.sql`, `drizzle/0002_phase5_ratings.sql`, `drizzle/0003_phase6_social.sql`, `drizzle/0004_phase7_notifications.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
 - **NO AUTO-APPLY / NO SCRIPTS**: AI agents and automated scripts MUST NEVER run migrations directly against the database or execute helper scripts (no `apply-migration-*.ts`, no auto-runners). Migration files are prepared as static SQL artifacts in `drizzle/` and handed off to the user to review and run in the Supabase SQL Editor.
 - **Applied migrations are never edited; changes go in new numbered files.**
@@ -296,17 +332,18 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 12. NOT-BUILDING-YET List (Strict Prohibition)
+## 13. NOT-BUILDING-YET List (Strict Prohibition)
 
 **Do NOT build or add any of the following features on your own until explicitly directed in their scheduled phase:**
 
+- ❌ Email / Push notification delivery
+- ❌ Notification preferences / mute settings UI
 - ❌ Comments / replies on posts
-- ❌ In-app real notification delivery engine
 - ❌ Discussion spaces / forum threads / polls
 - ❌ Image / video user post uploads
 - ❌ Badge unlocking engine (reserved for later gamification)
 - ❌ Global user search (reserved for dedicated pass)
-- ❌ Taste Circle / taste-matching (reserved for Phase 7)
+- ❌ Taste Circle / taste-matching (reserved for Phase 8)
 - ❌ Payment or subscription systems
 - ❌ AI / Machine Learning integrations
 - ❌ Manga/manhwa scraping scripts
@@ -315,7 +352,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 13. Verification Commands
+## 14. Verification Commands
 
 - `pnpm dev`: Starts Next.js development server
 - `pnpm build`: Validates TypeScript strict mode and creates production build
@@ -325,7 +362,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 14. Known Follow-ups & Deferred Items
+## 15. Known Follow-ups & Deferred Items
 
 - **Brand Identity & UI Polish**: Brand identity is functionally complete but not fully polished — full 8 accent/theme combination QA, real logo SVG/PNG asset integration (currently placeholder), and font fine-tuning (Sora vs alternatives) are deferred to a dedicated UI/UX polish pass before launch, not during feature phases.
 

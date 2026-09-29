@@ -10,6 +10,7 @@ export interface ToastMessage {
   title: string;
   description?: string;
   type?: "success" | "danger" | "info";
+  onClick?: () => void;
 }
 
 interface ToastContextType {
@@ -28,13 +29,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
 
   const toast = React.useCallback(
-    ({ title, description, type = "info" }: Omit<ToastMessage, "id">) => {
+    ({
+      title,
+      description,
+      type = "info",
+      onClick,
+    }: Omit<ToastMessage, "id">) => {
       const id = Math.random().toString(36).substring(2, 9);
-      setToasts((prev) => [...prev, { id, title, description, type }]);
+      setToasts((prev) => [...prev, { id, title, description, type, onClick }]);
 
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3500);
+      }, 4500);
     },
     []
   );
@@ -72,8 +78,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   scale: 0.95,
                   transition: { duration: 0.15 },
                 }}
+                onClick={() => {
+                  if (t.onClick) {
+                    t.onClick();
+                    removeToast(t.id);
+                  }
+                }}
                 className={cn(
-                  "border-border bg-elevated text-text pointer-events-auto flex items-start gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-2xl"
+                  "border-border bg-elevated text-text pointer-events-auto flex items-start gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-2xl",
+                  t.onClick &&
+                    "hover:border-primary/50 cursor-pointer transition-colors"
                 )}
               >
                 <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", iconColor)} />
@@ -87,7 +101,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => removeToast(t.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeToast(t.id);
+                  }}
                   className="text-muted hover:text-text cursor-pointer rounded p-0.5"
                 >
                   <X className="h-3.5 w-3.5" />

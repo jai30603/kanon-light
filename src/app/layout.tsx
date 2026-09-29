@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Sora } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
+import { NotificationsProvider } from "@/features/notifications/notifications-context";
 import { Header } from "@/components/layout/header";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { Footer } from "@/components/layout/footer";
@@ -87,14 +88,16 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <ToastProvider>
-            <GlobalSearch>
-              <Header currentUser={currentUser} />
-              <main className="flex flex-1 flex-col pb-20 md:pb-0">
-                {children}
-              </main>
-              <Footer />
-              <MobileTabBar currentUser={currentUser} />
-            </GlobalSearch>
+            <NotificationsProvider currentUser={currentUser}>
+              <GlobalSearch>
+                <Header currentUser={currentUser} />
+                <main className="flex flex-1 flex-col pb-20 md:pb-0">
+                  {children}
+                </main>
+                <Footer />
+                <MobileTabBar currentUser={currentUser} />
+              </GlobalSearch>
+            </NotificationsProvider>
           </ToastProvider>
         </ThemeProvider>
       </body>

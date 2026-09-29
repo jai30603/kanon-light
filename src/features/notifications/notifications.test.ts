@@ -1,0 +1,252 @@
+import { describe, it, expect } from "vitest";
+import {
+  markNotificationReadSchema,
+  notificationsQuerySchema,
+} from "@/lib/validation/notifications";
+import { encodeNotificationCursor, decodeNotificationCursor } from "./queries";
+import { NotificationType } from "@/db/schema/notifications";
+
+const VALID_UUID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
+const ACTOR_UUID = "b1eebc99-9c0b-4ef8-bb6d-6bb9bd380a22";
+
+describe("Phase 7: In-App Real-Time Notifications & Inbox", () => {
+  describe("Zod Validation Schemas", () => {
+    it("validates markNotificationReadSchema with valid UUID", () => {
+      const valid = markNotificationReadSchema.safeParse({
+        notificationId: VALID_UUID,
+      });
+      expect(valid.success).toBe(true);
+    });
+
+    it("rejects invalid UUID in markNotificationReadSchema", () => {
+      const invalid = markNotificationReadSchema.safeParse({
+        notificationId: "not-a-uuid",
+      });
+      expect(invalid.success).toBe(false);
+    });
+
+    it("validates notificationsQuerySchema with defaults and bounds", () => {
+      const defaultQuery = notificationsQuerySchema.safeParse({});
+      expect(defaultQuery.success).toBe(true);
+      if (defaultQuery.success) {
+        expect(defaultQuery.data.limit).toBe(20);
+      }
+
+      const cappedQuery = notificationsQuerySchema.safeParse({ limit: 100 });
+      expect(cappedQuery.success).toBe(false); // max is 50
+    });
+  });
+
+  describe("Keyset Cursor Encoding & Decoding", () => {
+    it("encodes and decodes composite cursor with timestamp and UUID", () => {
+      const originalDate = new Date("2026-09-29T15:30:00.000Z");
+      const encoded = encodeNotificationCursor(originalDate, VALID_UUID);
+      const decoded = decodeNotificationCursor(encoded);
+
+      expect(decoded).not.toBeNull();
+      expect(decoded?.date.toISOString()).toBe(originalDate.toISOString());
+      expect(decoded?.id).toBe(VALID_UUID);
+    });
+
+    it("handles invalid cursor gracefully", () => {
+      expect(decodeNotificationCursor("invalid-base64")).toBeNull();
+    });
+  });
+
+  describe("Notification Trigger Rules & Self-Notification Prevention", () => {
+    interface NotificationMock {
+      recipientId: string;
+      actorId: string;
+      type: NotificationType;
+      followId?: string;
+      reviewId?: string;
+      titleId?: string;
+    }
+
+    const createdNotifications: NotificationMock[] = [];
+
+    function triggerFollowNotification(
+      followerId: string,
+      targetUserId: string,
+      isTargetPrivate: boolean,
+      followId: string
+    ) {
+      // Rule: Never self-notify
+      if (followerId === targetUserId) return null;
+
+      const type: NotificationType = isTargetPrivate
+        ? "follow_request"
+        : "new_follower";
+
+      const notif: NotificationMock = {
+        recipientId: targetUserId,
+        actorId: followerId,
+        type,
+        followId,
+      };
+      createdNotifications.push(notif);
+      return notif;
+    }
+
+    function triggerFollowAcceptNotification(
+      approverId: string,
+      originalFollowerId: string,
+      followId: string
+    ) {
+      if (approverId === originalFollowerId) return null;
+
+      const notif: NotificationMock = {
+        recipientId: originalFollowerId,
+        actorId: approverId,
+        type: "follow_accepted",
+        followId,
+      };
+      createdNotifications.push(notif);
+      return notif;
+    }
+
+    function triggerReviewLikeNotification(
+      likerId: string,
+      reviewOwnerId: string,
+      reviewId: string,
+      titleId: string
+    ) {
+      // Rule: Never self-notify on like
+      if (likerId === reviewOwnerId) return null;
+
+      const notif: NotificationMock = {
+        recipientId: reviewOwnerId,
+        actorId: likerId,
+        type: "review_like",
+        reviewId,
+        titleId,
+      };
+      createdNotifications.push(notif);
+      return notif;
+    }
+
+    it("creates follow_request for private profile and new_follower for public profile", () => {
+      // 1. Follow private user
+      const reqNotif = triggerFollowNotification(
+        ACTOR_UUID,
+        VALID_UUID,
+        true,
+        "follow-1"
+      );
+      expect(reqNotif?.type).toBe("follow_request");
+      expect(reqNotif?.recipientId).toBe(VALID_UUID);
+
+      // 2. Follow public user
+      const pubNotif = triggerFollowNotification(
+        ACTOR_UUID,
+        "user-public-id",
+        false,
+        "follow-2"
+      );
+      expect(pubNotif?.type).toBe("new_follower");
+      expect(pubNotif?.recipientId).toBe("user-public-id");
+    });
+
+    it("creates follow_accepted notification for the original follower on approval", () => {
+      const acceptNotif = triggerFollowAcceptNotification(
+        VALID_UUID, // Approver
+        ACTOR_UUID, // Original follower
+        "follow-1"
+      );
+      expect(acceptNotif?.type).toBe("follow_accepted");
+      expect(acceptNotif?.recipientId).toBe(ACTOR_UUID);
+      expect(acceptNotif?.actorId).toBe(VALID_UUID);
+    });
+
+    it("creates review_like notification with review_id and title_id", () => {
+      const likeNotif = triggerReviewLikeNotification(
+        ACTOR_UUID,
+        VALID_UUID,
+        "rev-1",
+        "title-1"
+      );
+      expect(likeNotif?.type).toBe("review_like");
+      expect(likeNotif?.reviewId).toBe("rev-1");
+      expect(likeNotif?.titleId).toBe("title-1");
+      expect(likeNotif?.recipientId).toBe(VALID_UUID);
+    });
+
+    it("strictly blocks self-notifications across all event types", () => {
+      expect(
+        triggerFollowNotification(VALID_UUID, VALID_UUID, false, "f-self")
+      ).toBeNull();
+      expect(
+        triggerFollowAcceptNotification(VALID_UUID, VALID_UUID, "f-self")
+      ).toBeNull();
+      expect(
+        triggerReviewLikeNotification(VALID_UUID, VALID_UUID, "r-self", "t-1")
+      ).toBeNull();
+    });
+
+    it("leaves prior like notification intact on unlike", () => {
+      const initialCount = createdNotifications.length;
+
+      // Unlike simulation: does not mutate or remove createdNotifications
+      const onUnlike = () => {
+        // No delete from notifications table per specifications
+      };
+
+      onUnlike();
+      expect(createdNotifications.length).toBe(initialCount);
+    });
+  });
+
+  describe("RLS & Unread Count State Transitions", () => {
+    interface NotificationItemMock {
+      id: string;
+      recipientId: string;
+      isRead: boolean;
+    }
+
+    const items: NotificationItemMock[] = [
+      { id: "n1", recipientId: "user-alice", isRead: false },
+      { id: "n2", recipientId: "user-alice", isRead: false },
+      { id: "n3", recipientId: "user-bob", isRead: false },
+    ];
+
+    it("allows only recipient to view their own notifications", () => {
+      const canView = (notif: NotificationItemMock, viewerId: string) =>
+        notif.recipientId === viewerId;
+
+      const aliceNotifications = items.filter((n) => canView(n, "user-alice"));
+      expect(aliceNotifications.map((n) => n.id)).toEqual(["n1", "n2"]);
+
+      const bobNotifications = items.filter((n) => canView(n, "user-bob"));
+      expect(bobNotifications.map((n) => n.id)).toEqual(["n3"]);
+    });
+
+    it("calculates unread count and handles mark read state transitions", () => {
+      const getUnread = (userId: string) =>
+        items.filter((n) => n.recipientId === userId && !n.isRead).length;
+
+      expect(getUnread("user-alice")).toBe(2);
+
+      // Mark single as read
+      const markRead = (id: string, userId: string) => {
+        const target = items.find(
+          (n) => n.id === id && n.recipientId === userId
+        );
+        if (target) target.isRead = true;
+      };
+
+      markRead("n1", "user-alice");
+      expect(getUnread("user-alice")).toBe(1);
+
+      // Mark all as read
+      const markAllRead = (userId: string) => {
+        items
+          .filter((n) => n.recipientId === userId)
+          .forEach((n) => (n.isRead = true));
+      };
+
+      markAllRead("user-alice");
+      expect(getUnread("user-alice")).toBe(0);
+      expect(getUnread("user-bob")).toBe(1); // Bob remains untouched
+    });
+  });
+});

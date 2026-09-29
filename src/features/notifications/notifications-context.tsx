@@ -1,0 +1,288 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { useToast } from "@/components/ui/toast";
+import { SessionUser } from "@/lib/types";
+import { NotificationItem } from "./queries";
+import {
+  getNotificationsAction,
+  markNotificationAsReadAction,
+  markAllNotificationsAsReadAction,
+  getUnreadCountAction,
+} from "./actions";
+
+export interface NotificationsContextType {
+  unreadCount: number;
+  notifications: NotificationItem[];
+  isLoading: boolean;
+  hasMore: boolean;
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
+  loadMore: () => Promise<void>;
+  markAsRead: (notificationId: string) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
+  refresh: () => Promise<void>;
+}
+
+const NotificationsContext =
+  React.createContext<NotificationsContextType | null>(null);
+
+export function useNotifications() {
+  const ctx = React.useContext(NotificationsContext);
+  if (!ctx) {
+    throw new Error(
+      "useNotifications must be used within a NotificationsProvider"
+    );
+  }
+  return ctx;
+}
+
+export interface NotificationsProviderProps {
+  children: React.ReactNode;
+  currentUser?: SessionUser | null;
+}
+
+export function NotificationsProvider({
+  children,
+  currentUser,
+}: NotificationsProviderProps) {
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [unreadCount, setUnreadCount] = React.useState(0);
+  const [notifications, setNotifications] = React.useState<NotificationItem[]>(
+    []
+  );
+  const [nextCursor, setNextCursor] = React.useState<string | null>(null);
+  const [hasMore, setHasMore] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [isInitialLoaded, setIsInitialLoaded] = React.useState(false);
+
+  // 1. Initial unread count fetch
+  React.useEffect(() => {
+    let isMounted = true;
+
+    if (!currentUser) {
+      return;
+    }
+
+    async function fetchCount() {
+      const res = await getUnreadCountAction();
+      if (isMounted && res.success && res.data) {
+        setUnreadCount(res.data.unreadCount);
+      }
+    }
+
+    fetchCount();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUser]);
+
+  // 2. Fetch notifications list when inbox opens
+  const refresh = React.useCallback(async () => {
+    if (!currentUser) return;
+    setIsLoading(true);
+    try {
+      const res = await getNotificationsAction({ limit: 20 });
+      if (res.success && res.data) {
+        setNotifications(res.data.notifications);
+        setNextCursor(res.data.nextCursor);
+        setHasMore(res.data.hasMore);
+        setUnreadCount(res.data.unreadCount);
+        setIsInitialLoaded(true);
+      }
+    } catch (err) {
+      console.error("Failed to load notifications:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentUser]);
+
+  const handleSetIsOpen = React.useCallback(
+    (open: boolean) => {
+      setIsOpen(open);
+      if (open && currentUser && !isInitialLoaded) {
+        refresh();
+      }
+    },
+    [currentUser, isInitialLoaded, refresh]
+  );
+
+  // 3. Load more pagination
+  const loadMore = React.useCallback(async () => {
+    if (!currentUser || isLoading || !hasMore || !nextCursor) return;
+    setIsLoading(true);
+    try {
+      const res = await getNotificationsAction({
+        cursor: nextCursor,
+        limit: 20,
+      });
+      if (res.success && res.data) {
+        setNotifications((prev) => [...prev, ...res.data!.notifications]);
+        setNextCursor(res.data.nextCursor);
+        setHasMore(res.data.hasMore);
+      }
+    } catch (err) {
+      console.error("Failed to load more notifications:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentUser, isLoading, hasMore, nextCursor]);
+
+  // 4. Mark single notification as read
+  const markAsRead = React.useCallback(async (notificationId: string) => {
+    // Optimistic update
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
+    );
+    setUnreadCount((prev) => Math.max(0, prev - 1));
+
+    try {
+      await markNotificationAsReadAction({ notificationId });
+    } catch (err) {
+      console.error("Failed to mark notification as read:", err);
+    }
+  }, []);
+
+  // 5. Mark all as read
+  const markAllAsRead = React.useCallback(async () => {
+    // Optimistic update
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setUnreadCount(0);
+
+    try {
+      await markAllNotificationsAsReadAction();
+    } catch (err) {
+      console.error("Failed to mark all notifications as read:", err);
+    }
+  }, []);
+
+  // 6. Supabase Realtime Subscription
+  React.useEffect(() => {
+    if (!currentUser?.id) return;
+
+    const supabase = createClient();
+    const channelName = `realtime-notifications:${currentUser.id}`;
+
+    const channel = supabase
+      .channel(channelName)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `recipient_id=eq.${currentUser.id}`,
+        },
+        async () => {
+          // (a) Immediately increment unread count
+          setUnreadCount((prev) => prev + 1);
+
+          // (b) Fetch latest notification details for rich toast
+          try {
+            const res = await getNotificationsAction({ limit: 1 });
+            if (res.success && res.data && res.data.notifications.length > 0) {
+              const latest = res.data.notifications[0];
+
+              // Prepend to current inbox list if open
+              setNotifications((prev) => [
+                latest,
+                ...prev.filter((n) => n.id !== latest.id),
+              ]);
+
+              // Construct toast title & description per type
+              let toastTitle = "New Notification";
+              let toastDesc = "";
+              let onClick = () => {};
+
+              const actorName =
+                latest.actor?.displayName ||
+                latest.actor?.username ||
+                "Someone";
+
+              switch (latest.type) {
+                case "follow_request":
+                  toastTitle = "Follow Request";
+                  toastDesc = `${actorName} requested to follow you.`;
+                  onClick = () => {
+                    router.push(`/u/${currentUser.username}`);
+                  };
+                  break;
+
+                case "new_follower":
+                  toastTitle = "New Follower";
+                  toastDesc = `${actorName} started following you.`;
+                  onClick = () => {
+                    if (latest.actor?.username) {
+                      router.push(`/u/${latest.actor.username}`);
+                    }
+                  };
+                  break;
+
+                case "follow_accepted":
+                  toastTitle = "Follow Request Accepted";
+                  toastDesc = `${actorName} accepted your follow request.`;
+                  onClick = () => {
+                    if (latest.actor?.username) {
+                      router.push(`/u/${latest.actor.username}`);
+                    }
+                  };
+                  break;
+
+                case "review_like":
+                  toastTitle = "Review Liked";
+                  toastDesc = `${actorName} liked your review${latest.title ? ` of ${latest.title.title}` : ""}.`;
+                  onClick = () => {
+                    if (latest.title?.slug) {
+                      router.push(`/title/${latest.title.slug}`);
+                    }
+                  };
+                  break;
+              }
+
+              toast({
+                title: toastTitle,
+                description: toastDesc,
+                type: "info",
+                onClick,
+              });
+            }
+          } catch (err) {
+            console.error(
+              "Realtime notification payload resolution error:",
+              err
+            );
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [currentUser?.id, currentUser?.username, router, toast]);
+
+  return (
+    <NotificationsContext.Provider
+      value={{
+        unreadCount,
+        notifications,
+        isLoading,
+        hasMore,
+        isOpen,
+        setIsOpen: handleSetIsOpen,
+        loadMore,
+        markAsRead,
+        markAllAsRead,
+        refresh,
+      }}
+    >
+      {children}
+    </NotificationsContext.Provider>
+  );
+}
