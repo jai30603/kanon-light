@@ -365,6 +365,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 ## 15. Known Follow-ups & Deferred Items
 
 - **Brand Identity & UI Polish**: Brand identity is functionally complete but not fully polished — full 8 accent/theme combination QA, real logo SVG/PNG asset integration (currently placeholder), and font fine-tuning (Sora vs alternatives) are deferred to a dedicated UI/UX polish pass before launch, not during feature phases.
+- **Realtime Push Notifications**: Realtime push for notifications (toast + live badge update while user is online) is not yet working — notifications ARE correctly created and visible in the inbox on refresh/reopen, but live delivery without a refresh is unconfirmed/broken. Diagnostic logging already exists in `notifications-context.tsx` (channel status + INSERT payload logs) to resume debugging later. Not a blocker for other phases.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

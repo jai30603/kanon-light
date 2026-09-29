@@ -168,6 +168,11 @@ export function NotificationsProvider({
 
     const supabase = createClient();
     const channelName = `realtime-notifications:${currentUser.id}`;
+    const filter = `recipient_id=eq.${currentUser.id}`;
+
+    console.log(
+      `[Realtime Notifications] Setting up subscription on channel "${channelName}" with filter "${filter}"`
+    );
 
     const channel = supabase
       .channel(channelName)
@@ -177,15 +182,25 @@ export function NotificationsProvider({
           event: "INSERT",
           schema: "public",
           table: "notifications",
-          filter: `recipient_id=eq.${currentUser.id}`,
+          filter,
         },
-        async () => {
+        async (payload) => {
+          console.log(
+            "[Realtime Notifications] Received INSERT event payload:",
+            payload
+          );
+
           // (a) Immediately increment unread count
           setUnreadCount((prev) => prev + 1);
 
           // (b) Fetch latest notification details for rich toast
           try {
             const res = await getNotificationsAction({ limit: 1 });
+            console.log(
+              "[Realtime Notifications] Fetched latest notification details:",
+              res
+            );
+
             if (res.success && res.data && res.data.notifications.length > 0) {
               const latest = res.data.notifications[0];
 
@@ -254,15 +269,24 @@ export function NotificationsProvider({
             }
           } catch (err) {
             console.error(
-              "Realtime notification payload resolution error:",
+              "[Realtime Notifications] Payload resolution error:",
               err
             );
           }
         }
       )
-      .subscribe();
+      .subscribe((status, err) => {
+        console.log(
+          `[Realtime Notifications] Channel "${channelName}" status:`,
+          status,
+          err ? { error: err } : ""
+        );
+      });
 
     return () => {
+      console.log(
+        `[Realtime Notifications] Cleaning up channel "${channelName}"`
+      );
       supabase.removeChannel(channel);
     };
   }, [currentUser?.id, currentUser?.username, router, toast]);
