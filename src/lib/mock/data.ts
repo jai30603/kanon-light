@@ -395,6 +395,7 @@ export const MOCK_REVIEWS: Review[] = [
 ];
 
 export const MOCK_CURRENT_USER: UserProfile = {
+  id: "mock-user-1",
   username: "kanon_pilot",
   displayName: "Aoi Kisaragi",
   initials: "AK",

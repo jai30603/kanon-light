@@ -107,8 +107,8 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Server-only search query layer (`searchTitles`) with `pg_trgm` similarity, exact-start ranking boost, rights-gated filtering, `/api/search` with per-IP rate limiting, debounced `GlobalSearch` overlay (`⌘K`), real `/browse` with keyset cursor pagination and multi-genre filtering, fuller `/title/[slug]` detail page with real genres, studios, authors, alternate titles, placeholder related titles heuristic, and centralized `<SampleDataNote />` component.
 - [x] **Phase 5: Ratings & Reviews Engine**
   - 4-tier verdict system (`Skip`, `Decent`, `Recommended`, `Masterpiece`), trigger-maintained `titles_verdict_summary` table, real library tracking (`watching`, `completed`, `plan_to`, `on_hold`, `dropped`), user text reviews with spoiler toggles and reactions, profile statistics and real library/reviews views.
-- [ ] **Phase 6: Library Tracking & Enhancements**
-  - Advanced status tracking, progress counters, re-watch/re-read tracking.
+- [x] **Phase 6: Following System, Collections & Public Post Feed**
+  - Follow request/approval system for private profiles, collections management & reordering, public timeline posts feed (`review`, `collection_share`, `badge` shell), cursor pagination, and rights-gated feed visibility.
 - [ ] **Phase 7: User Profiles & Taste-Matching Engine**
   - Public profile showcases, rating distributions, genre breakdowns, Taste Circle similarity matching algorithms, taste overlap scores, personalized recommendations.
 
@@ -244,7 +244,35 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 10. Content Security Policy (CSP) & Migrations
+## 10. Following, Collections & Public Timeline Architecture (Phase 6)
+
+### Database Schemas & State Machine
+
+- **`public.follows`**:
+  - `(follower_id, following_id)` UNIQUE constraint, `follower_id != following_id` CHECK constraint.
+  - `status`: `'pending' | 'accepted'`.
+  - **Follow Request State Machine**:
+    - Target `is_private = false`: Immediate `'accepted'` status.
+    - Target `is_private = true`: Initial `'pending'` status.
+    - Owner can accept (status -> `'accepted'`) or deny (deletes row).
+    - Follower can cancel pending request or unfollow (deletes row).
+- **`public.collections` & `public.collection_items`**:
+  - Custom user lists with `name` (max 60), `description` (max 300), `is_public` boolean, `cover_title_id`.
+  - Ordered entries with `position` index and `(collection_id, title_id)` UNIQUE constraint.
+- **`public.posts` & Timeline Model**:
+  - `post_type`: `'review' | 'collection_share' | 'badge'`.
+  - CHECK constraint enforcing exactly one non-null reference matching `post_type`.
+  - **Automatic Review Posts**: Creating a new review automatically creates a `posts` entry. Editing a review does not create a duplicate post or touch timestamps.
+  - **Collection Shares**: Owner explicitly shares a public collection with a rolling 24h cooldown to prevent spam.
+  - **Public Timeline Rule for Feed Visibility**:
+    - Public users' posts are visible to everyone (including logged-out visitors).
+    - Private users' posts are visible ONLY to accepted followers and the author.
+    - Logged-out visitors see only public users' posts with prompt to log in for following/interacting.
+    - Keyset cursor pagination on `(created_at, id)`.
+
+---
+
+## 11. Content Security Policy (CSP) & Migrations
 
 ### Content Security Policy (CSP) Architecture
 
@@ -256,7 +284,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Database Migrations
 
-- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`, `drizzle/0001_phase3_catalog.sql`, `drizzle/0002_phase5_ratings.sql`).
+- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`, `drizzle/0001_phase3_catalog.sql`, `drizzle/0002_phase5_ratings.sql`, `drizzle/0003_phase6_social.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
 - **NO AUTO-APPLY / NO SCRIPTS**: AI agents and automated scripts MUST NEVER run migrations directly against the database or execute helper scripts (no `apply-migration-*.ts`, no auto-runners). Migration files are prepared as static SQL artifacts in `drizzle/` and handed off to the user to review and run in the Supabase SQL Editor.
 - **Applied migrations are never edited; changes go in new numbered files.**
@@ -268,24 +296,25 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 11. NOT-BUILDING-YET List (Strict Prohibition)
+## 12. NOT-BUILDING-YET List (Strict Prohibition)
 
 **Do NOT build or add any of the following features on your own until explicitly directed in their scheduled phase:**
 
-- ❌ Following / social feed
-- ❌ Custom user collections
-- ❌ Taste Circle / matching (reserved for Phase 7)
-- ❌ Discussions / forum threads / polls
-- ❌ Reputation or badge gamification systems
-- ❌ In-app notifications engine
+- ❌ Comments / replies on posts
+- ❌ In-app real notification delivery engine
+- ❌ Discussion spaces / forum threads / polls
+- ❌ Image / video user post uploads
+- ❌ Badge unlocking engine (reserved for later gamification)
+- ❌ Global user search (reserved for dedicated pass)
+- ❌ Taste Circle / taste-matching (reserved for Phase 7)
 - ❌ Payment or subscription systems
 - ❌ AI / Machine Learning integrations
 - ❌ Manga/manhwa scraping scripts
-- ❌ **Direct external anime/manga API calls from the client/app** (all external metadata enters strictly through a separate offline/batch importer in later phases)
+- ❌ **Direct external anime/manga API calls from the client/app**
 
 ---
 
-## 12. Verification Commands
+## 13. Verification Commands
 
 - `pnpm dev`: Starts Next.js development server
 - `pnpm build`: Validates TypeScript strict mode and creates production build
@@ -295,7 +324,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 13. Known Follow-ups & Deferred Items
+## 14. Known Follow-ups & Deferred Items
 
 - **Brand Identity & UI Polish**: Brand identity is functionally complete but not fully polished — full 8 accent/theme combination QA, real logo SVG/PNG asset integration (currently placeholder), and font fine-tuning (Sora vs alternatives) are deferred to a dedicated UI/UX polish pass before launch, not during feature phases.
 

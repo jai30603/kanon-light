@@ -48,8 +48,13 @@ import {
   Languages,
   Plus,
   Trash2,
+  FolderHeart,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  AddToCollectionDialog,
+  UserCollectionItem,
+} from "@/components/collections/add-to-collection-dialog";
 
 export interface TitleClientViewProps {
   title: Title;
@@ -60,6 +65,7 @@ export interface TitleClientViewProps {
   verdictSummary: VerdictSummary;
   initialReviews: Array<Review & { isLikedByViewer?: boolean }>;
   relatedTitles: Title[];
+  initialUserCollections?: UserCollectionItem[];
 }
 
 export function TitleClientView({
@@ -70,9 +76,11 @@ export function TitleClientView({
   verdictSummary: initialSummary,
   initialReviews,
   relatedTitles,
+  initialUserCollections = [],
 }: TitleClientViewProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const [showCollectionDialog, setShowCollectionDialog] = React.useState(false);
   const { toast } = useToast();
 
   const [userVerdict, setUserVerdict] = React.useState<VerdictLevel | null>(
@@ -550,6 +558,32 @@ export function TitleClientView({
                   </DialogContent>
                 </Dialog>
 
+                {/* Add to Collection Button */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="default"
+                  onClick={() => {
+                    if (!currentUser) {
+                      toast({
+                        title: "Login Required",
+                        description:
+                          "Please sign in to add titles to your collections.",
+                        type: "danger",
+                      });
+                      router.push(
+                        `/login?next=${encodeURIComponent(pathname)}`
+                      );
+                      return;
+                    }
+                    setShowCollectionDialog(true);
+                  }}
+                  className="min-h-[36px]"
+                >
+                  <FolderHeart className="mr-1.5 h-4 w-4" />
+                  <span>Collection</span>
+                </Button>
+
                 {/* Favorite Toggle Button */}
                 <Button
                   type="button"
@@ -573,6 +607,15 @@ export function TitleClientView({
                   <span>{isFavorite ? "Favorited" : "Favorite"}</span>
                 </Button>
               </div>
+
+              {/* Add to Collection Modal */}
+              <AddToCollectionDialog
+                open={showCollectionDialog}
+                onOpenChange={setShowCollectionDialog}
+                titleId={title.id}
+                titleName={title.title}
+                collections={initialUserCollections}
+              />
             </div>
           </div>
         </div>

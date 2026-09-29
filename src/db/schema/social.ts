@@ -1,0 +1,136 @@
+import {
+  boolean,
+  check,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { profiles } from "./schema";
+import { titles } from "./catalog";
+import { reviews } from "./ratings";
+
+// 1. Follows Table (with request/approval state for private profiles)
+export const follows = pgTable(
+  "follows",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    followerId: uuid("follower_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    followingId: uuid("following_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("accepted"), // 'pending' | 'accepted'
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("follows_follower_following_unique_idx").on(
+      table.followerId,
+      table.followingId
+    ),
+    check(
+      "follows_no_self_follow",
+      sql`${table.followerId} != ${table.followingId}`
+    ),
+    check(
+      "follows_status_check",
+      sql`${table.status} IN ('pending', 'accepted')`
+    ),
+  ]
+);
+
+// 2. Collections Table
+export const collections = pgTable("collections", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  name: text("name").notNull(), // max 60 chars
+  description: text("description"), // max 300 chars
+  isPublic: boolean("is_public").notNull().default(true),
+  coverTitleId: uuid("cover_title_id").references(() => titles.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+// 3. Collection Items Table (ordered entries inside collections)
+export const collectionItems = pgTable(
+  "collection_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    titleId: uuid("title_id")
+      .notNull()
+      .references(() => titles.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    addedAt: timestamp("added_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("collection_items_unique_idx").on(
+      table.collectionId,
+      table.titleId
+    ),
+  ]
+);
+
+// 4. Public Timeline Posts Table (reviews, collection shares, and future badges)
+export const posts = pgTable(
+  "posts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    postType: text("post_type").notNull(), // 'review' | 'collection_share' | 'badge'
+    reviewId: uuid("review_id").references(() => reviews.id, {
+      onDelete: "cascade",
+    }),
+    collectionId: uuid("collection_id").references(() => collections.id, {
+      onDelete: "cascade",
+    }),
+    badgeKey: text("badge_key"), // reserved for future badge gamification
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "posts_type_check",
+      sql`${table.postType} IN ('review', 'collection_share', 'badge')`
+    ),
+    check(
+      "posts_payload_check",
+      sql`(
+        (${table.postType} = 'review' AND ${table.reviewId} IS NOT NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL) OR
+        (${table.postType} = 'collection_share' AND ${table.collectionId} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.badgeKey} IS NULL) OR
+        (${table.postType} = 'badge' AND ${table.badgeKey} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL)
+      )`
+    ),
+  ]
+);
+
+export type Follow = typeof follows.$inferSelect;
+export type NewFollow = typeof follows.$inferInsert;
+export type Collection = typeof collections.$inferSelect;
+export type NewCollection = typeof collections.$inferInsert;
+export type CollectionItem = typeof collectionItems.$inferSelect;
+export type NewCollectionItem = typeof collectionItems.$inferInsert;
+export type Post = typeof posts.$inferSelect;
+export type NewPost = typeof posts.$inferInsert;

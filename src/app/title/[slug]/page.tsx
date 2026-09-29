@@ -11,6 +11,7 @@ import {
 } from "@/features/ratings/queries";
 import { getUserTitleLibraryStatus } from "@/features/library/queries";
 import { getTitleReviews } from "@/features/reviews/queries";
+import { getUserCollectionsForTitle } from "@/features/collections/queries";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { SessionUser } from "@/lib/types";
 import { TitleClientView } from "./title-client";
@@ -87,17 +88,26 @@ export default async function TitlePage({ params }: PageProps) {
       }
     : null;
 
-  const [related, userRating, userLibrary, verdictSummary, reviewsResult] =
-    await Promise.all([
-      getRelatedTitles(title.id, 6),
-      getUserRating(title.id, session?.user.id),
-      getUserTitleLibraryStatus(title.id, session?.user.id),
-      getTitleVerdictSummary(title.id),
-      getTitleReviews(title.id, {
-        sort: "likes",
-        viewerUserId: session?.user.id,
-      }),
-    ]);
+  const [
+    related,
+    userRating,
+    userLibrary,
+    verdictSummary,
+    reviewsResult,
+    userCollections,
+  ] = await Promise.all([
+    getRelatedTitles(title.id, 6),
+    getUserRating(title.id, session?.user.id),
+    getUserTitleLibraryStatus(title.id, session?.user.id),
+    getTitleVerdictSummary(title.id),
+    getTitleReviews(title.id, {
+      sort: "likes",
+      viewerUserId: session?.user.id,
+    }),
+    session?.user.id
+      ? getUserCollectionsForTitle(session.user.id, title.id)
+      : Promise.resolve([]),
+  ]);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -116,6 +126,7 @@ export default async function TitlePage({ params }: PageProps) {
         verdictSummary={verdictSummary}
         initialReviews={reviewsResult.items}
         relatedTitles={related}
+        initialUserCollections={userCollections}
       />
     </div>
   );

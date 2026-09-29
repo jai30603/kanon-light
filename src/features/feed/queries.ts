@@ -1,0 +1,338 @@
+import "server-only";
+
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import { eq, and, or, desc, sql, inArray } from "drizzle-orm";
+import { MediaType } from "@/lib/types";
+
+export interface FeedAuthor {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarColor: string;
+  isPrivate: boolean;
+}
+
+export interface ReviewFeedPayload {
+  id: string;
+  titleId: string;
+  titleSlug: string;
+  titleName: string;
+  titleType: MediaType;
+  titleYear: number | null;
+  verdict: number; // 1-4
+  body: string;
+  containsSpoilers: boolean;
+  likeCount: number;
+  viewerHasLiked: boolean;
+}
+
+export interface CollectionFeedItemPreview {
+  titleId: string;
+  slug: string;
+  title: string;
+  type: MediaType;
+  year: number | null;
+}
+
+export interface CollectionFeedPayload {
+  id: string;
+  name: string;
+  description: string | null;
+  itemCount: number;
+  itemsPreview: CollectionFeedItemPreview[];
+}
+
+export interface BadgeFeedPayload {
+  badgeKey: string;
+}
+
+export interface FeedPost {
+  id: string;
+  postType: "review" | "collection_share" | "badge";
+  createdAt: Date;
+  author: FeedAuthor;
+  review?: ReviewFeedPayload;
+  collection?: CollectionFeedPayload;
+  badge?: BadgeFeedPayload;
+}
+
+export interface FeedResult {
+  posts: FeedPost[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+/**
+ * Encodes composite cursor (createdAt ISO string + post ID)
+ */
+function encodeCursor(date: Date, id: string): string {
+  return Buffer.from(`${date.toISOString()}|${id}`).toString("base64");
+}
+
+/**
+ * Decodes composite cursor
+ */
+function decodeCursor(cursor: string): { date: Date; id: string } | null {
+  try {
+    const raw = Buffer.from(cursor, "base64").toString("utf-8");
+    const [isoStr, id] = raw.split("|");
+    if (!isoStr || !id) return null;
+    const date = new Date(isoStr);
+    if (isNaN(date.getTime())) return null;
+    return { date, id };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Query the public timeline feed with cursor pagination
+ */
+export async function getGlobalFeed(options: {
+  cursor?: string | null;
+  limit?: number;
+  viewerId?: string | null;
+}): Promise<FeedResult> {
+  const limit = Math.min(Math.max(options.limit || 20, 1), 50);
+  const { viewerId, cursor } = options;
+
+  // 1. Build visibility conditions according to the Public Timeline rule:
+  //    - Public profiles: visible to anyone (logged in or logged out)
+  //    - Private profiles: visible only to self and accepted followers
+  let visibilityCondition;
+
+  if (!viewerId) {
+    // Logged-out viewer sees only posts by public profiles
+    visibilityCondition = eq(schema.profiles.isPrivate, false);
+  } else {
+    // Logged-in viewer sees:
+    // (a) Public profiles
+    // (b) Own posts
+    // (c) Private profiles where viewer is an accepted follower
+    visibilityCondition = or(
+      eq(schema.profiles.isPrivate, false),
+      eq(schema.posts.userId, viewerId),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.follows}
+        WHERE ${schema.follows.followingId} = ${schema.posts.userId}
+          AND ${schema.follows.followerId} = ${viewerId}
+          AND ${schema.follows.status} = 'accepted'
+      )`
+    );
+  }
+
+  // 2. Build cursor filter if provided
+  let cursorCondition = undefined;
+  if (cursor) {
+    const parsedCursor = decodeCursor(cursor);
+    if (parsedCursor) {
+      cursorCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${parsedCursor.date.toISOString()}, ${parsedCursor.id}::uuid)`;
+    }
+  }
+
+  const whereConditions = [visibilityCondition];
+  if (cursorCondition) {
+    whereConditions.push(cursorCondition);
+  }
+
+  // 3. Fetch posts (+ 1 extra to determine hasMore)
+  const rawPosts = await db
+    .select({
+      id: schema.posts.id,
+      userId: schema.posts.userId,
+      postType: schema.posts.postType,
+      reviewId: schema.posts.reviewId,
+      collectionId: schema.posts.collectionId,
+      badgeKey: schema.posts.badgeKey,
+      createdAt: schema.posts.createdAt,
+      authorUsername: schema.profiles.username,
+      authorDisplayName: schema.profiles.displayName,
+      authorAvatarColor: schema.profiles.avatarColor,
+      authorIsPrivate: schema.profiles.isPrivate,
+    })
+    .from(schema.posts)
+    .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+    .where(and(...whereConditions))
+    .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
+    .limit(limit + 1);
+
+  const hasMore = rawPosts.length > limit;
+  const pagePosts = rawPosts.slice(0, limit);
+
+  if (pagePosts.length === 0) {
+    return {
+      posts: [],
+      nextCursor: null,
+      hasMore: false,
+    };
+  }
+
+  // 4. Batch fetch review details for review posts
+  const reviewIds = pagePosts
+    .filter((p) => p.postType === "review" && p.reviewId)
+    .map((p) => p.reviewId as string);
+
+  const collectionIds = pagePosts
+    .filter((p) => p.postType === "collection_share" && p.collectionId)
+    .map((p) => p.collectionId as string);
+
+  const reviewMap = new Map<string, ReviewFeedPayload>();
+  const collectionMap = new Map<string, CollectionFeedPayload>();
+
+  if (reviewIds.length > 0) {
+    const reviewRows = await db
+      .select({
+        id: schema.reviews.id,
+        titleId: schema.reviews.titleId,
+        verdict: schema.reviews.verdict,
+        body: schema.reviews.body,
+        containsSpoilers: schema.reviews.containsSpoilers,
+        likeCount: schema.reviews.likeCount,
+        titleSlug: schema.titles.slug,
+        titleName: schema.titles.title,
+        titleType: schema.titles.type,
+        titleYear: schema.titles.year,
+      })
+      .from(schema.reviews)
+      .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
+      .where(inArray(schema.reviews.id, reviewIds));
+
+    // If viewer is logged in, check which reviews they've liked
+    let userLikes = new Set<string>();
+    if (viewerId) {
+      const likes = await db
+        .select({ reviewId: schema.reviewLikes.reviewId })
+        .from(schema.reviewLikes)
+        .where(
+          and(
+            eq(schema.reviewLikes.userId, viewerId),
+            inArray(schema.reviewLikes.reviewId, reviewIds)
+          )
+        );
+      userLikes = new Set(likes.map((l) => l.reviewId));
+    }
+
+    for (const r of reviewRows) {
+      reviewMap.set(r.id, {
+        id: r.id,
+        titleId: r.titleId,
+        titleSlug: r.titleSlug,
+        titleName: r.titleName,
+        titleType: r.titleType as MediaType,
+        titleYear: r.titleYear,
+        verdict: r.verdict,
+        body: r.body,
+        containsSpoilers: r.containsSpoilers,
+        likeCount: r.likeCount,
+        viewerHasLiked: userLikes.has(r.id),
+      });
+    }
+  }
+
+  if (collectionIds.length > 0) {
+    const collectionRows = await db
+      .select({
+        id: schema.collections.id,
+        name: schema.collections.name,
+        description: schema.collections.description,
+      })
+      .from(schema.collections)
+      .where(inArray(schema.collections.id, collectionIds));
+
+    // For each collection, fetch first 5 items preview
+    await Promise.all(
+      collectionRows.map(async (col) => {
+        const [items, totalCountRes] = await Promise.all([
+          db
+            .select({
+              titleId: schema.collectionItems.titleId,
+              slug: schema.titles.slug,
+              title: schema.titles.title,
+              type: schema.titles.type,
+              year: schema.titles.year,
+            })
+            .from(schema.collectionItems)
+            .innerJoin(
+              schema.titles,
+              eq(schema.collectionItems.titleId, schema.titles.id)
+            )
+            .where(eq(schema.collectionItems.collectionId, col.id))
+            .orderBy(schema.collectionItems.position)
+            .limit(5),
+          db
+            .select({ count: sql<number>`count(*)` })
+            .from(schema.collectionItems)
+            .where(eq(schema.collectionItems.collectionId, col.id)),
+        ]);
+
+        collectionMap.set(col.id, {
+          id: col.id,
+          name: col.name,
+          description: col.description,
+          itemCount: Number(totalCountRes[0]?.count || 0),
+          itemsPreview: items.map((i) => ({
+            titleId: i.titleId,
+            slug: i.slug,
+            title: i.title,
+            type: i.type as MediaType,
+            year: i.year,
+          })),
+        });
+      })
+    );
+  }
+
+  // 5. Assemble final feed posts
+  const posts: FeedPost[] = [];
+
+  for (const raw of pagePosts) {
+    const author: FeedAuthor = {
+      id: raw.userId,
+      username: raw.authorUsername,
+      displayName: raw.authorDisplayName,
+      avatarColor: raw.authorAvatarColor,
+      isPrivate: raw.authorIsPrivate,
+    };
+
+    if (raw.postType === "review" && raw.reviewId) {
+      const reviewPayload = reviewMap.get(raw.reviewId);
+      if (!reviewPayload) continue; // Skip if review was deleted
+      posts.push({
+        id: raw.id,
+        postType: "review",
+        createdAt: raw.createdAt,
+        author,
+        review: reviewPayload,
+      });
+    } else if (raw.postType === "collection_share" && raw.collectionId) {
+      const collectionPayload = collectionMap.get(raw.collectionId);
+      if (!collectionPayload) continue; // Skip if collection was deleted
+      posts.push({
+        id: raw.id,
+        postType: "collection_share",
+        createdAt: raw.createdAt,
+        author,
+        collection: collectionPayload,
+      });
+    } else if (raw.postType === "badge" && raw.badgeKey) {
+      posts.push({
+        id: raw.id,
+        postType: "badge",
+        createdAt: raw.createdAt,
+        author,
+        badge: { badgeKey: raw.badgeKey },
+      });
+    }
+  }
+
+  const lastPost = pagePosts[pagePosts.length - 1];
+  const nextCursor =
+    hasMore && lastPost ? encodeCursor(lastPost.createdAt, lastPost.id) : null;
+
+  return {
+    posts,
+    nextCursor,
+    hasMore,
+  };
+}

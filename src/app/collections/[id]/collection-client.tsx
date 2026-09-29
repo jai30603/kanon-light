@@ -1,0 +1,511 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CollectionDetail } from "@/features/collections/queries";
+import {
+  shareCollectionAction,
+  removeTitleFromCollectionAction,
+  reorderCollectionItemsAction,
+  deleteCollectionAction,
+  updateCollectionAction,
+} from "@/features/collections/actions";
+import { UserAvatar } from "@/components/ui/avatar";
+import { TypeBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  FolderHeart,
+  Globe,
+  Lock,
+  Share2,
+  Trash2,
+  Edit2,
+  ArrowUp,
+  ArrowDown,
+  Sparkles,
+  Loader2,
+  Check,
+  AlertCircle,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export interface CollectionClientProps {
+  collection: CollectionDetail;
+  currentUserId?: string | null;
+}
+
+export function CollectionClient({
+  collection,
+  currentUserId,
+}: CollectionClientProps) {
+  const router = useRouter();
+  const isOwner = currentUserId === collection.userId;
+
+  const [items, setItems] = React.useState(collection.items);
+  const [isSharing, setIsSharing] = React.useState(false);
+  const [shareSuccess, setShareSuccess] = React.useState(false);
+  const [shareError, setShareError] = React.useState<string | null>(null);
+
+  // Edit State
+  const [showEditDialog, setShowEditDialog] = React.useState(false);
+  const [editName, setEditName] = React.useState(collection.name);
+  const [editDesc, setEditDesc] = React.useState(collection.description || "");
+  const [editPublic, setEditPublic] = React.useState(collection.isPublic);
+  const [isSavingEdit, setIsSavingEdit] = React.useState(false);
+
+  // Delete State
+  const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
+
+  // Remove item loading state
+  const [removingId, setRemovingId] = React.useState<string | null>(null);
+
+  const handleShareToFeed = async () => {
+    if (!isOwner || isSharing) return;
+    setIsSharing(true);
+    setShareError(null);
+    setShareSuccess(false);
+
+    try {
+      const res = await shareCollectionAction({ collectionId: collection.id });
+      if (res.success) {
+        setShareSuccess(true);
+        setTimeout(() => setShareSuccess(false), 4000);
+      } else {
+        setShareError(res.error || "Failed to share collection.");
+      }
+    } catch {
+      setShareError("An unexpected error occurred.");
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  const handleRemoveItem = async (titleId: string) => {
+    if (!isOwner || removingId) return;
+    setRemovingId(titleId);
+
+    try {
+      const res = await removeTitleFromCollectionAction({
+        collectionId: collection.id,
+        titleId,
+      });
+      if (res.success) {
+        setItems((prev) => prev.filter((item) => item.titleId !== titleId));
+        router.refresh();
+      }
+    } catch (err) {
+      console.error("Remove item error:", err);
+    } finally {
+      setRemovingId(null);
+    }
+  };
+
+  const handleMoveItem = async (index: number, direction: "up" | "down") => {
+    if (!isOwner) return;
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= items.length) return;
+
+    const newItems = [...items];
+    const [moved] = newItems.splice(index, 1);
+    newItems.splice(targetIndex, 0, moved);
+
+    setItems(newItems);
+
+    try {
+      await reorderCollectionItemsAction({
+        collectionId: collection.id,
+        titleIds: newItems.map((i) => i.titleId),
+      });
+      router.refresh();
+    } catch (err) {
+      console.error("Reorder items error:", err);
+    }
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim()) return;
+
+    setIsSavingEdit(true);
+    try {
+      const res = await updateCollectionAction({
+        collectionId: collection.id,
+        name: editName.trim(),
+        description: editDesc.trim() || undefined,
+        isPublic: editPublic,
+      });
+      if (res.success) {
+        setShowEditDialog(false);
+        router.refresh();
+      }
+    } catch (err) {
+      console.error("Update collection error:", err);
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  const handleDeleteCollection = async () => {
+    if (!isOwner || isDeleting) return;
+    setIsDeleting(true);
+
+    try {
+      const res = await deleteCollectionAction({ collectionId: collection.id });
+      if (res.success) {
+        router.push(`/u/${collection.owner.username}`);
+      }
+    } catch (err) {
+      console.error("Delete collection error:", err);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Collection Header Panel */}
+      <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-6">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="bg-primary/15 border-primary/30 text-primary inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-2 py-0.5 text-xs font-semibold">
+                <FolderHeart className="h-3.5 w-3.5" />
+                <span>Collection</span>
+              </span>
+
+              {collection.isPublic ? (
+                <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-2 py-0.5 text-xs">
+                  <Globe className="h-3 w-3" />
+                  <span>Public</span>
+                </span>
+              ) : (
+                <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-2 py-0.5 text-xs">
+                  <Lock className="h-3 w-3" />
+                  <span>Private</span>
+                </span>
+              )}
+
+              <span className="text-muted font-mono text-xs">
+                {items.length} {items.length === 1 ? "title" : "titles"}
+              </span>
+            </div>
+
+            <h1 className="font-heading text-text text-xl font-bold tracking-tight sm:text-2xl">
+              {collection.name}
+            </h1>
+
+            {collection.description && (
+              <p className="text-text-secondary max-w-2xl text-xs leading-relaxed sm:text-sm">
+                {collection.description}
+              </p>
+            )}
+
+            {/* Owner Lockup */}
+            <div className="flex items-center gap-2 pt-1">
+              <span className="text-muted text-xs">Curated by</span>
+              <Link
+                href={`/u/${collection.owner.username}`}
+                className="group flex items-center gap-1.5 focus:outline-none"
+              >
+                <UserAvatar
+                  username={collection.owner.username}
+                  avatarColor={collection.owner.avatarColor}
+                  size="sm"
+                />
+                <span className="text-text group-hover:text-primary font-heading text-xs font-bold">
+                  {collection.owner.displayName || collection.owner.username}
+                </span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Owner Actions */}
+          {isOwner && (
+            <div className="flex flex-wrap items-center gap-2">
+              {collection.isPublic && items.length > 0 && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleShareToFeed}
+                  disabled={isSharing || shareSuccess}
+                  className="shadow-sm"
+                >
+                  {isSharing ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  ) : shareSuccess ? (
+                    <Check className="mr-1.5 h-3.5 w-3.5" />
+                  ) : (
+                    <Share2 className="mr-1.5 h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {shareSuccess ? "Shared to Feed!" : "Share to Feed"}
+                  </span>
+                </Button>
+              )}
+
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowEditDialog(true)}
+                className="bg-surface-2 border-border"
+              >
+                <Edit2 className="mr-1.5 h-3.5 w-3.5" />
+                <span>Edit</span>
+              </Button>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowDeleteDialog(true)}
+                className="hover:border-danger/40 hover:text-danger bg-surface-2 border-border"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Share Notifications */}
+        {shareError && (
+          <div className="border-danger/30 bg-danger/10 text-danger mt-4 flex items-center gap-2 rounded-[var(--radius-button)] border p-2.5 text-xs">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{shareError}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Items Grid */}
+      <div className="space-y-3">
+        <h2 className="font-heading text-text text-sm font-bold tracking-tight">
+          Collection Items ({items.length})
+        </h2>
+
+        {items.length === 0 ? (
+          <Card className="border-border bg-surface p-8 text-center">
+            <p className="text-muted text-xs">
+              This collection is empty. Browse titles and click &ldquo;Add to
+              Collection&rdquo; to populate it!
+            </p>
+            <div className="mt-4">
+              <Button asChild variant="primary" size="sm">
+                <Link href="/browse">Browse Catalog</Link>
+              </Button>
+            </div>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((item, idx) => (
+              <div
+                key={item.id}
+                className="border-border bg-surface hover:border-border/80 group relative flex items-center justify-between gap-3 rounded-[var(--radius-card)] border p-3 transition-colors"
+              >
+                <Link
+                  href={`/title/${item.title.slug}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
+                >
+                  <div className="bg-surface-2 border-border flex h-12 w-9 shrink-0 items-center justify-center rounded-[4px] border">
+                    <Sparkles className="text-primary h-3.5 w-3.5 opacity-60" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-text group-hover:text-primary truncate text-xs font-semibold">
+                      {item.title.title}
+                    </div>
+                    <div className="text-muted flex items-center gap-2 text-[11px]">
+                      <TypeBadge type={item.title.type} size="sm" />
+                      {item.title.year && (
+                        <span className="font-mono">{item.title.year}</span>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+
+                {/* Owner Item Reordering / Remove Controls */}
+                {isOwner && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleMoveItem(idx, "up")}
+                      disabled={idx === 0}
+                      className={cn(
+                        "text-muted hover:text-text rounded p-1 transition-colors",
+                        idx === 0 && "cursor-not-allowed opacity-30"
+                      )}
+                      aria-label="Move title up"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleMoveItem(idx, "down")}
+                      disabled={idx === items.length - 1}
+                      className={cn(
+                        "text-muted hover:text-text rounded p-1 transition-colors",
+                        idx === items.length - 1 &&
+                          "cursor-not-allowed opacity-30"
+                      )}
+                      aria-label="Move title down"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveItem(item.titleId)}
+                      disabled={removingId === item.titleId}
+                      className="text-muted hover:text-danger rounded p-1 transition-colors"
+                      aria-label="Remove title from collection"
+                    >
+                      {removingId === item.titleId ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Edit Collection Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="border-border bg-surface max-w-md p-5">
+          <DialogHeader className="border-border border-b pb-3 text-left">
+            <DialogTitle className="font-heading text-text text-base font-bold">
+              Edit Collection
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveEdit} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="edit-col-name"
+                className="text-text block text-xs font-semibold"
+              >
+                Collection Name
+              </label>
+              <Input
+                id="edit-col-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                maxLength={60}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="edit-col-desc"
+                className="text-text block text-xs font-semibold"
+              >
+                Description
+              </label>
+              <Textarea
+                id="edit-col-desc"
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+                rows={3}
+                maxLength={300}
+              />
+            </div>
+
+            <div className="border-border/60 bg-surface-2/40 flex items-center justify-between rounded-[var(--radius-button)] border p-3">
+              <div className="flex items-center gap-2">
+                {editPublic ? (
+                  <Globe className="text-primary h-4 w-4" />
+                ) : (
+                  <Lock className="text-muted h-4 w-4" />
+                )}
+                <span className="text-text text-xs font-semibold">
+                  {editPublic ? "Public Collection" : "Private Collection"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditPublic(!editPublic)}
+                className="text-primary hover:text-primary-hover font-mono text-xs font-semibold"
+              >
+                {editPublic ? "Make Private" : "Make Public"}
+              </button>
+            </div>
+
+            <DialogFooter className="gap-2 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowEditDialog(false)}
+                disabled={isSavingEdit}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={isSavingEdit || !editName.trim()}
+              >
+                {isSavingEdit ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent className="border-border bg-surface max-w-sm p-5">
+          <DialogHeader className="border-border border-b pb-3 text-left">
+            <DialogTitle className="font-heading text-danger text-base font-bold">
+              Delete Collection
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3 pt-2 text-xs">
+            <p className="text-text">
+              Are you sure you want to delete &ldquo;{collection.name}&rdquo;?
+            </p>
+            <p className="text-muted">
+              This action cannot be undone. Titles inside the collection will
+              remain untouched in the catalog.
+            </p>
+          </div>
+
+          <DialogFooter className="gap-2 pt-4">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowDeleteDialog(false)}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={handleDeleteCollection}
+              disabled={isDeleting}
+            >
+              {isDeleting ? "Deleting..." : "Delete Collection"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

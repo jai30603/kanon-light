@@ -9,8 +9,18 @@ import { ReviewCard } from "@/components/ui/review-card";
 import { TypeBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Card } from "@/components/ui/card";
 import { VERDICT_CONFIG, VERDICT_LEVELS } from "@/lib/verdict-config";
 import { toggleReviewLikeAction } from "@/features/reviews/actions";
+import { FollowButton } from "@/components/profile/follow-button";
+import { FollowListDialog } from "@/components/profile/follow-list-dialog";
+import { FollowRequestsDialog } from "@/components/profile/follow-requests-dialog";
+import { CreateCollectionDialog } from "@/components/collections/create-collection-dialog";
+import {
+  FollowUserItem,
+  PendingFollowRequest,
+} from "@/features/follows/queries";
+import { CollectionSummary } from "@/features/collections/queries";
 import {
   Calendar,
   Tv,
@@ -19,20 +29,49 @@ import {
   MessageSquare,
   Bookmark,
   Settings,
+  UserCheck,
+  FolderHeart,
+  FolderPlus,
+  Lock,
+  Globe,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ProfileClientViewProps {
   profile: UserProfile;
   isOwner?: boolean;
+  isPrivateRestricted?: boolean;
+  currentUserId?: string | null;
+  followCounts: { followersCount: number; followingCount: number };
+  initialIsFollowing: boolean;
+  initialIsPending: boolean;
+  followersList: FollowUserItem[];
+  followingList: FollowUserItem[];
+  pendingRequests: PendingFollowRequest[];
+  collections: CollectionSummary[];
 }
 
 export function ProfileClientView({
   profile,
-  isOwner,
+  isOwner = false,
+  isPrivateRestricted = false,
+  currentUserId,
+  followCounts,
+  initialIsFollowing,
+  initialIsPending,
+  followersList,
+  followingList,
+  pendingRequests,
+  collections,
 }: ProfileClientViewProps) {
   const [selectedVerdictFilter, setSelectedVerdictFilter] =
     React.useState<string>("all");
+
+  // Dialog States
+  const [showFollowers, setShowFollowers] = React.useState(false);
+  const [showFollowing, setShowFollowing] = React.useState(false);
+  const [showRequests, setShowRequests] = React.useState(false);
+  const [showCreateCollection, setShowCreateCollection] = React.useState(false);
 
   // Filtered reviews
   const filteredReviews = React.useMemo(() => {
@@ -59,7 +98,7 @@ export function ProfileClientView({
 
   const handleToggleLike = async (reviewId: string) => {
     try {
-      const res = await toggleReviewLikeAction(reviewId);
+      const res = await toggleReviewLikeAction({ reviewId });
       if (!res.success) {
         throw new Error(res.error || "Failed to toggle like");
       }
@@ -76,22 +115,23 @@ export function ProfileClientView({
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-left">
             <UserAvatar
-              name={profile.displayName}
-              initials={profile.initials}
+              username={profile.username}
+              avatarColor={profile.color}
               size="xl"
               className="ring-border shadow-xl ring-2"
             />
 
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div>
                   <div className="flex items-center justify-center gap-2 sm:justify-start">
                     <h1 className="font-heading text-text text-2xl font-black sm:text-3xl">
                       {profile.displayName}
                     </h1>
                     {profile.isPrivate && (
-                      <span className="bg-surface-2 border-border text-muted rounded border px-1.5 py-0.5 font-mono text-[10px]">
-                        Private
+                      <span className="bg-surface-2 border-border text-muted flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px]">
+                        <Lock className="h-2.5 w-2.5" />
+                        <span>Private</span>
                       </span>
                     )}
                   </div>
@@ -100,216 +140,428 @@ export function ProfileClientView({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3 self-center sm:self-auto">
-                  <div className="text-muted inline-flex items-center gap-1.5 font-mono text-xs">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>{profile.joinedDate}</span>
-                  </div>
+                <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-end">
+                  {/* Follow Button (for non-owners) */}
+                  {!isOwner && (
+                    <FollowButton
+                      targetUserId={profile.id}
+                      targetUsername={profile.username}
+                      isTargetPrivate={profile.isPrivate ?? false}
+                      initialIsFollowing={initialIsFollowing}
+                      initialIsPending={initialIsPending}
+                      currentUserId={currentUserId}
+                      size="sm"
+                    />
+                  )}
+
+                  {/* Pending Requests Button (for private profile owners) */}
+                  {isOwner &&
+                    profile.isPrivate &&
+                    pendingRequests.length > 0 && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setShowRequests(true)}
+                        className="border-amber/40 text-amber bg-amber/10 hover:bg-amber/20 gap-1.5 font-semibold"
+                      >
+                        <UserCheck className="h-3.5 w-3.5" />
+                        <span>Requests ({pendingRequests.length})</span>
+                      </Button>
+                    )}
 
                   {isOwner && (
                     <Link href="/settings">
                       <Button variant="secondary" size="sm" className="gap-1.5">
                         <Settings className="h-3.5 w-3.5" />
-                        <span>Edit Profile</span>
+                        <span>Settings</span>
                       </Button>
                     </Link>
                   )}
                 </div>
               </div>
 
-              <p className="text-text-secondary max-w-xl text-xs sm:text-sm">
-                {profile.bio}
-              </p>
-            </div>
-          </div>
+              {profile.bio && (
+                <p className="text-text-secondary max-w-xl text-xs sm:text-sm">
+                  {profile.bio}
+                </p>
+              )}
 
-          {/* Stats Bar */}
-          <div className="border-border mt-6 grid grid-cols-2 gap-2.5 border-t pt-6 sm:grid-cols-5">
-            <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
-              <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
-                <Tv className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-text font-mono text-base font-bold">
-                  {profile.stats.animeWatched}
-                </div>
-                <div className="text-muted font-mono text-[10px] uppercase">
-                  Anime Watched
-                </div>
-              </div>
-            </div>
+              {/* Social Counts & Join Date */}
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-1 sm:justify-start">
+                <button
+                  type="button"
+                  onClick={() => setShowFollowers(true)}
+                  className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
+                >
+                  <span className="text-text group-hover:text-primary font-mono font-bold">
+                    {followCounts.followersCount}
+                  </span>
+                  <span className="text-muted group-hover:text-text">
+                    Followers
+                  </span>
+                </button>
 
-            <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
-              <div className="bg-cyan/15 border-cyan/30 text-cyan flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
-                <BookOpen className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-text font-mono text-base font-bold">
-                  {profile.stats.mangaRead}
-                </div>
-                <div className="text-muted font-mono text-[10px] uppercase">
-                  Manga Read
-                </div>
-              </div>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFollowing(true)}
+                  className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
+                >
+                  <span className="text-text group-hover:text-primary font-mono font-bold">
+                    {followCounts.followingCount}
+                  </span>
+                  <span className="text-muted group-hover:text-text">
+                    Following
+                  </span>
+                </button>
 
-            <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
-              <div className="bg-amber/15 border-amber/30 text-amber flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-text font-mono text-base font-bold">
-                  {profile.stats.manhwaRead}
-                </div>
-                <div className="text-muted font-mono text-[10px] uppercase">
-                  Manhwa Read
-                </div>
-              </div>
-            </div>
-
-            <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
-              <div className="bg-surface-2 border-border text-text flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
-                <MessageSquare className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-text font-mono text-base font-bold">
-                  {profile.stats.totalReviews}
-                </div>
-                <div className="text-muted font-mono text-[10px] uppercase">
-                  Verdicts Logged
-                </div>
-              </div>
-            </div>
-
-            <div className="border-border bg-surface col-span-2 flex items-center gap-3 rounded-[var(--radius-card)] border p-3 sm:col-span-1">
-              <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
-                <span className="font-mono text-xs font-extrabold">★</span>
-              </div>
-              <div>
-                <div className="text-primary font-mono text-base font-bold">
-                  {profile.stats.meanScore}
-                </div>
-                <div className="text-muted font-mono text-[10px] uppercase">
-                  Mean Score
+                <div className="text-muted inline-flex items-center gap-1.5 font-mono text-xs">
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>{profile.joinedDate}</span>
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Stats Bar (Shown only if not restricted) */}
+          {!isPrivateRestricted && (
+            <div className="border-border mt-6 grid grid-cols-2 gap-2.5 border-t pt-6 sm:grid-cols-5">
+              <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
+                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+                  <Tv className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-text font-mono text-base font-bold">
+                    {profile.stats.animeWatched}
+                  </div>
+                  <div className="text-muted font-mono text-[10px] uppercase">
+                    Anime Watched
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
+                <div className="bg-cyan/15 border-cyan/30 text-cyan flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+                  <BookOpen className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-text font-mono text-base font-bold">
+                    {profile.stats.mangaRead}
+                  </div>
+                  <div className="text-muted font-mono text-[10px] uppercase">
+                    Manga Read
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
+                <div className="bg-amber/15 border-amber/30 text-amber flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-text font-mono text-base font-bold">
+                    {profile.stats.manhwaRead}
+                  </div>
+                  <div className="text-muted font-mono text-[10px] uppercase">
+                    Manhwa Read
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
+                <div className="bg-surface-2 border-border text-text flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+                  <MessageSquare className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-text font-mono text-base font-bold">
+                    {profile.stats.totalReviews}
+                  </div>
+                  <div className="text-muted font-mono text-[10px] uppercase">
+                    Verdicts Logged
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-border bg-surface col-span-2 flex items-center gap-3 rounded-[var(--radius-card)] border p-3 sm:col-span-1">
+                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+                  <span className="font-mono text-xs font-extrabold">★</span>
+                </div>
+                <div>
+                  <div className="text-primary font-mono text-base font-bold">
+                    {profile.stats.meanScore}
+                  </div>
+                  <div className="text-muted font-mono text-[10px] uppercase">
+                    Mean Score
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Main Tabs Section */}
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <Tabs defaultValue="library" className="space-y-6">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <TabsList className="h-10">
-              <TabsTrigger value="library" className="gap-2 px-4">
-                <Bookmark className="h-3.5 w-3.5" />
-                Library ({profile.libraryItems.length})
-              </TabsTrigger>
-              <TabsTrigger value="reviews" className="gap-2 px-4">
-                <MessageSquare className="h-3.5 w-3.5" />
-                Reviews & Verdicts ({profile.recentReviews.length})
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Verdict Filter */}
-            <div className="flex items-center gap-2">
-              <span className="text-muted hidden text-xs md:inline">
-                Filter by Verdict:
-              </span>
-              <SegmentedControl
-                options={verdictFilterOptions}
-                value={selectedVerdictFilter}
-                onChange={setSelectedVerdictFilter}
-                size="sm"
-              />
-            </div>
+      {/* Private Profile Gate */}
+      {isPrivateRestricted ? (
+        <div className="mx-auto max-w-md px-4 py-16 text-center">
+          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-full border">
+            <Lock className="text-muted h-6 w-6" />
           </div>
+          <h2 className="font-heading text-text mt-4 text-lg font-bold">
+            This Profile is Private
+          </h2>
+          <p className="text-text-secondary mt-1 text-xs leading-relaxed">
+            Follow @{profile.username} to view their ratings, reviews, and
+            curated collections.
+          </p>
+          <div className="mt-6 flex justify-center">
+            <FollowButton
+              targetUserId={profile.id}
+              targetUsername={profile.username}
+              isTargetPrivate={profile.isPrivate ?? false}
+              initialIsFollowing={initialIsFollowing}
+              initialIsPending={initialIsPending}
+              currentUserId={currentUserId}
+              size="default"
+            />
+          </div>
+        </div>
+      ) : (
+        /* Main Tabs Section */
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+          <Tabs defaultValue="library" className="space-y-6">
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <TabsList className="h-10">
+                <TabsTrigger value="library" className="gap-2 px-4">
+                  <Bookmark className="h-3.5 w-3.5" />
+                  <span>Library ({profile.libraryItems.length})</span>
+                </TabsTrigger>
+                <TabsTrigger value="reviews" className="gap-2 px-4">
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  <span>Reviews ({profile.recentReviews.length})</span>
+                </TabsTrigger>
+                <TabsTrigger value="collections" className="gap-2 px-4">
+                  <FolderHeart className="h-3.5 w-3.5" />
+                  <span>Collections ({collections.length})</span>
+                </TabsTrigger>
+              </TabsList>
 
-          {/* Library Tab Content */}
-          <TabsContent value="library" className="space-y-4">
-            {filteredLibrary.length === 0 ? (
-              <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs">
-                No titles in library match this verdict filter.
+              {/* Verdict Filter (Only relevant for library & reviews) */}
+              <div className="flex items-center gap-2">
+                <span className="text-muted hidden text-xs md:inline">
+                  Filter:
+                </span>
+                <SegmentedControl
+                  options={verdictFilterOptions}
+                  value={selectedVerdictFilter}
+                  onChange={setSelectedVerdictFilter}
+                  size="sm"
+                />
               </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredLibrary.map((item) => (
-                  <div
-                    key={item.title.id}
-                    className="border-border bg-surface hover:border-primary/40 group flex items-start gap-3.5 rounded-[var(--radius-card)] border p-3.5 transition-colors"
-                  >
-                    <Link
-                      href={`/title/${item.title.slug}`}
-                      className="shrink-0 focus:outline-none"
+            </div>
+
+            {/* Library Tab Content */}
+            <TabsContent value="library" className="space-y-4">
+              {filteredLibrary.length === 0 ? (
+                <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs">
+                  No titles in library match this verdict filter.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredLibrary.map((item) => (
+                    <div
+                      key={item.title.id}
+                      className="border-border bg-surface hover:border-primary/40 group flex items-start gap-3.5 rounded-[var(--radius-card)] border p-3.5 transition-colors"
                     >
-                      <div
-                        className={cn(
-                          "border-border text-muted flex h-20 w-14 items-center justify-center rounded-[var(--radius-button)] border bg-gradient-to-br text-[10px]",
-                          item.title.coverGradient
-                        )}
-                      >
-                        <Sparkles className="text-text-secondary group-hover:text-primary h-4 w-4 opacity-60 transition-colors" />
-                      </div>
-                    </Link>
-
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-center justify-between gap-1">
-                        <TypeBadge type={item.title.type} size="sm" />
-                        {item.userVerdict && (
-                          <span
-                            className={cn(
-                              "py-0.2 rounded-[var(--radius-button)] border px-1.5 font-mono text-[10px] font-semibold",
-                              VERDICT_CONFIG[item.userVerdict].badgeClass
-                            )}
-                          >
-                            {VERDICT_CONFIG[item.userVerdict].label}
-                          </span>
-                        )}
-                      </div>
-
                       <Link
                         href={`/title/${item.title.slug}`}
-                        className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors"
+                        className="shrink-0 focus:outline-none"
                       >
-                        {item.title.title}
+                        <div
+                          className={cn(
+                            "border-border text-muted flex h-20 w-14 items-center justify-center rounded-[var(--radius-button)] border bg-gradient-to-br text-[10px]",
+                            item.title.coverGradient
+                          )}
+                        >
+                          <Sparkles className="text-text-secondary group-hover:text-primary h-4 w-4 opacity-60 transition-colors" />
+                        </div>
                       </Link>
 
-                      <div className="text-muted border-border/40 flex items-center justify-between border-t pt-1 font-mono text-[11px]">
-                        <span className="capitalize">
-                          {item.status.replace("_", " ")}
-                        </span>
-                        <span>{item.progress}</span>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <TypeBadge type={item.title.type} size="sm" />
+                          {item.userVerdict && (
+                            <span
+                              className={cn(
+                                "py-0.2 rounded-[var(--radius-button)] border px-1.5 font-mono text-[10px] font-semibold",
+                                VERDICT_CONFIG[item.userVerdict].badgeClass
+                              )}
+                            >
+                              {VERDICT_CONFIG[item.userVerdict].label}
+                            </span>
+                          )}
+                        </div>
+
+                        <Link
+                          href={`/title/${item.title.slug}`}
+                          className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors"
+                        >
+                          {item.title.title}
+                        </Link>
+
+                        <div className="text-muted border-border/40 flex items-center justify-between border-t pt-1 font-mono text-[11px]">
+                          <span className="capitalize">
+                            {item.status.replace("_", " ")}
+                          </span>
+                          <span>{item.progress}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </TabsContent>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
 
-          {/* Reviews Tab Content */}
-          <TabsContent value="reviews" className="space-y-4">
-            {filteredReviews.length === 0 ? (
-              <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs">
-                No reviews match this verdict filter.
+            {/* Reviews Tab Content */}
+            <TabsContent value="reviews" className="space-y-4">
+              {filteredReviews.length === 0 ? (
+                <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs">
+                  No reviews match this verdict filter.
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {filteredReviews.map((rev) => (
+                    <ReviewCard
+                      key={rev.id}
+                      review={rev}
+                      showTitleLink
+                      onToggleLike={handleToggleLike}
+                    />
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            {/* Collections Tab Content */}
+            <TabsContent value="collections" className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-muted text-xs">
+                  {isOwner
+                    ? "Your public & private collections"
+                    : `Public collections curated by @${profile.username}`}
+                </span>
+                {isOwner && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setShowCreateCollection(true)}
+                  >
+                    <FolderPlus className="mr-1.5 h-3.5 w-3.5" />
+                    <span>New Collection</span>
+                  </Button>
+                )}
               </div>
-            ) : (
-              <div className="space-y-3.5">
-                {filteredReviews.map((rev) => (
-                  <ReviewCard
-                    key={rev.id}
-                    review={rev}
-                    showTitleLink
-                    onToggleLike={handleToggleLike}
-                  />
-                ))}
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
-      </div>
+
+              {collections.length === 0 ? (
+                <Card className="border-border bg-surface p-12 text-center">
+                  <FolderHeart className="text-muted/60 mx-auto mb-3 h-8 w-8" />
+                  <h3 className="font-heading text-text text-sm font-bold">
+                    No Collections Yet
+                  </h3>
+                  <p className="text-muted mx-auto mt-1 max-w-sm text-xs">
+                    {isOwner
+                      ? "Create custom collections to group your favorite series, seasonal watches, or themes."
+                      : `@${profile.username} hasn't published any public collections.`}
+                  </p>
+                  {isOwner && (
+                    <div className="mt-4">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => setShowCreateCollection(true)}
+                      >
+                        <FolderPlus className="mr-1.5 h-3.5 w-3.5" />
+                        <span>Create First Collection</span>
+                      </Button>
+                    </div>
+                  )}
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {collections.map((col) => (
+                    <Link
+                      key={col.id}
+                      href={`/collections/${col.id}`}
+                      className="border-border bg-surface hover:border-primary/50 group flex flex-col justify-between rounded-[var(--radius-card)] border p-4 transition-colors"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <FolderHeart className="text-primary h-4 w-4 shrink-0" />
+                            <h4 className="text-text group-hover:text-primary truncate text-sm font-bold">
+                              {col.name}
+                            </h4>
+                          </div>
+                          {col.isPublic ? (
+                            <Globe className="text-muted h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <Lock className="text-muted h-3.5 w-3.5 shrink-0" />
+                          )}
+                        </div>
+
+                        {col.description && (
+                          <p className="text-text-secondary line-clamp-2 text-xs">
+                            {col.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="border-border/50 text-muted mt-4 flex items-center justify-between border-t pt-2 font-mono text-[11px]">
+                        <span>
+                          {col.itemCount}{" "}
+                          {col.itemCount === 1 ? "title" : "titles"}
+                        </span>
+                        <span className="text-primary group-hover:underline">
+                          View →
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
+        </div>
+      )}
+
+      {/* Follow / Requests Dialogs */}
+      <FollowListDialog
+        open={showFollowers}
+        onOpenChange={setShowFollowers}
+        title="Followers"
+        users={followersList}
+        emptyMessage={`@${profile.username} has no followers yet.`}
+      />
+
+      <FollowListDialog
+        open={showFollowing}
+        onOpenChange={setShowFollowing}
+        title="Following"
+        users={followingList}
+        emptyMessage={`@${profile.username} is not following anyone yet.`}
+      />
+
+      {isOwner && (
+        <>
+          <FollowRequestsDialog
+            open={showRequests}
+            onOpenChange={setShowRequests}
+            requests={pendingRequests}
+          />
+          <CreateCollectionDialog
+            open={showCreateCollection}
+            onOpenChange={setShowCreateCollection}
+          />
+        </>
+      )}
     </div>
   );
 }

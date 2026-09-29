@@ -38,21 +38,26 @@ const Avatar = React.forwardRef<
 Avatar.displayName = AvatarPrimitive.Root.displayName;
 
 interface UserAvatarProps extends React.HTMLAttributes<HTMLDivElement> {
-  name: string;
+  name?: string;
+  username?: string;
+  avatarColor?: string;
   initials?: string;
   size?: "xs" | "sm" | "default" | "lg" | "xl";
 }
 
 export function UserAvatar({
   name,
+  username,
+  avatarColor,
   initials,
   size = "default",
   className,
   ...props
 }: UserAvatarProps) {
+  const displayName = name || username || "User";
   const displayInitials =
     initials ||
-    name
+    displayName
       .split(" ")
       .map((n) => n[0])
       .join("")
@@ -60,7 +65,9 @@ export function UserAvatar({
       .toUpperCase() ||
     "??";
 
-  const colorPair = getUserColor(name);
+  const colorPair = avatarColor
+    ? { bg: "bg-surface-2 border-border", text: avatarColor }
+    : getUserColor(displayName);
 
   const sizeClasses = {
     xs: "h-6 w-6 text-[10px]",

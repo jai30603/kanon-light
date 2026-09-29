@@ -32,7 +32,23 @@ export async function getUserProfileData(
 
   const isOwner = Boolean(viewerUserId && viewerUserId === dbProfile.id);
 
-  if (dbProfile.isPrivate && !isOwner) {
+  let isAcceptedFollower = false;
+  if (viewerUserId && !isOwner) {
+    const followRecord = await db
+      .select({ status: schema.follows.status })
+      .from(schema.follows)
+      .where(
+        and(
+          eq(schema.follows.followerId, viewerUserId),
+          eq(schema.follows.followingId, dbProfile.id),
+          eq(schema.follows.status, "accepted")
+        )
+      )
+      .limit(1);
+    isAcceptedFollower = followRecord.length > 0;
+  }
+
+  if (dbProfile.isPrivate && !isOwner && !isAcceptedFollower) {
     return {
       profile: {
         id: dbProfile.id,

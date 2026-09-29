@@ -1,0 +1,87 @@
+import { z } from "zod";
+
+// ==========================================
+// Follow System Schemas
+// ==========================================
+
+export const followUserSchema = z.object({
+  targetUserId: z.string().uuid("Invalid user ID format"),
+});
+
+export const unfollowUserSchema = z.object({
+  targetUserId: z.string().uuid("Invalid user ID format"),
+});
+
+export const respondFollowRequestSchema = z.object({
+  followId: z.string().uuid("Invalid follow request ID format"),
+  accept: z.boolean(),
+});
+
+// ==========================================
+// Collections Schemas
+// ==========================================
+
+export const createCollectionSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Collection name cannot be empty")
+    .max(60, "Collection name cannot exceed 60 characters"),
+  description: z
+    .string()
+    .trim()
+    .max(300, "Description cannot exceed 300 characters")
+    .optional()
+    .nullable(),
+  isPublic: z.boolean().default(true),
+  coverTitleId: z.string().uuid("Invalid title ID").optional().nullable(),
+});
+
+export const updateCollectionSchema = z.object({
+  collectionId: z.string().uuid("Invalid collection ID"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Collection name cannot be empty")
+    .max(60, "Collection name cannot exceed 60 characters"),
+  description: z
+    .string()
+    .trim()
+    .max(300, "Description cannot exceed 300 characters")
+    .optional()
+    .nullable(),
+  isPublic: z.boolean(),
+  coverTitleId: z.string().uuid("Invalid title ID").optional().nullable(),
+});
+
+export const deleteCollectionSchema = z.object({
+  collectionId: z.string().uuid("Invalid collection ID"),
+});
+
+export const addTitleToCollectionSchema = z.object({
+  collectionId: z.string().uuid("Invalid collection ID"),
+  titleId: z.string().uuid("Invalid title ID"),
+});
+
+export const removeTitleFromCollectionSchema = z.object({
+  collectionId: z.string().uuid("Invalid collection ID"),
+  titleId: z.string().uuid("Invalid title ID"),
+});
+
+export const reorderCollectionItemsSchema = z.object({
+  collectionId: z.string().uuid("Invalid collection ID"),
+  titleIds: z.array(z.string().uuid()).min(1, "Title list cannot be empty"),
+});
+
+export const shareCollectionSchema = z.object({
+  collectionId: z.string().uuid("Invalid collection ID"),
+});
+
+// ==========================================
+// Feed Query Schemas
+// ==========================
+
+export const feedQuerySchema = z.object({
+  cursor: z.string().optional().nullable(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});

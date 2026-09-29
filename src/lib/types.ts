@@ -73,7 +73,7 @@ export interface SessionUser {
 }
 
 export interface UserProfile {
-  id?: string;
+  id: string;
   username: string;
   displayName: string;
   initials: string;

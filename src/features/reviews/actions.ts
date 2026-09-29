@@ -118,7 +118,21 @@ export async function createReviewAction(
       activeVerdict = formVerdict;
     }
 
-    // 3. Upsert review (enforce 1 review per user per title)
+    // 3. Check if this is a new review or an edit
+    const [existingReview] = await db
+      .select({ id: schema.reviews.id })
+      .from(schema.reviews)
+      .where(
+        and(
+          eq(schema.reviews.userId, session.user.id),
+          eq(schema.reviews.titleId, titleId)
+        )
+      )
+      .limit(1);
+
+    const isNewReview = !existingReview;
+
+    // 4. Upsert review (enforce 1 review per user per title)
     const [insertedReview] = await db
       .insert(schema.reviews)
       .values({
@@ -139,8 +153,18 @@ export async function createReviewAction(
       })
       .returning({ id: schema.reviews.id });
 
+    // 5. If brand new review, create a timeline post
+    if (isNewReview && insertedReview?.id) {
+      await db.insert(schema.posts).values({
+        userId: session.user.id,
+        postType: "review",
+        reviewId: insertedReview.id,
+      });
+    }
+
     revalidatePath(`/title/[slug]`, "page");
     revalidatePath(`/u/${session.profile.username}`, "page");
+    revalidatePath("/feed");
 
     return {
       success: true,
@@ -189,6 +213,7 @@ export async function deleteReviewAction(
 
     revalidatePath(`/title/[slug]`, "page");
     revalidatePath(`/u/${session.profile.username}`, "page");
+    revalidatePath("/feed");
 
     return { success: true, data: { deleted: true } };
   } catch (error) {
