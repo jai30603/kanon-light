@@ -135,8 +135,9 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Database Migrations
 
-- Migrations are defined in `drizzle/0000_phase2_profiles.sql`.
+- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`).
 - Applied directly by running the SQL file in the **Supabase SQL Editor** (or via automated migration runners).
+- **Applied migrations are never edited; changes go in new numbered files.**
 
 ### Strict Server-Only Rule for Service Role Key
 

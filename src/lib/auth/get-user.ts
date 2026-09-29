@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { profiles, type Profile } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { User } from "@supabase/supabase-js";
+import { RESERVED_USERNAMES } from "@/lib/validation/auth";
 
 export interface CurrentUserSession {
   user: User;
@@ -11,6 +12,8 @@ export interface CurrentUserSession {
 
 /**
  * Server-only helper to fetch authenticated Supabase user and their DB profile.
+ * If the user is authenticated but has no profiles record, one is automatically
+ * created with a safe generated username.
  * Returns null if unauthenticated.
  */
 export async function getCurrentUser(): Promise<CurrentUserSession | null> {
@@ -27,6 +30,32 @@ export async function getCurrentUser(): Promise<CurrentUserSession | null> {
 
     let profile: Profile | undefined;
 
+    const fallbackUsername = `user_${user.id.replace(/-/g, "").slice(0, 8)}`;
+    const rawUsername = user.user_metadata?.username;
+    const cleanUsername =
+      typeof rawUsername === "string"
+        ? rawUsername
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9_]/g, "")
+            .slice(0, 20)
+        : "";
+
+    const isReserved = RESERVED_USERNAMES.includes(
+      cleanUsername as (typeof RESERVED_USERNAMES)[number]
+    );
+
+    const initialUsername =
+      cleanUsername.length >= 3 && !isReserved
+        ? cleanUsername
+        : fallbackUsername;
+
+    const initialDisplayName =
+      user.user_metadata?.display_name || user.user_metadata?.username || "Fan";
+
+    const initialAvatarColor =
+      user.user_metadata?.avatar_color || "text-primary";
+
     if (process.env.DATABASE_URL) {
       try {
         const rows = await db
@@ -37,28 +66,69 @@ export async function getCurrentUser(): Promise<CurrentUserSession | null> {
 
         if (rows.length > 0) {
           profile = rows[0];
+        } else {
+          // Logged-in user has no profile row in DB: create one automatically
+          try {
+            const inserted = await db
+              .insert(profiles)
+              .values({
+                id: user.id,
+                username: initialUsername,
+                displayName: initialDisplayName,
+                avatarColor: initialAvatarColor,
+                isPrivate: false,
+              })
+              .onConflictDoNothing()
+              .returning();
+
+            if (inserted.length > 0) {
+              profile = inserted[0];
+            } else {
+              const refetched = await db
+                .select()
+                .from(profiles)
+                .where(eq(profiles.id, user.id))
+                .limit(1);
+              if (refetched.length > 0) {
+                profile = refetched[0];
+              }
+            }
+          } catch {
+            // If unique collision on username, retry once with deterministic fallback username
+            try {
+              const retryInserted = await db
+                .insert(profiles)
+                .values({
+                  id: user.id,
+                  username: fallbackUsername,
+                  displayName: initialDisplayName,
+                  avatarColor: initialAvatarColor,
+                  isPrivate: false,
+                })
+                .onConflictDoNothing()
+                .returning();
+
+              if (retryInserted.length > 0) {
+                profile = retryInserted[0];
+              }
+            } catch {
+              // Graceful fallback to memory profile
+            }
+          }
         }
       } catch (dbErr) {
         console.error("Error fetching user profile from database:", dbErr);
       }
     }
 
-    // Fallback profile from user metadata if DB record is pending or in mock mode
+    // Fallback profile object in memory if DB is offline or mock mode
     if (!profile) {
-      const username =
-        user.user_metadata?.username ||
-        user.email
-          ?.split("@")[0]
-          .toLowerCase()
-          .replace(/[^a-z0-9_]/g, "") ||
-        "user";
-
       profile = {
         id: user.id,
-        username,
-        displayName: user.user_metadata?.display_name || username,
+        username: initialUsername,
+        displayName: initialDisplayName,
         bio: user.user_metadata?.bio || null,
-        avatarColor: user.user_metadata?.avatar_color || "text-primary",
+        avatarColor: initialAvatarColor,
         isPrivate: false,
         createdAt: new Date(user.created_at),
         updatedAt: new Date(),
