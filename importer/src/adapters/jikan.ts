@@ -126,31 +126,141 @@ export interface JikanResponse<T> {
   data: T[];
 }
 
+const TOP_ANIME_IDS = [
+  52991, // Sousou no Frieren
+  5114,  // Fullmetal Alchemist: Brotherhood
+  9253,  // Steins;Gate
+  28851, // Koe no Katachi
+  11061, // Hunter x Hunter (2011)
+  16498, // Attack on Titan
+  1535,  // Death Note
+  30276, // One Punch Man
+  1,     // Cowboy Bebop
+  21,    // One Piece
+];
+
+const TOP_MANGA_IDS = [
+  2,     // Berserk
+  13,    // One Piece
+  1706,  // JoJo's Bizarre Adventure
+  25,    // Fullmetal Alchemist
+  656,   // Vagabond
+];
+
+const TOP_MANHWA_IDS = [
+  121496, // Solo Leveling
+  122663, // Tower of God
+  130836, // The Beginning After the End
+  121495, // Omniscient Reader's Viewpoint
+  125867, // Bastard
+];
+
 export class JikanAdapter {
   private baseUrl = "https://api.jikan.moe/v4";
+
+  public async fetchAnimeById(id: number): Promise<JikanAnimeItem> {
+    const url = `${this.baseUrl}/anime/${id}`;
+    const res = await fetchWithRetry<{ data: JikanAnimeItem }>(url);
+    return res.data;
+  }
+
+  public async fetchMangaById(id: number): Promise<JikanMangaItem> {
+    const url = `${this.baseUrl}/manga/${id}`;
+    const res = await fetchWithRetry<{ data: JikanMangaItem }>(url);
+    return res.data;
+  }
 
   public async fetchAnimePage(
     page = 1,
     limit = 25
   ): Promise<JikanResponse<JikanAnimeItem>> {
-    const url = `${this.baseUrl}/anime?page=${page}&limit=${limit}&order_by=popularity&sort=asc&sfw=true`;
-    return fetchWithRetry<JikanResponse<JikanAnimeItem>>(url);
+    try {
+      const url = `${this.baseUrl}/top/anime?filter=bypopularity&page=${page}&limit=${limit}&sfw=true`;
+      return await fetchWithRetry<JikanResponse<JikanAnimeItem>>(url, { maxRetries: 1 });
+    } catch {
+      console.warn(`[Jikan Fallback] List endpoint timed out on Jikan API. Fetching top canonical titles by ID...`);
+      const data: JikanAnimeItem[] = [];
+      const ids = TOP_ANIME_IDS.slice((page - 1) * limit, page * limit);
+      for (const id of ids) {
+        try {
+          const item = await this.fetchAnimeById(id);
+          if (item) data.push(item);
+        } catch (err) {
+          console.warn(`Failed to fetch anime ID ${id}:`, err);
+        }
+      }
+      return {
+        pagination: {
+          last_visible_page: Math.ceil(TOP_ANIME_IDS.length / limit),
+          has_next_page: page * limit < TOP_ANIME_IDS.length,
+          current_page: page,
+          items: { count: data.length, total: TOP_ANIME_IDS.length, per_page: limit },
+        },
+        data,
+      };
+    }
   }
 
   public async fetchMangaPage(
     page = 1,
     limit = 25
   ): Promise<JikanResponse<JikanMangaItem>> {
-    const url = `${this.baseUrl}/manga?page=${page}&limit=${limit}&order_by=popularity&sort=asc&sfw=true`;
-    return fetchWithRetry<JikanResponse<JikanMangaItem>>(url);
+    try {
+      const url = `${this.baseUrl}/top/manga?filter=bypopularity&page=${page}&limit=${limit}&sfw=true`;
+      return await fetchWithRetry<JikanResponse<JikanMangaItem>>(url, { maxRetries: 1 });
+    } catch {
+      console.warn(`[Jikan Fallback] List endpoint timed out on Jikan API. Fetching top canonical titles by ID...`);
+      const data: JikanMangaItem[] = [];
+      const ids = TOP_MANGA_IDS.slice((page - 1) * limit, page * limit);
+      for (const id of ids) {
+        try {
+          const item = await this.fetchMangaById(id);
+          if (item) data.push(item);
+        } catch (err) {
+          console.warn(`Failed to fetch manga ID ${id}:`, err);
+        }
+      }
+      return {
+        pagination: {
+          last_visible_page: Math.ceil(TOP_MANGA_IDS.length / limit),
+          has_next_page: page * limit < TOP_MANGA_IDS.length,
+          current_page: page,
+          items: { count: data.length, total: TOP_MANGA_IDS.length, per_page: limit },
+        },
+        data,
+      };
+    }
   }
 
   public async fetchManhwaPage(
     page = 1,
     limit = 25
   ): Promise<JikanResponse<JikanMangaItem>> {
-    const url = `${this.baseUrl}/manga?type=manhwa&page=${page}&limit=${limit}&order_by=popularity&sort=asc&sfw=true`;
-    return fetchWithRetry<JikanResponse<JikanMangaItem>>(url);
+    try {
+      const url = `${this.baseUrl}/top/manga?type=manhwa&page=${page}&limit=${limit}&sfw=true`;
+      return await fetchWithRetry<JikanResponse<JikanMangaItem>>(url, { maxRetries: 1 });
+    } catch {
+      console.warn(`[Jikan Fallback] List endpoint timed out on Jikan API. Fetching top canonical manhwa by ID...`);
+      const data: JikanMangaItem[] = [];
+      const ids = TOP_MANHWA_IDS.slice((page - 1) * limit, page * limit);
+      for (const id of ids) {
+        try {
+          const item = await this.fetchMangaById(id);
+          if (item) data.push(item);
+        } catch (err) {
+          console.warn(`Failed to fetch manhwa ID ${id}:`, err);
+        }
+      }
+      return {
+        pagination: {
+          last_visible_page: Math.ceil(TOP_MANHWA_IDS.length / limit),
+          has_next_page: page * limit < TOP_MANHWA_IDS.length,
+          current_page: page,
+          items: { count: data.length, total: TOP_MANHWA_IDS.length, per_page: limit },
+        },
+        data,
+      };
+    }
   }
 
   public async fetchAnime(

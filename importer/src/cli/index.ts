@@ -1,6 +1,5 @@
 import { desc } from "drizzle-orm";
-import { getImporterDb, closeImporterDb } from "../db";
-import * as schema from "@/db/schema";
+import { getImporterDb, closeImporterDb, schema } from "../db";
 import { runPipeline, type ImportType } from "../pipeline/runner";
 import { runQualityAudit } from "./quality";
 

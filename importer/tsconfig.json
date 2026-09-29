@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "lib": ["ES2022"],
     "strict": true,
     "esModuleInterop": true,
@@ -10,6 +10,8 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": ".",
     "paths": {
+      "@/db": ["../src/db/index.ts"],
+      "@/db/schema": ["../src/db/schema/index.ts"],
       "@/db/*": ["../src/db/*"],
       "@/*": ["./src/*"]
     }

@@ -1,8 +1,12 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import * as schema from "@/db/schema";
+import * as rawSchema from "../../src/db/schema/index";
 import * as dotenv from "dotenv";
 import * as path from "path";
+
+// Support both ESM and CJS interop for schema imports
+type SchemaType = typeof rawSchema & (typeof rawSchema extends { default: infer D } ? D : object);
+export const schema = ((rawSchema as { default?: typeof rawSchema }).default || rawSchema) as SchemaType;
 
 // Load environment variables from .env.local or .env in root
 dotenv.config({ path: path.resolve(process.cwd(), "../.env.local") });
@@ -49,4 +53,3 @@ export async function closeImporterDb() {
 }
 
 export const db = getImporterDb();
-export { schema };

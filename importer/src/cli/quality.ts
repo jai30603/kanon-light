@@ -166,14 +166,3 @@ export async function runQualityAudit() {
   await closeImporterDb();
   return totalIssues === 0;
 }
-
-if (require.main === module || process.argv[1]?.includes("quality")) {
-  runQualityAudit()
-    .then((passed) => {
-      process.exit(passed ? 0 : 1);
-    })
-    .catch((err) => {
-      console.error("Quality check failed:", err);
-      process.exit(1);
-    });
-}
