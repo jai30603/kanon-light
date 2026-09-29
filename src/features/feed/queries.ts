@@ -64,30 +64,45 @@ export interface FeedResult {
 }
 
 /**
- * Encodes composite cursor (createdAt ISO string + post ID)
+ * Encodes composite cursor (tier + createdAt ISO string + post ID)
  */
-function encodeCursor(date: Date, id: string): string {
-  return Buffer.from(`${date.toISOString()}|${id}`).toString("base64");
+export function encodeCursor(date: Date, id: string, tier: number = 0): string {
+  return Buffer.from(`${tier}|${date.toISOString()}|${id}`).toString("base64");
 }
 
 /**
  * Decodes composite cursor
  */
-function decodeCursor(cursor: string): { date: Date; id: string } | null {
+export function decodeCursor(
+  cursor: string
+): { tier: number; date: Date; id: string } | null {
   try {
     const raw = Buffer.from(cursor, "base64").toString("utf-8");
-    const [isoStr, id] = raw.split("|");
-    if (!isoStr || !id) return null;
-    const date = new Date(isoStr);
-    if (isNaN(date.getTime())) return null;
-    return { date, id };
+    const parts = raw.split("|");
+    if (parts.length === 3) {
+      const [tierStr, isoStr, id] = parts;
+      const tier = parseInt(tierStr, 10);
+      const date = new Date(isoStr);
+      if (isNaN(tier) || !id || isNaN(date.getTime())) return null;
+      return { tier, date, id };
+    } else if (parts.length === 2) {
+      // Backwards compatibility with legacy cursor format (isoStr|id)
+      const [isoStr, id] = parts;
+      const date = new Date(isoStr);
+      if (!id || isNaN(date.getTime())) return null;
+      return { tier: 0, date, id };
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
 /**
- * Query the public timeline feed with cursor pagination
+ * Query the public timeline feed with two-tier ranking:
+ * - Tier 1: Posts from users the viewer follows (status='accepted'), most recent first
+ * - Tier 2: All other visible public posts (per existing RLS/visibility rules), most recent first
+ * If the viewer follows nobody or is logged out, the feed is just Tier 2.
  */
 export async function getGlobalFeed(options: {
   cursor?: string | null;
@@ -122,12 +137,40 @@ export async function getGlobalFeed(options: {
     );
   }
 
+  // Follower priority tier expression:
+  // 1 = Followed user (accepted)
+  // 0 = All other visible posts
+  const isFollowedExpr = viewerId
+    ? sql<number>`CASE
+        WHEN EXISTS (
+          SELECT 1 FROM ${schema.follows}
+          WHERE ${schema.follows.followingId} = ${schema.posts.userId}
+            AND ${schema.follows.followerId} = ${viewerId}
+            AND ${schema.follows.status} = 'accepted'
+        ) THEN 1
+        ELSE 0
+      END`
+    : sql<number>`0`;
+
   // 2. Build cursor filter if provided
   let cursorCondition = undefined;
   if (cursor) {
     const parsedCursor = decodeCursor(cursor);
     if (parsedCursor) {
-      cursorCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${parsedCursor.date.toISOString()}, ${parsedCursor.id}::uuid)`;
+      if (viewerId) {
+        // Keyset condition across (tier DESC, createdAt DESC, id DESC):
+        // (tier < cursor.tier) OR
+        // (tier = cursor.tier AND (createdAt, id) < (cursor.date, cursor.id))
+        cursorCondition = sql`(
+          (${isFollowedExpr} < ${parsedCursor.tier})
+          OR (
+            ${isFollowedExpr} = ${parsedCursor.tier}
+            AND (${schema.posts.createdAt}, ${schema.posts.id}) < (${parsedCursor.date.toISOString()}, ${parsedCursor.id}::uuid)
+          )
+        )`;
+      } else {
+        cursorCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${parsedCursor.date.toISOString()}, ${parsedCursor.id}::uuid)`;
+      }
     }
   }
 
@@ -150,11 +193,16 @@ export async function getGlobalFeed(options: {
       authorDisplayName: schema.profiles.displayName,
       authorAvatarColor: schema.profiles.avatarColor,
       authorIsPrivate: schema.profiles.isPrivate,
+      tier: isFollowedExpr,
     })
     .from(schema.posts)
     .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
     .where(and(...whereConditions))
-    .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
+    .orderBy(
+      viewerId ? desc(isFollowedExpr) : desc(schema.posts.createdAt),
+      desc(schema.posts.createdAt),
+      desc(schema.posts.id)
+    )
     .limit(limit + 1);
 
   const hasMore = rawPosts.length > limit;
@@ -328,7 +376,13 @@ export async function getGlobalFeed(options: {
 
   const lastPost = pagePosts[pagePosts.length - 1];
   const nextCursor =
-    hasMore && lastPost ? encodeCursor(lastPost.createdAt, lastPost.id) : null;
+    hasMore && lastPost
+      ? encodeCursor(
+          lastPost.createdAt,
+          lastPost.id,
+          Number(lastPost.tier) || 0
+        )
+      : null;
 
   return {
     posts,

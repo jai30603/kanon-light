@@ -311,6 +311,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - ❌ AI / Machine Learning integrations
 - ❌ Manga/manhwa scraping scripts
 - ❌ **Direct external anime/manga API calls from the client/app**
+- ❌ **cover_source_url / any Jikan-sourced image must NEVER be rendered in the app until a licensed image source (e.g. a confirmed AniList agreement) replaces it. This applies to all cards, including feed post cards and title cards.**
 
 ---
 
