@@ -88,8 +88,8 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Dark/Light + 4 Accents, 2-font system, complete component library, responsive App Shell, fake mock pages (`/`, `/title/[slug]`, `/u/[username]`, `/browse`, `/library`).
 - [x] **Phase 2: Authentication & User Accounts**
   - Supabase Auth integration via `@supabase/ssr`, server actions with Zod validation, session middleware and protected routes (`/settings`, `/library`), `profiles` table with constraints & RLS, settings suite (Profile, Account, Privacy, Danger Zone account deletion).
-- [ ] **Phase 3: Media Catalog & Importer Architecture**
-  - Anime, manga, and manhwa data schemas, media detail views, search/filter foundation.
+- [x] **Phase 3: Media Catalog & Importer Architecture**
+  - PostgreSQL canonical catalog schemas (`sources`, `titles`, `title_alt_names`, `genres`, `studios`, `people`, `title_*`, `external_ids`, `provenance`), separate batch importer package (`/importer`) with rate limiter and Jikan v4 adapter, rights-status gating, cursor pagination on `/browse`, and dynamic metadata.
 - [ ] **Phase 4: Ratings & Reviews Engine**
   - 4-tier verdict system, user text reviews, spoiler flags, community reactions.
 - [ ] **Phase 5: Library Tracking**
@@ -125,6 +125,36 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **`public.rate_limits`**:
   - RLS is ENABLED with zero client policies. Only the server (service role or direct DB connection) has read/write access.
 
+---
+
+## 7. Catalog & Importer Architecture (Phase 3)
+
+### Catalog Database Schemas
+
+- **`sources`**: Data sources & rights status (`'dev-only' | 'permitted' | 'licensed'`). Seeded with `jikan` as `'dev-only'`.
+- **`titles`**: Canonical records for anime, manga, manhwa. Features `slug`, `type`, `normalized_title` (with GIN trigram index), `year`, `format`, `status`, `cover_source_url` (stored for provenance, NEVER rendered directly in UI), `is_publishable` boolean.
+- **`title_alt_names`**, **`genres`**, **`title_genres`**, **`studios`**, **`title_studios`**, **`people`**, **`title_people`**, **`external_ids`**, **`provenance`** (SHA-256 field tracking).
+- **Importer tables**: `pipeline_runs`, `checkpoints`, `raw_records`, `ingestion_errors`, `review_queue`.
+
+### The Rights-Gate Rule
+
+- Public users can ONLY select titles where `is_publishable = true`.
+- Titles ingested from `dev-only` sources (such as Jikan) automatically receive `is_publishable = false`.
+- Developers can preview unpublished titles in development mode only when `DEV_SHOW_UNPUBLISHED="true"` and `process.env.NODE_ENV !== "production"`. When active, an explicit "Development Data" warning banner and source attribution are shown.
+
+### Importer Boundaries & Rules
+
+1. **Independent Workspace**: `/importer` runs in its own package with TypeScript and `tsx`. It connects directly via `DATABASE_URL`.
+2. **NO Next.js App Imports**: The importer MUST NOT import any Next.js app or UI components.
+3. **NO Direct External API Calls in Next.js**: The Next.js web application NEVER makes direct network calls to Jikan or external anime/manga APIs. All catalog metadata enters strictly through offline batch imports.
+4. **Resilient Rate Limiting**: Token-bucket rate limiter (~1 req/1.5s, max 3 burst, max 60/min) with exponential backoff and jitter on 429/5xx responses.
+5. **Atomic Transactions & Provenance**: One transaction per title with rollback & error logging in `ingestion_errors`. SHA-256 field hashing in `provenance`.
+6. **Adult Content Filtering**: Adult/explicit content (`Hentai`, `Rx`, `Erotica`) is strictly rejected during normalization and never persisted.
+
+---
+
+## 8. Content Security Policy (CSP) & Migrations
+
 ### Content Security Policy (CSP) Architecture
 
 - Defined in `next.config.ts`.
@@ -135,7 +165,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Database Migrations
 
-- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`).
+- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`, `drizzle/0001_phase3_catalog.sql`).
 - Applied directly by running the SQL file in the **Supabase SQL Editor** (or via automated migration runners).
 - **Applied migrations are never edited; changes go in new numbered files.**
 
@@ -146,7 +176,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 7. NOT-BUILDING-YET List (Strict Prohibition)
+## 9. NOT-BUILDING-YET List (Strict Prohibition)
 
 **Do NOT build or add any of the following features on your own until explicitly directed in their scheduled phase:**
 
@@ -163,7 +193,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 8. Verification Commands
+## 10. Verification Commands
 
 - `pnpm dev`: Starts Next.js development server
 - `pnpm build`: Validates TypeScript strict mode and creates production build

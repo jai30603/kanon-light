@@ -18,28 +18,27 @@ export function Footer() {
             </span>
           </div>
 
-          <div className="text-text-secondary flex items-center gap-6 text-xs">
-            <Link
-              href="#"
-              className="hover:text-primary transition-colors focus:outline-none"
-            >
-              Privacy
-            </Link>
-            <Link
-              href="#"
-              className="hover:text-primary transition-colors focus:outline-none"
-            >
-              Terms
-            </Link>
-            <Link
-              href="#"
-              className="hover:text-primary transition-colors focus:outline-none"
-            >
-              Credits
-            </Link>
-            <span className="text-muted font-mono text-[11px]">
-              Phase 1 Shell
+          <div className="text-text-secondary flex flex-col items-center gap-4 text-xs md:flex-row md:gap-6">
+            <span className="text-muted text-[11px]">
+              Data via Jikan / MyAnimeList (dev only)
             </span>
+            <div className="flex items-center gap-4">
+              <Link
+                href="#"
+                className="hover:text-primary transition-colors focus:outline-none"
+              >
+                Privacy
+              </Link>
+              <Link
+                href="#"
+                className="hover:text-primary transition-colors focus:outline-none"
+              >
+                Terms
+              </Link>
+              <span className="text-muted font-mono text-[11px]">
+                Phase 3 Catalog
+              </span>
+            </div>
           </div>
         </div>
       </div>

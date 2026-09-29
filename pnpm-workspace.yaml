@@ -1,3 +1,7 @@
+packages:
+  - "."
+  - "importer"
+
 allowBuilds:
   esbuild: true
   sharp: false

@@ -293,8 +293,9 @@ export function TitleClientView({
                   <h2 className="font-heading text-text text-lg font-bold">
                     Community Reviews ({reviews.length})
                   </h2>
-                  <p className="text-text-secondary text-xs">
-                    Member verdicts and analysis
+                  <p className="text-muted text-xs">
+                    Member verdicts & analysis (Sample preview — Phase 4 reviews
+                    engine coming next)
                   </p>
                 </div>
 

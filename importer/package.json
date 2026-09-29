@@ -1,0 +1,27 @@
+{
+  "name": "kanon-importer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "import:sample": "tsx src/cli/index.ts import:sample",
+    "import:small": "tsx src/cli/index.ts import:small",
+    "quality": "tsx src/cli/index.ts quality",
+    "runs": "tsx src/cli/index.ts runs",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.45.3",
+    "postgres": "^3.4.9"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "tsx": "^4.19.3",
+    "typescript": "^5",
+    "vitest": "^5.0.2"
+  }
+}

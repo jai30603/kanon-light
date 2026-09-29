@@ -1,39 +1,80 @@
+import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   getTitleBySlug,
-  getReviewsByTitleSlug,
-  MOCK_TITLES,
-} from "@/lib/mock/data";
+  getRelatedTitles,
+  isDevUnpublishedMode,
+} from "@/features/catalog/queries";
+import { getReviewsByTitleSlug } from "@/lib/mock/data";
 import { TitleClientView } from "./title-client";
+import { DevBanner } from "@/components/layout/dev-banner";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return MOCK_TITLES.map((title) => ({
-    slug: title.slug,
-  }));
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await getTitleBySlug(slug);
+
+  if (!result) {
+    return {
+      title: "Title Not Found — Kanon Light",
+    };
+  }
+
+  const { title } = result;
+  const typeLabel =
+    title.type === "anime"
+      ? "Anime"
+      : title.type === "manhwa"
+        ? "Manhwa"
+        : "Manga";
+
+  return {
+    title: `${title.title} (${typeLabel}) — Kanon Light`,
+    description: title.synopsis
+      ? title.synopsis.slice(0, 160)
+      : `Discover community reviews and ratings for ${title.title} on Kanon Light.`,
+    openGraph: {
+      title: `${title.title} — Kanon Light`,
+      description: title.synopsis?.slice(0, 160),
+      type: "website",
+    },
+  };
 }
 
 export default async function TitlePage({ params }: PageProps) {
   const { slug } = await params;
-  const title = getTitleBySlug(slug);
+  const result = await getTitleBySlug(slug);
 
-  if (!title) {
+  if (!result) {
     notFound();
   }
 
-  const reviews = getReviewsByTitleSlug(slug);
-  const related = MOCK_TITLES.filter(
-    (t) => t.id !== title.id && t.type === title.type
-  ).slice(0, 5);
+  const { title, attributionText } = result;
+  const showDevBanner = isDevUnpublishedMode();
+
+  const [related, reviews] = await Promise.all([
+    getRelatedTitles(title.id, 6),
+    getReviewsByTitleSlug(slug),
+  ]);
 
   return (
-    <TitleClientView
-      title={title}
-      initialReviews={reviews}
-      relatedTitles={related}
-    />
+    <div className="flex flex-1 flex-col">
+      <DevBanner
+        show={showDevBanner}
+        attribution={
+          attributionText || "Data via Jikan / MyAnimeList (development only)"
+        }
+      />
+      <TitleClientView
+        title={title}
+        initialReviews={reviews}
+        relatedTitles={related}
+      />
+    </div>
   );
 }

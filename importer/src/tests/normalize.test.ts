@@ -1,0 +1,143 @@
+import { describe, it, expect } from "vitest";
+import {
+  normalizeAnime,
+  normalizeManga,
+  generateSlug,
+  normalizeTitleString,
+  type JikanAnimeItem,
+  type JikanMangaItem,
+} from "../pipeline/normalize";
+
+describe("Normalization & Adult Content Filtering", () => {
+  it("normalizes title strings (lowercase, unaccented, stripped punctuation)", () => {
+    expect(normalizeTitleString("Frieren: Beyond Journey's End!")).toBe(
+      "frieren beyond journeys end"
+    );
+    expect(normalizeTitleString("Pokémon: Indigo League")).toBe(
+      "pokemon indigo league"
+    );
+    expect(
+      normalizeTitleString(
+        "KonoSuba: God's Blessing on This Wonderful World! 2"
+      )
+    ).toBe("konosuba gods blessing on this wonderful world 2");
+  });
+
+  it("generates clean URL slugs", () => {
+    expect(generateSlug("Steins;Gate 0")).toBe("steins-gate-0");
+    expect(
+      generateSlug("Attack on Titan: Final Season - The Final Chapters")
+    ).toBe("attack-on-titan-final-season-the-final-chapters");
+    expect(generateSlug("Solo Leveling (KR)")).toBe("solo-leveling-kr");
+  });
+
+  it("correctly maps anime fields", () => {
+    const mockAnime = {
+      mal_id: 52991,
+      title: "Sousou no Frieren",
+      title_english: "Frieren: Beyond Journey's End",
+      title_japanese: "葬送のフリーレン",
+      type: "TV",
+      episodes: 28,
+      status: "Finished Airing",
+      year: 2023,
+      season: "fall",
+      duration: "24 min per ep",
+      rating: "PG-13 - Teens 13 or older",
+      synopsis:
+        "During their decade-long quest, the hero party defeated the Demon King...",
+      popularity: 1,
+      genres: [
+        { mal_id: 2, name: "Adventure", type: "anime", url: "" },
+        { mal_id: 10, name: "Fantasy", type: "anime", url: "" },
+      ],
+      studios: [{ mal_id: 11, name: "Madhouse", type: "anime", url: "" }],
+      images: {
+        jpg: {
+          image_url: "https://cdn.myanimelist.net/images/anime/1015/138006.jpg",
+          small_image_url: "",
+          large_image_url:
+            "https://cdn.myanimelist.net/images/anime/1015/138006l.jpg",
+        },
+      },
+    } as unknown as JikanAnimeItem;
+
+    const normalized = normalizeAnime(mockAnime);
+    expect(normalized).not.toBeNull();
+    expect(normalized?.type).toBe("anime");
+    expect(normalized?.title).toBe("Sousou no Frieren");
+    expect(normalized?.titleEnglish).toBe("Frieren: Beyond Journey's End");
+    expect(normalized?.normalizedTitle).toBe("sousou no frieren");
+    expect(normalized?.year).toBe(2023);
+    expect(normalized?.season).toBe("fall");
+    expect(normalized?.status).toBe("finished");
+    expect(normalized?.episodes).toBe(28);
+    expect(normalized?.durationMinutes).toBe(24);
+    expect(normalized?.countryOfOrigin).toBe("JP");
+    expect(normalized?.genres).toHaveLength(2);
+    expect(normalized?.studios).toHaveLength(1);
+    expect(normalized?.studios[0].name).toBe("Madhouse");
+    expect(normalized?.sourcePopularityRank).toBe(1);
+  });
+
+  it("correctly maps manhwa vs manga origin countries and types", () => {
+    const mockManhwa = {
+      mal_id: 121496,
+      title: "Solo Leveling",
+      title_english: "Solo Leveling",
+      title_japanese: "나 혼자만 레벨업",
+      type: "Manhwa",
+      chapters: 200,
+      volumes: 14,
+      status: "Finished",
+      published: { prop: { from: { year: 2018, month: 3, day: 4 } } },
+      synopsis: "10 years ago, after the Gate opened...",
+      popularity: 5,
+      genres: [
+        { mal_id: 1, name: "Action", type: "manga", url: "" },
+        { mal_id: 10, name: "Fantasy", type: "manga", url: "" },
+      ],
+      authors: [{ mal_id: 48937, name: "Chugong", type: "people", url: "" }],
+      images: {
+        jpg: {
+          image_url: "https://example.com/sl.jpg",
+          small_image_url: "",
+          large_image_url: "https://example.com/sl.jpg",
+        },
+      },
+    } as unknown as JikanMangaItem;
+
+    const normalized = normalizeManga(mockManhwa, "manhwa");
+    expect(normalized).not.toBeNull();
+    expect(normalized?.type).toBe("manhwa");
+    expect(normalized?.countryOfOrigin).toBe("KR");
+    expect(normalized?.year).toBe(2018);
+    expect(normalized?.people).toHaveLength(1);
+    expect(normalized?.people[0].name).toBe("Chugong");
+  });
+
+  it("filters out adult / hentai / erotica content", () => {
+    const adultAnime1 = {
+      mal_id: 99999,
+      title: "Explicit Hentai OVA",
+      rating: "Rx - Hentai",
+      genres: [{ mal_id: 12, name: "Hentai", type: "anime", url: "" }],
+    } as unknown as JikanAnimeItem;
+    expect(normalizeAnime(adultAnime1)).toBeNull();
+
+    const adultAnime2 = {
+      mal_id: 99998,
+      title: "Ecchi Erotica Show",
+      rating: "R+ - Mild Nudity",
+      genres: [{ mal_id: 49, name: "Erotica", type: "anime", url: "" }],
+    } as unknown as JikanAnimeItem;
+    expect(normalizeAnime(adultAnime2)).toBeNull();
+
+    const adultManga = {
+      mal_id: 88888,
+      title: "Adult Manga Book",
+      genres: [{ mal_id: 12, name: "Hentai", type: "manga", url: "" }],
+    } as unknown as JikanMangaItem;
+    expect(normalizeManga(adultManga, "manga")).toBeNull();
+  });
+});

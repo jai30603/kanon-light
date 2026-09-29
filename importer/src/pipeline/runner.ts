@@ -1,0 +1,277 @@
+import { eq, sql } from "drizzle-orm";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import * as schema from "@/db/schema";
+import {
+  JikanAdapter,
+  type JikanAnimeItem,
+  type JikanMangaItem,
+} from "../adapters/jikan";
+import {
+  normalizeAnime,
+  normalizeManga,
+  type NormalizedTitle,
+} from "./normalize";
+import { resolveTitle } from "./resolve";
+import { persistTitle } from "./persist";
+import {
+  getCheckpoint,
+  saveCheckpoint,
+  type CheckpointData,
+} from "./checkpoint";
+
+export type ImportType = "anime" | "manga" | "manhwa";
+
+export interface RunnerOptions {
+  type: ImportType;
+  limit?: number; // total items to import (e.g. 10 or 300)
+  resume?: boolean;
+  dryRun?: boolean;
+}
+
+export interface RunnerStats {
+  runId: string;
+  type: ImportType;
+  totalFetched: number;
+  totalCreated: number;
+  totalUpdated: number;
+  totalQueued: number;
+  totalSkipped: number;
+  totalFailed: number;
+  durationMs: number;
+}
+
+export async function runPipeline(
+  db: PostgresJsDatabase<typeof schema>,
+  options: RunnerOptions
+): Promise<RunnerStats> {
+  const startTime = Date.now();
+  const adapter = new JikanAdapter();
+  const sourceId = "jikan";
+  const operation = `import_${options.type}`;
+
+  console.log(`\n========================================`);
+  console.log(`▶ Starting import for: ${options.type.toUpperCase()}`);
+  console.log(`  Limit: ${options.limit ?? "unlimited"}`);
+  console.log(`  Resume: ${options.resume ? "yes" : "no"}`);
+  console.log(`  Dry Run: ${options.dryRun ? "yes" : "no"}`);
+  console.log(`========================================\n`);
+
+  // 1. Create pipeline_run entry
+  const [runRecord] = await db
+    .insert(schema.pipelineRuns)
+    .values({
+      source: sourceId,
+      command: operation,
+      status: "running",
+      stats: {
+        type: options.type,
+        limit: options.limit,
+        dryRun: options.dryRun,
+        resume: options.resume,
+      },
+    })
+    .returning({ id: schema.pipelineRuns.id });
+
+  const runId = runRecord.id;
+
+  // 2. Checkpoint handling
+  let startPage = 1;
+  let totalProcessed = 0;
+  let totalCreated = 0;
+  let totalUpdated = 0;
+  let totalQueued = 0;
+  let totalSkipped = 0;
+  let totalFailed = 0;
+
+  if (options.resume) {
+    const cp = await getCheckpoint(db, sourceId, operation);
+    if (cp) {
+      startPage = cp.page;
+      console.log(`📍 Resuming from page ${startPage}`);
+    }
+  }
+
+  let currentPage = startPage;
+  let hasMore = true;
+
+  try {
+    while (hasMore) {
+      // Check if we hit the user limit
+      if (options.limit && totalProcessed >= options.limit) {
+        console.log(`\n Target limit of ${options.limit} items reached.`);
+        break;
+      }
+
+      console.log(`[Page ${currentPage}] Fetching ${options.type}...`);
+      let items: Array<JikanAnimeItem | JikanMangaItem> = [];
+
+      if (options.type === "anime") {
+        const res = await adapter.fetchAnime(currentPage, 25);
+        items = res.data;
+        hasMore = res.pagination.has_next_page;
+      } else if (options.type === "manga") {
+        const res = await adapter.fetchManga(currentPage, 25);
+        items = res.data;
+        hasMore = res.pagination.has_next_page;
+      } else if (options.type === "manhwa") {
+        const res = await adapter.fetchManhwa(currentPage, 25);
+        items = res.data;
+        hasMore = res.pagination.has_next_page;
+      }
+
+      if (items.length === 0) {
+        console.log(
+          `[Page ${currentPage}] No items returned. Ending pagination.`
+        );
+        break;
+      }
+
+      for (const item of items) {
+        if (options.limit && totalProcessed >= options.limit) {
+          break;
+        }
+
+        const externalId = String(item.mal_id);
+        totalProcessed += 1;
+
+        // 1. Normalize
+        let normalized: NormalizedTitle | null = null;
+        if (options.type === "anime") {
+          normalized = normalizeAnime(item as JikanAnimeItem);
+        } else if (options.type === "manga") {
+          normalized = normalizeManga(item as JikanMangaItem, "manga");
+        } else if (options.type === "manhwa") {
+          normalized = normalizeManga(item as JikanMangaItem, "manhwa");
+        }
+
+        if (!normalized) {
+          console.log(
+            `  ⏭ [Skip Adult/Filtered] MAL #${externalId}: ${item.title}`
+          );
+          totalSkipped += 1;
+          continue;
+        }
+
+        if (options.dryRun) {
+          console.log(
+            `  🔍 [DRY RUN] Would persist: "${normalized.title}" (${normalized.year ?? "N/A"})`
+          );
+          totalCreated += 1;
+          continue;
+        }
+
+        // 2. Resolve
+        const resolution = await resolveTitle(db, {
+          normalized,
+          provider: sourceId,
+          externalId,
+        });
+
+        // 3. Persist
+        const persistRes = await persistTitle(db, {
+          sourceId,
+          externalId,
+          rawPayload: item,
+          normalized,
+          resolution,
+          pipelineRunId: runId,
+        });
+
+        if (persistRes.success) {
+          if (persistRes.action === "created") {
+            totalCreated += 1;
+            console.log(
+              `  ✓ [Created] "${normalized.title}" (${normalized.slug})`
+            );
+          } else if (persistRes.action === "updated") {
+            totalUpdated += 1;
+            console.log(
+              `  ↻ [Updated] "${normalized.title}" (${normalized.slug})`
+            );
+          } else if (persistRes.action === "queued") {
+            totalQueued += 1;
+            console.log(`  ⚠ [Queued Review] "${normalized.title}"`);
+          }
+        } else {
+          totalFailed += 1;
+          console.error(
+            `  ✗ [Failed] "${normalized.title}": ${persistRes.error}`
+          );
+        }
+      }
+
+      // Save checkpoint after each page
+      if (!options.dryRun) {
+        const cpData: CheckpointData = {
+          page: currentPage + 1,
+          totalProcessed,
+          totalSucceeded: totalCreated + totalUpdated,
+          totalFailed,
+          totalSkipped,
+        };
+        await saveCheckpoint(db, sourceId, operation, cpData);
+      }
+
+      currentPage += 1;
+    }
+
+    // Complete run
+    const durationMs = Date.now() - startTime;
+    await db
+      .update(schema.pipelineRuns)
+      .set({
+        status: "completed",
+        stats: {
+          itemsProcessed: totalProcessed,
+          itemsSucceeded: totalCreated + totalUpdated,
+          itemsFailed: totalFailed,
+          itemsSkipped: totalSkipped,
+          durationMs,
+        },
+        completedAt: sql`now()`,
+      })
+      .where(eq(schema.pipelineRuns.id, runId));
+
+    console.log(
+      `\n🎉 Pipeline completed in ${(durationMs / 1000).toFixed(2)}s`
+    );
+    console.log(`  Total Processed: ${totalProcessed}`);
+    console.log(`  Created: ${totalCreated}`);
+    console.log(`  Updated: ${totalUpdated}`);
+    console.log(`  Queued: ${totalQueued}`);
+    console.log(`  Skipped (Adult): ${totalSkipped}`);
+    console.log(`  Failed: ${totalFailed}\n`);
+
+    return {
+      runId,
+      type: options.type,
+      totalFetched: totalProcessed,
+      totalCreated,
+      totalUpdated,
+      totalQueued,
+      totalSkipped,
+      totalFailed,
+      durationMs,
+    };
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error(`\n❌ Pipeline crashed: ${errMsg}`);
+
+    await db
+      .update(schema.pipelineRuns)
+      .set({
+        status: "failed",
+        stats: {
+          itemsProcessed: totalProcessed,
+          itemsSucceeded: totalCreated + totalUpdated,
+          itemsFailed: totalFailed,
+          itemsSkipped: totalSkipped,
+        },
+        errorLog: errMsg,
+        completedAt: sql`now()`,
+      })
+      .where(eq(schema.pipelineRuns.id, runId));
+
+    throw err;
+  }
+}
