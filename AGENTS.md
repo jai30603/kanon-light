@@ -293,6 +293,12 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - `pnpm test`: Runs Vitest test suite
 - `pnpm format:check`: Verifies code formatting with Prettier
 
+---
+
+## 13. Known Follow-ups & Deferred Items
+
+- **Brand Identity & UI Polish**: Brand identity is functionally complete but not fully polished — full 8 accent/theme combination QA, real logo SVG/PNG asset integration (currently placeholder), and font fine-tuning (Sora vs alternatives) are deferred to a dedicated UI/UX polish pass before launch, not during feature phases.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
