@@ -243,8 +243,9 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Database Migrations
 
-- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`, `drizzle/0001_phase3_catalog.sql`).
-- Applied directly by running the SQL file in the **Supabase SQL Editor** (or via automated migration runners).
+- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`, `drizzle/0001_phase3_catalog.sql`, `drizzle/0002_phase5_ratings.sql`).
+- **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
+- **NO AUTO-APPLY / NO SCRIPTS**: AI agents and automated scripts MUST NEVER run migrations directly against the database or execute helper scripts (no `apply-migration-*.ts`, no auto-runners). Migration files are prepared as static SQL artifacts in `drizzle/` and handed off to the user to review and run in the Supabase SQL Editor.
 - **Applied migrations are never edited; changes go in new numbered files.**
 
 ### Strict Server-Only Rule for Service Role Key
