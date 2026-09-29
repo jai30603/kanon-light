@@ -92,10 +92,10 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - PostgreSQL canonical catalog schemas (`sources`, `titles`, `title_alt_names`, `genres`, `studios`, `people`, `title_*`, `external_ids`, `provenance`), separate batch importer package (`/importer`) with rate limiter and Jikan v4 adapter, rights-status gating, cursor pagination on `/browse`, and dynamic metadata.
 - [x] **Phase 4: Search, Autocomplete & Real Title Detail**
   - Server-only search query layer (`searchTitles`) with `pg_trgm` similarity, exact-start ranking boost, rights-gated filtering, `/api/search` with per-IP rate limiting, debounced `GlobalSearch` overlay (`⌘K`), real `/browse` with keyset cursor pagination and multi-genre filtering, fuller `/title/[slug]` detail page with real genres, studios, authors, alternate titles, placeholder related titles heuristic, and centralized `<SampleDataNote />` component.
-- [ ] **Phase 5: Ratings & Reviews Engine**
-  - 4-tier verdict system, user text reviews, spoiler flags, community reactions.
-- [ ] **Phase 6: Library Tracking**
-  - Status tracking, progress counters, re-watch/re-read tracking.
+- [x] **Phase 5: Ratings & Reviews Engine**
+  - 4-tier verdict system (`Skip`, `Decent`, `Recommended`, `Masterpiece`), trigger-maintained `titles_verdict_summary` table, real library tracking (`watching`, `completed`, `plan_to`, `on_hold`, `dropped`), user text reviews with spoiler toggles and reactions, profile statistics and real library/reviews views.
+- [ ] **Phase 6: Library Tracking & Enhancements**
+  - Advanced status tracking, progress counters, re-watch/re-read tracking.
 - [ ] **Phase 7: User Profiles & Taste-Matching Engine**
   - Public profile showcases, rating distributions, genre breakdowns, Taste Circle similarity matching algorithms, taste overlap scores, personalized recommendations.
 
@@ -180,7 +180,58 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 9. Content Security Policy (CSP) & Migrations
+## 9. Ratings, Library & Reviews Architecture (Phase 5)
+
+### Database Schemas & Relationships
+
+- **`public.ratings`**:
+  - `(user_id, title_id)` UNIQUE constraint.
+  - `verdict`: `smallint` check `verdict in (1, 2, 3, 4)` (matching `Skip`, `Decent`, `Recommended`, `Masterpiece` in `verdict-config.ts`).
+  - Upsert on re-rate updates verdict and timestamp.
+- **`public.library_entries`**:
+  - `(user_id, title_id)` UNIQUE constraint.
+  - `status`: `text` check `status in ('watching', 'completed', 'plan_to', 'on_hold', 'dropped')`. App layer maps `watching`/`reading` based on media type.
+  - `progress`: `integer` check `progress >= 0`.
+- **`public.reviews`**:
+  - `(user_id, title_id)` UNIQUE constraint (one review per user per title, upsertable).
+  - `verdict`: `smallint` check `verdict in (1, 2, 3, 4)` (denormalized snapshot of rating at review creation time so the review retains its verdict badge even if the user later changes/clears their rating).
+  - `body`: `text` (1-2000 characters).
+  - `contains_spoilers`: `boolean` default `false`.
+  - `like_count`: `integer` default `0` not null (trigger-maintained).
+- **`public.review_likes`**:
+  - `(user_id, review_id)` PRIMARY KEY.
+  - Maintained via `handle_review_like_count()` PostgreSQL trigger on insert/delete.
+  - Block self-likes enforced server-side.
+- **`public.titles_verdict_summary`**:
+  - `(title_id)` PRIMARY KEY.
+  - `v1_count`, `v2_count`, `v3_count`, `v4_count`, `total_count` columns.
+  - Maintained via `handle_verdict_summary_update()` PostgreSQL trigger on `ratings` insert/update/delete.
+  - **Why Trigger-Maintained**: Eliminates runtime `COUNT`/aggregate queries when rendering title detail and verdict gauges, keeping the UI instantly responsive and indexed.
+  - Low-vote fallback threshold: If `total_count < 3`, the VerdictMeter presents an "Awaiting consensus" state instead of a misleading single-vote gauge.
+
+### Business Rules & "Must Rate Before Review"
+
+1. **Review Requires Rating**: Review submission requires an active rating for the title. If none exists, the review submission action creates the rating in the same transaction using the selected verdict in the form.
+2. **Review Deletion Boundary**: Deleting a review does not delete the underlying rating or modify the user's library entry.
+
+### Row Level Security (RLS) Rules
+
+- **`ratings` & `library_entries`**:
+  - **SELECT**: Viewable by everyone if author profile `is_private = false`, or if viewer is the owner (`auth.uid() = user_id`).
+  - **INSERT / UPDATE / DELETE**: Authenticated users only for own rows (`auth.uid() = user_id`).
+- **`reviews`**:
+  - **SELECT**: Viewable by everyone if review author profile `is_private = false`, or if viewer is the owner (`auth.uid() = user_id`).
+  - **INSERT / UPDATE / DELETE**: Authenticated users only for own rows.
+- **`review_likes`**:
+  - **SELECT**: Viewable by all.
+  - **INSERT / DELETE**: Authenticated users only for own rows (`auth.uid() = user_id`).
+- **`titles_verdict_summary`**:
+  - **SELECT**: Viewable by everyone (public aggregated statistics).
+  - **INSERT / UPDATE / DELETE**: No client-side write policies (maintained strictly by database triggers).
+
+---
+
+## 10. Content Security Policy (CSP) & Migrations
 
 ### Content Security Policy (CSP) Architecture
 
@@ -203,7 +254,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 10. NOT-BUILDING-YET List (Strict Prohibition)
+## 11. NOT-BUILDING-YET List (Strict Prohibition)
 
 **Do NOT build or add any of the following features on your own until explicitly directed in their scheduled phase:**
 
@@ -220,7 +271,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 11. Verification Commands
+## 12. Verification Commands
 
 - `pnpm dev`: Starts Next.js development server
 - `pnpm build`: Validates TypeScript strict mode and creates production build

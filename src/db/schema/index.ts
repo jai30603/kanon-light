@@ -2,3 +2,4 @@
 export * from "./schema";
 export * from "./catalog";
 export * from "./importer";
+export * from "./ratings";

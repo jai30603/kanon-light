@@ -5,35 +5,59 @@ import Link from "next/link";
 import { Review } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { VERDICT_CONFIG } from "@/lib/verdict-config";
-import { Heart, MessageSquare, AlertTriangle, Eye, EyeOff } from "lucide-react";
+import {
+  Heart,
+  MessageSquare,
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  Trash2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ReviewCardProps {
-  review: Review;
+  review: Review & { isLikedByViewer?: boolean };
   showTitleLink?: boolean;
   className?: string;
+  onToggleLike?: (reviewId: string) => Promise<void> | void;
+  onLike?: () => Promise<void> | void;
+  onDelete?: () => Promise<void> | void;
 }
 
 export function ReviewCard({
   review,
   showTitleLink = false,
   className,
+  onToggleLike,
+  onLike,
+  onDelete,
 }: ReviewCardProps) {
   const [isSpoilerHidden, setIsSpoilerHidden] = React.useState(
     review.isSpoiler
   );
-  const [liked, setLiked] = React.useState(false);
+  const [liked, setLiked] = React.useState(Boolean(review.isLikedByViewer));
   const [likesCount, setLikesCount] = React.useState(review.likes);
 
   const verdictOption = VERDICT_CONFIG[review.verdict];
 
-  const handleLike = () => {
-    if (liked) {
-      setLiked(false);
-      setLikesCount((prev) => prev - 1);
-    } else {
-      setLiked(true);
-      setLikesCount((prev) => prev + 1);
+  const handleLike = async () => {
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikesCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
+    if (onToggleLike) {
+      try {
+        await onToggleLike(review.id);
+      } catch {
+        setLiked(!nextLiked);
+        setLikesCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+      }
+    } else if (onLike) {
+      try {
+        await onLike();
+      } catch {
+        setLiked(!nextLiked);
+        setLikesCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+      }
     }
   };
 
@@ -146,27 +170,41 @@ export function ReviewCard({
         </div>
       </div>
 
-      {/* Actions: Likes & Replies */}
-      <div className="text-muted border-border/40 flex items-center gap-4 border-t pt-1 text-xs">
-        <button
-          type="button"
-          onClick={handleLike}
-          aria-label={liked ? "Unlike review" : "Like review"}
-          className={cn(
-            "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1.5 rounded px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
-            liked ? "text-rose font-medium" : "hover:text-text"
-          )}
-        >
-          <Heart
-            className={cn("h-3.5 w-3.5", liked && "fill-rose text-rose")}
-          />
-          <span className="font-mono">{likesCount}</span>
-        </button>
+      {/* Actions: Likes, Replies, Delete */}
+      <div className="text-muted border-border/40 flex items-center justify-between border-t pt-1 text-xs">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={handleLike}
+            aria-label={liked ? "Unlike review" : "Like review"}
+            className={cn(
+              "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1.5 rounded px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
+              liked ? "text-rose font-medium" : "hover:text-text"
+            )}
+          >
+            <Heart
+              className={cn("h-3.5 w-3.5", liked && "fill-rose text-rose")}
+            />
+            <span className="font-mono">{likesCount}</span>
+          </button>
 
-        <div className="inline-flex items-center gap-1.5">
-          <MessageSquare className="h-3.5 w-3.5" />
-          <span className="font-mono">{review.replies}</span>
+          <div className="inline-flex items-center gap-1.5">
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span className="font-mono">{review.replies}</span>
+          </div>
         </div>
+
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            title="Delete Review"
+            aria-label="Delete review"
+            className="hover:text-danger rounded p-1 transition-colors"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );

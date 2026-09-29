@@ -1,15 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Title, Review, LibraryStatus } from "@/lib/types";
+import { useRouter, usePathname } from "next/navigation";
+import { Title, Review, LibraryStatus, SessionUser } from "@/lib/types";
 import { TypeBadge, RatingBadge, GenreChip } from "@/components/ui/badge";
 import { TitleRow } from "@/components/ui/title-row";
-import { VerdictMeter } from "@/components/ui/verdict-meter";
+import {
+  VerdictMeter,
+  VerdictDistribution,
+} from "@/components/ui/verdict-meter";
 import { VerdictSelector } from "@/components/ui/verdict-selector";
 import { StatusSelect } from "@/components/ui/status-select";
 import { ReviewCard } from "@/components/ui/review-card";
 import { Button } from "@/components/ui/button";
-import { SampleDataNote } from "@/components/ui/sample-data-note";
+import { useToast } from "@/components/ui/toast";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +24,20 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { VERDICT_CONFIG, VerdictLevel } from "@/lib/verdict-config";
 import {
+  rateTitleAction,
+  removeRatingAction,
+} from "@/features/ratings/actions";
+import {
+  setLibraryStatusAction,
+  removeFromLibraryAction,
+} from "@/features/library/actions";
+import {
+  createReviewAction,
+  deleteReviewAction,
+  toggleReviewLikeAction,
+} from "@/features/reviews/actions";
+import type { VerdictSummary } from "@/features/ratings/queries";
+import {
   Heart,
   Star,
   Sparkles,
@@ -29,65 +47,308 @@ import {
   UserCheck,
   Languages,
   Plus,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface TitleClientViewProps {
   title: Title;
-  initialReviews: Review[];
+  currentUser?: SessionUser | null;
+  initialUserRating?: VerdictLevel | null;
+  initialLibraryStatus?: LibraryStatus | null;
+  initialLibraryProgress?: number | null;
+  verdictSummary: VerdictSummary;
+  initialReviews: Array<Review & { isLikedByViewer?: boolean }>;
   relatedTitles: Title[];
 }
 
 export function TitleClientView({
   title,
+  currentUser,
+  initialUserRating = null,
+  initialLibraryStatus = null,
+  verdictSummary: initialSummary,
   initialReviews,
   relatedTitles,
 }: TitleClientViewProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { toast } = useToast();
+
   const [userVerdict, setUserVerdict] = React.useState<VerdictLevel | null>(
-    null
+    initialUserRating
   );
   const [libraryStatus, setLibraryStatus] =
-    React.useState<LibraryStatus | null>(null);
+    React.useState<LibraryStatus | null>(initialLibraryStatus);
   const [isFavorite, setIsFavorite] = React.useState(false);
-  const [reviews, setReviews] = React.useState<Review[]>(initialReviews);
+  const [reviews, setReviews] =
+    React.useState<Array<Review & { isLikedByViewer?: boolean }>>(
+      initialReviews
+    );
+
+  const [summary, setSummary] = React.useState<VerdictSummary>(initialSummary);
 
   // Review Dialog State
   const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [newReviewVerdict, setNewReviewVerdict] =
-    React.useState<VerdictLevel>(4);
+  const [newReviewVerdict, setNewReviewVerdict] = React.useState<VerdictLevel>(
+    userVerdict || 4
+  );
   const [newReviewContent, setNewReviewContent] = React.useState("");
   const [newReviewSpoiler, setNewReviewSpoiler] = React.useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = React.useState(false);
 
-  const handleAddReview = (e: React.FormEvent) => {
+  // Handler: Rating Title
+  const handleSelectVerdict = async (verdict: VerdictLevel) => {
+    if (!currentUser) {
+      toast({
+        title: "Login Required",
+        description: "Please sign in to rate titles on Kanon.",
+        type: "danger",
+      });
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
+    const previousVerdict = userVerdict;
+    setUserVerdict(verdict);
+
+    // Optimistic Summary update
+    setSummary((prev) => {
+      const next = { ...prev };
+      if (previousVerdict) {
+        if (previousVerdict === 1) next.v1Count = Math.max(0, next.v1Count - 1);
+        if (previousVerdict === 2) next.v2Count = Math.max(0, next.v2Count - 1);
+        if (previousVerdict === 3) next.v3Count = Math.max(0, next.v3Count - 1);
+        if (previousVerdict === 4) next.v4Count = Math.max(0, next.v4Count - 1);
+      } else {
+        next.totalCount += 1;
+      }
+      if (verdict === 1) next.v1Count += 1;
+      if (verdict === 2) next.v2Count += 1;
+      if (verdict === 3) next.v3Count += 1;
+      if (verdict === 4) next.v4Count += 1;
+      return next;
+    });
+
+    const res = await rateTitleAction({ titleId: title.id, verdict });
+    if (!res.success) {
+      setUserVerdict(previousVerdict);
+      setSummary(initialSummary);
+      toast({
+        title: "Failed to submit rating",
+        description: res.error || "Please try again.",
+        type: "danger",
+      });
+    } else {
+      toast({
+        title: "Verdict Recorded",
+        description: `You rated this title as ${VERDICT_CONFIG[verdict].label}.`,
+        type: "success",
+      });
+    }
+  };
+
+  const handleRemoveRating = async () => {
+    if (!currentUser || !userVerdict) return;
+
+    const previousVerdict = userVerdict;
+    setUserVerdict(null);
+
+    const res = await removeRatingAction({ titleId: title.id });
+    if (!res.success) {
+      setUserVerdict(previousVerdict);
+      toast({
+        title: "Failed to remove rating",
+        description: res.error || "Please try again.",
+        type: "danger",
+      });
+    } else {
+      toast({
+        title: "Rating Removed",
+        description: "Your verdict for this title has been cleared.",
+        type: "info",
+      });
+    }
+  };
+
+  // Handler: Library Status
+  const handleStatusChange = async (status: LibraryStatus | null) => {
+    if (!currentUser) {
+      toast({
+        title: "Login Required",
+        description: "Please sign in to track titles in your library.",
+        type: "danger",
+      });
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
+    const previous = libraryStatus;
+    setLibraryStatus(status);
+
+    if (status === null) {
+      const res = await removeFromLibraryAction({ titleId: title.id });
+      if (!res.success) {
+        setLibraryStatus(previous);
+        toast({
+          title: "Failed to update library",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
+      } else {
+        toast({
+          title: "Removed from Library",
+          description: "This title was removed from your library tracking.",
+          type: "info",
+        });
+      }
+    } else {
+      const res = await setLibraryStatusAction({
+        titleId: title.id,
+        status,
+      });
+      if (!res.success) {
+        setLibraryStatus(previous);
+        toast({
+          title: "Failed to update library",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
+      } else {
+        toast({
+          title: "Library Updated",
+          description: `Status changed to ${status.replace("_", " ")}.`,
+          type: "success",
+        });
+      }
+    }
+  };
+
+  // Handler: Submit Review
+  const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newReviewContent.trim()) return;
 
-    const created: Review = {
-      id: `r-${Date.now()}`,
-      titleSlug: title.slug,
-      titleName: title.title,
-      titleType: title.type,
-      username: "kanon_pilot",
-      displayName: "Aoi Kisaragi",
-      userInitials: "AK",
-      userColor: "text-primary",
-      verdict: newReviewVerdict,
-      content: newReviewContent.trim(),
-      isSpoiler: newReviewSpoiler,
-      createdAt: "Just now",
-      likes: 1,
-      replies: 0,
-    };
+    if (!currentUser) {
+      toast({
+        title: "Login Required",
+        description: "Please sign in to write and publish reviews.",
+        type: "danger",
+      });
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
 
-    setReviews([created, ...reviews]);
-    setUserVerdict(newReviewVerdict);
-    setNewReviewContent("");
-    setDialogOpen(false);
+    setIsSubmittingReview(true);
+
+    try {
+      const res = await createReviewAction({
+        titleId: title.id,
+        body: newReviewContent.trim(),
+        containsSpoilers: newReviewSpoiler,
+        verdict: newReviewVerdict,
+      });
+
+      if (!res.success) {
+        toast({
+          title: "Could not publish review",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
+      } else {
+        setUserVerdict(newReviewVerdict);
+        setDialogOpen(false);
+        setNewReviewContent("");
+        toast({
+          title: "Review Published",
+          description:
+            "Your review and verdict are now live for the community.",
+          type: "success",
+        });
+        router.refresh();
+      }
+    } catch {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred while saving your review.",
+        type: "danger",
+      });
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
+  // Handler: Delete Review
+  const handleDeleteReview = async (reviewId: string) => {
+    const previous = reviews;
+    setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+
+    const res = await deleteReviewAction({ reviewId });
+    if (!res.success) {
+      setReviews(previous);
+      toast({
+        title: "Failed to delete review",
+        description: res.error || "Please try again.",
+        type: "danger",
+      });
+    } else {
+      toast({
+        title: "Review Deleted",
+        description: "Your review has been removed.",
+        type: "info",
+      });
+    }
+  };
+
+  // Handler: Toggle Review Like
+  const handleToggleLike = async (reviewId: string) => {
+    if (!currentUser) {
+      toast({
+        title: "Login Required",
+        description: "Please sign in to like reviews.",
+        type: "danger",
+      });
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
+    setReviews((prev) =>
+      prev.map((rev) => {
+        if (rev.id === reviewId) {
+          const isCurrentlyLiked = rev.isLikedByViewer ?? false;
+          return {
+            ...rev,
+            isLikedByViewer: !isCurrentlyLiked,
+            likes: isCurrentlyLiked
+              ? Math.max(0, rev.likes - 1)
+              : rev.likes + 1,
+          };
+        }
+        return rev;
+      })
+    );
+
+    const res = await toggleReviewLikeAction({ reviewId });
+    if (!res.success) {
+      router.refresh();
+      toast({
+        title: "Could not update like",
+        description: res.error || "Please try again.",
+        type: "danger",
+      });
+    }
   };
 
   const isAnime = title.type === "anime";
   const creditsLabel = isAnime ? "Studio" : "Author / Artist";
   const CreditsIcon = isAnime ? Building : UserCheck;
+
+  const distribution: VerdictDistribution = {
+    1: summary.v1Count,
+    2: summary.v2Count,
+    3: summary.v3Count,
+    4: summary.v4Count,
+  };
 
   return (
     <div className="bg-background w-full flex-1 pb-12">
@@ -170,10 +431,10 @@ export function TitleClientView({
                 <StatusSelect
                   status={libraryStatus}
                   mediaType={title.type}
-                  onChange={(s) => setLibraryStatus(s)}
+                  onChange={handleStatusChange}
                 />
 
-                {/* Rate / Verdict Modal */}
+                {/* Rate / Verdict Picker Button & Dialog */}
                 <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                   <DialogTrigger asChild>
                     <Button
@@ -187,72 +448,105 @@ export function TitleClientView({
                       <span>
                         {userVerdict
                           ? `Verdict: ${VERDICT_CONFIG[userVerdict].label}`
-                          : "Rate"}
+                          : "Rate & Review"}
                       </span>
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-md">
                     <DialogHeader>
-                      <DialogTitle>Rate {title.title}</DialogTitle>
+                      <DialogTitle>Rate & Review {title.title}</DialogTitle>
                     </DialogHeader>
-                    <SampleDataNote
-                      variant="card"
-                      label="Sample Review Form: Phase 5 backend reviews and rating sync will be enabled in next release."
-                    />
-                    <form onSubmit={handleAddReview} className="space-y-4 pt-2">
+
+                    {/* Verdict Tier Picker */}
+                    <div className="space-y-4 pt-2">
                       <div className="space-y-2">
-                        <label className="text-text text-xs font-semibold">
-                          Choose Your Verdict Tier
-                        </label>
+                        <div className="flex items-center justify-between">
+                          <label className="text-text text-xs font-semibold">
+                            Choose Your Verdict Tier
+                          </label>
+                          {userVerdict && (
+                            <button
+                              type="button"
+                              onClick={handleRemoveRating}
+                              className="text-danger flex items-center gap-1 text-[11px] font-medium hover:underline"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Clear Rating
+                            </button>
+                          )}
+                        </div>
                         <VerdictSelector
                           value={newReviewVerdict}
-                          onChange={setNewReviewVerdict}
+                          onChange={(v) => {
+                            setNewReviewVerdict(v);
+                            handleSelectVerdict(v);
+                          }}
                         />
                       </div>
 
-                      <div className="space-y-2">
-                        <label className="text-text text-xs font-semibold">
-                          Your Review Thoughts (Optional)
-                        </label>
-                        <Textarea
-                          value={newReviewContent}
-                          onChange={(e) => setNewReviewContent(e.target.value)}
-                          placeholder="What did you love or dislike about this title?"
-                          rows={4}
-                        />
-                      </div>
+                      {/* Optional Review Text Field */}
+                      <form
+                        onSubmit={handleAddReview}
+                        className="border-border/60 space-y-4 border-t pt-3"
+                      >
+                        <div className="space-y-2">
+                          <label className="text-text text-xs font-semibold">
+                            Your Written Review Thoughts (Optional)
+                          </label>
+                          <Textarea
+                            value={newReviewContent}
+                            onChange={(e) =>
+                              setNewReviewContent(e.target.value)
+                            }
+                            placeholder="What made this title stand out? Discuss animation, pacing, characters..."
+                            rows={4}
+                            maxLength={2000}
+                          />
+                          <div className="text-muted flex justify-end font-mono text-[10px]">
+                            {newReviewContent.length}/2000
+                          </div>
+                        </div>
 
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          id="spoiler-check"
-                          checked={newReviewSpoiler}
-                          onChange={(e) =>
-                            setNewReviewSpoiler(e.target.checked)
-                          }
-                          className="border-border accent-primary h-4 w-4 rounded"
-                        />
-                        <label
-                          htmlFor="spoiler-check"
-                          className="text-text-secondary cursor-pointer text-xs"
-                        >
-                          Mark review as containing spoilers
-                        </label>
-                      </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            id="spoiler-check"
+                            checked={newReviewSpoiler}
+                            onChange={(e) =>
+                              setNewReviewSpoiler(e.target.checked)
+                            }
+                            className="border-border accent-primary h-4 w-4 cursor-pointer rounded"
+                          />
+                          <label
+                            htmlFor="spoiler-check"
+                            className="text-text-secondary cursor-pointer text-xs select-none"
+                          >
+                            Mark review as containing spoilers
+                          </label>
+                        </div>
 
-                      <div className="flex justify-end gap-2 pt-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          onClick={() => setDialogOpen(false)}
-                        >
-                          Cancel
-                        </Button>
-                        <Button type="submit" variant="default">
-                          Publish Verdict
-                        </Button>
-                      </div>
-                    </form>
+                        <div className="flex justify-end gap-2 pt-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => setDialogOpen(false)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="submit"
+                            variant="default"
+                            disabled={
+                              isSubmittingReview || !newReviewContent.trim()
+                            }
+                          >
+                            {isSubmittingReview
+                              ? "Saving..."
+                              : "Publish Review"}
+                          </Button>
+                        </div>
+                      </form>
+                    </div>
                   </DialogContent>
                 </Dialog>
 
@@ -323,16 +617,13 @@ export function TitleClientView({
             <section className="space-y-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-heading text-text text-lg font-bold">
-                      Community Reviews ({reviews.length})
-                    </h2>
-                    <SampleDataNote variant="badge" />
-                  </div>
-                  <SampleDataNote
-                    label="Sample preview verdicts — full review engine backend scheduled for Phase 5"
-                    className="mt-1"
-                  />
+                  <h2 className="font-heading text-text text-lg font-bold">
+                    Community Reviews ({reviews.length})
+                  </h2>
+                  <p className="text-muted text-xs">
+                    Authentic verdicts and detailed breakdowns from verified
+                    members.
+                  </p>
                 </div>
 
                 <Button
@@ -348,12 +639,22 @@ export function TitleClientView({
 
               {reviews.length === 0 ? (
                 <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-8 text-center text-xs">
-                  No reviews logged yet. Be the first to share your verdict!
+                  No community reviews logged yet. Be the first to share your
+                  verdict!
                 </div>
               ) : (
                 <div className="space-y-3">
                   {reviews.map((rev) => (
-                    <ReviewCard key={rev.id} review={rev} />
+                    <ReviewCard
+                      key={rev.id}
+                      review={rev}
+                      onLike={() => handleToggleLike(rev.id)}
+                      onDelete={
+                        currentUser && currentUser.username === rev.username
+                          ? () => handleDeleteReview(rev.id)
+                          : undefined
+                      }
+                    />
                   ))}
                 </div>
               )}
@@ -371,15 +672,9 @@ export function TitleClientView({
 
           {/* Right Column: VerdictMeter & Metadata Sidebar */}
           <aside className="space-y-6 lg:col-span-4">
-            {/* Verdict Gauge */}
+            {/* Verdict Gauge (Live Aggregate from titles_verdict_summary) */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-heading text-muted text-xs font-semibold tracking-wider uppercase">
-                  Community Breakdown
-                </span>
-                <SampleDataNote variant="badge" />
-              </div>
-              <VerdictMeter distribution={title.verdictDistribution} />
+              <VerdictMeter distribution={distribution} />
             </div>
 
             {/* Production / Publication Info Panel */}
@@ -418,8 +713,10 @@ export function TitleClientView({
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">Tracking State</span>
-                  <SampleDataNote variant="badge" label="Mock" />
+                  <span className="text-muted">Total Reviews</span>
+                  <span className="text-text font-mono font-semibold">
+                    {reviews.length} community posts
+                  </span>
                 </div>
               </div>
             </div>

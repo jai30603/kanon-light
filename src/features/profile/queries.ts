@@ -1,0 +1,272 @@
+import "server-only";
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import { eq, and, desc, inArray, sql } from "drizzle-orm";
+import type { UserProfile, LibraryEntry, Review, MediaType } from "@/lib/types";
+import type { VerdictLevel } from "@/lib/verdict-config";
+import { mapRowToTitle } from "@/features/catalog/queries";
+import { formatUserInitials } from "@/features/reviews/queries";
+
+export interface UserProfileResult {
+  profile: UserProfile | null;
+  isOwner: boolean;
+  isPrivateRestricted: boolean;
+}
+
+export async function getUserProfileData(
+  username: string,
+  viewerUserId?: string
+): Promise<UserProfileResult> {
+  const cleanUsername = username.toLowerCase().trim();
+
+  // 1. Fetch user profile
+  const [dbProfile] = await db
+    .select()
+    .from(schema.profiles)
+    .where(eq(sql`lower(${schema.profiles.username})`, cleanUsername))
+    .limit(1);
+
+  if (!dbProfile) {
+    return { profile: null, isOwner: false, isPrivateRestricted: false };
+  }
+
+  const isOwner = Boolean(viewerUserId && viewerUserId === dbProfile.id);
+
+  if (dbProfile.isPrivate && !isOwner) {
+    return {
+      profile: {
+        id: dbProfile.id,
+        username: dbProfile.username,
+        displayName: dbProfile.displayName || dbProfile.username,
+        initials: formatUserInitials(dbProfile.displayName, dbProfile.username),
+        color: dbProfile.avatarColor,
+        bio: dbProfile.bio || "",
+        joinedDate: `Joined ${new Date(dbProfile.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`,
+        isPrivate: true,
+        stats: {
+          animeWatched: 0,
+          mangaRead: 0,
+          manhwaRead: 0,
+          totalReviews: 0,
+          meanScore: 0,
+        },
+        verdictCounts: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        favorites: [],
+        libraryItems: [],
+        recentReviews: [],
+      },
+      isOwner: false,
+      isPrivateRestricted: true,
+    };
+  }
+
+  // 2. Fetch rating statistics and verdict distribution
+  const ratingsRows = await db
+    .select({
+      verdict: schema.ratings.verdict,
+      count: sql<number>`cast(count(*) as int)`,
+    })
+    .from(schema.ratings)
+    .where(eq(schema.ratings.userId, dbProfile.id))
+    .groupBy(schema.ratings.verdict);
+
+  const verdictCounts: Record<VerdictLevel, number> = {
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 0,
+  };
+  let totalRatingCount = 0;
+  let totalRatingSum = 0;
+
+  for (const r of ratingsRows) {
+    const v = r.verdict as VerdictLevel;
+    if (v in verdictCounts) {
+      verdictCounts[v] = Number(r.count);
+      totalRatingCount += Number(r.count);
+      totalRatingSum += Number(r.verdict) * Number(r.count);
+    }
+  }
+
+  const meanScore =
+    totalRatingCount > 0
+      ? Number((totalRatingSum / totalRatingCount).toFixed(1))
+      : 0;
+
+  // 3. Fetch user library entries with titles & user verdicts
+  const libraryRows = await db
+    .select({
+      entry: schema.libraryEntries,
+      title: schema.titles,
+      rating: schema.ratings.verdict,
+    })
+    .from(schema.libraryEntries)
+    .innerJoin(
+      schema.titles,
+      eq(schema.libraryEntries.titleId, schema.titles.id)
+    )
+    .leftJoin(
+      schema.ratings,
+      and(
+        eq(schema.ratings.titleId, schema.libraryEntries.titleId),
+        eq(schema.ratings.userId, schema.libraryEntries.userId)
+      )
+    )
+    .where(eq(schema.libraryEntries.userId, dbProfile.id))
+    .orderBy(desc(schema.libraryEntries.updatedAt));
+
+  let animeWatched = 0;
+  let mangaRead = 0;
+  let manhwaRead = 0;
+
+  for (const r of libraryRows) {
+    if (r.title.type === "anime") animeWatched++;
+    else if (r.title.type === "manga") mangaRead++;
+    else if (r.title.type === "manhwa") manhwaRead++;
+  }
+
+  const libraryTitleIds = libraryRows.map((r) => r.title.id);
+  let libraryItems: LibraryEntry[] = [];
+
+  if (libraryTitleIds.length > 0) {
+    const [genreRows, studioRows, peopleRows] = await Promise.all([
+      db
+        .select({
+          titleId: schema.titleGenres.titleId,
+          genreName: schema.genres.name,
+        })
+        .from(schema.titleGenres)
+        .innerJoin(
+          schema.genres,
+          eq(schema.titleGenres.genreId, schema.genres.id)
+        )
+        .where(inArray(schema.titleGenres.titleId, libraryTitleIds)),
+
+      db
+        .select({
+          titleId: schema.titleStudios.titleId,
+          studioName: schema.studios.name,
+        })
+        .from(schema.titleStudios)
+        .innerJoin(
+          schema.studios,
+          eq(schema.titleStudios.studioId, schema.studios.id)
+        )
+        .where(inArray(schema.titleStudios.titleId, libraryTitleIds)),
+
+      db
+        .select({
+          titleId: schema.titlePeople.titleId,
+          personName: schema.people.name,
+        })
+        .from(schema.titlePeople)
+        .innerJoin(
+          schema.people,
+          eq(schema.titlePeople.personId, schema.people.id)
+        )
+        .where(inArray(schema.titlePeople.titleId, libraryTitleIds)),
+    ]);
+
+    const genresByTitle = new Map<string, string[]>();
+    for (const g of genreRows) {
+      const list = genresByTitle.get(g.titleId) || [];
+      list.push(g.genreName);
+      genresByTitle.set(g.titleId, list);
+    }
+
+    const studiosByTitle = new Map<string, string[]>();
+    for (const s of studioRows) {
+      const list = studiosByTitle.get(s.titleId) || [];
+      list.push(s.studioName);
+      studiosByTitle.set(s.titleId, list);
+    }
+
+    const authorsByTitle = new Map<string, string[]>();
+    for (const p of peopleRows) {
+      const list = authorsByTitle.get(p.titleId) || [];
+      list.push(p.personName);
+      authorsByTitle.set(p.titleId, list);
+    }
+
+    libraryItems = libraryRows.map((r) => {
+      const mappedTitle = mapRowToTitle(r.title, {
+        genres: genresByTitle.get(r.title.id) || [],
+        studios: studiosByTitle.get(r.title.id) || [],
+        authors: authorsByTitle.get(r.title.id) || [],
+      });
+
+      const progressStr =
+        r.entry.progress !== null
+          ? `${r.entry.progress} ${r.title.type === "anime" ? "eps" : "ch"}`
+          : "—";
+
+      return {
+        title: mappedTitle,
+        status: r.entry.status as LibraryEntry["status"],
+        userVerdict: r.rating ? (r.rating as VerdictLevel) : undefined,
+        progress: progressStr,
+        updatedAt: r.entry.updatedAt.toISOString(),
+      };
+    });
+  }
+
+  // 4. Fetch user reviews with titles
+  const reviewRows = await db
+    .select({
+      review: schema.reviews,
+      title: schema.titles,
+    })
+    .from(schema.reviews)
+    .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
+    .where(eq(schema.reviews.userId, dbProfile.id))
+    .orderBy(desc(schema.reviews.createdAt));
+
+  const recentReviews: Review[] = reviewRows.map((r) => ({
+    id: r.review.id,
+    titleSlug: r.title.slug,
+    titleName: r.title.titleEnglish || r.title.title,
+    titleType: r.title.type as MediaType,
+    username: dbProfile.username,
+    displayName: dbProfile.displayName || dbProfile.username,
+    userInitials: formatUserInitials(dbProfile.displayName, dbProfile.username),
+    userColor: dbProfile.avatarColor || "text-primary",
+    verdict: r.review.verdict as VerdictLevel,
+    content: r.review.body,
+    isSpoiler: r.review.containsSpoilers,
+    createdAt: new Date(r.review.createdAt).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }),
+    likes: r.review.likeCount,
+    replies: 0,
+  }));
+
+  const userProfile: UserProfile = {
+    id: dbProfile.id,
+    username: dbProfile.username,
+    displayName: dbProfile.displayName || dbProfile.username,
+    initials: formatUserInitials(dbProfile.displayName, dbProfile.username),
+    color: dbProfile.avatarColor,
+    bio: dbProfile.bio || "No bio provided yet.",
+    joinedDate: `Joined ${new Date(dbProfile.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`,
+    isPrivate: dbProfile.isPrivate,
+    stats: {
+      animeWatched,
+      mangaRead,
+      manhwaRead,
+      totalReviews: totalRatingCount || recentReviews.length,
+      meanScore,
+    },
+    verdictCounts,
+    favorites: [],
+    libraryItems,
+    recentReviews,
+  };
+
+  return {
+    profile: userProfile,
+    isOwner,
+    isPrivateRestricted: false,
+  };
+}

@@ -5,9 +5,18 @@ import {
   getRelatedTitles,
   isDevUnpublishedMode,
 } from "@/features/catalog/queries";
-import { getReviewsByTitleSlug } from "@/lib/mock/data";
+import {
+  getUserRating,
+  getTitleVerdictSummary,
+} from "@/features/ratings/queries";
+import { getUserTitleLibraryStatus } from "@/features/library/queries";
+import { getTitleReviews } from "@/features/reviews/queries";
+import { getCurrentUser } from "@/lib/auth/get-user";
+import { SessionUser } from "@/lib/types";
 import { TitleClientView } from "./title-client";
 import { DevBanner } from "@/components/layout/dev-banner";
+
+export const revalidate = 0;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -64,11 +73,31 @@ export default async function TitlePage({ params }: PageProps) {
 
   const { title, attributionText } = result;
   const showDevBanner = isDevUnpublishedMode();
+  const session = await getCurrentUser();
+  const currentUser: SessionUser | null = session
+    ? {
+        id: session.user.id,
+        username: session.profile.username,
+        displayName: session.profile.displayName || session.profile.username,
+        initials: (session.profile.displayName || session.profile.username)
+          .slice(0, 2)
+          .toUpperCase(),
+        avatarColor: session.profile.avatarColor,
+        isPrivate: session.profile.isPrivate,
+      }
+    : null;
 
-  const [related, reviews] = await Promise.all([
-    getRelatedTitles(title.id, 6),
-    getReviewsByTitleSlug(slug),
-  ]);
+  const [related, userRating, userLibrary, verdictSummary, reviewsResult] =
+    await Promise.all([
+      getRelatedTitles(title.id, 6),
+      getUserRating(title.id, session?.user.id),
+      getUserTitleLibraryStatus(title.id, session?.user.id),
+      getTitleVerdictSummary(title.id),
+      getTitleReviews(title.id, {
+        sort: "likes",
+        viewerUserId: session?.user.id,
+      }),
+    ]);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -80,7 +109,12 @@ export default async function TitlePage({ params }: PageProps) {
       />
       <TitleClientView
         title={title}
-        initialReviews={reviews}
+        currentUser={currentUser}
+        initialUserRating={userRating}
+        initialLibraryStatus={userLibrary?.status || null}
+        initialLibraryProgress={userLibrary?.progress ?? null}
+        verdictSummary={verdictSummary}
+        initialReviews={reviewsResult.items}
         relatedTitles={related}
       />
     </div>

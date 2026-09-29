@@ -1,0 +1,293 @@
+"use server";
+
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import { getCurrentUser } from "@/lib/auth/get-user";
+import { checkRateLimit } from "@/lib/rate-limit";
+import {
+  createReviewSchema,
+  deleteReviewSchema,
+  toggleReviewLikeSchema,
+} from "@/lib/validation/ratings";
+import { eq, and } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+
+export interface ActionResponse<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: string;
+}
+
+export async function createReviewAction(
+  input: unknown
+): Promise<ActionResponse<{ reviewId: string; verdict: number }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return {
+        success: false,
+        error: "Authentication required to post a review.",
+      };
+    }
+
+    const parseResult = createReviewSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid review data",
+      };
+    }
+
+    const {
+      titleId,
+      body,
+      containsSpoilers,
+      verdict: formVerdict,
+    } = parseResult.data;
+
+    // Rate limit: 20 review actions / hour per user
+    const rateLimit = await checkRateLimit({
+      key: `user:${session.user.id}:reviews`,
+      maxAttempts: 20,
+      windowMs: 60 * 60 * 1000,
+    });
+
+    if (!rateLimit.success) {
+      return {
+        success: false,
+        error:
+          "Rate limit exceeded. Please wait a moment before writing another review.",
+      };
+    }
+
+    // 1. Check existing rating for this title
+    const [existingRating] = await db
+      .select({ verdict: schema.ratings.verdict })
+      .from(schema.ratings)
+      .where(
+        and(
+          eq(schema.ratings.userId, session.user.id),
+          eq(schema.ratings.titleId, titleId)
+        )
+      )
+      .limit(1);
+
+    let activeVerdict = existingRating?.verdict;
+
+    // 2. If no rating exists, create one using form verdict if provided
+    if (!activeVerdict) {
+      if (!formVerdict) {
+        return {
+          success: false,
+          error:
+            "You must choose a verdict rating before submitting your review.",
+        };
+      }
+
+      await db
+        .insert(schema.ratings)
+        .values({
+          userId: session.user.id,
+          titleId,
+          verdict: formVerdict,
+        })
+        .onConflictDoUpdate({
+          target: [schema.ratings.userId, schema.ratings.titleId],
+          set: {
+            verdict: formVerdict,
+            updatedAt: new Date(),
+          },
+        });
+
+      activeVerdict = formVerdict;
+    } else if (formVerdict && formVerdict !== activeVerdict) {
+      // Update existing rating to match form selection if changed
+      await db
+        .update(schema.ratings)
+        .set({
+          verdict: formVerdict,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.ratings.userId, session.user.id),
+            eq(schema.ratings.titleId, titleId)
+          )
+        );
+
+      activeVerdict = formVerdict;
+    }
+
+    // 3. Upsert review (enforce 1 review per user per title)
+    const [insertedReview] = await db
+      .insert(schema.reviews)
+      .values({
+        userId: session.user.id,
+        titleId,
+        verdict: activeVerdict,
+        body,
+        containsSpoilers,
+      })
+      .onConflictDoUpdate({
+        target: [schema.reviews.userId, schema.reviews.titleId],
+        set: {
+          verdict: activeVerdict,
+          body,
+          containsSpoilers,
+          updatedAt: new Date(),
+        },
+      })
+      .returning({ id: schema.reviews.id });
+
+    revalidatePath(`/title/[slug]`, "page");
+    revalidatePath(`/u/${session.profile.username}`, "page");
+
+    return {
+      success: true,
+      data: {
+        reviewId: insertedReview.id,
+        verdict: activeVerdict,
+      },
+    };
+  } catch (error) {
+    console.error("createReviewAction error:", error);
+    return {
+      success: false,
+      error: "Failed to publish review. Please try again.",
+    };
+  }
+}
+
+export async function deleteReviewAction(
+  input: unknown
+): Promise<ActionResponse<{ deleted: boolean }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return { success: false, error: "Authentication required." };
+    }
+
+    const parseResult = deleteReviewSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid input",
+      };
+    }
+
+    const { reviewId } = parseResult.data;
+
+    // Delete review only if owned by current user (leaves user's rating untouched)
+    await db
+      .delete(schema.reviews)
+      .where(
+        and(
+          eq(schema.reviews.id, reviewId),
+          eq(schema.reviews.userId, session.user.id)
+        )
+      );
+
+    revalidatePath(`/title/[slug]`, "page");
+    revalidatePath(`/u/${session.profile.username}`, "page");
+
+    return { success: true, data: { deleted: true } };
+  } catch (error) {
+    console.error("deleteReviewAction error:", error);
+    return { success: false, error: "Failed to delete review." };
+  }
+}
+
+export async function toggleReviewLikeAction(
+  input: unknown
+): Promise<ActionResponse<{ liked: boolean; likeCount: number }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return {
+        success: false,
+        error: "Authentication required to like reviews.",
+      };
+    }
+
+    const parseResult = toggleReviewLikeSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid input",
+      };
+    }
+
+    const { reviewId } = parseResult.data;
+
+    // Check review existence and owner
+    const [targetReview] = await db
+      .select({
+        id: schema.reviews.id,
+        userId: schema.reviews.userId,
+        likeCount: schema.reviews.likeCount,
+      })
+      .from(schema.reviews)
+      .where(eq(schema.reviews.id, reviewId))
+      .limit(1);
+
+    if (!targetReview) {
+      return { success: false, error: "Review not found." };
+    }
+
+    // Block liking own review server-side
+    if (targetReview.userId === session.user.id) {
+      return { success: false, error: "You cannot like your own review." };
+    }
+
+    // Check if like exists
+    const [existingLike] = await db
+      .select()
+      .from(schema.reviewLikes)
+      .where(
+        and(
+          eq(schema.reviewLikes.userId, session.user.id),
+          eq(schema.reviewLikes.reviewId, reviewId)
+        )
+      )
+      .limit(1);
+
+    let liked = false;
+    if (existingLike) {
+      // Remove like
+      await db
+        .delete(schema.reviewLikes)
+        .where(
+          and(
+            eq(schema.reviewLikes.userId, session.user.id),
+            eq(schema.reviewLikes.reviewId, reviewId)
+          )
+        );
+      liked = false;
+    } else {
+      // Insert like
+      await db.insert(schema.reviewLikes).values({
+        userId: session.user.id,
+        reviewId,
+      });
+      liked = true;
+    }
+
+    // Query refreshed likeCount
+    const [refreshedReview] = await db
+      .select({ likeCount: schema.reviews.likeCount })
+      .from(schema.reviews)
+      .where(eq(schema.reviews.id, reviewId))
+      .limit(1);
+
+    return {
+      success: true,
+      data: {
+        liked,
+        likeCount: refreshedReview?.likeCount ?? 0,
+      },
+    };
+  } catch (error) {
+    console.error("toggleReviewLikeAction error:", error);
+    return { success: false, error: "Failed to update review like." };
+  }
+}

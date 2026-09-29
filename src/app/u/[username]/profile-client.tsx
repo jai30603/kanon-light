@@ -10,6 +10,7 @@ import { TypeBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { VERDICT_CONFIG, VERDICT_LEVELS } from "@/lib/verdict-config";
+import { toggleReviewLikeAction } from "@/features/reviews/actions";
 import {
   Calendar,
   Tv,
@@ -18,7 +19,6 @@ import {
   MessageSquare,
   Bookmark,
   Settings,
-  Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +56,18 @@ export function ProfileClientView({
       count: profile.verdictCounts[lvl],
     })),
   ];
+
+  const handleToggleLike = async (reviewId: string) => {
+    try {
+      const res = await toggleReviewLikeAction(reviewId);
+      if (!res.success) {
+        throw new Error(res.error || "Failed to toggle like");
+      }
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
+  };
 
   return (
     <div className="bg-background w-full flex-1 pb-16">
@@ -188,16 +200,6 @@ export function ProfileClientView({
 
       {/* Main Tabs Section */}
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {/* Sample data notice */}
-        <div className="border-border bg-surface text-text-secondary mb-6 flex items-center gap-2 rounded-[var(--radius-card)] border p-3 text-xs">
-          <Info className="text-primary h-4 w-4 shrink-0" />
-          <span>
-            <strong>Phase 2 Note:</strong> User identity, profile metadata, and
-            settings are connected. Activity and library tracking below are
-            sample data until Phases 4 & 5.
-          </span>
-        </div>
-
         <Tabs defaultValue="library" className="space-y-6">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <TabsList className="h-10">
@@ -296,7 +298,12 @@ export function ProfileClientView({
             ) : (
               <div className="space-y-3.5">
                 {filteredReviews.map((rev) => (
-                  <ReviewCard key={rev.id} review={rev} showTitleLink />
+                  <ReviewCard
+                    key={rev.id}
+                    review={rev}
+                    showTitleLink
+                    onToggleLike={handleToggleLike}
+                  />
                 ))}
               </div>
             )}

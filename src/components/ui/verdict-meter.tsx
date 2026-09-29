@@ -4,6 +4,7 @@ import * as React from "react";
 import { motion } from "framer-motion";
 import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
 import { cn } from "@/lib/utils";
+import { Gauge } from "lucide-react";
 
 export interface VerdictDistribution {
   1: number; // Skip
@@ -16,18 +17,59 @@ export interface VerdictMeterProps {
   distribution: VerdictDistribution;
   className?: string;
   showLegend?: boolean;
+  minVotesThreshold?: number;
 }
 
 export function VerdictMeter({
   distribution,
   className,
   showLegend = true,
+  minVotesThreshold = 3,
 }: VerdictMeterProps) {
   const total =
     (distribution[1] || 0) +
     (distribution[2] || 0) +
     (distribution[3] || 0) +
     (distribution[4] || 0);
+
+  // If below threshold, show awaiting consensus state
+  if (total < minVotesThreshold) {
+    return (
+      <div
+        className={cn(
+          "border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-5 text-center select-none",
+          className
+        )}
+      >
+        <div className="border-border/40 flex items-center justify-between border-b pb-3 text-left">
+          <div>
+            <h3 className="font-heading text-text text-sm font-bold">
+              Community Verdict
+            </h3>
+            <p className="text-text-secondary text-[11px]">
+              {total} {total === 1 ? "verdict" : "verdicts"} logged
+            </p>
+          </div>
+          <div className="text-right">
+            <span className="text-muted font-mono text-sm">—/10</span>
+          </div>
+        </div>
+
+        <div className="space-y-2 py-6">
+          <div className="bg-surface-2 text-text-secondary border-border mx-auto flex h-10 w-10 items-center justify-center rounded-full border">
+            <Gauge className="text-muted h-5 w-5" />
+          </div>
+          <p className="font-heading text-text text-sm font-semibold">
+            Awaiting Community Consensus
+          </p>
+          <p className="text-muted mx-auto max-w-xs text-xs leading-relaxed">
+            Requires at least {minVotesThreshold} member verdicts to calculate
+            the consensus meter. Submit your rating to help shape the score!
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // Prevent divide by zero
   const safeTotal = total > 0 ? total : 1;
@@ -40,17 +82,14 @@ export function VerdictMeter({
   };
 
   // Weighted score from 1-4 mapped to 10
-  const weightedAvg =
-    total > 0
-      ? (
-          ((distribution[1] * 1 +
-            distribution[2] * 2 +
-            distribution[3] * 3 +
-            distribution[4] * 4) /
-            total) *
-          2.5
-        ).toFixed(1)
-      : "—";
+  const weightedAvg = (
+    ((distribution[1] * 1 +
+      distribution[2] * 2 +
+      distribution[3] * 3 +
+      distribution[4] * 4) /
+      total) *
+    2.5
+  ).toFixed(1);
 
   // Top verdict level
   const dominantTier = ([4, 3, 2, 1] as VerdictLevel[]).reduce(
