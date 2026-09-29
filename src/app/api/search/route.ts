@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { searchTitles } from "@/features/catalog/search";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/server-utils";
 import type { MediaType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,8 @@ export async function GET(request: NextRequest) {
 
     const limit = limitParam ? parseInt(limitParam, 10) : 10;
 
-    // Per-IP Rate Limiting (60 requests / minute)
-    const forwarded = request.headers.get("x-forwarded-for");
-    const ip = forwarded ? forwarded.split(",")[0].trim() : "127.0.0.1";
+    // Per-IP Rate Limiting (60 requests / minute) using shared getClientIp helper
+    const ip = await getClientIp();
     const rateLimitKey = `search:${ip}`;
 
     const rateLimit = await checkRateLimit({
