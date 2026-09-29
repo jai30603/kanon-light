@@ -41,15 +41,44 @@ export function BrowseClient({
 
   const items = [...initialItems, ...extraItems];
 
+  // Parse multi-selected genres
+  const selectedGenres = React.useMemo(() => {
+    if (!currentGenre || currentGenre === "all") return [];
+    return currentGenre
+      .split(",")
+      .map((g) => g.trim().toLowerCase())
+      .filter(Boolean);
+  }, [currentGenre]);
+
   const updateFilters = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (value === "all" || value === "popularity" || !value) {
+    if (value === "all" || value === "latest" || !value) {
       params.delete(key);
     } else {
       params.set(key, value);
     }
     params.delete("cursor"); // Reset cursor on filter change
     router.push(`${pathname}?${params.toString()}`);
+  };
+
+  const toggleGenre = (genreSlug: string) => {
+    if (genreSlug === "all") {
+      updateFilters("genre", "all");
+      return;
+    }
+
+    let nextList: string[];
+    if (selectedGenres.includes(genreSlug)) {
+      nextList = selectedGenres.filter((s) => s !== genreSlug);
+    } else {
+      nextList = [...selectedGenres, genreSlug];
+    }
+
+    if (nextList.length === 0) {
+      updateFilters("genre", "all");
+    } else {
+      updateFilters("genre", nextList.join(","));
+    }
   };
 
   const handleLoadMore = async () => {
@@ -84,7 +113,8 @@ export function BrowseClient({
           Browse Catalog
         </h1>
         <p className="text-text-secondary text-xs sm:text-sm">
-          Discover anime, manga, and manhwa releases with cursor pagination.
+          Discover canonical anime, manga, and manhwa releases with
+          high-performance cursor pagination.
         </p>
       </div>
 
@@ -109,9 +139,8 @@ export function BrowseClient({
             <select
               value={currentSort}
               onChange={(e) => updateFilters("sort", e.target.value)}
-              className="bg-surface-2 border-border text-text focus:border-primary rounded-[var(--radius-input)] border px-3 py-1.5 text-xs focus:outline-none"
+              className="bg-surface-2 border-border text-text focus:border-primary cursor-pointer rounded-[var(--radius-input)] border px-3 py-1.5 text-xs focus:outline-none"
             >
-              <option value="popularity">Most Popular</option>
               <option value="latest">Recently Added</option>
               <option value="title">Alphabetical (A-Z)</option>
             </select>
@@ -119,30 +148,42 @@ export function BrowseClient({
         </div>
 
         {/* Genre Chips Bar */}
-        <div className="border-border/60 flex flex-wrap items-center gap-1.5 border-t pt-2">
+        <div className="border-border/60 flex flex-wrap items-center gap-1.5 border-t pt-3">
           <GenreChip
             genre="All Genres"
-            selected={currentGenre === "all"}
-            onClick={() => updateFilters("genre", "all")}
+            selected={selectedGenres.length === 0}
+            onClick={() => toggleGenre("all")}
           />
-          {genres.slice(0, 15).map((g) => (
-            <GenreChip
-              key={g.id}
-              genre={`${g.name} (${g.count})`}
-              selected={currentGenre === g.slug}
-              onClick={() => updateFilters("genre", g.slug)}
-            />
-          ))}
+          {genres.map((g) => {
+            const isSelected = selectedGenres.includes(g.slug);
+            return (
+              <GenreChip
+                key={g.id}
+                genre={`${g.name} (${g.count})`}
+                selected={isSelected}
+                onClick={() => toggleGenre(g.slug)}
+              />
+            );
+          })}
         </div>
       </div>
 
-      {/* Catalog Grid */}
+      {/* Catalog Grid & States */}
       <div className="space-y-4">
-        <div className="text-muted flex items-center justify-between text-xs">
+        <div className="text-muted flex items-center justify-between font-mono text-xs">
           <span>
             Showing <strong className="text-text">{items.length}</strong> of{" "}
             <strong className="text-text">{totalCount}</strong> titles
           </span>
+          {selectedGenres.length > 0 && (
+            <button
+              type="button"
+              onClick={() => updateFilters("genre", "all")}
+              className="text-primary text-[11px] hover:underline"
+            >
+              Clear Genre Filter ({selectedGenres.length})
+            </button>
+          )}
         </div>
 
         {items.length === 0 ? (

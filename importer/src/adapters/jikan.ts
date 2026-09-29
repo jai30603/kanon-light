@@ -128,23 +128,23 @@ export interface JikanResponse<T> {
 
 const TOP_ANIME_IDS = [
   52991, // Sousou no Frieren
-  5114,  // Fullmetal Alchemist: Brotherhood
-  9253,  // Steins;Gate
+  5114, // Fullmetal Alchemist: Brotherhood
+  9253, // Steins;Gate
   28851, // Koe no Katachi
   11061, // Hunter x Hunter (2011)
   16498, // Attack on Titan
-  1535,  // Death Note
+  1535, // Death Note
   30276, // One Punch Man
-  1,     // Cowboy Bebop
-  21,    // One Piece
+  1, // Cowboy Bebop
+  21, // One Piece
 ];
 
 const TOP_MANGA_IDS = [
-  2,     // Berserk
-  13,    // One Piece
-  1706,  // JoJo's Bizarre Adventure
-  25,    // Fullmetal Alchemist
-  656,   // Vagabond
+  2, // Berserk
+  13, // One Piece
+  1706, // JoJo's Bizarre Adventure
+  25, // Fullmetal Alchemist
+  656, // Vagabond
 ];
 
 const TOP_MANHWA_IDS = [
@@ -182,7 +182,9 @@ export class JikanAdapter {
       throw new Error(`Empty or invalid response from ${url}`);
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));
-      console.warn(`[Jikan Fetch Error] Anime ID ${id} failed: ${error.message}`);
+      console.warn(
+        `[Jikan Fetch Error] Anime ID ${id} failed: ${error.message}`
+      );
       if (this.onExtractionError) {
         await this.onExtractionError({
           externalId: String(id),
@@ -207,7 +209,9 @@ export class JikanAdapter {
       throw new Error(`Empty or invalid response from ${url}`);
     } catch (err: unknown) {
       const error = err instanceof Error ? err : new Error(String(err));
-      console.warn(`[Jikan Fetch Error] Manga/Manhwa ID ${id} failed: ${error.message}`);
+      console.warn(
+        `[Jikan Fetch Error] Manga/Manhwa ID ${id} failed: ${error.message}`
+      );
       if (this.onExtractionError) {
         await this.onExtractionError({
           externalId: String(id),

@@ -80,12 +80,31 @@ function formatMediaFormat(row: typeof schema.titles.$inferSelect): string {
   return `Manga (${epText})`;
 }
 
+export interface TitleRelations {
+  genres: string[];
+  studios: string[];
+  authors: string[];
+  altNames: string[];
+}
+
 export function mapRowToTitle(
   row: typeof schema.titles.$inferSelect,
-  genres: string[] = [],
-  studiosOrAuthors: string[] = []
+  relations: Partial<TitleRelations> = {}
 ): Title {
   const gradients = getDeterministicGradients(row.slug || row.id);
+  const genres =
+    relations.genres && relations.genres.length > 0
+      ? relations.genres
+      : ["Action"];
+  const studios = relations.studios || [];
+  const authors = relations.authors || [];
+  const altNames = relations.altNames || [];
+
+  const combinedCredits = [...studios, ...authors];
+  const studiosOrAuthors =
+    combinedCredits.length > 0
+      ? combinedCredits
+      : [row.type === "anime" ? "Animation Studio" : "Author / Artist"];
 
   return {
     id: row.id,
@@ -93,6 +112,8 @@ export function mapRowToTitle(
     type: row.type as MediaType,
     title: row.titleEnglish || row.title,
     nativeTitle: row.titleNative || row.title,
+    englishTitle: row.titleEnglish || undefined,
+    altNames: altNames.length > 0 ? altNames : undefined,
     year: row.year ?? 2024,
     format: formatMediaFormat(row),
     season: row.season
@@ -100,10 +121,11 @@ export function mapRowToTitle(
       : undefined,
     status: mapStatusToUi(row.status),
     synopsis: row.synopsis || "No synopsis available for this title.",
-    genres: genres.length > 0 ? genres : ["Action", "Drama"],
+    genres,
     episodesOrChapters: formatEpisodesOrChapters(row),
-    studiosOrAuthors:
-      studiosOrAuthors.length > 0 ? studiosOrAuthors : ["Studio / Author"],
+    studiosOrAuthors,
+    studios: studios.length > 0 ? studios : undefined,
+    authors: authors.length > 0 ? authors : undefined,
     score: 8.5,
     rank: row.sourcePopularityRank ?? 999,
     popularity: row.sourcePopularityRank ?? 1000,
@@ -121,17 +143,26 @@ export function mapRowToTitle(
 }
 
 /**
- * Fetch relations (genres, studios, authors) for a batch of title IDs
+ * Fetch relations (genres, studios, authors, altNames) for a batch of title IDs
  */
-async function fetchTitleRelations(titleIds: string[]) {
+async function fetchTitleRelations(
+  titleIds: string[]
+): Promise<Map<string, TitleRelations>> {
+  const result = new Map<string, TitleRelations>();
   if (titleIds.length === 0) {
-    return {
-      genresByTitle: new Map<string, string[]>(),
-      creditsByTitle: new Map<string, string[]>(),
-    };
+    return result;
   }
 
-  const [genreRows, studioRows, peopleRows] = await Promise.all([
+  for (const id of titleIds) {
+    result.set(id, {
+      genres: [],
+      studios: [],
+      authors: [],
+      altNames: [],
+    });
+  }
+
+  const [genreRows, studioRows, peopleRows, altNameRows] = await Promise.all([
     db
       .select({
         titleId: schema.titleGenres.titleId,
@@ -167,28 +198,30 @@ async function fetchTitleRelations(titleIds: string[]) {
         eq(schema.titlePeople.personId, schema.people.id)
       )
       .where(inArray(schema.titlePeople.titleId, titleIds)),
+
+    db
+      .select({
+        titleId: schema.titleAltNames.titleId,
+        name: schema.titleAltNames.name,
+      })
+      .from(schema.titleAltNames)
+      .where(inArray(schema.titleAltNames.titleId, titleIds)),
   ]);
 
-  const genresByTitle = new Map<string, string[]>();
   for (const r of genreRows) {
-    const list = genresByTitle.get(r.titleId) || [];
-    list.push(r.genreName);
-    genresByTitle.set(r.titleId, list);
+    result.get(r.titleId)?.genres.push(r.genreName);
   }
-
-  const creditsByTitle = new Map<string, string[]>();
   for (const r of studioRows) {
-    const list = creditsByTitle.get(r.titleId) || [];
-    list.push(r.studioName);
-    creditsByTitle.set(r.titleId, list);
+    result.get(r.titleId)?.studios.push(r.studioName);
   }
   for (const r of peopleRows) {
-    const list = creditsByTitle.get(r.titleId) || [];
-    list.push(r.personName);
-    creditsByTitle.set(r.titleId, list);
+    result.get(r.titleId)?.authors.push(r.personName);
+  }
+  for (const r of altNameRows) {
+    result.get(r.titleId)?.altNames.push(r.name);
   }
 
-  return { genresByTitle, creditsByTitle };
+  return result;
 }
 
 function getPublishableCondition() {
@@ -199,7 +232,7 @@ function getPublishableCondition() {
 }
 
 /**
- * Retrieve a title by unique slug
+ * Retrieve a title by unique slug with full real relations
  */
 export async function getTitleBySlug(slug: string): Promise<{
   title: Title;
@@ -218,9 +251,8 @@ export async function getTitleBySlug(slug: string): Promise<{
 
   if (!row) return null;
 
-  const { genresByTitle, creditsByTitle } = await fetchTitleRelations([row.id]);
-  const genres = genresByTitle.get(row.id) || [];
-  const credits = creditsByTitle.get(row.id) || [];
+  const relationsMap = await fetchTitleRelations([row.id]);
+  const relations = relationsMap.get(row.id);
 
   let attributionText: string | undefined;
   if (row.primarySource) {
@@ -233,7 +265,7 @@ export async function getTitleBySlug(slug: string): Promise<{
   }
 
   return {
-    title: mapRowToTitle(row, genres, credits),
+    title: mapRowToTitle(row, relations),
     raw: row,
     attributionText,
   };
@@ -265,15 +297,9 @@ export async function listTrending(
   if (rows.length === 0) return [];
 
   const titleIds = rows.map((r) => r.id);
-  const { genresByTitle, creditsByTitle } = await fetchTitleRelations(titleIds);
+  const relationsMap = await fetchTitleRelations(titleIds);
 
-  return rows.map((r) =>
-    mapRowToTitle(
-      r,
-      genresByTitle.get(r.id) || [],
-      creditsByTitle.get(r.id) || []
-    )
-  );
+  return rows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
 }
 
 /**
@@ -292,21 +318,15 @@ export async function listRecent(
     .select()
     .from(schema.titles)
     .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(desc(schema.titles.createdAt))
+    .orderBy(desc(schema.titles.createdAt), asc(schema.titles.id))
     .limit(limit);
 
   if (rows.length === 0) return [];
 
   const titleIds = rows.map((r) => r.id);
-  const { genresByTitle, creditsByTitle } = await fetchTitleRelations(titleIds);
+  const relationsMap = await fetchTitleRelations(titleIds);
 
-  return rows.map((r) =>
-    mapRowToTitle(
-      r,
-      genresByTitle.get(r.id) || [],
-      creditsByTitle.get(r.id) || []
-    )
-  );
+  return rows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
 }
 
 /**
@@ -315,8 +335,8 @@ export async function listRecent(
  */
 export interface BrowseFilters {
   type?: MediaType;
-  genre?: string;
-  sort?: "popularity" | "latest" | "title";
+  genre?: string | string[];
+  sort?: "latest" | "title" | "popularity";
   cursor?: string;
   limit?: number;
 }
@@ -350,16 +370,27 @@ export async function browseTitles(
   filters: BrowseFilters
 ): Promise<BrowseResult> {
   const limit = Math.min(filters.limit ?? 25, 50);
-  const sort = filters.sort ?? "popularity";
+  const sort = filters.sort ?? "latest";
   const publishCond = getPublishableCondition();
 
   const conditions = [];
   if (publishCond) conditions.push(publishCond);
   if (filters.type) conditions.push(eq(schema.titles.type, filters.type));
 
-  // If genre filter is specified, join with title_genres
-  let genreTitleIds: string[] | null = null;
-  if (filters.genre && filters.genre !== "all") {
+  // Multi-genre / single-genre filter support
+  let genreSlugs: string[] = [];
+  if (Array.isArray(filters.genre)) {
+    genreSlugs = filters.genre
+      .map((g) => g.toLowerCase().trim())
+      .filter(Boolean);
+  } else if (typeof filters.genre === "string" && filters.genre !== "all") {
+    genreSlugs = filters.genre
+      .split(",")
+      .map((g) => g.toLowerCase().trim())
+      .filter(Boolean);
+  }
+
+  if (genreSlugs.length > 0) {
     const matched = await db
       .select({ titleId: schema.titleGenres.titleId })
       .from(schema.titleGenres)
@@ -367,9 +398,9 @@ export async function browseTitles(
         schema.genres,
         eq(schema.titleGenres.genreId, schema.genres.id)
       )
-      .where(eq(schema.genres.slug, filters.genre.toLowerCase()));
+      .where(inArray(schema.genres.slug, genreSlugs));
 
-    genreTitleIds = matched.map((m) => m.titleId);
+    const genreTitleIds = Array.from(new Set(matched.map((m) => m.titleId)));
     if (genreTitleIds.length === 0) {
       return { items: [], nextCursor: null, totalCount: 0 };
     }
@@ -448,15 +479,9 @@ export async function browseTitles(
   }
 
   const titleIds = pageRows.map((r) => r.id);
-  const { genresByTitle, creditsByTitle } = await fetchTitleRelations(titleIds);
+  const relationsMap = await fetchTitleRelations(titleIds);
 
-  const items = pageRows.map((r) =>
-    mapRowToTitle(
-      r,
-      genresByTitle.get(r.id) || [],
-      creditsByTitle.get(r.id) || []
-    )
-  );
+  const items = pageRows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
 
   return {
     items,
@@ -495,53 +520,94 @@ export async function getGenres(): Promise<
 }
 
 /**
- * Get related titles based on shared genres
+ * Get related titles based on shared primary genre + same type
+ * PLACEHOLDER HEURISTIC: Matches on primary genre + same media type, ordered by year desc.
+ * To be replaced with full recommendation engine in Phase 7.
  */
 export async function getRelatedTitles(
   titleId: string,
   limit: number = 6
 ): Promise<Title[]> {
-  const genreIds = await db
+  const [targetTitle] = await db
+    .select({
+      id: schema.titles.id,
+      type: schema.titles.type,
+    })
+    .from(schema.titles)
+    .where(eq(schema.titles.id, titleId))
+    .limit(1);
+
+  if (!targetTitle) return [];
+
+  // Find primary genre (first genre linked)
+  const targetGenres = await db
     .select({ genreId: schema.titleGenres.genreId })
     .from(schema.titleGenres)
-    .where(eq(schema.titleGenres.titleId, titleId));
+    .where(eq(schema.titleGenres.titleId, titleId))
+    .limit(1);
 
-  if (genreIds.length === 0) {
-    return listTrending(undefined, limit);
+  const publishCond = getPublishableCondition();
+  const conditions = [
+    sql`${schema.titles.id} != ${titleId}`,
+    eq(schema.titles.type, targetTitle.type),
+  ];
+  if (publishCond) conditions.push(publishCond);
+
+  let relatedRows: Array<typeof schema.titles.$inferSelect> = [];
+
+  if (targetGenres.length > 0) {
+    const primaryGenreId = targetGenres[0].genreId;
+    relatedRows = await db
+      .select({
+        id: schema.titles.id,
+        slug: schema.titles.slug,
+        type: schema.titles.type,
+        title: schema.titles.title,
+        titleEnglish: schema.titles.titleEnglish,
+        titleNative: schema.titles.titleNative,
+        normalizedTitle: schema.titles.normalizedTitle,
+        year: schema.titles.year,
+        season: schema.titles.season,
+        status: schema.titles.status,
+        episodes: schema.titles.episodes,
+        chapters: schema.titles.chapters,
+        volumes: schema.titles.volumes,
+        durationMinutes: schema.titles.durationMinutes,
+        countryOfOrigin: schema.titles.countryOfOrigin,
+        ageRating: schema.titles.ageRating,
+        synopsis: schema.titles.synopsis,
+        synopsisSource: schema.titles.synopsisSource,
+        coverSourceUrl: schema.titles.coverSourceUrl,
+        sourcePopularityRank: schema.titles.sourcePopularityRank,
+        primarySource: schema.titles.primarySource,
+        isPublishable: schema.titles.isPublishable,
+        createdAt: schema.titles.createdAt,
+        updatedAt: schema.titles.updatedAt,
+      })
+      .from(schema.titleGenres)
+      .innerJoin(
+        schema.titles,
+        eq(schema.titleGenres.titleId, schema.titles.id)
+      )
+      .where(and(eq(schema.titleGenres.genreId, primaryGenreId), ...conditions))
+      .orderBy(desc(schema.titles.year), desc(schema.titles.createdAt))
+      .limit(limit);
   }
 
-  const gIds = genreIds.map((g) => g.genreId);
-  const publishCond = getPublishableCondition();
-
-  const relatedRows = await db
-    .select({ title: schema.titles })
-    .from(schema.titleGenres)
-    .innerJoin(schema.titles, eq(schema.titleGenres.titleId, schema.titles.id))
-    .where(
-      and(
-        inArray(schema.titleGenres.genreId, gIds),
-        sql`${schema.titles.id} != ${titleId}`,
-        publishCond || undefined
-      )
-    )
-    .groupBy(schema.titles.id)
-    .orderBy(
-      desc(count(schema.titleGenres.genreId)),
-      asc(schema.titles.sourcePopularityRank)
-    )
-    .limit(limit);
+  // Fallback: If no titles share primary genre, grab titles of same type
+  if (relatedRows.length === 0) {
+    relatedRows = await db
+      .select()
+      .from(schema.titles)
+      .where(and(...conditions))
+      .orderBy(desc(schema.titles.year), desc(schema.titles.createdAt))
+      .limit(limit);
+  }
 
   if (relatedRows.length === 0) return [];
 
-  const rows = relatedRows.map((r) => r.title);
-  const titleIds = rows.map((r) => r.id);
-  const { genresByTitle, creditsByTitle } = await fetchTitleRelations(titleIds);
+  const titleIds = relatedRows.map((r) => r.id);
+  const relationsMap = await fetchTitleRelations(titleIds);
 
-  return rows.map((r) =>
-    mapRowToTitle(
-      r,
-      genresByTitle.get(r.id) || [],
-      creditsByTitle.get(r.id) || []
-    )
-  );
+  return relatedRows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
 }

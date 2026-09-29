@@ -6,7 +6,6 @@ import { Header } from "@/components/layout/header";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { Footer } from "@/components/layout/footer";
 import { GlobalSearch } from "@/components/layout/global-search";
-import { MOCK_TITLES } from "@/lib/mock/data";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { SessionUser } from "@/lib/types";
 import "./globals.css";
@@ -84,7 +83,7 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <ToastProvider>
-            <GlobalSearch searchItems={MOCK_TITLES}>
+            <GlobalSearch>
               <Header currentUser={currentUser} />
               <main className="flex flex-1 flex-col pb-20 md:pb-0">
                 {children}

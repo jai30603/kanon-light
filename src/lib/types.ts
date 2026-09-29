@@ -11,6 +11,8 @@ export interface Title {
   type: MediaType;
   title: string;
   nativeTitle: string;
+  englishTitle?: string;
+  altNames?: string[];
   year: number;
   format: string; // e.g., "TV (28 eps)", "Webtoon (200 ch)"
   season?: string;
@@ -19,6 +21,8 @@ export interface Title {
   genres: string[];
   episodesOrChapters: string; // e.g., "28 eps" or "200 ch"
   studiosOrAuthors: string[];
+  studios?: string[];
+  authors?: string[];
   score: number; // e.g., 9.38
   rank: number;
   popularity: number;

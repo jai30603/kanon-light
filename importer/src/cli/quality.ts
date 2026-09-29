@@ -166,7 +166,9 @@ export async function runQualityAudit() {
   `);
   console.log("--- Ingested Titles (Breakdown) ---");
   for (const row of titleRows) {
-    console.log(`  [${row.type}] ${row.title} (${row.slug}) - ${row.year ?? "N/A"}`);
+    console.log(
+      `  [${row.type}] ${row.title} (${row.slug}) - ${row.year ?? "N/A"}`
+    );
   }
   console.log("-----------------------------------\n");
 

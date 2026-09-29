@@ -22,7 +22,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   const params = await searchParams;
   const currentType = params.type || "all";
   const currentGenre = params.genre || "all";
-  const currentSort = params.sort || "popularity";
+  const currentSort = params.sort || "latest";
   const showDevBanner = isDevUnpublishedMode();
 
   const [genres, browseRes] = await Promise.all([
@@ -30,7 +30,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
     browseTitles({
       type: currentType !== "all" ? (currentType as MediaType) : undefined,
       genre: currentGenre !== "all" ? currentGenre : undefined,
-      sort: currentSort as "popularity" | "latest" | "title",
+      sort: currentSort as "latest" | "title" | "popularity",
       cursor: params.cursor,
       limit: 25,
     }),

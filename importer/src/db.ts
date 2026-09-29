@@ -5,8 +5,10 @@ import * as dotenv from "dotenv";
 import * as path from "path";
 
 // Support both ESM and CJS interop for schema imports
-type SchemaType = typeof rawSchema & (typeof rawSchema extends { default: infer D } ? D : object);
-export const schema = ((rawSchema as { default?: typeof rawSchema }).default || rawSchema) as SchemaType;
+type SchemaType = typeof rawSchema &
+  (typeof rawSchema extends { default: infer D } ? D : object);
+export const schema = ((rawSchema as { default?: typeof rawSchema }).default ||
+  rawSchema) as SchemaType;
 
 // Load environment variables from .env.local or .env in root
 dotenv.config({ path: path.resolve(process.cwd(), "../.env.local") });

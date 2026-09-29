@@ -9,6 +9,7 @@ import { VerdictSelector } from "@/components/ui/verdict-selector";
 import { StatusSelect } from "@/components/ui/status-select";
 import { ReviewCard } from "@/components/ui/review-card";
 import { Button } from "@/components/ui/button";
+import { SampleDataNote } from "@/components/ui/sample-data-note";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,8 @@ import {
   Calendar,
   Layers,
   Building,
+  UserCheck,
+  Languages,
   Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -81,6 +84,10 @@ export function TitleClientView({
     setNewReviewContent("");
     setDialogOpen(false);
   };
+
+  const isAnime = title.type === "anime";
+  const creditsLabel = isAnime ? "Studio" : "Author / Artist";
+  const CreditsIcon = isAnime ? Building : UserCheck;
 
   return (
     <div className="bg-background w-full flex-1 pb-12">
@@ -144,9 +151,11 @@ export function TitleClientView({
                 <h1 className="font-heading text-text text-2xl font-black tracking-tight sm:text-3xl md:text-4xl">
                   {title.title}
                 </h1>
-                <p className="text-muted mt-1 font-mono text-xs sm:text-sm">
-                  {title.nativeTitle}
-                </p>
+                {title.nativeTitle && title.nativeTitle !== title.title && (
+                  <p className="text-muted mt-1 font-mono text-xs sm:text-sm">
+                    {title.nativeTitle}
+                  </p>
+                )}
               </div>
 
               {/* Genre Chips */}
@@ -186,6 +195,10 @@ export function TitleClientView({
                     <DialogHeader>
                       <DialogTitle>Rate {title.title}</DialogTitle>
                     </DialogHeader>
+                    <SampleDataNote
+                      variant="card"
+                      label="Sample Review Form: Phase 5 backend reviews and rating sync will be enabled in next release."
+                    />
                     <form onSubmit={handleAddReview} className="space-y-4 pt-2">
                       <div className="space-y-2">
                         <label className="text-text text-xs font-semibold">
@@ -274,7 +287,7 @@ export function TitleClientView({
       {/* Main Content Layout */}
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Synopsis, Reviews, Related */}
+          {/* Left Column: Synopsis, Alt Names, Reviews, Related */}
           <div className="space-y-8 lg:col-span-8">
             {/* Synopsis Section */}
             <section className="border-border bg-surface space-y-2.5 rounded-[var(--radius-card)] border p-5">
@@ -286,24 +299,47 @@ export function TitleClientView({
               </p>
             </section>
 
+            {/* Alternate Names / Localized Titles */}
+            {title.altNames && title.altNames.length > 0 && (
+              <section className="border-border bg-surface/70 space-y-2 rounded-[var(--radius-card)] border p-4">
+                <div className="text-text flex items-center gap-2 text-xs font-semibold">
+                  <Languages className="text-primary h-4 w-4" />
+                  <span>Also Known As</span>
+                </div>
+                <div className="text-text-secondary flex flex-wrap gap-2 text-xs">
+                  {title.altNames.map((name, i) => (
+                    <span
+                      key={i}
+                      className="bg-surface-2 border-border text-text-secondary rounded-[var(--radius-button)] border px-2 py-1 font-mono text-[11px]"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Community Reviews Section */}
             <section className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="font-heading text-text text-lg font-bold">
-                    Community Reviews ({reviews.length})
-                  </h2>
-                  <p className="text-muted text-xs">
-                    Member verdicts & analysis (Sample preview — Phase 4 reviews
-                    engine coming next)
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-heading text-text text-lg font-bold">
+                      Community Reviews ({reviews.length})
+                    </h2>
+                    <SampleDataNote variant="badge" />
+                  </div>
+                  <SampleDataNote
+                    label="Sample preview verdicts — full review engine backend scheduled for Phase 5"
+                    className="mt-1"
+                  />
                 </div>
 
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setDialogOpen(true)}
-                  className="min-h-[36px] gap-1 text-xs"
+                  className="min-h-[36px] gap-1 self-start text-xs sm:self-auto"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Write Review
@@ -336,7 +372,15 @@ export function TitleClientView({
           {/* Right Column: VerdictMeter & Metadata Sidebar */}
           <aside className="space-y-6 lg:col-span-4">
             {/* Verdict Gauge */}
-            <VerdictMeter distribution={title.verdictDistribution} />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-heading text-muted text-xs font-semibold tracking-wider uppercase">
+                  Community Breakdown
+                </span>
+                <SampleDataNote variant="badge" />
+              </div>
+              <VerdictMeter distribution={title.verdictDistribution} />
+            </div>
 
             {/* Production / Publication Info Panel */}
             <div className="border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-5">
@@ -347,10 +391,10 @@ export function TitleClientView({
               <div className="space-y-2.5 text-xs">
                 <div className="border-border/40 flex items-center justify-between border-b pb-2">
                   <span className="text-muted flex items-center gap-1.5">
-                    <Building className="h-3.5 w-3.5" />
-                    Studio / Author
+                    <CreditsIcon className="h-3.5 w-3.5" />
+                    {creditsLabel}
                   </span>
-                  <span className="text-text max-w-[160px] truncate text-right font-medium">
+                  <span className="text-text max-w-[170px] truncate text-right font-medium">
                     {title.studiosOrAuthors.join(", ")}
                   </span>
                 </div>
@@ -374,10 +418,8 @@ export function TitleClientView({
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">Total Tracking</span>
-                  <span className="text-text font-mono font-semibold">
-                    {title.totalTracking.toLocaleString()} members
-                  </span>
+                  <span className="text-muted">Tracking State</span>
+                  <SampleDataNote variant="badge" label="Mock" />
                 </div>
               </div>
             </div>

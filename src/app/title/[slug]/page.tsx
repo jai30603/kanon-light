@@ -25,7 +25,7 @@ export async function generateMetadata({
     };
   }
 
-  const { title } = result;
+  const { title, raw } = result;
   const typeLabel =
     title.type === "anime"
       ? "Anime"
@@ -33,11 +33,19 @@ export async function generateMetadata({
         ? "Manhwa"
         : "Manga";
 
+  const isUnpublished = !raw.isPublishable;
+
   return {
     title: `${title.title} (${typeLabel}) — Kanon Light`,
     description: title.synopsis
       ? title.synopsis.slice(0, 160)
       : `Discover community reviews and ratings for ${title.title} on Kanon Light.`,
+    robots: isUnpublished
+      ? {
+          index: false,
+          follow: false,
+        }
+      : undefined,
     openGraph: {
       title: `${title.title} — Kanon Light`,
       description: title.synopsis?.slice(0, 160),

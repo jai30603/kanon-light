@@ -63,7 +63,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ## 4. Component Inventory (`src/components/`)
 
-- **Primitives (`src/components/ui/`)**: `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge`, `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`.
+- **Primitives (`src/components/ui/`)**: `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge`, `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`, `SampleDataNote` (centralized mock preview indicator).
 - **Domain Components (`src/components/ui/`)**:
   - `TitleCard`: CSS gradient poster placeholder, metadata, hover lift.
   - `TitleRow` & `TitleGrid`: Responsive carousel row with navigation buttons and multi-column grid.
@@ -90,14 +90,14 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Supabase Auth integration via `@supabase/ssr`, server actions with Zod validation, session middleware and protected routes (`/settings`, `/library`), `profiles` table with constraints & RLS, settings suite (Profile, Account, Privacy, Danger Zone account deletion).
 - [x] **Phase 3: Media Catalog & Importer Architecture**
   - PostgreSQL canonical catalog schemas (`sources`, `titles`, `title_alt_names`, `genres`, `studios`, `people`, `title_*`, `external_ids`, `provenance`), separate batch importer package (`/importer`) with rate limiter and Jikan v4 adapter, rights-status gating, cursor pagination on `/browse`, and dynamic metadata.
-- [ ] **Phase 4: Ratings & Reviews Engine**
+- [x] **Phase 4: Search, Autocomplete & Real Title Detail**
+  - Server-only search query layer (`searchTitles`) with `pg_trgm` similarity, exact-start ranking boost, rights-gated filtering, `/api/search` with per-IP rate limiting, debounced `GlobalSearch` overlay (`⌘K`), real `/browse` with keyset cursor pagination and multi-genre filtering, fuller `/title/[slug]` detail page with real genres, studios, authors, alternate titles, placeholder related titles heuristic, and centralized `<SampleDataNote />` component.
+- [ ] **Phase 5: Ratings & Reviews Engine**
   - 4-tier verdict system, user text reviews, spoiler flags, community reactions.
-- [ ] **Phase 5: Library Tracking**
+- [ ] **Phase 6: Library Tracking**
   - Status tracking, progress counters, re-watch/re-read tracking.
-- [ ] **Phase 6: User Profiles & Statistics**
-  - Public profile showcases, rating distributions, genre breakdowns, favorite media highlights.
-- [ ] **Phase 7: Taste-Matching & Discovery Engine**
-  - Taste Circle similarity matching algorithms, taste overlap scores, personalized recommendations.
+- [ ] **Phase 7: User Profiles & Taste-Matching Engine**
+  - Public profile showcases, rating distributions, genre breakdowns, Taste Circle similarity matching algorithms, taste overlap scores, personalized recommendations.
 
 ---
 
@@ -154,7 +154,33 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 8. Content Security Policy (CSP) & Migrations
+## 8. Search & Detail Architecture (Phase 4)
+
+### Search Ranking & Query Layer (`src/features/catalog/search.ts`)
+
+- **Query Normalization**: Normalizes inputs (lowercase, accent stripping via NFD, punctuation removal, whitespace collapsing).
+- **Trigram & Prefix Scoring**:
+  1. Exact prefix on title / normalized title (`LIKE 'query%'`) -> score `1.0`
+  2. Contains on title / normalized title (`LIKE '%query%'`) -> score `0.85`
+  3. Alt-name prefix (`title_alt_names.normalized_name LIKE 'query%'`) -> score `0.80`
+  4. Alt-name contains -> score `0.65`
+  5. Trigram similarity (`similarity(normalized_title, query)`) -> score `>= 0.15`
+  - Results ordered by `match_score DESC`, `source_popularity_rank ASC NULLS LAST`, `year DESC NULLS LAST`.
+- **Rights Gating**: Enforces `is_publishable = true` unless `DEV_SHOW_UNPUBLISHED="true"` in development mode.
+- **Search API Route**: `/api/search` with per-IP rate limiting (`60 req/min/IP`) using `rate_limits` table.
+
+### Shared Sample Data Note (`src/components/ui/sample-data-note.tsx`)
+
+- Centralized component for labeling preview mock data (reviews, ratings breakdown, library tracking) consistently across detail views and dialogs.
+
+### Related Titles Heuristic (Placeholder)
+
+- Current heuristic: Matches same primary genre + same media type, excluding self, ordered by `year DESC NULLS LAST, created_at DESC`.
+- Placeholder implementation to be replaced with full recommendation engine in Phase 7.
+
+---
+
+## 9. Content Security Policy (CSP) & Migrations
 
 ### Content Security Policy (CSP) Architecture
 
@@ -177,7 +203,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 9. NOT-BUILDING-YET List (Strict Prohibition)
+## 10. NOT-BUILDING-YET List (Strict Prohibition)
 
 **Do NOT build or add any of the following features on your own until explicitly directed in their scheduled phase:**
 
@@ -194,7 +220,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 10. Verification Commands
+## 11. Verification Commands
 
 - `pnpm dev`: Starts Next.js development server
 - `pnpm build`: Validates TypeScript strict mode and creates production build
