@@ -5,8 +5,9 @@ import Link from "next/link";
 import { UserAvatar } from "@/components/ui/avatar";
 import { TypeBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { GeneratedCover } from "@/components/ui/generated-cover";
 import { FeedPost } from "@/features/feed/queries";
-import { FolderHeart, ArrowRight, Sparkles } from "lucide-react";
+import { FolderHeart, ArrowRight } from "lucide-react";
 
 export interface CollectionPostCardProps {
   post: FeedPost;
@@ -85,7 +86,7 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
           )}
         </div>
 
-        {/* Horizontal Preview Strip of up to 5 Titles */}
+        {/* Horizontal Preview Strip of up to 5 Titles with GeneratedCover */}
         {collection.itemsPreview.length > 0 && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {collection.itemsPreview.map((item) => (
@@ -94,9 +95,17 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
                 href={`/title/${item.slug}`}
                 className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex flex-col justify-between rounded-[var(--radius-button)] border p-2 transition-colors focus:outline-none"
               >
-                <div className="bg-surface border-border flex h-14 w-full items-center justify-center rounded-[4px] border">
-                  <Sparkles className="text-primary h-4 w-4 opacity-50 transition-transform group-hover:scale-110" />
-                </div>
+                <GeneratedCover
+                  id={item.titleId}
+                  title={item.title}
+                  type={item.type}
+                  year={item.year}
+                  size="xs"
+                  aspectRatio="poster"
+                  showTypeBadge={false}
+                  showDetails={false}
+                  className="h-16 w-full shadow-xs transition-transform duration-200 group-hover:scale-[1.02]"
+                />
                 <div className="mt-2 space-y-1">
                   <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
                     {item.title}

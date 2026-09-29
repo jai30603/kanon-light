@@ -33,11 +33,11 @@ import {
   Edit2,
   ArrowUp,
   ArrowDown,
-  Sparkles,
   Loader2,
   Check,
   AlertCircle,
 } from "lucide-react";
+import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 
 export interface CollectionClientProps {
@@ -315,9 +315,17 @@ export function CollectionClient({
                   href={`/title/${item.title.slug}`}
                   className="flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
                 >
-                  <div className="bg-surface-2 border-border flex h-12 w-9 shrink-0 items-center justify-center rounded-[4px] border">
-                    <Sparkles className="text-primary h-3.5 w-3.5 opacity-60" />
-                  </div>
+                  <GeneratedCover
+                    id={item.title.id}
+                    title={item.title.title}
+                    type={item.title.type}
+                    year={item.title.year}
+                    size="xs"
+                    aspectRatio="poster"
+                    showTypeBadge={false}
+                    showDetails={false}
+                    className="h-12 w-9 shrink-0 shadow-xs"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="text-text group-hover:text-primary truncate text-xs font-semibold">
                       {item.title.title}

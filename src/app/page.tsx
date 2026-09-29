@@ -10,13 +10,8 @@ import { TypeBadge, RatingBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DevBanner } from "@/components/layout/dev-banner";
-import {
-  TrendingUp,
-  ArrowRight,
-  Flame,
-  Sparkles,
-  BookOpen,
-} from "lucide-react";
+import { TrendingUp, ArrowRight, Flame, BookOpen } from "lucide-react";
+import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 
 export const revalidate = 0; // Fresh query
@@ -202,14 +197,17 @@ export default async function ExplorePage() {
                           {idx + 1}
                         </span>
 
-                        <div
-                          className={cn(
-                            "border-border flex h-12 w-9 shrink-0 items-center justify-center rounded-[4px] border bg-gradient-to-br",
-                            item.coverGradient
-                          )}
-                        >
-                          <Sparkles className="text-text-secondary h-3 w-3 opacity-50" />
-                        </div>
+                        <GeneratedCover
+                          id={item.id}
+                          title={item.title}
+                          type={item.type}
+                          year={item.year}
+                          size="xs"
+                          aspectRatio="poster"
+                          showTypeBadge={false}
+                          showDetails={false}
+                          className="h-12 w-9 shrink-0 shadow-xs"
+                        />
 
                         <div className="min-w-0 flex-1">
                           <h3 className="text-text group-hover:text-primary truncate text-xs font-semibold transition-colors">

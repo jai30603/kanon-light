@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Title, Review, LibraryStatus, SessionUser } from "@/lib/types";
-import { TypeBadge, RatingBadge, GenreChip } from "@/components/ui/badge";
+import { TypeBadge, GenreChip } from "@/components/ui/badge";
 import { TitleRow } from "@/components/ui/title-row";
 import {
   VerdictMeter,
@@ -40,7 +40,6 @@ import type { VerdictSummary } from "@/features/ratings/queries";
 import {
   Heart,
   Star,
-  Sparkles,
   Calendar,
   Layers,
   Building,
@@ -50,6 +49,7 @@ import {
   Trash2,
   FolderHeart,
 } from "lucide-react";
+import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 import {
   AddToCollectionDialog,
@@ -373,32 +373,20 @@ export function TitleClientView({
 
         <div className="relative mx-auto max-w-7xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-12">
           <div className="flex flex-col items-start gap-6 md:flex-row md:gap-8">
-            {/* Poster Cover Placeholder */}
+            {/* Poster Cover */}
             <div className="mx-auto w-40 shrink-0 shadow-2xl sm:w-48 md:mx-0 md:w-56">
-              <div
-                className={cn(
-                  "border-border relative flex aspect-[2/3] w-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border bg-gradient-to-br p-4",
-                  title.coverGradient
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <TypeBadge type={title.type} size="sm" />
-                  <RatingBadge score={title.score} />
-                </div>
-
-                <div className="my-auto text-center">
-                  <div className="bg-surface/40 text-text-secondary mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-white/10">
-                    <Sparkles className="text-primary h-5 w-5" />
-                  </div>
-                  <h2 className="font-heading text-text line-clamp-3 text-base font-bold">
-                    {title.title}
-                  </h2>
-                </div>
-
-                <div className="text-muted text-center font-mono text-[10px]">
-                  #{title.rank} on Kanon
-                </div>
-              </div>
+              <GeneratedCover
+                id={title.id}
+                title={title.title}
+                type={title.type}
+                year={title.year}
+                format={title.format}
+                size="lg"
+                aspectRatio="poster"
+                showTypeBadge={true}
+                showDetails={true}
+                className="w-full shadow-2xl"
+              />
             </div>
 
             {/* Title Info & Actions */}

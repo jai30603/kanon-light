@@ -35,6 +35,7 @@ import {
   Lock,
   Globe,
 } from "lucide-react";
+import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 
 export interface ProfileClientViewProps {
@@ -375,14 +376,17 @@ export function ProfileClientView({
                         href={`/title/${item.title.slug}`}
                         className="shrink-0 focus:outline-none"
                       >
-                        <div
-                          className={cn(
-                            "border-border text-muted flex h-20 w-14 items-center justify-center rounded-[var(--radius-button)] border bg-gradient-to-br text-[10px]",
-                            item.title.coverGradient
-                          )}
-                        >
-                          <Sparkles className="text-text-secondary group-hover:text-primary h-4 w-4 opacity-60 transition-colors" />
-                        </div>
+                        <GeneratedCover
+                          id={item.title.id}
+                          title={item.title.title}
+                          type={item.title.type}
+                          year={item.title.year}
+                          size="xs"
+                          aspectRatio="poster"
+                          showTypeBadge={false}
+                          showDetails={false}
+                          className="h-20 w-14 shadow-xs"
+                        />
                       </Link>
 
                       <div className="min-w-0 flex-1 space-y-1.5">

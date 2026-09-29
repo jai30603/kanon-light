@@ -1,6 +1,5 @@
 import * as React from "react";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface BrandLogoProps {
@@ -17,22 +16,22 @@ export function BrandLogo({
   className,
 }: BrandLogoProps) {
   // Sizing definitions
-  const markSizeClasses = {
-    sm: "h-6 w-6 text-xs",
-    md: "h-7 w-7 sm:h-8 sm:w-8 text-sm",
-    lg: "h-11 w-11 text-lg",
+  const markDimensions = {
+    sm: "h-6 w-6",
+    md: "h-7 w-7 sm:h-8 sm:w-8",
+    lg: "h-10 w-10",
   }[size];
 
   const kanonTextClasses = {
-    sm: "text-sm font-extrabold tracking-wider",
-    md: "text-base font-extrabold tracking-wider",
-    lg: "text-2xl font-extrabold tracking-widest",
+    sm: "text-sm font-extrabold tracking-[0.14em]",
+    md: "text-base sm:text-lg font-extrabold tracking-[0.15em]",
+    lg: "text-2xl sm:text-3xl font-extrabold tracking-[0.16em]",
   }[size];
 
   const lightTextClasses = {
-    sm: "text-sm font-extrabold tracking-wider",
-    md: "text-base font-extrabold tracking-wider",
-    lg: "text-2xl font-extrabold tracking-widest",
+    sm: "text-sm font-black tracking-[0.14em]",
+    md: "text-base sm:text-lg font-black tracking-[0.15em]",
+    lg: "text-2xl sm:text-3xl font-black tracking-[0.16em]",
   }[size];
 
   const logoContent = (
@@ -44,20 +43,68 @@ export function BrandLogo({
       )}
     >
       <div className="flex items-center gap-2.5">
-        {/* Logo Mark Slot (28-32px in header, larger in auth) */}
+        {/* Geometric Mark (Clean layered prism with brand gradient) */}
         <div
           className={cn(
-            "bg-surface border-border text-text dark:bg-surface-2 relative flex shrink-0 items-center justify-center rounded-full border shadow-sm transition-transform group-hover:scale-105",
-            markSizeClasses
+            "relative flex shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-105",
+            markDimensions
           )}
         >
-          {/* Subtle light-ray brand gradient highlight on mark */}
-          <span
-            className="absolute inset-0 rounded-full opacity-20"
-            style={{ backgroundImage: "var(--brand-gradient)" }}
-          />
-          {/* Placeholder mark symbol */}
-          <Sparkles className="text-brand-orange relative h-4 w-4" />
+          <svg
+            viewBox="0 0 32 32"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-full w-full drop-shadow-sm"
+          >
+            <defs>
+              <linearGradient
+                id="brand-logo-grad-1"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="100%"
+              >
+                <stop offset="0%" stopColor="#FF7A1A" />
+                <stop offset="100%" stopColor="#FF3D2E" />
+              </linearGradient>
+              <linearGradient
+                id="brand-logo-grad-2"
+                x1="100%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
+                <stop offset="0%" stopColor="#FF3D2E" />
+                <stop offset="100%" stopColor="#FF6A1A" />
+              </linearGradient>
+            </defs>
+
+            {/* Background faceted polygon */}
+            <rect
+              x="3"
+              y="3"
+              width="26"
+              height="26"
+              rx="6"
+              className="fill-surface stroke-border"
+              strokeWidth="1.5"
+            />
+
+            {/* Geometric Light Prisms / Stylized K-Facet Rays */}
+            <path
+              d="M10 8V24L15 24V17.5L20.5 24H24.5L18 16L24 8H20L15 14.5V8H10Z"
+              fill="url(#brand-logo-grad-1)"
+            />
+
+            {/* Upper Right Corner Light Ray Flare Accent */}
+            <circle
+              cx="22"
+              cy="10"
+              r="2"
+              fill="url(#brand-logo-grad-2)"
+              opacity="0.9"
+            />
+          </svg>
         </div>
 
         {/* Wordmark Treatment: KANON + LIGHT */}
@@ -65,7 +112,7 @@ export function BrandLogo({
           <span className={cn("text-text", kanonTextClasses)}>KANON</span>
           <span
             className={cn(
-              "ml-0.5 bg-clip-text text-transparent",
+              "ml-1 bg-clip-text text-transparent",
               lightTextClasses
             )}
             style={{
@@ -79,7 +126,7 @@ export function BrandLogo({
 
       {/* Brand Tagline (Auth pages only) */}
       {withTagline && (
-        <span className="text-muted font-heading mt-1.5 text-[10px] font-semibold tracking-[0.25em] uppercase select-none">
+        <span className="text-muted font-heading mt-2 text-[10px] font-bold tracking-[0.28em] uppercase select-none">
           Brighter Together
         </span>
       )}

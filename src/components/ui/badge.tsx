@@ -11,6 +11,8 @@ const badgeVariants = cva(
       variant: {
         default: "border-border bg-surface-2 text-text",
         primary: "border-primary/40 bg-primary/15 text-primary",
+        orange: "border-brand-orange/40 bg-brand-orange/15 text-brand-orange",
+        purple: "border-purple/40 bg-purple/15 text-purple",
         cyan: "border-cyan/40 bg-cyan/15 text-cyan",
         amber: "border-amber/40 bg-amber/15 text-amber",
         rose: "border-rose/40 bg-rose/15 text-rose",
@@ -46,7 +48,7 @@ function Badge({ className, variant, size, ...props }: BadgeProps) {
   );
 }
 
-// Specialized TypeBadge (Anime, Manga, Manhwa)
+// Specialized TypeBadge (Anime, Manga, Manhwa) — Fixed decoupled token colors
 export function TypeBadge({
   type,
   className,
@@ -58,9 +60,9 @@ export function TypeBadge({
 }) {
   const typeConfig: Record<
     MediaType,
-    { label: string; variant: "primary" | "cyan" | "amber" }
+    { label: string; variant: "orange" | "cyan" | "amber" }
   > = {
-    anime: { label: "ANIME", variant: "primary" },
+    anime: { label: "ANIME", variant: "orange" },
     manhwa: { label: "MANHWA", variant: "cyan" },
     manga: { label: "MANGA", variant: "amber" },
   };
@@ -92,7 +94,7 @@ export function RatingBadge({
   return (
     <div
       className={cn(
-        "border-border bg-surface text-text inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-1.5 py-0.5 font-mono text-xs font-semibold",
+        "border-border bg-surface text-text inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-1.5 py-0.5 font-mono text-xs font-semibold shadow-xs",
         className
       )}
     >
@@ -122,7 +124,7 @@ export function GenreChip({
       className={cn(
         "inline-flex items-center rounded-[var(--radius-button)] border px-2.5 py-0.5 text-xs font-medium transition-all",
         selected
-          ? "border-primary bg-primary text-white"
+          ? "border-primary bg-primary text-primary-foreground shadow-xs"
           : "border-border bg-surface-2 text-text-secondary hover:border-text-secondary/40 hover:text-text",
         onClick ? "cursor-pointer" : "cursor-default",
         className

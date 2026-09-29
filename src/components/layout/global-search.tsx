@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { MediaType } from "@/lib/types";
 import { TypeBadge } from "@/components/ui/badge";
-import { Search, Sparkles, ArrowRight, Loader2, BookOpen } from "lucide-react";
+import { Search, ArrowRight, Loader2, BookOpen } from "lucide-react";
+import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 
 interface SearchItem {
@@ -35,25 +36,6 @@ export function useGlobalSearch() {
 
 export interface GlobalSearchProps {
   children: React.ReactNode;
-}
-
-const GRADIENT_PALETTES = [
-  "from-purple-900/60 via-surface-2 to-background",
-  "from-cyan-950/70 via-surface-2 to-background",
-  "from-amber-950/70 via-surface-2 to-background",
-  "from-rose-950/80 via-surface-2 to-background",
-  "from-indigo-950/70 via-surface-2 to-background",
-  "from-emerald-950/70 via-surface-2 to-background",
-];
-
-function getCoverGradient(seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = (hash << 5) - hash + seed.charCodeAt(i);
-    hash |= 0;
-  }
-  const index = Math.abs(hash) % GRADIENT_PALETTES.length;
-  return GRADIENT_PALETTES[index];
 }
 
 export function GlobalSearch({ children }: GlobalSearchProps) {
@@ -249,9 +231,6 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
 
                 {results.map((title, idx) => {
                   const isSelected = idx === selectedIndex;
-                  const coverGradient = getCoverGradient(
-                    title.slug || title.id
-                  );
 
                   return (
                     <button
@@ -267,14 +246,17 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
                       )}
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className={cn(
-                            "border-border text-muted flex h-10 w-8 shrink-0 items-center justify-center rounded-[4px] border bg-gradient-to-br text-[10px]",
-                            coverGradient
-                          )}
-                        >
-                          <Sparkles className="text-text-secondary h-3 w-3 opacity-60" />
-                        </div>
+                        <GeneratedCover
+                          id={title.id}
+                          title={title.title}
+                          type={title.type}
+                          year={title.year}
+                          size="xs"
+                          aspectRatio="poster"
+                          showTypeBadge={false}
+                          showDetails={false}
+                          className="h-10 w-7 shrink-0 shadow-xs"
+                        />
                         <div className="min-w-0">
                           <div
                             className={cn(

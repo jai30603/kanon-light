@@ -13,7 +13,8 @@ import { StatusSelect } from "@/components/ui/status-select";
 import { VERDICT_CONFIG } from "@/lib/verdict-config";
 import { useToast } from "@/components/ui/toast";
 import { LibraryStatus } from "@/lib/types";
-import { Plus, Minus, Trash2, BookOpen, Film } from "lucide-react";
+import { Plus, Minus, Trash2, BookOpen } from "lucide-react";
+import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 
 interface LibraryClientProps {
@@ -229,18 +230,17 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                       href={`/title/${item.title.slug}`}
                       className="shrink-0 focus:outline-none"
                     >
-                      <div
-                        className={cn(
-                          "border-border text-muted flex h-24 w-16 items-center justify-center rounded-[var(--radius-button)] border bg-gradient-to-br text-[10px] shadow-sm",
-                          item.title.coverGradient
-                        )}
-                      >
-                        {isAnime ? (
-                          <Film className="text-text-secondary group-hover:text-primary h-5 w-5 opacity-60 transition-colors" />
-                        ) : (
-                          <BookOpen className="text-text-secondary group-hover:text-primary h-5 w-5 opacity-60 transition-colors" />
-                        )}
-                      </div>
+                      <GeneratedCover
+                        id={item.title.id}
+                        title={item.title.title}
+                        type={item.title.type}
+                        year={item.title.year}
+                        size="xs"
+                        aspectRatio="poster"
+                        showTypeBadge={false}
+                        showDetails={false}
+                        className="h-24 w-16 shadow-sm"
+                      />
                     </Link>
 
                     <div className="min-w-0 flex-1 space-y-1.5">

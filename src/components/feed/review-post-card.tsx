@@ -5,10 +5,11 @@ import Link from "next/link";
 import { UserAvatar } from "@/components/ui/avatar";
 import { TypeBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { GeneratedCover } from "@/components/ui/generated-cover";
 import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
 import { FeedPost } from "@/features/feed/queries";
 import { toggleReviewLikeAction } from "@/features/reviews/actions";
-import { Heart, Eye, EyeOff, Sparkles, MessageSquare } from "lucide-react";
+import { Heart, Eye, EyeOff, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ReviewPostCardProps {
@@ -106,15 +107,23 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
           </span>
         </div>
 
-        {/* Title Lockup Strip */}
+        {/* Title Lockup Strip with GeneratedCover */}
         <Link
           href={`/title/${review.titleSlug}`}
-          className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors focus:outline-none"
+          className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2 transition-colors focus:outline-none"
         >
           <div className="flex min-w-0 items-center gap-3">
-            <div className="bg-surface border-border flex h-10 w-8 shrink-0 items-center justify-center rounded-[4px] border">
-              <Sparkles className="text-primary h-3.5 w-3.5 opacity-60" />
-            </div>
+            <GeneratedCover
+              id={review.titleId}
+              title={review.titleName}
+              type={review.titleType}
+              year={review.titleYear}
+              size="xs"
+              aspectRatio="poster"
+              showTypeBadge={false}
+              showDetails={false}
+              className="h-11 w-8 shrink-0 shadow-xs"
+            />
             <div className="min-w-0">
               <div className="text-text group-hover:text-primary truncate text-xs font-semibold">
                 {review.titleName}
@@ -122,7 +131,9 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
               <div className="text-muted flex items-center gap-2 text-[11px]">
                 <span className="font-mono">{review.titleYear || "—"}</span>
                 <span>•</span>
-                <span className="text-muted/80">Review</span>
+                <span className="text-muted/80 capitalize">
+                  {review.titleType} Review
+                </span>
               </div>
             </div>
           </div>

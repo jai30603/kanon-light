@@ -91,7 +91,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="bg-primary text-text absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[9px] font-extrabold shadow-sm">
+            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[9px] font-extrabold shadow-sm">
               {badgeText}
             </span>
           )}
