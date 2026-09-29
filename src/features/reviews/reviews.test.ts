@@ -110,4 +110,77 @@ describe("Phase 5: Reviews Validation & Logic", () => {
       expect(canLike).toBe(true);
     });
   });
+
+  describe("Guest / Follower Visibility Rules for Reviews", () => {
+    interface ProfileMock {
+      id: string;
+      username: string;
+      isPrivate: boolean;
+    }
+
+    const publicProfile: ProfileMock = {
+      id: "pub-1",
+      username: "public_user",
+      isPrivate: false,
+    };
+
+    const privateProfile: ProfileMock = {
+      id: "priv-1",
+      username: "private_user",
+      isPrivate: true,
+    };
+
+    const mockReviews = [
+      { id: "r1", userId: "pub-1", body: "Great show!" },
+      { id: "r2", userId: "priv-1", body: "Hidden gem!" },
+    ];
+
+    const canViewReviews = (
+      profile: ProfileMock,
+      viewerId: string | null | undefined,
+      acceptedFollowers: Set<string>
+    ) => {
+      if (!profile.isPrivate) return true; // Public profile visible to all
+      if (viewerId && viewerId === profile.id) return true; // Owner
+      if (viewerId && acceptedFollowers.has(viewerId)) return true; // Accepted follower
+      return false; // Private profile hidden from guests and non-followers
+    };
+
+    it("allows anonymous / logged-out guest to view a public user's reviews", () => {
+      const canGuestView = canViewReviews(publicProfile, null, new Set());
+      expect(canGuestView).toBe(true);
+
+      const visibleReviews = mockReviews.filter(() =>
+        canViewReviews(publicProfile, undefined, new Set())
+      );
+      expect(visibleReviews.length).toBe(2);
+    });
+
+    it("blocks anonymous / logged-out guest from viewing a private user's reviews", () => {
+      const canGuestView = canViewReviews(privateProfile, null, new Set());
+      expect(canGuestView).toBe(false);
+    });
+
+    it("allows accepted follower to view a private user's reviews", () => {
+      const followerId = "viewer-accepted";
+      const acceptedFollowers = new Set(["viewer-accepted"]);
+      const canFollowerView = canViewReviews(
+        privateProfile,
+        followerId,
+        acceptedFollowers
+      );
+      expect(canFollowerView).toBe(true);
+    });
+
+    it("blocks non-follower from viewing a private user's reviews", () => {
+      const nonFollowerId = "viewer-stranger";
+      const acceptedFollowers = new Set(["viewer-accepted"]);
+      const canView = canViewReviews(
+        privateProfile,
+        nonFollowerId,
+        acceptedFollowers
+      );
+      expect(canView).toBe(false);
+    });
+  });
 });

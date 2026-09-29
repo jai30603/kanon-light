@@ -87,22 +87,54 @@ describe("Phase 5: Library Status & Progress Validation", () => {
   });
 
   describe("Privacy Gate & Visibility Defense-in-depth", () => {
-    it("hides private profile library and reviews from other viewers", () => {
-      const profile = {
+    it("allows anonymous / guest viewers to view public profile library entries", () => {
+      const publicProfile = {
+        id: "user-pub",
+        username: "public_fan",
+        isPrivate: false,
+      };
+
+      const canViewProfileData = (
+        isPrivate: boolean,
+        viewerId?: string,
+        acceptedFollowers = new Set<string>()
+      ) => {
+        if (!isPrivate) return true;
+        if (viewerId && viewerId === "user-pub") return true;
+        if (viewerId && acceptedFollowers.has(viewerId)) return true;
+        return false;
+      };
+
+      // Guest / no session
+      expect(canViewProfileData(publicProfile.isPrivate, undefined)).toBe(true);
+      expect(canViewProfileData(publicProfile.isPrivate, "user-other")).toBe(
+        true
+      );
+    });
+
+    it("hides private profile library from non-followers and guests, but shows to accepted followers", () => {
+      const privateProfile = {
         id: "user-1",
         username: "private_fan",
         isPrivate: true,
       };
 
+      const acceptedFollowers = new Set(["user-follower"]);
+
+      const canViewProfileData = (viewer?: string) => {
+        if (!privateProfile.isPrivate) return true;
+        if (viewer === privateProfile.id) return true;
+        if (viewer && acceptedFollowers.has(viewer)) return true;
+        return false;
+      };
+
       const viewerOwner = "user-1";
+      const viewerFollower = "user-follower";
       const viewerOther = "user-2";
       const viewerAnonymous = undefined;
 
-      const isOwnerCheck = (viewer?: string) => viewer === profile.id;
-      const canViewProfileData = (viewer?: string) =>
-        !profile.isPrivate || isOwnerCheck(viewer);
-
       expect(canViewProfileData(viewerOwner)).toBe(true);
+      expect(canViewProfileData(viewerFollower)).toBe(true);
       expect(canViewProfileData(viewerOther)).toBe(false);
       expect(canViewProfileData(viewerAnonymous)).toBe(false);
     });

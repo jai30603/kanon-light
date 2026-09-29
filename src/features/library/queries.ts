@@ -57,8 +57,25 @@ export async function getUserLibrary(
     return { entries: [], isPrivate: false, totalCount: 0 };
   }
 
-  const isOwner = viewerUserId === profile.id;
-  if (profile.isPrivate && !isOwner) {
+  const isOwner = Boolean(viewerUserId && viewerUserId === profile.id);
+
+  let isAcceptedFollower = false;
+  if (viewerUserId && !isOwner) {
+    const followRecord = await db
+      .select({ status: schema.follows.status })
+      .from(schema.follows)
+      .where(
+        and(
+          eq(schema.follows.followerId, viewerUserId),
+          eq(schema.follows.followingId, profile.id),
+          eq(schema.follows.status, "accepted")
+        )
+      )
+      .limit(1);
+    isAcceptedFollower = followRecord.length > 0;
+  }
+
+  if (profile.isPrivate && !isOwner && !isAcceptedFollower) {
     return { entries: [], isPrivate: true, totalCount: 0 };
   }
 

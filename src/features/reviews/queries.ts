@@ -70,7 +70,12 @@ export async function getTitleReviews(
   const conditions = [
     eq(schema.reviews.titleId, titleId),
     options.viewerUserId
-      ? sql`(${schema.profiles.isPrivate} = false OR ${schema.profiles.id} = ${options.viewerUserId})`
+      ? sql`(${schema.profiles.isPrivate} = false OR ${schema.profiles.id} = ${options.viewerUserId} OR EXISTS (
+          SELECT 1 FROM ${schema.follows}
+          WHERE ${schema.follows.followingId} = ${schema.profiles.id}
+            AND ${schema.follows.followerId} = ${options.viewerUserId}
+            AND ${schema.follows.status} = 'accepted'
+        ))`
       : eq(schema.profiles.isPrivate, false),
   ];
 
@@ -162,8 +167,25 @@ export async function getUserReviews(
     return { reviews: [], isPrivate: false, totalCount: 0 };
   }
 
-  const isOwner = viewerUserId === profile.id;
-  if (profile.isPrivate && !isOwner) {
+  const isOwner = Boolean(viewerUserId && viewerUserId === profile.id);
+
+  let isAcceptedFollower = false;
+  if (viewerUserId && !isOwner) {
+    const followRecord = await db
+      .select({ status: schema.follows.status })
+      .from(schema.follows)
+      .where(
+        and(
+          eq(schema.follows.followerId, viewerUserId),
+          eq(schema.follows.followingId, profile.id),
+          eq(schema.follows.status, "accepted")
+        )
+      )
+      .limit(1);
+    isAcceptedFollower = followRecord.length > 0;
+  }
+
+  if (profile.isPrivate && !isOwner && !isAcceptedFollower) {
     return { reviews: [], isPrivate: true, totalCount: 0 };
   }
 
