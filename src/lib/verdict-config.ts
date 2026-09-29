@@ -52,11 +52,11 @@ export const VERDICT_CONFIG: Record<VerdictLevel, VerdictOption> = {
     label: "Masterpiece",
     shortLabel: "Peak",
     description: "Exceptional storytelling, artistry, and emotional impact.",
-    colorVar: "var(--primary)",
-    bgClass: "bg-primary/15",
-    textClass: "text-primary",
-    borderClass: "border-primary/30",
-    badgeClass: "bg-primary/15 text-primary border-primary/30",
+    colorVar: "var(--purple)",
+    bgClass: "bg-purple/15",
+    textClass: "text-purple",
+    borderClass: "border-purple/30",
+    badgeClass: "bg-purple/15 text-purple border-purple/30",
   },
 };
 

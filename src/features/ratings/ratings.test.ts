@@ -1,10 +1,33 @@
 import { describe, it, expect } from "vitest";
 import { rateTitleSchema, removeRatingSchema } from "@/lib/validation/ratings";
-import { VERDICT_CONFIG } from "@/lib/verdict-config";
+import { VERDICT_CONFIG, VERDICT_LEVELS } from "@/lib/verdict-config";
 
 const VALID_UUID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
 
 describe("Phase 5: Ratings & Verdict Validation", () => {
+  describe("Verdict Theme Decoupling", () => {
+    it("ensures all 4 verdict levels have unique, fixed theme-independent colors", () => {
+      const colorVars = new Set<string>();
+      const textClasses = new Set<string>();
+
+      for (const lvl of VERDICT_LEVELS) {
+        const option = VERDICT_CONFIG[lvl];
+        expect(option.colorVar).not.toContain("--primary");
+        expect(option.textClass).not.toContain("text-primary");
+        expect(option.bgClass).not.toContain("bg-primary");
+        expect(option.borderClass).not.toContain("border-primary");
+        expect(option.badgeClass).not.toContain("primary");
+
+        colorVars.add(option.colorVar);
+        textClasses.add(option.textClass);
+      }
+
+      // Assert all 4 tiers have mutually distinct colors
+      expect(colorVars.size).toBe(4);
+      expect(textClasses.size).toBe(4);
+    });
+  });
+
   describe("rateTitleSchema", () => {
     it("accepts valid verdict levels 1, 2, 3, and 4", () => {
       const validVerdicts = [1, 2, 3, 4] as const;
