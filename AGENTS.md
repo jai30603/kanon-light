@@ -150,6 +150,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 4. **Resilient Rate Limiting**: Token-bucket rate limiter (~1 req/1.5s, max 3 burst, max 60/min) with exponential backoff and jitter on 429/5xx responses.
 5. **Atomic Transactions & Provenance**: One transaction per title with rollback & error logging in `ingestion_errors`. SHA-256 field hashing in `provenance`.
 6. **Adult Content Filtering**: Adult/explicit content (`Hentai`, `Rx`, `Erotica`) is strictly rejected during normalization and never persisted.
+7. **Strict Provenance & No Hardcoded Fixture Fallbacks**: The importer must never contain hardcoded title/metadata fixtures as a fallback for failed fetches. Failed fetches are logged to `ingestion_errors` and skipped, never substituted.
 
 ---
 

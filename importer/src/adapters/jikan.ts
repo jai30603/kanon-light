@@ -155,12 +155,6 @@ const TOP_MANHWA_IDS = [
   125867, // Bastard
 ];
 
-import {
-  SAMPLE_ANIME_FIXTURES,
-  SAMPLE_MANGA_FIXTURES,
-  SAMPLE_MANHWA_FIXTURES,
-} from "./sample-fixtures";
-
 export type ExtractionErrorHandler = (data: {
   externalId: string;
   mediaType: string;
@@ -196,10 +190,6 @@ export class JikanAdapter {
           error,
         });
       }
-      if (SAMPLE_ANIME_FIXTURES[id]) {
-        console.log(`  ↪ Using canonical sample fixture for Anime ID ${id}`);
-        return SAMPLE_ANIME_FIXTURES[id];
-      }
       throw error;
     }
   }
@@ -224,14 +214,6 @@ export class JikanAdapter {
           mediaType: "manga",
           error,
         });
-      }
-      if (SAMPLE_MANGA_FIXTURES[id]) {
-        console.log(`  ↪ Using canonical sample fixture for Manga ID ${id}`);
-        return SAMPLE_MANGA_FIXTURES[id];
-      }
-      if (SAMPLE_MANHWA_FIXTURES[id]) {
-        console.log(`  ↪ Using canonical sample fixture for Manhwa ID ${id}`);
-        return SAMPLE_MANHWA_FIXTURES[id];
       }
       throw error;
     }
