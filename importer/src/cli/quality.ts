@@ -133,6 +133,9 @@ export async function runQualityAudit() {
   const counts = await db.execute(sql`
     SELECT 
       (SELECT count(*) FROM titles) as titles_count,
+      (SELECT count(*) FROM titles WHERE type = 'anime') as anime_count,
+      (SELECT count(*) FROM titles WHERE type = 'manga') as manga_count,
+      (SELECT count(*) FROM titles WHERE type = 'manhwa') as manhwa_count,
       (SELECT count(*) FROM titles WHERE is_publishable = true) as published_count,
       (SELECT count(*) FROM titles WHERE is_publishable = false) as unpublished_count,
       (SELECT count(*) FROM genres) as genres_count,
@@ -145,6 +148,9 @@ export async function runQualityAudit() {
 
   console.log("\n--- Database Catalog Summary ---");
   console.log(`Titles (Total): ${counts[0]?.titles_count}`);
+  console.log(`  - Anime:       ${counts[0]?.anime_count}`);
+  console.log(`  - Manga:       ${counts[0]?.manga_count}`);
+  console.log(`  - Manhwa:      ${counts[0]?.manhwa_count}`);
   console.log(`  - Published:   ${counts[0]?.published_count}`);
   console.log(`  - Unpublished: ${counts[0]?.unpublished_count}`);
   console.log(`Genres:          ${counts[0]?.genres_count}`);
@@ -154,6 +160,32 @@ export async function runQualityAudit() {
   console.log(`Pending Review:  ${counts[0]?.pending_review_count}`);
   console.log(`Ingestion Errors:${counts[0]?.errors_count}`);
   console.log("--------------------------------\n");
+
+  const titleRows = await db.execute(sql`
+    SELECT type, title, slug, year FROM titles ORDER BY type, title;
+  `);
+  console.log("--- Ingested Titles (Breakdown) ---");
+  for (const row of titleRows) {
+    console.log(`  [${row.type}] ${row.title} (${row.slug}) - ${row.year ?? "N/A"}`);
+  }
+  console.log("-----------------------------------\n");
+
+  const errorsCount = Number(counts[0]?.errors_count ?? 0);
+  if (errorsCount > 0) {
+    const errorRows = await db.execute(sql`
+      SELECT id, pipeline_run_id, source, external_id, media_type, error_stage, error_message, created_at
+      FROM ingestion_errors
+      ORDER BY created_at DESC
+      LIMIT 20;
+    `);
+    console.log("--- Ingestion Errors Table Contents ---");
+    for (const row of errorRows) {
+      console.log(
+        `  [${row.error_stage}] ID: ${row.external_id || "N/A"} (${row.media_type || "N/A"}) - ${row.error_message}`
+      );
+    }
+    console.log("---------------------------------------\n");
+  }
 
   if (totalIssues > 0) {
     console.error(`💥 Quality Audit FAILED with ${totalIssues} issue(s).`);

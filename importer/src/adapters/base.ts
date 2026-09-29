@@ -127,7 +127,7 @@ export async function fetchWithRetry<T>(
           }
         } else {
           waitMs = Math.min(
-            1000 * Math.pow(2, attempt) + Math.random() * 1000,
+            1500 * Math.pow(2, attempt) + Math.random() * 1000,
             15000
           );
         }
@@ -144,14 +144,32 @@ export async function fetchWithRetry<T>(
         continue;
       }
 
-      // Handle 5xx Server Errors
-      if (response.status >= 500 && response.status <= 504) {
+      // Handle 504 Gateway Timeouts specifically with dedicated progressive backoff
+      if (response.status === 504) {
         const waitMs = Math.min(
-          1000 * Math.pow(2, attempt) + Math.random() * 500,
-          10000
+          2000 * Math.pow(1.8, attempt) + Math.random() * 1500,
+          20000
         );
         console.warn(
-          `[Server Error] Received ${response.status} on ${url}. Retrying in ${waitMs}ms...`
+          `[Gateway Timeout 504] Received 504 on ${url} (upstream MAL timeout). Retrying in ${Math.round(waitMs)}ms (attempt ${attempt + 1}/${maxRetries})...`
+        );
+        if (attempt === maxRetries) {
+          throw new Error(
+            `Gateway timeout (504) on ${url} after ${maxRetries} retries`
+          );
+        }
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+        continue;
+      }
+
+      // Handle other 5xx Server Errors (500, 502, 503)
+      if (response.status >= 500 && response.status <= 599) {
+        const waitMs = Math.min(
+          1500 * Math.pow(2, attempt) + Math.random() * 500,
+          12000
+        );
+        console.warn(
+          `[Server Error] Received ${response.status} on ${url}. Retrying in ${Math.round(waitMs)}ms (attempt ${attempt + 1}/${maxRetries})...`
         );
         if (attempt === maxRetries) {
           throw new Error(
@@ -183,11 +201,11 @@ export async function fetchWithRetry<T>(
       }
 
       const backoffMs = Math.min(
-        1000 * Math.pow(2, attempt) + Math.random() * 500,
-        10000
+        1500 * Math.pow(2, attempt) + Math.random() * 500,
+        15000
       );
       console.warn(
-        `[Fetch Attempt Failed] ${errorMsg} on ${url}. Retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})...`
+        `[Fetch Attempt Failed] ${errorMsg} on ${url}. Retrying in ${Math.round(backoffMs)}ms (attempt ${attempt + 1}/${maxRetries})...`
       );
       await new Promise((resolve) => setTimeout(resolve, backoffMs));
     }

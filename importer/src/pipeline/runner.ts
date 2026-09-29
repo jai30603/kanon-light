@@ -12,7 +12,7 @@ import {
   type NormalizedTitle,
 } from "./normalize";
 import { resolveTitle } from "./resolve";
-import { persistTitle } from "./persist";
+import { persistTitle, recordIngestionError } from "./persist";
 import {
   getCheckpoint,
   saveCheckpoint,
@@ -45,7 +45,6 @@ export async function runPipeline(
   options: RunnerOptions
 ): Promise<RunnerStats> {
   const startTime = Date.now();
-  const adapter = new JikanAdapter();
   const sourceId = "jikan";
   const operation = `import_${options.type}`;
 
@@ -73,6 +72,19 @@ export async function runPipeline(
     .returning({ id: schema.pipelineRuns.id });
 
   const runId = runRecord.id;
+
+  const adapter = new JikanAdapter({
+    onExtractionError: async ({ externalId, mediaType, error }) => {
+      await recordIngestionError(db, {
+        source: sourceId,
+        externalId,
+        mediaType,
+        errorStage: "extract",
+        errorMessage: error.message,
+        pipelineRunId: runId,
+      });
+    },
+  });
 
   // 2. Checkpoint handling
   let startPage = 1;

@@ -365,7 +365,7 @@ export async function persistTitle(
   }
 }
 
-async function recordIngestionError(
+export async function recordIngestionError(
   db: PostgresJsDatabase<typeof schema>,
   data: {
     source: string;
