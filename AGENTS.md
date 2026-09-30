@@ -389,6 +389,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **[RESOLVED] Poster Images Enabled**: Enabled poster image rendering across all anime, manga, and manhwa catalog cards with CSP configuration and deterministic fallback.
 - **Real Logo Integration**: Awaiting final SVG/PNG brand vector assets from design (single component swap in `BrandLogo`).
 - **Realtime Push Notifications**: Realtime push for notifications (toast + live badge update while user is online) is not yet working — notifications ARE correctly created and visible in the inbox on refresh/reopen, but live delivery without a refresh is unconfirmed/broken. Diagnostic logging already exists in `notifications-context.tsx` (channel status + INSERT payload logs) to resume debugging later. Not a blocker for other phases.
+- **Cover Images Production Gating**: Cover images (`cover_source_url`) are currently rendered in dev for visual preview purposes only. Before any production/public deployment, confirm images are disabled again (`is_publishable` gate and/or the rendering itself) unless a licensed image source has replaced Jikan by then.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
