@@ -2,33 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { UserAvatar } from "@/components/ui/avatar";
 import { TypeBadge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { FeedPost } from "@/features/feed/queries";
 import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
-import { Share2, ArrowRight } from "lucide-react";
+import { PostCardShell } from "./post-card-shell";
 
 export interface VerdictSharePostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
-}
-
-function formatRelativeTime(date: Date): string {
-  const diffMs = Date.now() - new Date(date).getTime();
-  const diffMins = Math.floor(diffMs / (60 * 1000));
-  const diffHours = Math.floor(diffMs / (60 * 60 * 1000));
-  const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
-
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return new Date(date).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
 }
 
 export function VerdictSharePostCard({ post }: VerdictSharePostCardProps) {
@@ -48,35 +30,21 @@ export function VerdictSharePostCard({ post }: VerdictSharePostCardProps) {
   const scoreFormatted = verdictShare.score.toFixed(1);
 
   return (
-    <Card className="border-border bg-surface hover:border-border/80 shadow-sm transition-all">
-      <div className="space-y-4 p-4 sm:p-5">
-        {/* Header: Sharer Info & Post Type */}
-        <div className="border-border/40 flex items-center justify-between border-b pb-3">
-          <Link
-            href={`/u/${post.author.username}`}
-            className="group flex items-center gap-2.5 focus:outline-none"
-          >
-            <UserAvatar
-              username={post.author.username}
-              avatarColor={post.author.avatarColor}
-              size="sm"
-            />
-            <div className="min-w-0">
-              <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
-                {post.author.displayName || post.author.username}
-              </span>
-              <span className="text-muted block font-mono text-[10px]">
-                @{post.author.username} • {formatRelativeTime(post.createdAt)}
-              </span>
-            </div>
-          </Link>
-
-          <div className="text-brand-orange bg-brand-orange/10 border-brand-orange/20 flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
-            <Share2 className="h-3 w-3" />
-            <span>Verdict Share</span>
-          </div>
+    <PostCardShell
+      author={post.author}
+      createdAt={post.createdAt}
+      postType="verdict_share"
+      footerExtra={
+        <div className="text-muted flex items-center gap-1.5 font-mono text-[11px]">
+          <span>Community Verdict</span>
         </div>
-
+      }
+      footerCta={{
+        label: "Explore Title & Rate",
+        href: `/title/${verdictShare.titleSlug}`,
+      }}
+    >
+      <div className="space-y-4">
         {/* Visual Content: Generated Cover + Title Lockup + Verdict Gauge */}
         <div className="flex flex-col items-center">
           <Link
@@ -168,18 +136,7 @@ export function VerdictSharePostCard({ post }: VerdictSharePostCardProps) {
             </div>
           </div>
         </div>
-
-        {/* Footer: Click-through to title page */}
-        <div className="border-border/40 flex items-center justify-end border-t pt-3">
-          <Link
-            href={`/title/${verdictShare.titleSlug}`}
-            className="text-brand-orange hover:text-brand-orange/80 group inline-flex items-center gap-1 text-xs font-semibold transition-colors"
-          >
-            <span>Explore Title & Rate</span>
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        </div>
       </div>
-    </Card>
+    </PostCardShell>
   );
 }

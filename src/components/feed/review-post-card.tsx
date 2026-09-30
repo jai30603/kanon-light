@@ -2,34 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { UserAvatar } from "@/components/ui/avatar";
 import { TypeBadge, VerdictBadge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { FeedPost } from "@/features/feed/queries";
 import { toggleReviewLikeAction } from "@/features/reviews/actions";
-import { Heart, Eye, EyeOff, MessageSquare } from "lucide-react";
+import { Heart, Eye, EyeOff } from "lucide-react";
+import { PostCardShell } from "./post-card-shell";
 import { cn } from "@/lib/utils";
 
 export interface ReviewPostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
-}
-
-function formatRelativeTime(date: Date): string {
-  const diffMs = Date.now() - new Date(date).getTime();
-  const diffMins = Math.floor(diffMs / (60 * 1000));
-  const diffHours = Math.floor(diffMs / (60 * 60 * 1000));
-  const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
-
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return new Date(date).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
 }
 
 export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
@@ -50,7 +33,6 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
     if (!currentUserId || isLiking) return;
 
     setIsLiking(true);
-    // Optimistic update
     const nextLiked = !hasLiked;
     setHasLiked(nextLiked);
     setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
@@ -61,12 +43,10 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
         setHasLiked(res.data.liked);
         setLikeCount(res.data.likeCount);
       } else {
-        // Rollback
         setHasLiked(!nextLiked);
         setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
       }
     } catch {
-      // Rollback
       setHasLiked(!nextLiked);
       setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
     } finally {
@@ -74,9 +54,39 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
     }
   };
 
+  const likeButton = (
+    <button
+      type="button"
+      onClick={handleLikeToggle}
+      disabled={!currentUserId || isLiking}
+      className={cn(
+        "flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-colors",
+        hasLiked
+          ? "border-rose/30 bg-rose/15 text-rose border"
+          : "hover:bg-surface-2 text-muted hover:text-text border border-transparent",
+        !currentUserId && "cursor-default opacity-70"
+      )}
+      aria-label={hasLiked ? "Unlike review" : "Like review"}
+    >
+      <Heart
+        className={cn("h-3.5 w-3.5", hasLiked && "text-rose fill-current")}
+      />
+      <span className="font-mono text-xs">{likeCount}</span>
+    </button>
+  );
+
   return (
-    <Card className="border-border bg-surface hover:border-border/80 shadow-sm transition-all">
-      <div className="space-y-4 p-4 sm:p-5">
+    <PostCardShell
+      author={post.author}
+      createdAt={post.createdAt}
+      postType="review"
+      footerExtra={likeButton}
+      footerCta={{
+        label: "Explore Title & Rate",
+        href: `/title/${review.titleSlug}`,
+      }}
+    >
+      <div className="space-y-4">
         {/* Trading Card Visual Anchor: Large Centered Cover Art */}
         <div className="flex flex-col items-center">
           <Link
@@ -161,62 +171,7 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
             {review.body}
           </div>
         </div>
-
-        {/* Footer: Like Controls + Author & Relative Time */}
-        <div className="border-border/50 flex items-center justify-between border-t pt-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={handleLikeToggle}
-              disabled={!currentUserId || isLiking}
-              className={cn(
-                "flex items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-colors",
-                hasLiked
-                  ? "text-rose bg-rose/15 border-rose/30 border"
-                  : "text-muted hover:text-text hover:bg-surface-2 border border-transparent",
-                !currentUserId && "cursor-default opacity-70"
-              )}
-              aria-label={hasLiked ? "Unlike review" : "Like review"}
-            >
-              <Heart
-                className={cn(
-                  "h-3.5 w-3.5",
-                  hasLiked && "text-rose fill-current"
-                )}
-              />
-              <span className="font-mono text-xs">{likeCount}</span>
-            </button>
-
-            <Link
-              href={`/title/${review.titleSlug}`}
-              className="text-muted hover:text-primary hidden items-center gap-1 text-xs font-medium transition-colors sm:flex"
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span>Title Page</span>
-            </Link>
-          </div>
-
-          {/* Author Lockup & Relative Time */}
-          <Link
-            href={`/u/${post.author.username}`}
-            className="group flex items-center gap-2 focus:outline-none"
-          >
-            <UserAvatar
-              username={post.author.username}
-              avatarColor={post.author.avatarColor}
-              size="sm"
-            />
-            <div className="text-right">
-              <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
-                {post.author.displayName || post.author.username}
-              </span>
-              <span className="text-muted block font-mono text-[10px]">
-                {formatRelativeTime(post.createdAt)}
-              </span>
-            </div>
-          </Link>
-        </div>
       </div>
-    </Card>
+    </PostCardShell>
   );
 }

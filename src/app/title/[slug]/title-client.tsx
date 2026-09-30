@@ -61,6 +61,7 @@ import {
   UserCollectionItem,
 } from "@/components/collections/add-to-collection-dialog";
 import { ShareVerdictDialog } from "@/components/share/share-verdict-dialog";
+import { PlatformFavicon } from "@/components/ui/platform-favicon";
 import type { PublicFeaturedCollection } from "@/features/collections/queries";
 
 export interface TitleClientViewProps {
@@ -821,13 +822,20 @@ export function TitleClientView({
                         rel="noopener noreferrer"
                         className="bg-surface-2/80 hover:bg-surface-2 border-border/80 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
                       >
-                        <div className="min-w-0 flex-1">
-                          <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
-                            {stream.platformName}
-                          </span>
-                          <span className="text-muted block truncate font-mono text-[10px]">
-                            Official source link
-                          </span>
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <PlatformFavicon
+                            platformName={stream.platformName}
+                            url={stream.url}
+                            fallbackType={isAnime ? "anime" : "manga"}
+                          />
+                          <div className="min-w-0">
+                            <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                              {stream.platformName}
+                            </span>
+                            <span className="text-muted block truncate font-mono text-[10px]">
+                              Official source link
+                            </span>
+                          </div>
                         </div>
                         <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
                       </a>
@@ -844,13 +852,20 @@ export function TitleClientView({
                     rel="noopener noreferrer"
                     className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
                   >
-                    <div className="min-w-0 flex-1">
-                      <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
-                        Search on Crunchyroll
-                      </span>
-                      <span className="text-muted block truncate font-mono text-[10px]">
-                        Streaming service search
-                      </span>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <PlatformFavicon
+                        platformName="Crunchyroll"
+                        url="https://crunchyroll.com"
+                        fallbackType="anime"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                          Search on Crunchyroll
+                        </span>
+                        <span className="text-muted block truncate font-mono text-[10px]">
+                          Streaming service search
+                        </span>
+                      </div>
                     </div>
                     <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
                   </a>
@@ -861,13 +876,20 @@ export function TitleClientView({
                     rel="noopener noreferrer"
                     className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
                   >
-                    <div className="min-w-0 flex-1">
-                      <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
-                        Search on MangaDex
-                      </span>
-                      <span className="text-muted block truncate font-mono text-[10px]">
-                        Manga & manhwa database search
-                      </span>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <PlatformFavicon
+                        platformName="MangaDex"
+                        url="https://mangadex.org"
+                        fallbackType="manga"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                          Search on MangaDex
+                        </span>
+                        <span className="text-muted block truncate font-mono text-[10px]">
+                          Manga & manhwa database search
+                        </span>
+                      </div>
                     </div>
                     <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
                   </a>
@@ -885,13 +907,20 @@ export function TitleClientView({
                     rel="noopener noreferrer"
                     className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
                   >
-                    <div className="min-w-0 flex-1">
-                      <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
-                        View on MyAnimeList
-                      </span>
-                      <span className="text-muted block truncate font-mono text-[10px]">
-                        Canonical MAL entry #{malId}
-                      </span>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <PlatformFavicon
+                        platformName="MyAnimeList"
+                        url="https://myanimelist.net"
+                        fallbackType={isAnime ? "anime" : "manga"}
+                      />
+                      <div className="min-w-0">
+                        <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                          View on MyAnimeList
+                        </span>
+                        <span className="text-muted block truncate font-mono text-[10px]">
+                          Canonical MAL entry #{malId}
+                        </span>
+                      </div>
                     </div>
                     <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
                   </a>

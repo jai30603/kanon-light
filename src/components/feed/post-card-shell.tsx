@@ -1,0 +1,148 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { UserAvatar } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
+import {
+  MessageSquare,
+  Share2,
+  FolderHeart,
+  Award,
+  ArrowRight,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export type FeedPostType =
+  "review" | "verdict_share" | "collection_share" | "badge";
+
+export interface PostCardShellProps {
+  author: {
+    username: string;
+    displayName?: string | null;
+    avatarColor?: string | null;
+  };
+  createdAt: Date | string;
+  postType: FeedPostType;
+  footerCta: {
+    label: string;
+    href: string;
+    icon?: React.ReactNode;
+  };
+  footerExtra?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}
+
+export function formatRelativeTime(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  const diffMs = Date.now() - d.getTime();
+  const diffMins = Math.floor(diffMs / (60 * 1000));
+  const diffHours = Math.floor(diffMs / (60 * 60 * 1000));
+  const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
+
+  if (diffMins < 1) return "just now";
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function PostTypeBadge({ type }: { type: FeedPostType }) {
+  switch (type) {
+    case "review":
+      return (
+        <div className="border-border/80 bg-surface-2 text-text-secondary flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+          <MessageSquare className="h-3 w-3" />
+          <span>Review</span>
+        </div>
+      );
+    case "verdict_share":
+      return (
+        <div className="border-brand-orange/20 bg-brand-orange/10 text-brand-orange flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+          <Share2 className="h-3 w-3" />
+          <span>Verdict Share</span>
+        </div>
+      );
+    case "collection_share":
+      return (
+        <div className="border-cyan/20 bg-cyan/10 text-cyan flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+          <FolderHeart className="h-3 w-3" />
+          <span>Collection</span>
+        </div>
+      );
+    case "badge":
+      return (
+        <div className="border-amber/20 bg-amber/10 text-amber flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+          <Award className="h-3 w-3" />
+          <span>Badge</span>
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+export function PostCardShell({
+  author,
+  createdAt,
+  postType,
+  footerCta,
+  footerExtra,
+  children,
+  className,
+}: PostCardShellProps) {
+  return (
+    <Card
+      className={cn(
+        "border-border bg-surface hover:border-border/80 rounded-[var(--radius-card)] shadow-xs transition-all",
+        className
+      )}
+    >
+      <div className="space-y-4 p-4 sm:p-5">
+        {/* Standardized Header: Author Info + Relative Time + Type Badge */}
+        <div className="border-border/40 flex items-center justify-between gap-3 border-b pb-3">
+          <Link
+            href={`/u/${author.username}`}
+            className="group flex min-w-0 items-center gap-2.5 focus:outline-none"
+          >
+            <UserAvatar
+              username={author.username}
+              avatarColor={author.avatarColor || undefined}
+              size="sm"
+            />
+            <div className="min-w-0">
+              <span className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors">
+                {author.displayName || author.username}
+              </span>
+              <span className="text-muted block truncate font-mono text-[10px]">
+                @{author.username} • {formatRelativeTime(createdAt)}
+              </span>
+            </div>
+          </Link>
+
+          <PostTypeBadge type={postType} />
+        </div>
+
+        {/* Type-Specific Content Slot */}
+        <div>{children}</div>
+
+        {/* Standardized Footer: Action Controls + Primary CTA */}
+        <div className="border-border/40 flex items-center justify-between gap-3 border-t pt-3">
+          <div>{footerExtra || null}</div>
+
+          <Link
+            href={footerCta.href}
+            className="border-border/80 bg-surface-2/70 text-text hover:text-primary hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border px-3 py-1.5 text-xs font-semibold transition-colors"
+          >
+            <span>{footerCta.label}</span>
+            {footerCta.icon || <ArrowRight className="h-3.5 w-3.5" />}
+          </Link>
+        </div>
+      </div>
+    </Card>
+  );
+}

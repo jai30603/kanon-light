@@ -2,32 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { UserAvatar } from "@/components/ui/avatar";
 import { TypeBadge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { FeedPost } from "@/features/feed/queries";
-import { FolderHeart, ArrowRight } from "lucide-react";
+import { FolderHeart } from "lucide-react";
+import { PostCardShell } from "./post-card-shell";
 
 export interface CollectionPostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
-}
-
-function formatRelativeTime(date: Date): string {
-  const diffMs = Date.now() - new Date(date).getTime();
-  const diffMins = Math.floor(diffMs / (60 * 1000));
-  const diffHours = Math.floor(diffMs / (60 * 60 * 1000));
-  const diffDays = Math.floor(diffMs / (24 * 60 * 60 * 1000));
-
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return new Date(date).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
 }
 
 export function CollectionPostCard({ post }: CollectionPostCardProps) {
@@ -37,48 +20,34 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
   const [featuredItem, ...restItems] = collection.itemsPreview;
 
   return (
-    <Card className="border-border bg-surface hover:border-border/80 shadow-sm transition-all">
-      <div className="space-y-4 p-4 sm:p-5">
-        {/* Header: Author + Timestamp */}
-        <div className="flex items-center justify-between gap-3">
-          <Link
-            href={`/u/${post.author.username}`}
-            className="group flex min-w-0 items-center gap-2.5 focus:outline-none"
-          >
-            <UserAvatar
-              username={post.author.username}
-              avatarColor={post.author.avatarColor}
-              size="sm"
-            />
-            <div className="min-w-0">
-              <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
-                {post.author.displayName || post.author.username}
-              </span>
-              <span className="text-muted block truncate font-mono text-[11px]">
-                @{post.author.username}
-              </span>
-            </div>
-          </Link>
-
-          <span className="text-muted shrink-0 font-mono text-[11px]">
-            {formatRelativeTime(post.createdAt)}
+    <PostCardShell
+      author={post.author}
+      createdAt={post.createdAt}
+      postType="collection_share"
+      footerExtra={
+        <div className="text-muted flex items-center gap-1.5 text-xs">
+          <FolderHeart className="text-brand-orange h-3.5 w-3.5" />
+          <span className="font-mono text-[11px]">
+            {collection.itemCount}{" "}
+            {collection.itemCount === 1 ? "title" : "titles"}
           </span>
         </div>
-
+      }
+      footerCta={{
+        label: "View Full Collection",
+        href: `/collections/${collection.id}`,
+      }}
+    >
+      <div className="space-y-3.5">
         {/* Collection Header & Description */}
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <FolderHeart className="text-brand-orange h-4 w-4 shrink-0" />
             <Link
               href={`/collections/${collection.id}`}
               className="text-text hover:text-primary font-heading truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
             >
               {collection.name}
             </Link>
-            <span className="text-muted shrink-0 font-mono text-xs">
-              ({collection.itemCount}{" "}
-              {collection.itemCount === 1 ? "title" : "titles"})
-            </span>
           </div>
 
           {collection.description && (
@@ -112,7 +81,7 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
                 <span className="text-muted block font-mono text-[10px] font-semibold tracking-wider uppercase">
                   Featured Title
                 </span>
-                <span className="text-text group-hover:text-primary block truncate text-sm font-bold">
+                <span className="text-text group-hover:text-primary block truncate text-sm font-bold transition-colors">
                   {featuredItem.title}
                 </span>
                 <div className="flex items-center gap-2">
@@ -147,7 +116,7 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
                       showDetails={false}
                       className="h-14 w-full rounded shadow-2xs transition-transform duration-200 group-hover:scale-[1.03]"
                     />
-                    <span className="text-text group-hover:text-primary mt-1.5 block truncate text-[11px] font-semibold">
+                    <span className="text-text group-hover:text-primary mt-1.5 block truncate text-[11px] font-semibold transition-colors">
                       {item.title}
                     </span>
                   </Link>
@@ -156,21 +125,7 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
             )}
           </div>
         )}
-
-        {/* Footer: Link to full collection */}
-        <div className="border-border/50 flex items-center justify-between border-t pt-3">
-          <span className="text-muted font-mono text-[11px]">
-            Collection Share
-          </span>
-          <Link
-            href={`/collections/${collection.id}`}
-            className="text-primary hover:text-primary-hover flex items-center gap-1 text-xs font-semibold transition-colors"
-          >
-            <span>View full collection</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
       </div>
-    </Card>
+    </PostCardShell>
   );
 }
