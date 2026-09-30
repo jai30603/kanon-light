@@ -106,7 +106,12 @@ export async function getUserProfileData(
 
   const meanScore =
     totalRatingCount > 0
-      ? Number((totalRatingSum / totalRatingCount).toFixed(1))
+      ? Number(
+          Math.max(
+            0,
+            Math.min(10, ((totalRatingSum / totalRatingCount - 1) / 3) * 10)
+          ).toFixed(1)
+        )
       : 0;
 
   // 3. Fetch user library entries with titles & user verdicts

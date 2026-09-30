@@ -86,14 +86,15 @@ export function VerdictMeter({
     4: Math.round(((distribution[4] || 0) / safeTotal) * 100),
   };
 
-  // Weighted score from 1-4 mapped to 10 scale (Skip=2.5, Decent=5.0, Recommended=7.5, Masterpiece=10.0)
-  const weightedScore =
-    ((distribution[1] * 1 +
+  // Rescaled score from 1-4 mapped to full 0-10 scale (Skip=0.0, Decent=3.3, Recommended=6.7, Masterpiece=10.0)
+  // formula: score = ((average_tier - 1) / 3) * 10
+  const avgTier =
+    (distribution[1] * 1 +
       distribution[2] * 2 +
       distribution[3] * 3 +
       distribution[4] * 4) /
-      total) *
-    2.5;
+    total;
+  const weightedScore = Math.max(0, Math.min(10, ((avgTier - 1) / 3) * 10));
   const weightedAvg = weightedScore.toFixed(1);
 
   // Top verdict level
