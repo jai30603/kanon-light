@@ -25,6 +25,11 @@ export interface NormalizedAltName {
   language?: string | null;
 }
 
+export interface NormalizedStreamingLink {
+  platformName: string;
+  url: string;
+}
+
 export interface NormalizedTitle {
   slug: string;
   type: "anime" | "manga" | "manhwa";
@@ -50,6 +55,7 @@ export interface NormalizedTitle {
   genres: NormalizedGenre[];
   studios: NormalizedStudio[];
   people: NormalizedPerson[];
+  streamingLinks?: NormalizedStreamingLink[];
 }
 
 export type NormalizedTitleRecord = NormalizedTitle & {
@@ -330,6 +336,19 @@ export function normalizeJikanItem(
     item.images?.jpg?.image_url ||
     null;
 
+  // Streaming links for anime
+  const streamingLinks: NormalizedStreamingLink[] = [];
+  if ("streaming" in item && Array.isArray(item.streaming)) {
+    for (const s of item.streaming) {
+      if (s.name && s.url) {
+        streamingLinks.push({
+          platformName: s.name.trim(),
+          url: s.url.trim(),
+        });
+      }
+    }
+  }
+
   return {
     externalId,
     type,
@@ -356,6 +375,7 @@ export function normalizeJikanItem(
     genres,
     studios,
     people,
+    streamingLinks: streamingLinks.length > 0 ? streamingLinks : undefined,
   };
 }
 

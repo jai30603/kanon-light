@@ -7,6 +7,7 @@ import { loadMoreFeedAction } from "@/features/feed/actions";
 import { ReviewPostCard } from "@/components/feed/review-post-card";
 import { CollectionPostCard } from "@/components/feed/collection-post-card";
 import { BadgePostCard } from "@/components/feed/badge-post-card";
+import { VerdictSharePostCard } from "@/components/feed/verdict-share-post-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -165,6 +166,15 @@ export function FeedClient({ initialData, currentUserId }: FeedClientProps) {
             if (post.postType === "collection_share") {
               return (
                 <CollectionPostCard
+                  key={post.id}
+                  post={post}
+                  currentUserId={currentUserId}
+                />
+              );
+            }
+            if (post.postType === "verdict_share") {
+              return (
+                <VerdictSharePostCard
                   key={post.id}
                   post={post}
                   currentUserId={currentUserId}

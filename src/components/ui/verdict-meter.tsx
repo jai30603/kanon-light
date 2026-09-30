@@ -97,13 +97,6 @@ export function VerdictMeter({
   const weightedScore = Math.max(0, Math.min(10, ((avgTier - 1) / 3) * 10));
   const weightedAvg = weightedScore.toFixed(1);
 
-  // Top verdict level
-  const dominantTier = ([4, 3, 2, 1] as VerdictLevel[]).reduce(
-    (max, lvl) =>
-      (distribution[lvl] || 0) > (distribution[max] || 0) ? lvl : max,
-    4 as VerdictLevel
-  );
-
   const arcRadius = 74;
   const arcLength = Math.PI * arcRadius; // ~232.47
   const fillRatio = Math.min(Math.max(weightedScore / 10, 0), 1);
@@ -178,7 +171,7 @@ export function VerdictMeter({
           />
         </svg>
 
-        {/* Center Scoreboard & Dominant Label */}
+        {/* Center Scoreboard & Total Votes Label */}
         <div className="pointer-events-none absolute inset-x-0 bottom-2 flex flex-col items-center justify-center text-center">
           <div className="flex items-baseline justify-center gap-1">
             <span className="font-heading text-text font-mono text-3xl font-black tracking-tight tabular-nums sm:text-4xl">
@@ -188,17 +181,10 @@ export function VerdictMeter({
               /10
             </span>
           </div>
-          <div className="mt-0.5 flex items-center justify-center gap-1.5 text-xs">
-            <span className="text-muted font-mono text-[10px] tracking-wider uppercase">
-              Dominant:
-            </span>
-            <span
-              className={cn(
-                "font-heading font-bold",
-                VERDICT_CONFIG[dominantTier].textClass
-              )}
-            >
-              {VERDICT_CONFIG[dominantTier].label}
+          <div className="mt-0.5 flex items-center justify-center text-xs">
+            <span className="text-muted font-mono text-[11px] tabular-nums">
+              {total.toLocaleString()}{" "}
+              {total === 1 ? "total vote" : "total votes"}
             </span>
           </div>
         </div>

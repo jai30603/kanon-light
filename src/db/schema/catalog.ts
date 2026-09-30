@@ -203,6 +203,33 @@ export const provenance = pgTable("provenance", {
   pipelineRunId: uuid("pipeline_run_id"),
 });
 
+// 9. Title Streaming Links
+export const titleStreamingLinks = pgTable(
+  "title_streaming_links",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    titleId: uuid("title_id")
+      .notNull()
+      .references(() => titles.id, { onDelete: "cascade" }),
+    platformName: text("platform_name").notNull(),
+    url: text("url").notNull(),
+    sourceId: text("source_id")
+      .notNull()
+      .default("jikan")
+      .references(() => sources.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("title_streaming_links_unique_idx").on(
+      table.titleId,
+      table.platformName,
+      table.url
+    ),
+  ]
+);
+
 export type Source = typeof sources.$inferSelect;
 export type DbTitle = typeof titles.$inferSelect;
 export type NewDbTitle = typeof titles.$inferInsert;
@@ -212,3 +239,5 @@ export type Studio = typeof studios.$inferSelect;
 export type Person = typeof people.$inferSelect;
 export type ExternalId = typeof externalIds.$inferSelect;
 export type ProvenanceRecord = typeof provenance.$inferSelect;
+export type TitleStreamingLink = typeof titleStreamingLinks.$inferSelect;
+export type NewTitleStreamingLink = typeof titleStreamingLinks.$inferInsert;

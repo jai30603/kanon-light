@@ -337,6 +337,21 @@ export async function persistTitle(
         }
       }
 
+      // 8. Streaming links (anime)
+      if (normalized.streamingLinks && normalized.streamingLinks.length > 0) {
+        for (const s of normalized.streamingLinks) {
+          await tx
+            .insert(schema.titleStreamingLinks)
+            .values({
+              titleId: targetTitleId,
+              platformName: s.platformName,
+              url: s.url,
+              sourceId,
+            })
+            .onConflictDoNothing();
+        }
+      }
+
       return targetTitleId;
     });
 

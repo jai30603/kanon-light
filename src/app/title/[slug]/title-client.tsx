@@ -52,6 +52,7 @@ import {
   MessageSquare,
   Sparkles,
   Send,
+  Share2,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn, cleanSynopsis } from "@/lib/utils";
@@ -59,6 +60,7 @@ import {
   AddToCollectionDialog,
   UserCollectionItem,
 } from "@/components/collections/add-to-collection-dialog";
+import { ShareVerdictDialog } from "@/components/share/share-verdict-dialog";
 import type { PublicFeaturedCollection } from "@/features/collections/queries";
 
 export interface TitleClientViewProps {
@@ -88,6 +90,7 @@ export function TitleClientView({
   const router = useRouter();
   const pathname = usePathname();
   const [showCollectionDialog, setShowCollectionDialog] = React.useState(false);
+  const [showShareDialog, setShowShareDialog] = React.useState(false);
   const [isSynopsisExpanded, setIsSynopsisExpanded] = React.useState(false);
   const { toast } = useToast();
 
@@ -97,6 +100,7 @@ export function TitleClientView({
   const [libraryStatus, setLibraryStatus] =
     React.useState<LibraryStatus | null>(initialLibraryStatus);
   const [isFavorite, setIsFavorite] = React.useState(false);
+  const [isShareOpen, setIsShareOpen] = React.useState(false);
   const [reviews, setReviews] =
     React.useState<Array<Review & { isLikedByViewer?: boolean }>>(
       initialReviews
@@ -526,6 +530,18 @@ export function TitleClientView({
                   />
                   <span>{isFavorite ? "Favorited" : "Favorite"}</span>
                 </Button>
+
+                {/* Share Button */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="default"
+                  onClick={() => setShowShareDialog(true)}
+                  className="min-h-[36px]"
+                >
+                  <Share2 className="mr-1.5 h-4 w-4" />
+                  <span>Share</span>
+                </Button>
               </div>
 
               {/* Add to Collection Modal */}
@@ -535,6 +551,16 @@ export function TitleClientView({
                 titleId={title.id}
                 titleName={title.title}
                 collections={initialUserCollections}
+              />
+
+              {/* Share & Export Modal */}
+              <ShareVerdictDialog
+                open={showShareDialog}
+                onOpenChange={setShowShareDialog}
+                title={title}
+                distribution={distribution}
+                currentUser={currentUser}
+                userVerdict={userVerdict}
               />
             </div>
           </div>
@@ -582,6 +608,20 @@ export function TitleClientView({
 
             {/* Verdict Gauge Section (Top of main reviews area) */}
             <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-heading text-text text-sm font-semibold">
+                  Community Verdict
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsShareOpen(true)}
+                  className="border-border bg-surface-2/70 text-text-secondary hover:text-text hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border px-2.5 py-1 text-xs font-medium transition-colors"
+                  title="Share or Export Community Verdict"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Share</span>
+                </button>
+              </div>
               <VerdictMeter distribution={distribution} />
             </section>
 
@@ -767,6 +807,36 @@ export function TitleClientView({
               </p>
 
               <div className="space-y-2 pt-1">
+                {/* Official Streaming Links if Available */}
+                {title.streamingLinks && title.streamingLinks.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="text-muted block font-mono text-[10px] tracking-wider uppercase">
+                      Official Streaming Sources
+                    </span>
+                    {title.streamingLinks.map((stream) => (
+                      <a
+                        key={stream.id || stream.url}
+                        href={stream.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-surface-2/80 hover:bg-surface-2 border-border/80 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                            {stream.platformName}
+                          </span>
+                          <span className="text-muted block truncate font-mono text-[10px]">
+                            Official source link
+                          </span>
+                        </div>
+                        <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
+                      </a>
+                    ))}
+                    <div className="border-border/40 border-t pt-1" />
+                  </div>
+                )}
+
+                {/* Generic Search Links Fallback */}
                 {isAnime ? (
                   <a
                     href={`https://www.crunchyroll.com/search?q=${encodedTitle}`}
@@ -1004,6 +1074,16 @@ export function TitleClientView({
           </aside>
         </div>
       </div>
+
+      {/* Share / Export Verdict Dialog */}
+      <ShareVerdictDialog
+        open={isShareOpen}
+        onOpenChange={setIsShareOpen}
+        title={title}
+        distribution={distribution}
+        currentUser={currentUser}
+        userVerdict={userVerdict}
+      />
     </div>
   );
 }

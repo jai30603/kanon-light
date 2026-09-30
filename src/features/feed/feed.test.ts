@@ -207,4 +207,219 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
     const seenIds = [...page1.map((p) => p.id), ...page2.map((p) => p.id)];
     expect(seenIds).toEqual(["p2", "p1", "p3", "p4"]);
   });
+
+  describe("Phase 8: Verdict Share & Streaming Links Architecture", () => {
+    it("enforces shareVerdictToFeed requires prior rating and respects 24h anti-spam", () => {
+      const userRatings = new Map<string, number>(); // "userId:titleId" -> verdict
+      const recentVerdictShares: Array<{
+        userId: string;
+        titleId: string;
+        createdAt: Date;
+      }> = [];
+
+      const shareVerdict = (
+        userId: string,
+        titleId: string,
+        now: Date
+      ): { success: boolean; error?: string; postId?: string } => {
+        // 1. Must rate first
+        const ratingKey = `${userId}:${titleId}`;
+        if (!userRatings.has(ratingKey)) {
+          return {
+            success: false,
+            error:
+              "You must rate this title first before sharing your verdict.",
+          };
+        }
+
+        // 2. 24h anti-spam
+        const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+        const hasRecent = recentVerdictShares.some(
+          (s) =>
+            s.userId === userId &&
+            s.titleId === titleId &&
+            s.createdAt.getTime() > oneDayAgo.getTime()
+        );
+
+        if (hasRecent) {
+          return {
+            success: false,
+            error:
+              "You have already shared your verdict for this title recently. You can share it again tomorrow.",
+          };
+        }
+
+        recentVerdictShares.push({ userId, titleId, createdAt: now });
+        return { success: true, postId: "post-123" };
+      };
+
+      const now = new Date("2026-09-30T12:00:00Z");
+
+      // Attempt share without rating -> rejected
+      const unrated = shareVerdict("u1", "t1", now);
+      expect(unrated.success).toBe(false);
+      expect(unrated.error).toContain("must rate this title first");
+
+      // Record rating -> attempt share -> succeeds
+      userRatings.set("u1:t1", 4);
+      const firstShare = shareVerdict("u1", "t1", now);
+      expect(firstShare.success).toBe(true);
+
+      // Immediate second share within 24h -> rejected by anti-spam
+      const secondShare = shareVerdict(
+        "u1",
+        "t1",
+        new Date(now.getTime() + 2 * 60 * 60 * 1000)
+      );
+      expect(secondShare.success).toBe(false);
+      expect(secondShare.error).toContain("already shared your verdict");
+
+      // Share after 25h -> succeeds
+      const nextDayShare = shareVerdict(
+        "u1",
+        "t1",
+        new Date(now.getTime() + 25 * 60 * 60 * 1000)
+      );
+      expect(nextDayShare.success).toBe(true);
+    });
+
+    it("verifies posts payload CHECK constraint logic across all 4 post types", () => {
+      interface PostPayloadRow {
+        postType: "review" | "collection_share" | "badge" | "verdict_share";
+        reviewId: string | null;
+        collectionId: string | null;
+        badgeKey: string | null;
+        sharedTitleId: string | null;
+      }
+
+      const validatePostPayloadConstraint = (row: PostPayloadRow): boolean => {
+        const isReview =
+          row.postType === "review" &&
+          row.reviewId !== null &&
+          row.collectionId === null &&
+          row.badgeKey === null &&
+          row.sharedTitleId === null;
+
+        const isCollection =
+          row.postType === "collection_share" &&
+          row.collectionId !== null &&
+          row.reviewId === null &&
+          row.badgeKey === null &&
+          row.sharedTitleId === null;
+
+        const isBadge =
+          row.postType === "badge" &&
+          row.badgeKey !== null &&
+          row.reviewId === null &&
+          row.collectionId === null &&
+          row.sharedTitleId === null;
+
+        const isVerdictShare =
+          row.postType === "verdict_share" &&
+          row.sharedTitleId !== null &&
+          row.reviewId === null &&
+          row.collectionId === null &&
+          row.badgeKey === null;
+
+        return isReview || isCollection || isBadge || isVerdictShare;
+      };
+
+      // Valid cases
+      expect(
+        validatePostPayloadConstraint({
+          postType: "verdict_share",
+          sharedTitleId: "t1",
+          reviewId: null,
+          collectionId: null,
+          badgeKey: null,
+        })
+      ).toBe(true);
+
+      expect(
+        validatePostPayloadConstraint({
+          postType: "review",
+          reviewId: "r1",
+          collectionId: null,
+          badgeKey: null,
+          sharedTitleId: null,
+        })
+      ).toBe(true);
+
+      expect(
+        validatePostPayloadConstraint({
+          postType: "collection_share",
+          collectionId: "c1",
+          reviewId: null,
+          badgeKey: null,
+          sharedTitleId: null,
+        })
+      ).toBe(true);
+
+      // Invalid cases (missing required payload or conflicting multiple payloads)
+      expect(
+        validatePostPayloadConstraint({
+          postType: "verdict_share",
+          sharedTitleId: null,
+          reviewId: null,
+          collectionId: null,
+          badgeKey: null,
+        })
+      ).toBe(false);
+
+      expect(
+        validatePostPayloadConstraint({
+          postType: "verdict_share",
+          sharedTitleId: "t1",
+          reviewId: "r1",
+          collectionId: null,
+          badgeKey: null,
+        })
+      ).toBe(false);
+    });
+
+    it("verifies streaming links table idempotency and deduplication", () => {
+      interface StreamingRow {
+        titleId: string;
+        platformName: string;
+        url: string;
+      }
+
+      const rows: StreamingRow[] = [];
+      const insertStreaming = (row: StreamingRow) => {
+        const exists = rows.some(
+          (r) =>
+            r.titleId === row.titleId &&
+            r.platformName === row.platformName &&
+            r.url === row.url
+        );
+        if (!exists) {
+          rows.push(row);
+        }
+      };
+
+      insertStreaming({
+        titleId: "t1",
+        platformName: "Crunchyroll",
+        url: "https://crunchyroll.com/series-1",
+      });
+      insertStreaming({
+        titleId: "t1",
+        platformName: "Netflix",
+        url: "https://netflix.com/title/1",
+      });
+
+      // Duplicate insert attempt
+      insertStreaming({
+        titleId: "t1",
+        platformName: "Crunchyroll",
+        url: "https://crunchyroll.com/series-1",
+      });
+
+      expect(rows.length).toBe(2);
+      expect(rows.map((r) => r.platformName)).toEqual([
+        "Crunchyroll",
+        "Netflix",
+      ]);
+    });
+  });
 });

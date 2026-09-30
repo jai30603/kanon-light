@@ -5,6 +5,12 @@ export type MediaType = "anime" | "manga" | "manhwa";
 export type LibraryStatus =
   "watching" | "reading" | "completed" | "plan_to" | "on_hold" | "dropped";
 
+export interface StreamingLink {
+  id: string;
+  platformName: string;
+  url: string;
+}
+
 export interface Title {
   id: string;
   slug: string;
@@ -35,6 +41,7 @@ export interface Title {
   ageRating?: string | null;
   rawStatus?: string | null;
   externalIds?: Array<{ provider: string; externalId: string }>;
+  streamingLinks?: StreamingLink[];
   coverGradient: string;
   backdropGradient: string;
   verdictDistribution: {

@@ -356,17 +356,29 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - ❌ Payment or subscription systems
 - ❌ AI / Machine Learning integrations
 - ❌ **Direct external anime/manga API calls from the client/app**
-- ❌ **cover_source_url / any Jikan-sourced image must NEVER be rendered in the app until a licensed image source (e.g. a confirmed AniList agreement) replaces it. This applies to all cards, including feed post cards and title cards.**
+- ❌ **cover_source_url / any Jikan-sourced image must NEVER be rendered in the app until a licensed image source (e.g. a confirmed AniList agreement) replaces it. This applies to all cards, including feed post cards, title cards, and export cards.**
+- ❌ **Export components (Story and Post export cards) must NEVER render cover_source_url — they strictly render GeneratedCover with CSS/SVG gradients only.**
 - ❌ **Vibe Chart / Weighted Genre Radar Chart**: Explicitly decided against (no real weighted genre data to support it in catalog).
 
 ---
 
-## 13.1 "Where to Watch / Where to Read" External Link Architecture
+## 13.1 "Where to Watch / Where to Read" & Streaming Links Architecture
 
-- **Anime Search Link**: Constructs search query `https://www.crunchyroll.com/search?q=${encodeURIComponent(title.title)}`.
-- **Manga / Manhwa Search Link**: Constructs search query `https://mangadex.org/search?q=${encodeURIComponent(title.title)}`.
+- **Official Streaming Sources (`title_streaming_links`)**: Sourced via Jikan `/anime/{id}/full` for anime titles. Stores `platform_name`, `url`, `source_id = 'jikan'`. Rendered prominently at the top of the "Where to Watch" module.
+- **Anime Search Link Fallback**: Constructs search query `https://www.crunchyroll.com/search?q=${encodeURIComponent(title.title)}`.
+- **Manga / Manhwa Search Link Fallback**: Constructs search query `https://mangadex.org/search?q=${encodeURIComponent(title.title)}`.
 - **MyAnimeList Canonical Link**: Built strictly from `external_ids` table where `provider = 'jikan'` (`https://myanimelist.net/anime/${id}` for anime, `https://myanimelist.net/manga/${id}` for manga/manhwa). Only rendered if a real `external_id` exists for that title — never fabricated.
 - **Visual Design**: Plain text external links with icon; never uses third-party brand logos or fake subscription/partner badges.
+
+---
+
+## 13.2 Verdict Share & Social Export Architecture
+
+- **Verdict Share Feed Post (`post_type = 'verdict_share'`)**: Allows users to share a title's community verdict to the global timeline. Requires prior user rating for that title. Subject to a rolling 24-hour anti-spam limit per user per title.
+- **Database Model**: `posts` table includes `shared_title_id` referencing `titles(id)` on delete cascade. Enforced by `posts_payload_check` constraint ensuring mutually exclusive post payloads.
+- **Client-Side Image Export (`html-to-image`)**: Generates 1080x1920 (9:16 Story) and 1080x1350 (3:4 Post) high-resolution PNGs directly in the browser with zero server round-trip.
+- **Strict Export Artwork Rule**: Export templates only ever render pure token-based `GeneratedCover` artwork (never remote posters).
+- **Native Device Share**: Uses `navigator.share()` with the generated PNG file where Web Share API file sharing is supported (e.g., mobile Safari / Chrome). Falls back gracefully to URL/text share or clipboard link copy on unsupported desktop platforms. Never uses fake platform-specific branded share buttons.
 
 ---
 

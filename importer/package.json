@@ -6,6 +6,7 @@
   "scripts": {
     "import:sample": "tsx src/cli/index.ts import:sample",
     "import:small": "tsx src/cli/index.ts import:small",
+    "import:streaming": "tsx src/cli/index.ts import:streaming",
     "quality": "tsx src/cli/index.ts quality",
     "runs": "tsx src/cli/index.ts runs",
     "test": "vitest run",

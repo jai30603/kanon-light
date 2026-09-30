@@ -1,4 +1,4 @@
-import { desc } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getImporterDb, closeImporterDb, schema } from "../db";
 import { runPipeline, type ImportType } from "../pipeline/runner";
 import { runQualityAudit } from "./quality";
@@ -92,12 +92,93 @@ async function runSmall(flags: Record<string, string | boolean>) {
   console.log("\n✨ Small batch import finished!");
 }
 
+async function runStreamingImport(dryRun: boolean) {
+  const db = getImporterDb();
+  console.log("\n▶ Running Streaming Links Import for Catalog Anime...");
+
+  // Find all anime in catalog with Jikan external_id
+  const animeTitles = await db
+    .select({
+      id: schema.titles.id,
+      title: schema.titles.title,
+      externalId: schema.externalIds.externalId,
+    })
+    .from(schema.titles)
+    .innerJoin(
+      schema.externalIds,
+      eq(schema.titles.id, schema.externalIds.titleId)
+    )
+    .where(
+      and(
+        eq(schema.titles.type, "anime"),
+        eq(schema.externalIds.provider, "jikan")
+      )
+    );
+
+  console.log(`Found ${animeTitles.length} anime titles in catalog.`);
+
+  const { JikanAdapter } = await import("../adapters/jikan");
+  const adapter = new JikanAdapter();
+  let totalLinksSaved = 0;
+  let titlesWithLinks = 0;
+
+  for (const t of animeTitles) {
+    const malId = parseInt(t.externalId, 10);
+    if (isNaN(malId)) continue;
+
+    try {
+      console.log(
+        `Fetching streaming links for "${t.title}" (MAL ID: ${malId})...`
+      );
+      const animeData = await adapter.fetchAnimeById(malId);
+      const streaming = animeData.streaming || [];
+
+      console.log(`  Found ${streaming.length} official streaming links.`);
+
+      if (streaming.length > 0) {
+        titlesWithLinks++;
+        if (!dryRun) {
+          for (const s of streaming) {
+            if (s.name && s.url) {
+              await db
+                .insert(schema.titleStreamingLinks)
+                .values({
+                  titleId: t.id,
+                  platformName: s.name.trim(),
+                  url: s.url.trim(),
+                  sourceId: "jikan",
+                })
+                .onConflictDoNothing();
+              totalLinksSaved++;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn(
+        `  Failed to fetch streaming for "${t.title}":`,
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
+  await closeImporterDb();
+  console.log(
+    `\n✨ Streaming import completed! ${titlesWithLinks}/${animeTitles.length} anime titles populated with ${totalLinksSaved} total streaming links.`
+  );
+}
+
 async function main() {
   const { command, flags } = parseArgs();
   const dryRun = Boolean(flags["dry-run"] || flags.dryRun);
 
   try {
     switch (command) {
+      case "import:streaming":
+      case "streaming":
+        await runStreamingImport(dryRun);
+        break;
+
       case "import:sample":
       case "sample":
         await runSample(dryRun);
@@ -124,6 +205,7 @@ Usage:
   tsx src/cli/index.ts <command> [options]
 
 Commands:
+  import:streaming    Import/sync official streaming links for catalog anime
   import:sample       Import top 10 anime, 5 manga, 5 manhwa
   import:small        Import up to 300 per type (or specify --limit N)
   quality             Run database integrity and quality audit

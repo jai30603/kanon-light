@@ -90,7 +90,7 @@ export const collectionItems = pgTable(
   ]
 );
 
-// 4. Public Timeline Posts Table (reviews, collection shares, and future badges)
+// 4. Public Timeline Posts Table (reviews, collection shares, badges, and verdict shares)
 export const posts = pgTable(
   "posts",
   {
@@ -98,7 +98,7 @@ export const posts = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    postType: text("post_type").notNull(), // 'review' | 'collection_share' | 'badge'
+    postType: text("post_type").notNull(), // 'review' | 'collection_share' | 'badge' | 'verdict_share'
     reviewId: uuid("review_id").references(() => reviews.id, {
       onDelete: "cascade",
     }),
@@ -106,6 +106,9 @@ export const posts = pgTable(
       onDelete: "cascade",
     }),
     badgeKey: text("badge_key"), // reserved for future badge gamification
+    sharedTitleId: uuid("shared_title_id").references(() => titles.id, {
+      onDelete: "cascade",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -113,14 +116,15 @@ export const posts = pgTable(
   (table) => [
     check(
       "posts_type_check",
-      sql`${table.postType} IN ('review', 'collection_share', 'badge')`
+      sql`${table.postType} IN ('review', 'collection_share', 'badge', 'verdict_share')`
     ),
     check(
       "posts_payload_check",
       sql`(
-        (${table.postType} = 'review' AND ${table.reviewId} IS NOT NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL) OR
-        (${table.postType} = 'collection_share' AND ${table.collectionId} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.badgeKey} IS NULL) OR
-        (${table.postType} = 'badge' AND ${table.badgeKey} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL)
+        (${table.postType} = 'review' AND ${table.reviewId} IS NOT NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL AND ${table.sharedTitleId} IS NULL) OR
+        (${table.postType} = 'collection_share' AND ${table.collectionId} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.badgeKey} IS NULL AND ${table.sharedTitleId} IS NULL) OR
+        (${table.postType} = 'badge' AND ${table.badgeKey} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL AND ${table.sharedTitleId} IS NULL) OR
+        (${table.postType} = 'verdict_share' AND ${table.sharedTitleId} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL)
       )`
     ),
   ]

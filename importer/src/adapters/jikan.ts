@@ -71,6 +71,10 @@ export interface JikanAnimeItem {
   explicit_genres: JikanNamedEntity[];
   themes: JikanNamedEntity[];
   demographics: JikanNamedEntity[];
+  streaming?: Array<{
+    name: string;
+    url: string;
+  }>;
 }
 
 export interface JikanMangaItem {
@@ -170,7 +174,7 @@ export class JikanAdapter {
   }
 
   public async fetchAnimeById(id: number): Promise<JikanAnimeItem> {
-    const url = `${this.baseUrl}/anime/${id}`;
+    const url = `${this.baseUrl}/anime/${id}/full`;
     try {
       const res = await fetchWithRetry<{ data: JikanAnimeItem }>(url, {
         maxRetries: 3,

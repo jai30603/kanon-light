@@ -49,14 +49,32 @@ export interface BadgeFeedPayload {
   badgeKey: string;
 }
 
+export interface VerdictShareFeedPayload {
+  titleId: string;
+  titleSlug: string;
+  titleName: string;
+  titleType: MediaType;
+  titleYear: number | null;
+  titleFormat?: string | null;
+  titleCoverUrl?: string | null;
+  score: number; // 0-10 rescaled
+  totalVotes: number;
+  v1Count: number;
+  v2Count: number;
+  v3Count: number;
+  v4Count: number;
+  sharerVerdict?: number | null;
+}
+
 export interface FeedPost {
   id: string;
-  postType: "review" | "collection_share" | "badge";
+  postType: "review" | "collection_share" | "badge" | "verdict_share";
   createdAt: Date;
   author: FeedAuthor;
   review?: ReviewFeedPayload;
   collection?: CollectionFeedPayload;
   badge?: BadgeFeedPayload;
+  verdictShare?: VerdictShareFeedPayload;
 }
 
 export interface FeedResult {
@@ -190,6 +208,7 @@ export async function getGlobalFeed(options: {
       reviewId: schema.posts.reviewId,
       collectionId: schema.posts.collectionId,
       badgeKey: schema.posts.badgeKey,
+      sharedTitleId: schema.posts.sharedTitleId,
       createdAt: schema.posts.createdAt,
       authorUsername: schema.profiles.username,
       authorDisplayName: schema.profiles.displayName,
@@ -218,7 +237,7 @@ export async function getGlobalFeed(options: {
     };
   }
 
-  // 4. Batch fetch review details for review posts
+  // 4. Batch fetch payload details for posts
   const reviewIds = pagePosts
     .filter((p) => p.postType === "review" && p.reviewId)
     .map((p) => p.reviewId as string);
@@ -227,8 +246,13 @@ export async function getGlobalFeed(options: {
     .filter((p) => p.postType === "collection_share" && p.collectionId)
     .map((p) => p.collectionId as string);
 
+  const verdictShareTitleIds = pagePosts
+    .filter((p) => p.postType === "verdict_share" && p.sharedTitleId)
+    .map((p) => p.sharedTitleId as string);
+
   const reviewMap = new Map<string, ReviewFeedPayload>();
   const collectionMap = new Map<string, CollectionFeedPayload>();
+  const verdictShareMap = new Map<string, VerdictShareFeedPayload>();
 
   if (reviewIds.length > 0) {
     const reviewRows = await db
@@ -337,6 +361,57 @@ export async function getGlobalFeed(options: {
     );
   }
 
+  if (verdictShareTitleIds.length > 0) {
+    const titleRows = await db
+      .select({
+        id: schema.titles.id,
+        slug: schema.titles.slug,
+        title: schema.titles.title,
+        type: schema.titles.type,
+        year: schema.titles.year,
+        format: schema.titles.episodes,
+        coverUrl: schema.titles.coverSourceUrl,
+        v1Count: schema.titlesVerdictSummary.v1Count,
+        v2Count: schema.titlesVerdictSummary.v2Count,
+        v3Count: schema.titlesVerdictSummary.v3Count,
+        v4Count: schema.titlesVerdictSummary.v4Count,
+        totalCount: schema.titlesVerdictSummary.totalCount,
+      })
+      .from(schema.titles)
+      .leftJoin(
+        schema.titlesVerdictSummary,
+        eq(schema.titles.id, schema.titlesVerdictSummary.titleId)
+      )
+      .where(inArray(schema.titles.id, verdictShareTitleIds));
+
+    for (const t of titleRows) {
+      const v1 = t.v1Count ?? 0;
+      const v2 = t.v2Count ?? 0;
+      const v3 = t.v3Count ?? 0;
+      const v4 = t.v4Count ?? 0;
+      const totalCount = t.totalCount ?? v1 + v2 + v3 + v4;
+
+      const avgTier =
+        totalCount > 0 ? (v1 * 1 + v2 * 2 + v3 * 3 + v4 * 4) / totalCount : 3;
+      const score = Math.max(0, Math.min(10, ((avgTier - 1) / 3) * 10));
+
+      verdictShareMap.set(t.id, {
+        titleId: t.id,
+        titleSlug: t.slug,
+        titleName: t.title,
+        titleType: t.type as MediaType,
+        titleYear: t.year,
+        titleCoverUrl: t.coverUrl,
+        score,
+        totalVotes: totalCount,
+        v1Count: v1,
+        v2Count: v2,
+        v3Count: v3,
+        v4Count: v4,
+      });
+    }
+  }
+
   // 5. Assemble final feed posts
   const posts: FeedPost[] = [];
 
@@ -376,6 +451,16 @@ export async function getGlobalFeed(options: {
         createdAt: raw.createdAt,
         author,
         badge: { badgeKey: raw.badgeKey },
+      });
+    } else if (raw.postType === "verdict_share" && raw.sharedTitleId) {
+      const verdictPayload = verdictShareMap.get(raw.sharedTitleId);
+      if (!verdictPayload) continue;
+      posts.push({
+        id: raw.id,
+        postType: "verdict_share",
+        createdAt: raw.createdAt,
+        author,
+        verdictShare: verdictPayload,
       });
     }
   }
