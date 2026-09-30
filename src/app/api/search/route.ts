@@ -61,6 +61,7 @@ export async function GET(request: NextRequest) {
       title: r.title,
       year: r.year,
       genres: r.genres,
+      coverImageUrl: r.coverImageUrl,
     }));
 
     return NextResponse.json(payload);

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { Title, Review, LibraryStatus, SessionUser } from "@/lib/types";
 import { TypeBadge, GenreChip } from "@/components/ui/badge";
@@ -44,17 +45,22 @@ import {
   Layers,
   Building,
   UserCheck,
-  Languages,
   Plus,
   Trash2,
   FolderHeart,
+  ChevronDown,
+  Clock,
+  Globe,
+  ShieldAlert,
+  ArrowRight,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
-import { cn } from "@/lib/utils";
+import { cn, cleanSynopsis } from "@/lib/utils";
 import {
   AddToCollectionDialog,
   UserCollectionItem,
 } from "@/components/collections/add-to-collection-dialog";
+import type { PublicFeaturedCollection } from "@/features/collections/queries";
 
 export interface TitleClientViewProps {
   title: Title;
@@ -66,6 +72,7 @@ export interface TitleClientViewProps {
   initialReviews: Array<Review & { isLikedByViewer?: boolean }>;
   relatedTitles: Title[];
   initialUserCollections?: UserCollectionItem[];
+  featuredInCollections?: PublicFeaturedCollection[];
 }
 
 export function TitleClientView({
@@ -77,10 +84,12 @@ export function TitleClientView({
   initialReviews,
   relatedTitles,
   initialUserCollections = [],
+  featuredInCollections = [],
 }: TitleClientViewProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [showCollectionDialog, setShowCollectionDialog] = React.useState(false);
+  const [isSynopsisExpanded, setIsSynopsisExpanded] = React.useState(false);
   const { toast } = useToast();
 
   const [userVerdict, setUserVerdict] = React.useState<VerdictLevel | null>(
@@ -613,37 +622,41 @@ export function TitleClientView({
       {/* Main Content Layout */}
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Synopsis, Alt Names, Reviews, Related */}
+          {/* Left Column: Synopsis, Reviews, Related */}
           <div className="space-y-8 lg:col-span-8">
             {/* Synopsis Section */}
-            <section className="border-border bg-surface space-y-2.5 rounded-[var(--radius-card)] border p-5">
+            <section className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
               <h2 className="font-heading text-text text-base font-bold">
                 Synopsis & Background
               </h2>
-              <p className="text-text-secondary text-xs leading-relaxed whitespace-pre-line sm:text-sm">
-                {title.synopsis}
-              </p>
-            </section>
-
-            {/* Alternate Names / Localized Titles */}
-            {title.altNames && title.altNames.length > 0 && (
-              <section className="border-border bg-surface/70 space-y-2 rounded-[var(--radius-card)] border p-4">
-                <div className="text-text flex items-center gap-2 text-xs font-semibold">
-                  <Languages className="text-primary h-4 w-4" />
-                  <span>Also Known As</span>
-                </div>
-                <div className="text-text-secondary flex flex-wrap gap-2 text-xs">
-                  {title.altNames.map((name, i) => (
-                    <span
-                      key={i}
-                      className="bg-surface-2 border-border text-text-secondary rounded-[var(--radius-button)] border px-2 py-1 font-mono text-[11px]"
-                    >
-                      {name}
+              <div className="space-y-2">
+                <p
+                  className={cn(
+                    "text-text-secondary text-xs leading-relaxed whitespace-pre-line transition-all sm:text-sm",
+                    !isSynopsisExpanded && "line-clamp-4"
+                  )}
+                >
+                  {cleanSynopsis(title.synopsis)}
+                </p>
+                {cleanSynopsis(title.synopsis).length > 200 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsSynopsisExpanded(!isSynopsisExpanded)}
+                    className="text-brand-orange hover:text-brand-orange/80 flex cursor-pointer items-center gap-1 pt-1 font-mono text-xs font-semibold transition-colors"
+                  >
+                    <span>
+                      {isSynopsisExpanded ? "Show less" : "Show more"}
                     </span>
-                  ))}
-                </div>
-              </section>
-            )}
+                    <ChevronDown
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform duration-200",
+                        isSynopsisExpanded && "rotate-180"
+                      )}
+                    />
+                  </button>
+                )}
+              </div>
+            </section>
 
             {/* Community Reviews Section */}
             <section className="space-y-4">
@@ -702,7 +715,7 @@ export function TitleClientView({
             )}
           </div>
 
-          {/* Right Column: VerdictMeter & Metadata Sidebar */}
+          {/* Right Column: VerdictMeter, Metadata Sidebar, Featured Collections */}
           <aside className="space-y-6 lg:col-span-4">
             {/* Verdict Gauge (Live Aggregate from titles_verdict_summary) */}
             <div className="space-y-2">
@@ -716,42 +729,156 @@ export function TitleClientView({
               </h3>
 
               <div className="space-y-2.5 text-xs">
-                <div className="border-border/40 flex items-center justify-between border-b pb-2">
-                  <span className="text-muted flex items-center gap-1.5">
-                    <CreditsIcon className="h-3.5 w-3.5" />
-                    {creditsLabel}
-                  </span>
-                  <span className="text-text max-w-[170px] truncate text-right font-medium">
-                    {title.studiosOrAuthors.join(", ")}
-                  </span>
-                </div>
+                {title.format && (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted flex items-center gap-1.5">
+                      <Layers className="h-3.5 w-3.5" />
+                      Format
+                    </span>
+                    <span className="text-text font-mono font-medium">
+                      {title.format}
+                    </span>
+                  </div>
+                )}
 
-                <div className="border-border/40 flex items-center justify-between border-b pb-2">
-                  <span className="text-muted flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5" />
-                    Premiere
-                  </span>
-                  <span className="text-text font-mono">
-                    {title.season || title.year}
-                  </span>
-                </div>
+                {title.studiosOrAuthors &&
+                  title.studiosOrAuthors.length > 0 && (
+                    <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                      <span className="text-muted flex items-center gap-1.5">
+                        <CreditsIcon className="h-3.5 w-3.5" />
+                        {creditsLabel}
+                      </span>
+                      <span className="text-text max-w-[170px] truncate text-right font-medium">
+                        {title.studiosOrAuthors.join(", ")}
+                      </span>
+                    </div>
+                  )}
 
-                <div className="border-border/40 flex items-center justify-between border-b pb-2">
-                  <span className="text-muted flex items-center gap-1.5">
-                    <Layers className="h-3.5 w-3.5" />
-                    Format
-                  </span>
-                  <span className="text-text font-mono">{title.format}</span>
-                </div>
+                {(title.rawStatus || title.status) && (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5" />
+                      Status
+                    </span>
+                    <span className="text-success border-success/30 bg-success/15 py-0.2 rounded-[4px] border px-1.5 font-mono text-[11px] capitalize">
+                      {title.rawStatus || title.status}
+                    </span>
+                  </div>
+                )}
+
+                {title.episodes ? (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted">Episodes</span>
+                    <span className="text-text font-mono">
+                      {title.episodes} eps
+                    </span>
+                  </div>
+                ) : null}
+
+                {title.chapters ? (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted">Chapters</span>
+                    <span className="text-text font-mono">
+                      {title.chapters} ch
+                    </span>
+                  </div>
+                ) : null}
+
+                {title.volumes ? (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted">Volumes</span>
+                    <span className="text-text font-mono">
+                      {title.volumes} vols
+                    </span>
+                  </div>
+                ) : null}
+
+                {title.durationMinutes ? (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted">Duration</span>
+                    <span className="text-text font-mono">
+                      {title.durationMinutes} min / ep
+                    </span>
+                  </div>
+                ) : null}
+
+                {title.countryOfOrigin ? (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted flex items-center gap-1.5">
+                      <Globe className="h-3.5 w-3.5" />
+                      Origin
+                    </span>
+                    <span className="text-text font-mono uppercase">
+                      {title.countryOfOrigin}
+                    </span>
+                  </div>
+                ) : null}
+
+                {title.ageRating ? (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted flex items-center gap-1.5">
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                      Age Rating
+                    </span>
+                    <span className="text-text font-mono text-[11px]">
+                      {title.ageRating}
+                    </span>
+                  </div>
+                ) : null}
+
+                {(title.season || title.year) && (
+                  <div className="border-border/40 flex items-center justify-between border-b pb-2">
+                    <span className="text-muted flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5" />
+                      Premiere
+                    </span>
+                    <span className="text-text font-mono">
+                      {title.season || title.year}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between">
                   <span className="text-muted">Total Reviews</span>
                   <span className="text-text font-mono font-semibold">
-                    {reviews.length} community posts
+                    {reviews.length} community{" "}
+                    {reviews.length === 1 ? "post" : "posts"}
                   </span>
                 </div>
               </div>
             </div>
+
+            {/* Featured in Collections Widget */}
+            {featuredInCollections && featuredInCollections.length > 0 && (
+              <div className="border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-5">
+                <div className="flex items-center gap-2">
+                  <FolderHeart className="text-brand-orange h-4 w-4 shrink-0" />
+                  <h3 className="font-heading text-text text-sm font-bold">
+                    Featured in Collections
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {featuredInCollections.map((col) => (
+                    <Link
+                      key={col.id}
+                      href={`/collections/${col.id}`}
+                      className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
+                          {col.name}
+                        </span>
+                        <span className="text-muted block truncate font-mono text-[10px]">
+                          by @{col.owner.username} • {col.itemCount}{" "}
+                          {col.itemCount === 1 ? "title" : "titles"}
+                        </span>
+                      </div>
+                      <ArrowRight className="text-muted group-hover:text-primary h-3.5 w-3.5 shrink-0 transition-colors" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </aside>
         </div>
       </div>

@@ -34,9 +34,11 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
   const collection = post.collection;
   if (!collection) return null;
 
+  const [featuredItem, ...restItems] = collection.itemsPreview;
+
   return (
-    <Card className="border-border bg-surface hover:border-border/80 transition-colors">
-      <div className="space-y-3.5 p-4 sm:p-5">
+    <Card className="border-border bg-surface hover:border-border/80 shadow-sm transition-all">
+      <div className="space-y-4 p-4 sm:p-5">
         {/* Header: Author + Timestamp */}
         <div className="flex items-center justify-between gap-3">
           <Link
@@ -66,14 +68,14 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
         {/* Collection Header & Description */}
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <FolderHeart className="text-primary h-4 w-4 shrink-0" />
+            <FolderHeart className="text-brand-orange h-4 w-4 shrink-0" />
             <Link
               href={`/collections/${collection.id}`}
-              className="text-text hover:text-primary font-heading text-sm font-bold tracking-tight transition-colors"
+              className="text-text hover:text-primary font-heading truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
             >
               {collection.name}
             </Link>
-            <span className="text-muted font-mono text-xs">
+            <span className="text-muted shrink-0 font-mono text-xs">
               ({collection.itemCount}{" "}
               {collection.itemCount === 1 ? "title" : "titles"})
             </span>
@@ -86,42 +88,72 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
           )}
         </div>
 
-        {/* Horizontal Preview Strip of up to 5 Titles with GeneratedCover */}
-        {collection.itemsPreview.length > 0 && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {collection.itemsPreview.map((item) => (
-              <Link
-                key={item.titleId}
-                href={`/title/${item.slug}`}
-                className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex flex-col justify-between rounded-[var(--radius-button)] border p-2 transition-colors focus:outline-none"
-              >
-                <GeneratedCover
-                  id={item.titleId}
-                  title={item.title}
-                  type={item.type}
-                  year={item.year}
-                  coverUrl={item.coverUrl}
-                  size="xs"
-                  aspectRatio="poster"
-                  showTypeBadge={false}
-                  showDetails={false}
-                  className="h-16 w-full shadow-xs transition-transform duration-200 group-hover:scale-[1.02]"
-                />
-                <div className="mt-2 space-y-1">
-                  <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
-                    {item.title}
-                  </span>
-                  <div className="flex items-center justify-between">
-                    <TypeBadge type={item.type} size="sm" />
-                    {item.year && (
-                      <span className="text-muted font-mono text-[10px]">
-                        {item.year}
-                      </span>
-                    )}
-                  </div>
+        {/* Featured First Item + Rest in Mini Strip */}
+        {featuredItem && (
+          <div className="space-y-2.5">
+            {/* Featured Primary Cover Card */}
+            <Link
+              href={`/title/${featuredItem.slug}`}
+              className="border-border/70 bg-surface-2/60 hover:bg-surface-2 group flex items-center gap-3.5 rounded-[var(--radius-button)] border p-2.5 transition-colors"
+            >
+              <GeneratedCover
+                id={featuredItem.titleId}
+                title={featuredItem.title}
+                type={featuredItem.type}
+                year={featuredItem.year}
+                coverUrl={featuredItem.coverUrl}
+                size="sm"
+                aspectRatio="poster"
+                showTypeBadge={false}
+                showDetails={false}
+                className="h-16 w-11 shrink-0 rounded shadow-xs transition-transform duration-200 group-hover:scale-[1.04]"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <span className="text-muted block font-mono text-[10px] font-semibold tracking-wider uppercase">
+                  Featured Title
+                </span>
+                <span className="text-text group-hover:text-primary block truncate text-sm font-bold">
+                  {featuredItem.title}
+                </span>
+                <div className="flex items-center gap-2">
+                  <TypeBadge type={featuredItem.type} size="sm" />
+                  {featuredItem.year && (
+                    <span className="text-muted font-mono text-[11px]">
+                      {featuredItem.year}
+                    </span>
+                  )}
                 </div>
-              </Link>
-            ))}
+              </div>
+            </Link>
+
+            {/* Remaining Titles in Small Strip */}
+            {restItems.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 pt-1 sm:grid-cols-4">
+                {restItems.map((item) => (
+                  <Link
+                    key={item.titleId}
+                    href={`/title/${item.slug}`}
+                    className="border-border/60 bg-surface-2/40 hover:bg-surface-2 group flex flex-col justify-between rounded-[var(--radius-button)] border p-1.5 transition-colors"
+                  >
+                    <GeneratedCover
+                      id={item.titleId}
+                      title={item.title}
+                      type={item.type}
+                      year={item.year}
+                      coverUrl={item.coverUrl}
+                      size="xs"
+                      aspectRatio="poster"
+                      showTypeBadge={false}
+                      showDetails={false}
+                      className="h-14 w-full rounded shadow-2xs transition-transform duration-200 group-hover:scale-[1.03]"
+                    />
+                    <span className="text-text group-hover:text-primary mt-1.5 block truncate text-[11px] font-semibold">
+                      {item.title}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -135,7 +167,7 @@ export function CollectionPostCard({ post }: CollectionPostCardProps) {
             className="text-primary hover:text-primary-hover flex items-center gap-1 text-xs font-semibold transition-colors"
           >
             <span>View full collection</span>
-            <ArrowRight className="h-3 w-3" />
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>

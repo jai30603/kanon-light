@@ -37,7 +37,7 @@ export function VerdictMeter({
     return (
       <div
         className={cn(
-          "border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-5 text-center select-none",
+          "border-border bg-surface space-y-4 rounded-[var(--radius-panel)] border p-5 text-center select-none",
           className
         )}
       >
@@ -47,24 +47,27 @@ export function VerdictMeter({
               Community Verdict
             </h3>
             <p className="text-text-secondary text-[11px]">
-              {total} {total === 1 ? "verdict" : "verdicts"} logged
+              {total} {total === 1 ? "vote" : "votes"} logged
             </p>
           </div>
           <div className="text-right">
-            <span className="text-muted font-mono text-sm">—/10</span>
+            <span className="text-muted font-mono text-sm font-semibold">
+              —/10
+            </span>
           </div>
         </div>
 
-        <div className="space-y-2 py-6">
-          <div className="bg-surface-2 text-text-secondary border-border mx-auto flex h-10 w-10 items-center justify-center rounded-full border">
-            <Gauge className="text-muted h-5 w-5" />
+        <div className="space-y-2.5 py-5">
+          <div className="bg-surface-2 text-text-secondary border-border mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
+            <Gauge className="text-muted h-6 w-6" />
           </div>
-          <p className="font-heading text-text text-sm font-semibold">
+          <p className="font-heading text-text text-sm font-bold">
             Awaiting Community Consensus
           </p>
           <p className="text-muted mx-auto max-w-xs text-xs leading-relaxed">
-            Requires at least {minVotesThreshold} member verdicts to calculate
-            the consensus meter. Submit your rating to help shape the score!
+            Requires at least {minVotesThreshold} member votes ({total}/
+            {minVotesThreshold} logged). Rate this title to help establish
+            consensus!
           </p>
         </div>
       </div>
@@ -81,15 +84,15 @@ export function VerdictMeter({
     4: Math.round(((distribution[4] || 0) / safeTotal) * 100),
   };
 
-  // Weighted score from 1-4 mapped to 10
-  const weightedAvg = (
+  // Weighted score from 1-4 mapped to 10 scale
+  const weightedScore =
     ((distribution[1] * 1 +
       distribution[2] * 2 +
       distribution[3] * 3 +
       distribution[4] * 4) /
       total) *
-    2.5
-  ).toFixed(1);
+    2.5;
+  const weightedAvg = weightedScore.toFixed(1);
 
   // Top verdict level
   const dominantTier = ([4, 3, 2, 1] as VerdictLevel[]).reduce(
@@ -97,6 +100,11 @@ export function VerdictMeter({
       (distribution[lvl] || 0) > (distribution[max] || 0) ? lvl : max,
     4 as VerdictLevel
   );
+
+  const arcRadius = 74;
+  const arcLength = Math.PI * arcRadius; // ~232.47
+  const fillRatio = Math.min(Math.max(weightedScore / 10, 0), 1);
+  const strokeDashoffset = arcLength * (1 - fillRatio);
 
   return (
     <div
@@ -116,95 +124,83 @@ export function VerdictMeter({
           </p>
         </div>
         <div className="text-right">
-          <span className="text-primary font-mono text-xl font-extrabold">
-            {weightedAvg}
+          <span className="text-brand-orange font-mono text-xs font-semibold tracking-wider uppercase">
+            Aggregated
           </span>
-          <span className="text-muted font-mono text-[10px]">/10</span>
         </div>
       </div>
 
-      {/* Semicircle Gauge (SVG) */}
+      {/* Semicircle Gauge (Option A: Brand Gradient Filled Track) */}
       <div className="relative flex flex-col items-center justify-center pt-2">
-        <svg viewBox="0 0 200 110" className="w-48 max-w-full overflow-visible">
-          {/* Background arc track */}
+        <svg viewBox="0 0 200 115" className="w-52 max-w-full overflow-visible">
+          <defs>
+            <linearGradient
+              id="brandVerdictArc"
+              x1="0%"
+              y1="0%"
+              x2="100%"
+              y2="0%"
+            >
+              <stop offset="0%" stopColor="var(--brand-orange)" />
+              <stop offset="100%" stopColor="var(--brand-red)" />
+            </linearGradient>
+          </defs>
+
+          {/* Background Arc Track */}
           <path
-            d="M 20 100 A 80 80 0 0 1 180 100"
+            d="M 26 105 A 74 74 0 0 1 174 105"
             fill="none"
             stroke="var(--surface-2)"
-            strokeWidth="16"
+            strokeWidth="14"
             strokeLinecap="round"
           />
 
-          {/* Semicircle circumference = PI * 80 ~= 251.3 */}
-          {(() => {
-            const arcLength = Math.PI * 80; // ~251.32
-            let currentOffset = 0;
-
-            return ([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
-              const pct = (distribution[lvl] || 0) / safeTotal;
-              const segmentLen = pct * arcLength;
-              const dashArray = `${segmentLen} ${arcLength}`;
-              const dashOffset = -currentOffset;
-              currentOffset += segmentLen;
-
-              return (
-                <motion.path
-                  key={lvl}
-                  d="M 20 100 A 80 80 0 0 1 180 100"
-                  fill="none"
-                  stroke={VERDICT_CONFIG[lvl].colorVar}
-                  strokeWidth="16"
-                  strokeDasharray={dashArray}
-                  strokeDashoffset={dashOffset}
-                  initial={{ pathLength: 0, opacity: 0 }}
-                  animate={{ pathLength: 1, opacity: 1 }}
-                  transition={{
-                    duration: 0.8,
-                    delay: (lvl - 1) * 0.15,
-                    ease: "easeOut",
-                  }}
-                />
-              );
-            });
-          })()}
+          {/* Smooth Filled Brand Gradient Arc Track */}
+          <motion.path
+            d="M 26 105 A 74 74 0 0 1 174 105"
+            fill="none"
+            stroke="url(#brandVerdictArc)"
+            strokeWidth="14"
+            strokeLinecap="round"
+            strokeDasharray={arcLength}
+            initial={{ strokeDashoffset: arcLength }}
+            animate={{ strokeDashoffset }}
+            transition={{
+              duration: 1,
+              ease: "easeOut",
+            }}
+          />
         </svg>
 
-        {/* Center dominant label */}
+        {/* Center Score & Dominant Label */}
         <div className="absolute bottom-1 flex flex-col items-center text-center">
-          <span className="text-muted font-mono text-[10px] tracking-wider uppercase">
-            Dominant
-          </span>
-          <span
-            className={cn(
-              "font-heading text-sm font-bold",
-              VERDICT_CONFIG[dominantTier].textClass
-            )}
-          >
-            {VERDICT_CONFIG[dominantTier].label}
-          </span>
+          <div className="flex items-baseline justify-center gap-0.5">
+            <span className="font-heading text-text font-mono text-3xl font-black tracking-tight sm:text-4xl">
+              {weightedAvg}
+            </span>
+            <span className="text-muted font-mono text-xs font-semibold">
+              /10
+            </span>
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-xs">
+            <span className="text-muted font-mono text-[10px] tracking-wider uppercase">
+              Dominant:
+            </span>
+            <span
+              className={cn(
+                "font-heading font-bold",
+                VERDICT_CONFIG[dominantTier].textClass
+              )}
+            >
+              {VERDICT_CONFIG[dominantTier].label}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Breakdown Bar */}
-      <div className="bg-surface-2 border-border/40 flex h-2 w-full overflow-hidden rounded-full border">
-        {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => (
-          <motion.div
-            key={lvl}
-            className="h-full"
-            style={{
-              backgroundColor: VERDICT_CONFIG[lvl].colorVar,
-              width: `${percentages[lvl]}%`,
-            }}
-            initial={{ width: 0 }}
-            animate={{ width: `${percentages[lvl]}%` }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          />
-        ))}
-      </div>
-
-      {/* Legend Grid */}
+      {/* Breakdown Legend Grid below the Arc */}
       {showLegend && (
-        <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
+        <div className="border-border/50 grid grid-cols-2 gap-2 border-t pt-3 sm:grid-cols-4">
           {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
             const option = VERDICT_CONFIG[lvl];
             return (
@@ -213,15 +209,15 @@ export function VerdictMeter({
                 className="bg-surface-2/60 border-border/60 flex items-center gap-2 rounded-[var(--radius-button)] border px-2.5 py-1.5"
               >
                 <div
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  className="h-2 w-2 shrink-0 rounded-full shadow-xs"
                   style={{ backgroundColor: option.colorVar }}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-text truncate font-medium">
-                      {option.shortLabel}
+                      {option.label}
                     </span>
-                    <span className="text-muted font-mono">
+                    <span className="text-muted font-mono font-semibold">
                       {percentages[lvl]}%
                     </span>
                   </div>

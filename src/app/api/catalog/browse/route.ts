@@ -4,6 +4,7 @@ import type { MediaType } from "@/lib/types";
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
+  const q = searchParams.get("q") || undefined;
   const type = (searchParams.get("type") as MediaType) || undefined;
   const genre = searchParams.get("genre") || undefined;
   const sort =
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await browseTitles({
+      q,
       type,
       genre,
       sort,

@@ -17,7 +17,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Styling**: Tailwind CSS + shadcn/ui architecture
 - **Typography**: Two-font system loaded via `next/font` (Inter for UI, Sora for Headings and Brand Wordmarks, Tabular numbers for data)
 - **Animation**: Motion (`framer-motion` / `motion`) with strict `prefers-reduced-motion` compliance
-- **Theme**: `next-themes` (Dark theme default + Rebuilt warm Light theme + 5 accent palettes: orange [brand default], purple, cyan, amber, rose)
+- **Theme**: `next-themes` (Dark theme default + Rebuilt warm Light theme; single brand orange/red accent `#FF6A1A` / `--brand-orange`)
 - **Database & Auth**: Supabase (PostgreSQL + Auth) via `@supabase/ssr`
 - **ORM & Migrations**: Drizzle ORM + `drizzle-kit`
 - **Code Quality**: ESLint + Prettier (with Tailwind plugin)
@@ -31,11 +31,11 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Brand Identity & Colors (CSS Variables in `src/styles/tokens.css`)
 
-- **Brand Orange**: `#FF6A1A` (`--brand-orange` / default `--primary`)
+- **Brand Orange**: `#FF6A1A` (`--brand-orange` / fixed `--primary` across light and dark modes)
 - **Brand Red**: `#FF3D2E` (`--brand-red`)
-- **Brand Gradient**: `linear-gradient(135deg, #FF7A1A 0%, #FF3D2E 100%)` (`--brand-gradient` - for logo mark, key CTAs, and hero accents only)
-- **Selectable Accents**: Orange (default), Purple (`#8B5CF6`), Cyan (`#06B6D4`), Amber (`#F59E0B`), Rose (`#F43F5E`)
+- **Brand Gradient**: `linear-gradient(135deg, #FF7A1A 0%, #FF3D2E 100%)` (`--brand-gradient` - for logo mark, key CTAs, gauge fill, and hero accents)
 - **Verdict Tier Colors (Fixed & Decoupled)**: Tier 1 Skip: Danger (`#EF4444`), Tier 2 Decent: Amber (`#F59E0B`), Tier 3 Recommended: Cyan (`#06B6D4`), Tier 4 Masterpiece: Purple (`#8B5CF6`).
+- **Single Brand Accent Theme**: User-selectable accents (purple, cyan, amber, rose) are removed; the app strictly uses the Kanon brand orange/red color scheme with Dark / Light / System modes.
 
 ### Dark Mode Tokens (Default)
 
@@ -76,20 +76,29 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ## 4. Component Inventory (`src/components/`)
 
-- **Primitives (`src/components/ui/`)**: `BrandLogo`, `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge`, `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`, `SampleDataNote` (centralized mock preview indicator).
+- **Primitives (`src/components/ui/`)**: `BrandLogo`, `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge` (solid dark base `#0B0C10` with high contrast against all cover palettes), `VerdictBadge` (distinct rounded pill with colored indicator dot and label), `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`, `SampleDataNote` (centralized mock preview indicator).
 - **Domain Components (`src/components/ui/`)**:
   - `TitleCard`: CSS gradient poster placeholder, metadata, hover lift.
   - `TitleRow` & `TitleGrid`: Responsive carousel row with navigation buttons and multi-column grid.
   - `VerdictSelector`: 4-tier verdict picker (_Skip_, _Decent_, _Recommended_, _Masterpiece_) defined centrally in `src/lib/verdict-config.ts`.
-  - `VerdictMeter`: Semicircle animated SVG gauge + segmented breakdown.
+  - `VerdictMeter` (v2 Option A): Semicircle arc gauge with continuous brand gradient (`#FF6A1A` -> `#FF3D2E`) fill, dark background track, centered weighted score + "/10", "Dominant: [Verdict]" indicator, and 4-tier fixed semantic breakdown legend (`Skip`, `Decent`, `Recommended`, `Masterpiece`) below. Low-vote fallback state (< 3 ratings) preserved.
   - `StatusSelect`: Library status menu (_Watching/Reading_, _Completed_, _Plan to_, _On Hold_, _Dropped_).
   - `ReviewCard`: Review card with spoiler blur toggle, like counter, and a11y screen-reader protection.
+- **Feed Components (`src/components/feed/`)**:
+  - `ReviewPostCard`: Trading-card hierarchy with large centered generated cover art visual anchor at top, title name, distinct `VerdictBadge` pill, full review text with collapsible spoiler reveal, like counter & reaction action, and compact author footer.
+  - `CollectionPostCard`: Featured first title card visual prominence with horizontal mini-strip of remaining titles and click-through navigation.
 - **Layout Shell (`src/components/layout/`)**:
   - `Header`: Desktop navigation, search trigger (`⌘K`), notification icon, theme popover, avatar menu, BrandLogo lockup.
   - `MobileTabBar`: Fixed bottom navigation with safe-area insets.
-  - `GlobalSearch`: Quick search modal overlay with keyboard shortcut (`⌘K` / `Ctrl+K`).
-  - `ThemeSwitcher`: Color mode (`dark`/`light`/`auto`) + 5-accent selector (`orange` [brand], `purple`, `cyan`, `amber`, `rose`).
+  - `GlobalSearch`: Quick search modal overlay with keyboard shortcut (`⌘K` / `Ctrl+K`), debounced `/api/search` query, and responsive mobile dialog.
+  - `ThemeSwitcher`: Color mode selector (`dark` / `light` / `system`) using brand orange accent.
   - `Footer`: Legal links and branding.
+
+---
+
+## 4.1 Display & Text Cleaners (`src/lib/utils.ts`)
+
+- `cleanSynopsis(text)`: Display-layer utility that strips trailing database ingestion artifacts (e.g. `[Written by MAL Rewrite]`, `(Source: ...)`, `[Source: ...]`) while keeping raw stored provenance in the database unchanged.
 
 ---
 

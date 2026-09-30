@@ -27,6 +27,13 @@ export interface Title {
   rank: number;
   popularity: number;
   coverImageUrl?: string | null;
+  episodes?: number | null;
+  chapters?: number | null;
+  volumes?: number | null;
+  durationMinutes?: number | null;
+  countryOfOrigin?: string | null;
+  ageRating?: string | null;
+  rawStatus?: string | null;
   coverGradient: string;
   backdropGradient: string;
   verdictDistribution: {

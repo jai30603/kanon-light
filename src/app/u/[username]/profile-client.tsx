@@ -6,7 +6,7 @@ import { UserProfile } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ReviewCard } from "@/components/ui/review-card";
-import { TypeBadge } from "@/components/ui/badge";
+import { TypeBadge, VerdictBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Card } from "@/components/ui/card";
@@ -36,7 +36,6 @@ import {
   Globe,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
-import { cn } from "@/lib/utils";
 
 export interface ProfileClientViewProps {
   profile: UserProfile;
@@ -394,14 +393,11 @@ export function ProfileClientView({
                         <div className="flex items-center justify-between gap-1">
                           <TypeBadge type={item.title.type} size="sm" />
                           {item.userVerdict && (
-                            <span
-                              className={cn(
-                                "py-0.2 rounded-[var(--radius-button)] border px-1.5 font-mono text-[10px] font-semibold",
-                                VERDICT_CONFIG[item.userVerdict].badgeClass
-                              )}
-                            >
-                              {VERDICT_CONFIG[item.userVerdict].label}
-                            </span>
+                            <VerdictBadge
+                              verdict={item.userVerdict}
+                              short
+                              className="px-1.5 py-0 text-[10px]"
+                            />
                           )}
                         </div>
 

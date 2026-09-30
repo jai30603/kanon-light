@@ -7,15 +7,13 @@ import {
   setLibraryStatusAction,
   removeFromLibraryAction,
 } from "@/features/library/actions";
-import { TypeBadge } from "@/components/ui/badge";
+import { TypeBadge, VerdictBadge } from "@/components/ui/badge";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusSelect } from "@/components/ui/status-select";
-import { VERDICT_CONFIG } from "@/lib/verdict-config";
 import { useToast } from "@/components/ui/toast";
 import { LibraryStatus } from "@/lib/types";
 import { Plus, Minus, Trash2, BookOpen } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
-import { cn } from "@/lib/utils";
 
 interface LibraryClientProps {
   initialEntries: UserLibraryItem[];
@@ -248,14 +246,11 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                       <div className="flex items-center justify-between gap-1">
                         <TypeBadge type={item.title.type} size="sm" />
                         {item.userVerdict && (
-                          <span
-                            className={cn(
-                              "py-0.2 rounded-[var(--radius-button)] border px-1.5 font-mono text-[10px] font-semibold",
-                              VERDICT_CONFIG[item.userVerdict].badgeClass
-                            )}
-                          >
-                            {VERDICT_CONFIG[item.userVerdict].label}
-                          </span>
+                          <VerdictBadge
+                            verdict={item.userVerdict}
+                            short
+                            className="px-2 py-0 text-[10px]"
+                          />
                         )}
                       </div>
 

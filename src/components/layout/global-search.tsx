@@ -145,7 +145,7 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="border-border bg-surface top-[20%] max-w-xl translate-y-0 overflow-hidden p-0 shadow-2xl"
+          className="border-border bg-surface top-[15%] w-[calc(100%-2rem)] max-w-xl translate-y-0 overflow-hidden p-0 shadow-2xl sm:top-[20%] sm:w-full"
           onKeyDown={handleKeyDown}
         >
           <DialogTitle className="sr-only">Catalog Global Search</DialogTitle>

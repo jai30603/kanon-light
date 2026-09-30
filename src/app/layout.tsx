@@ -60,24 +60,6 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var a = localStorage.getItem('kanon-accent');
-                  if (a) {
-                    document.documentElement.setAttribute('data-accent', a);
-                  } else {
-                    document.documentElement.setAttribute('data-accent', 'orange');
-                  }
-                } catch(e) {}
-              })();
-            `,
-          }}
-        />
-      </head>
       <body
         className={`${inter.variable} ${sora.variable} bg-background text-text flex min-h-screen flex-col font-sans antialiased`}
       >

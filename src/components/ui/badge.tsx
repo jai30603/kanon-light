@@ -48,7 +48,7 @@ function Badge({ className, variant, size, ...props }: BadgeProps) {
   );
 }
 
-// Specialized TypeBadge (Anime, Manga, Manhwa) — Fixed decoupled token colors
+// Specialized TypeBadge (Anime, Manga, Manhwa) — Solid background with maximum contrast over any cover art
 export function TypeBadge({
   type,
   className,
@@ -58,28 +58,118 @@ export function TypeBadge({
   className?: string;
   size?: "sm" | "default";
 }) {
-  const typeConfig: Record<
-    MediaType,
-    { label: string; variant: "orange" | "cyan" | "amber" }
-  > = {
-    anime: { label: "ANIME", variant: "orange" },
-    manhwa: { label: "MANHWA", variant: "cyan" },
-    manga: { label: "MANGA", variant: "amber" },
+  const typeConfig: Record<MediaType, { label: string; style: string }> = {
+    anime: {
+      label: "ANIME",
+      style: "bg-[#0B0C10] text-brand-orange border-brand-orange/60 shadow-md",
+    },
+    manhwa: {
+      label: "MANHWA",
+      style: "bg-[#0B0C10] text-cyan border-cyan/60 shadow-md",
+    },
+    manga: {
+      label: "MANGA",
+      style: "bg-[#0B0C10] text-amber border-amber/60 shadow-md",
+    },
   };
 
   const config = typeConfig[type] || {
     label: type.toUpperCase(),
-    variant: "default",
+    style: "bg-[#0B0C10] text-text border-border shadow-md",
   };
 
   return (
-    <Badge
-      variant={config.variant}
-      size={size}
-      className={cn("font-mono font-bold tracking-wider uppercase", className)}
+    <span
+      className={cn(
+        "inline-flex items-center rounded-[4px] border font-mono font-extrabold tracking-widest uppercase select-none",
+        size === "sm"
+          ? "px-1.5 py-0.5 text-[9px] leading-tight"
+          : "px-2 py-0.5 text-[11px] leading-tight",
+        config.style,
+        className
+      )}
     >
       {config.label}
-    </Badge>
+    </span>
+  );
+}
+
+// Specialized VerdictBadge (Skip, Decent, Recommended, Masterpiece) — Distinct pill with colored indicator dot
+export function VerdictBadge({
+  verdict,
+  short = false,
+  className,
+}: {
+  verdict: number;
+  short?: boolean;
+  className?: string;
+}) {
+  const level = verdict as 1 | 2 | 3 | 4;
+  const configMap: Record<
+    1 | 2 | 3 | 4,
+    {
+      label: string;
+      shortLabel: string;
+      bgClass: string;
+      borderClass: string;
+      textClass: string;
+      dotClass: string;
+    }
+  > = {
+    1: {
+      label: "Skip",
+      shortLabel: "Skip",
+      bgClass: "bg-danger/15",
+      borderClass: "border-danger/40",
+      textClass: "text-danger",
+      dotClass: "bg-danger",
+    },
+    2: {
+      label: "Decent",
+      shortLabel: "Decent",
+      bgClass: "bg-amber/15",
+      borderClass: "border-amber/40",
+      textClass: "text-amber",
+      dotClass: "bg-amber",
+    },
+    3: {
+      label: "Recommended",
+      shortLabel: "Rec",
+      bgClass: "bg-cyan/15",
+      borderClass: "border-cyan/40",
+      textClass: "text-cyan",
+      dotClass: "bg-cyan",
+    },
+    4: {
+      label: "Masterpiece",
+      shortLabel: "Peak",
+      bgClass: "bg-purple/15",
+      borderClass: "border-purple/40",
+      textClass: "text-purple",
+      dotClass: "bg-purple",
+    },
+  };
+
+  const cfg = configMap[level] || configMap[2];
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide select-none",
+        cfg.bgClass,
+        cfg.borderClass,
+        cfg.textClass,
+        className
+      )}
+    >
+      <span
+        className={cn(
+          "h-1.5 w-1.5 shrink-0 rounded-full shadow-xs",
+          cfg.dotClass
+        )}
+      />
+      <span>{short ? cfg.shortLabel : cfg.label}</span>
+    </span>
   );
 }
 

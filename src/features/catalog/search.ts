@@ -17,6 +17,7 @@ export interface SearchResult {
   title: string;
   year: number;
   genres: string[];
+  coverImageUrl?: string | null;
   reason?: string;
   score?: number;
 }

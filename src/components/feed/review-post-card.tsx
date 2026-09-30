@@ -3,10 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { UserAvatar } from "@/components/ui/avatar";
-import { TypeBadge } from "@/components/ui/badge";
+import { TypeBadge, VerdictBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { GeneratedCover } from "@/components/ui/generated-cover";
-import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
 import { FeedPost } from "@/features/feed/queries";
 import { toggleReviewLikeAction } from "@/features/reviews/actions";
 import { Heart, Eye, EyeOff, MessageSquare } from "lucide-react";
@@ -47,9 +46,6 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
 
   if (!review) return null;
 
-  const verdictOption =
-    VERDICT_CONFIG[review.verdict as VerdictLevel] || VERDICT_CONFIG[2];
-
   const handleLikeToggle = async () => {
     if (!currentUserId || isLiking) return;
 
@@ -79,104 +75,70 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
   };
 
   return (
-    <Card className="border-border bg-surface hover:border-border/80 transition-colors">
-      <div className="space-y-3.5 p-4 sm:p-5">
-        {/* Post Header: Author + Timestamp */}
-        <div className="flex items-center justify-between gap-3">
+    <Card className="border-border bg-surface hover:border-border/80 shadow-sm transition-all">
+      <div className="space-y-4 p-4 sm:p-5">
+        {/* Trading Card Visual Anchor: Large Centered Cover Art */}
+        <div className="flex flex-col items-center">
           <Link
-            href={`/u/${post.author.username}`}
-            className="group flex min-w-0 items-center gap-2.5 focus:outline-none"
+            href={`/title/${review.titleSlug}`}
+            className="group relative block aspect-[2/3] w-40 overflow-hidden rounded-[var(--radius-button)] shadow-xl transition-transform duration-200 hover:scale-[1.03] sm:w-48"
           >
-            <UserAvatar
-              username={post.author.username}
-              avatarColor={post.author.avatarColor}
-              size="sm"
-            />
-            <div className="min-w-0">
-              <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
-                {post.author.displayName || post.author.username}
-              </span>
-              <span className="text-muted block truncate font-mono text-[11px]">
-                @{post.author.username}
-              </span>
-            </div>
-          </Link>
-
-          <span className="text-muted shrink-0 font-mono text-[11px]">
-            {formatRelativeTime(post.createdAt)}
-          </span>
-        </div>
-
-        {/* Title Lockup Strip with GeneratedCover */}
-        <Link
-          href={`/title/${review.titleSlug}`}
-          className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2 transition-colors focus:outline-none"
-        >
-          <div className="flex min-w-0 items-center gap-3">
             <GeneratedCover
               id={review.titleId}
               title={review.titleName}
               type={review.titleType}
               year={review.titleYear}
               coverUrl={review.titleCoverUrl}
-              size="xs"
+              size="md"
               aspectRatio="poster"
               showTypeBadge={false}
               showDetails={false}
-              className="h-11 w-8 shrink-0 shadow-xs"
+              className="h-full w-full object-cover"
             />
-            <div className="min-w-0">
-              <div className="text-text group-hover:text-primary truncate text-xs font-semibold">
-                {review.titleName}
-              </div>
-              <div className="text-muted flex items-center gap-2 text-[11px]">
-                <span className="font-mono">{review.titleYear || "—"}</span>
-                <span>•</span>
-                <span className="text-muted/80 capitalize">
-                  {review.titleType} Review
-                </span>
-              </div>
+          </Link>
+
+          {/* Title Header Lockup */}
+          <div className="mt-3 max-w-md space-y-1.5 text-center">
+            <Link
+              href={`/title/${review.titleSlug}`}
+              className="text-text hover:text-primary font-heading block truncate text-base font-bold transition-colors sm:text-lg"
+            >
+              {review.titleName}
+            </Link>
+
+            <div className="flex items-center justify-center gap-2">
+              <TypeBadge type={review.titleType} size="sm" />
+              <span className="text-muted font-mono text-xs">
+                {review.titleYear || "—"}
+              </span>
+            </div>
+
+            {/* Centered Distinct Verdict Pill */}
+            <div className="flex justify-center pt-1">
+              <VerdictBadge verdict={review.verdict} />
             </div>
           </div>
+        </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <TypeBadge type={review.titleType} size="sm" />
-            {/* Decoupled, Fixed Verdict Badge */}
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-[var(--radius-button)] px-2 py-0.5 text-xs font-semibold",
-                verdictOption.textClass
-              )}
-              style={{
-                backgroundColor: `color-mix(in srgb, ${verdictOption.colorVar} 15%, transparent)`,
-                borderColor: `color-mix(in srgb, ${verdictOption.colorVar} 40%, transparent)`,
-                borderWidth: "1px",
-              }}
-            >
-              <span>{verdictOption.shortLabel}</span>
-            </span>
-          </div>
-        </Link>
-
-        {/* Review Body */}
-        <div className="space-y-2">
+        {/* Review Text Body with Accessible Spoiler Blur Toggle */}
+        <div className="border-border/50 bg-surface-2/40 space-y-2 rounded-[var(--radius-button)] border p-3.5">
           {review.containsSpoilers && (
-            <div className="flex items-center justify-between">
-              <span className="border-danger/30 bg-danger/10 text-danger inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold">
+            <div className="border-border/40 flex items-center justify-between border-b pb-2">
+              <span className="border-danger/40 bg-danger/15 text-danger inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase">
                 Contains Spoilers
               </span>
               <button
                 type="button"
                 onClick={() => setRevealSpoiler(!revealSpoiler)}
-                className="text-muted hover:text-text cursor-pointer text-[11px] font-medium"
+                className="text-text-secondary hover:text-text cursor-pointer text-xs font-medium transition-colors"
               >
                 {revealSpoiler ? (
                   <span className="flex items-center gap-1">
-                    <EyeOff className="h-3 w-3" /> Hide Spoilers
+                    <EyeOff className="h-3.5 w-3.5" /> Hide
                   </span>
                 ) : (
                   <span className="flex items-center gap-1">
-                    <Eye className="h-3 w-3" /> Reveal Spoilers
+                    <Eye className="h-3.5 w-3.5" /> Reveal
                   </span>
                 )}
               </button>
@@ -185,10 +147,10 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
 
           <div
             className={cn(
-              "text-text/90 text-xs leading-relaxed transition-all duration-200",
+              "text-text/90 text-xs leading-relaxed whitespace-pre-line transition-all duration-200 sm:text-sm",
               review.containsSpoilers &&
                 !revealSpoiler &&
-                "cursor-pointer blur-sm select-none"
+                "cursor-pointer opacity-40 blur-sm select-none"
             )}
             onClick={() => {
               if (review.containsSpoilers && !revealSpoiler) {
@@ -200,36 +162,58 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
           </div>
         </div>
 
-        {/* Footer Actions: Like Counter & Title Link */}
+        {/* Footer: Like Controls + Author & Relative Time */}
         <div className="border-border/50 flex items-center justify-between border-t pt-3">
-          <button
-            type="button"
-            onClick={handleLikeToggle}
-            disabled={!currentUserId || isLiking}
-            className={cn(
-              "flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium transition-colors",
-              hasLiked
-                ? "text-rose bg-rose/10"
-                : "text-muted hover:text-text hover:bg-surface-2",
-              !currentUserId && "cursor-default opacity-70"
-            )}
-            aria-label={hasLiked ? "Unlike review" : "Like review"}
-          >
-            <Heart
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleLikeToggle}
+              disabled={!currentUserId || isLiking}
               className={cn(
-                "h-3.5 w-3.5",
-                hasLiked && "text-rose fill-current"
+                "flex items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-colors",
+                hasLiked
+                  ? "text-rose bg-rose/15 border-rose/30 border"
+                  : "text-muted hover:text-text hover:bg-surface-2 border border-transparent",
+                !currentUserId && "cursor-default opacity-70"
               )}
-            />
-            <span className="font-mono text-[11px]">{likeCount}</span>
-          </button>
+              aria-label={hasLiked ? "Unlike review" : "Like review"}
+            >
+              <Heart
+                className={cn(
+                  "h-3.5 w-3.5",
+                  hasLiked && "text-rose fill-current"
+                )}
+              />
+              <span className="font-mono text-xs">{likeCount}</span>
+            </button>
 
+            <Link
+              href={`/title/${review.titleSlug}`}
+              className="text-muted hover:text-primary hidden items-center gap-1 text-xs font-medium transition-colors sm:flex"
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span>Title Page</span>
+            </Link>
+          </div>
+
+          {/* Author Lockup & Relative Time */}
           <Link
-            href={`/title/${review.titleSlug}`}
-            className="text-muted hover:text-primary flex items-center gap-1 text-[11px] font-medium transition-colors"
+            href={`/u/${post.author.username}`}
+            className="group flex items-center gap-2 focus:outline-none"
           >
-            <MessageSquare className="h-3 w-3" />
-            <span>Discussion & Title Page</span>
+            <UserAvatar
+              username={post.author.username}
+              avatarColor={post.author.avatarColor}
+              size="sm"
+            />
+            <div className="text-right">
+              <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
+                {post.author.displayName || post.author.username}
+              </span>
+              <span className="text-muted block font-mono text-[10px]">
+                {formatRelativeTime(post.createdAt)}
+              </span>
+            </div>
           </Link>
         </div>
       </div>

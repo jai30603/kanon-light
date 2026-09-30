@@ -11,7 +11,10 @@ import {
 } from "@/features/ratings/queries";
 import { getUserTitleLibraryStatus } from "@/features/library/queries";
 import { getTitleReviews } from "@/features/reviews/queries";
-import { getUserCollectionsForTitle } from "@/features/collections/queries";
+import {
+  getUserCollectionsForTitle,
+  getPublicCollectionsFeaturingTitle,
+} from "@/features/collections/queries";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { SessionUser } from "@/lib/types";
 import { TitleClientView } from "./title-client";
@@ -95,6 +98,7 @@ export default async function TitlePage({ params }: PageProps) {
     verdictSummary,
     reviewsResult,
     userCollections,
+    featuredCollections,
   ] = await Promise.all([
     getRelatedTitles(title.id, 6),
     getUserRating(title.id, session?.user.id),
@@ -107,6 +111,7 @@ export default async function TitlePage({ params }: PageProps) {
     session?.user.id
       ? getUserCollectionsForTitle(session.user.id, title.id)
       : Promise.resolve([]),
+    getPublicCollectionsFeaturingTitle(title.id, 5),
   ]);
 
   return (
@@ -127,6 +132,7 @@ export default async function TitlePage({ params }: PageProps) {
         initialReviews={reviewsResult.items}
         relatedTitles={related}
         initialUserCollections={userCollections}
+        featuredInCollections={featuredCollections}
       />
     </div>
   );

@@ -285,3 +285,80 @@ export async function getUserCollectionsForTitle(
 
   return results;
 }
+
+export interface PublicFeaturedCollection {
+  id: string;
+  name: string;
+  description: string | null;
+  itemCount: number;
+  updatedAt: Date;
+  owner: {
+    username: string;
+    displayName: string | null;
+    avatarColor: string;
+  };
+}
+
+/**
+ * Retrieve up to N public collections containing a given title, ordered by updatedAt desc
+ */
+export async function getPublicCollectionsFeaturingTitle(
+  titleId: string,
+  limit: number = 5
+): Promise<PublicFeaturedCollection[]> {
+  const rows = await db
+    .select({
+      id: schema.collections.id,
+      name: schema.collections.name,
+      description: schema.collections.description,
+      updatedAt: schema.collections.updatedAt,
+      ownerUsername: schema.profiles.username,
+      ownerDisplayName: schema.profiles.displayName,
+      ownerAvatarColor: schema.profiles.avatarColor,
+    })
+    .from(schema.collectionItems)
+    .innerJoin(
+      schema.collections,
+      eq(schema.collectionItems.collectionId, schema.collections.id)
+    )
+    .innerJoin(
+      schema.profiles,
+      eq(schema.collections.userId, schema.profiles.id)
+    )
+    .where(
+      and(
+        eq(schema.collectionItems.titleId, titleId),
+        eq(schema.collections.isPublic, true)
+      )
+    )
+    .orderBy(desc(schema.collections.updatedAt))
+    .limit(limit);
+
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const results = await Promise.all(
+    rows.map(async (r) => {
+      const res = await db
+        .select({ count: count() })
+        .from(schema.collectionItems)
+        .where(eq(schema.collectionItems.collectionId, r.id));
+
+      return {
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        itemCount: res[0]?.count || 0,
+        updatedAt: r.updatedAt,
+        owner: {
+          username: r.ownerUsername,
+          displayName: r.ownerDisplayName,
+          avatarColor: r.ownerAvatarColor,
+        },
+      };
+    })
+  );
+
+  return results;
+}

@@ -8,13 +8,14 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { GenreChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { BookOpen, Loader2 } from "lucide-react";
+import { BookOpen, Loader2, Search, X } from "lucide-react";
 
 export interface BrowseClientProps {
   initialItems: Title[];
   initialNextCursor: string | null;
   totalCount: number;
   genres: Array<{ id: string; slug: string; name: string; count: number }>;
+  currentQuery?: string;
   currentType: string;
   currentGenre: string;
   currentSort: string;
@@ -25,6 +26,7 @@ export function BrowseClient({
   initialNextCursor,
   totalCount,
   genres,
+  currentQuery = "",
   currentType,
   currentGenre,
   currentSort,
@@ -33,6 +35,7 @@ export function BrowseClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  const [searchInput, setSearchInput] = React.useState(currentQuery);
   const [extraItems, setExtraItems] = React.useState<Title[]>([]);
   const [nextCursor, setNextCursor] = React.useState<string | null>(
     initialNextCursor
@@ -61,6 +64,16 @@ export function BrowseClient({
     router.push(`${pathname}?${params.toString()}`);
   };
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateFilters("q", searchInput.trim());
+  };
+
+  const handleClearSearch = () => {
+    setSearchInput("");
+    updateFilters("q", "");
+  };
+
   const toggleGenre = (genreSlug: string) => {
     if (genreSlug === "all") {
       updateFilters("genre", "all");
@@ -87,6 +100,7 @@ export function BrowseClient({
 
     try {
       const params = new URLSearchParams();
+      if (currentQuery) params.set("q", currentQuery);
       if (currentType !== "all") params.set("type", currentType);
       if (currentGenre !== "all") params.set("genre", currentGenre);
       if (currentSort) params.set("sort", currentSort);
@@ -120,6 +134,42 @@ export function BrowseClient({
 
       {/* Filter Toolbar */}
       <div className="border-border bg-surface space-y-4 rounded-[var(--radius-panel)] border p-4">
+        {/* Search Input Bar in Browse Toolbar */}
+        <form
+          onSubmit={handleSearchSubmit}
+          className="relative flex items-center"
+        >
+          <Search className="text-muted pointer-events-none absolute left-3 h-4 w-4" />
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search titles within catalog..."
+            aria-label="Search titles in browse catalog"
+            className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus-visible:ring-primary w-full rounded-[var(--radius-input)] border py-2 pr-20 pl-9 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+          />
+          <div className="absolute right-1.5 flex items-center gap-1">
+            {searchInput && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                aria-label="Clear search query"
+                className="text-muted hover:text-text cursor-pointer p-1 transition-colors"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <Button
+              type="submit"
+              size="sm"
+              variant="default"
+              className="h-7 px-2.5 text-xs"
+            >
+              Search
+            </Button>
+          </div>
+        </form>
+
         <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
           {/* Type Filter */}
           <SegmentedControl
@@ -170,20 +220,36 @@ export function BrowseClient({
 
       {/* Catalog Grid & States */}
       <div className="space-y-4">
-        <div className="text-muted flex items-center justify-between font-mono text-xs">
+        <div className="text-muted flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
           <span>
             Showing <strong className="text-text">{items.length}</strong> of{" "}
             <strong className="text-text">{totalCount}</strong> titles
+            {currentQuery && (
+              <span className="text-primary ml-1.5 font-sans font-medium">
+                matching &ldquo;{currentQuery}&rdquo;
+              </span>
+            )}
           </span>
-          {selectedGenres.length > 0 && (
-            <button
-              type="button"
-              onClick={() => updateFilters("genre", "all")}
-              className="text-primary text-[11px] hover:underline"
-            >
-              Clear Genre Filter ({selectedGenres.length})
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {currentQuery && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="text-primary text-[11px] hover:underline"
+              >
+                Clear Search
+              </button>
+            )}
+            {selectedGenres.length > 0 && (
+              <button
+                type="button"
+                onClick={() => updateFilters("genre", "all")}
+                className="text-primary text-[11px] hover:underline"
+              >
+                Clear Genre Filter ({selectedGenres.length})
+              </button>
+            )}
+          </div>
         </div>
 
         {items.length === 0 ? (

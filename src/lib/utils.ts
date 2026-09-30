@@ -42,3 +42,34 @@ export function sanitizeNextUrl(next: string | null | undefined): string {
 
   return trimmed;
 }
+
+/**
+ * Strips trailing attribution artifacts (e.g. "[Written by MAL Rewrite]", "(Source: ...)")
+ * from synopsis text for clean UI presentation without touching underlying database records.
+ */
+export function cleanSynopsis(synopsis?: string | null): string {
+  if (!synopsis) return "";
+
+  let cleaned = synopsis.trim();
+
+  // Repeatedly strip any trailing bracketed or parenthesized attribution credit
+  const trailingCreditPatterns = [
+    /\s*\[(?:written by|source:?|from)\s+[^\]]+\]\s*$/i,
+    /\s*\((?:written by|source:?|from)\s+[^)]+\)\s*$/i,
+    /\s*\[mal rewrite\]\s*$/i,
+    /\s*\(mal rewrite\)\s*$/i,
+  ];
+
+  let matched = true;
+  while (matched) {
+    matched = false;
+    for (const pattern of trailingCreditPatterns) {
+      if (pattern.test(cleaned)) {
+        cleaned = cleaned.replace(pattern, "").trim();
+        matched = true;
+      }
+    }
+  }
+
+  return cleaned;
+}

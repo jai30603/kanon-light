@@ -130,6 +130,13 @@ export function mapRowToTitle(
     rank: row.sourcePopularityRank ?? 999,
     popularity: row.sourcePopularityRank ?? 1000,
     coverImageUrl: row.coverSourceUrl,
+    episodes: row.episodes,
+    chapters: row.chapters,
+    volumes: row.volumes,
+    durationMinutes: row.durationMinutes,
+    countryOfOrigin: row.countryOfOrigin,
+    ageRating: row.ageRating,
+    rawStatus: row.status,
     coverGradient: gradients.cover,
     backdropGradient: gradients.backdrop,
     verdictDistribution: {
@@ -335,6 +342,7 @@ export async function listRecent(
  * Uses (sourcePopularityRank, id) or (createdAt, id) or (title, id) without SQL OFFSET.
  */
 export interface BrowseFilters {
+  q?: string;
   type?: MediaType;
   genre?: string | string[];
   sort?: "latest" | "title" | "popularity";
@@ -377,6 +385,13 @@ export async function browseTitles(
   const conditions = [];
   if (publishCond) conditions.push(publishCond);
   if (filters.type) conditions.push(eq(schema.titles.type, filters.type));
+
+  if (filters.q && filters.q.trim().length > 0) {
+    const searchPattern = `%${filters.q.trim().toLowerCase()}%`;
+    conditions.push(
+      sql`(lower(${schema.titles.title}) LIKE ${searchPattern} OR ${schema.titles.normalizedTitle} LIKE ${searchPattern})`
+    );
+  }
 
   // Multi-genre / single-genre filter support
   let genreSlugs: string[] = [];

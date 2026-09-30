@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Review } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
-import { VERDICT_CONFIG } from "@/lib/verdict-config";
+import { VerdictBadge } from "@/components/ui/badge";
 import {
   Heart,
   MessageSquare,
@@ -38,8 +38,6 @@ export function ReviewCard({
   const [liked, setLiked] = React.useState(Boolean(review.isLikedByViewer));
   const [likesCount, setLikesCount] = React.useState(review.likes);
 
-  const verdictOption = VERDICT_CONFIG[review.verdict];
-
   const handleLike = async () => {
     const nextLiked = !liked;
     setLiked(nextLiked);
@@ -68,7 +66,7 @@ export function ReviewCard({
         className
       )}
     >
-      {/* Header: User Profile + Verdict Badge */}
+      {/* Header: User Profile + Distinct Verdict Badge */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
@@ -91,18 +89,8 @@ export function ReviewCard({
           </Link>
         </div>
 
-        {/* Verdict Badge */}
-        <div
-          className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-button)] border px-2.5 py-1 text-xs font-semibold tracking-wide",
-            verdictOption.bgClass,
-            verdictOption.borderClass,
-            verdictOption.textClass
-          )}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-current" />
-          <span>{verdictOption.label}</span>
-        </div>
+        {/* Distinct Pill Verdict Badge */}
+        <VerdictBadge verdict={review.verdict} />
       </div>
 
       {/* Optional Title Context */}
