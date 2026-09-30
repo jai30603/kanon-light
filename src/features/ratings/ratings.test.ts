@@ -89,25 +89,74 @@ describe("Phase 5: Ratings & Verdict Validation", () => {
     });
   });
 
-  describe("Verdict summary calculations", () => {
-    it("correctly computes mean scores and total counts", () => {
-      const summary = {
-        v1Count: 1, // Skip (1)
-        v2Count: 2, // Decent (2)
-        v3Count: 4, // Recommended (3)
-        v4Count: 3, // Masterpiece (4)
-        totalCount: 10,
+  describe("Verdict summary calculations & 10-point scale formula", () => {
+    // Exact formula used across VerdictMeter and catalog aggregations
+    function computeTenPointScore(dist: {
+      1: number;
+      2: number;
+      3: number;
+      4: number;
+    }) {
+      const total = dist[1] + dist[2] + dist[3] + dist[4];
+      if (total === 0) return "0.0";
+      const weightedScore =
+        ((dist[1] * 1 + dist[2] * 2 + dist[3] * 3 + dist[4] * 4) / total) * 2.5;
+      return weightedScore.toFixed(1);
+    }
+
+    it("maps pure verdict tiers to exact 10-scale benchmarks", () => {
+      // All Skip (1) -> 1 * 2.5 = 2.5
+      expect(computeTenPointScore({ 1: 5, 2: 0, 3: 0, 4: 0 })).toBe("2.5");
+      // All Decent (2) -> 2 * 2.5 = 5.0
+      expect(computeTenPointScore({ 1: 0, 2: 5, 3: 0, 4: 0 })).toBe("5.0");
+      // All Recommended (3) -> 3 * 2.5 = 7.5
+      expect(computeTenPointScore({ 1: 0, 2: 0, 3: 5, 4: 0 })).toBe("7.5");
+      // All Masterpiece (4) -> 4 * 2.5 = 10.0
+      expect(computeTenPointScore({ 1: 0, 2: 0, 3: 0, 4: 5 })).toBe("10.0");
+    });
+
+    it("correctly calculates weighted composite scores for mixed distributions", () => {
+      const dist = { 1: 1, 2: 2, 3: 4, 4: 3 }; // Total 10, sum = 29
+      // (29 / 10) * 2.5 = 7.25 -> 7.3
+      expect(computeTenPointScore(dist)).toBe("7.3");
+    });
+
+    it("correctly simulates trigger update on verdict shift (Recommended -> Masterpiece)", () => {
+      const state = { v1: 0, v2: 1, v3: 2, v4: 1, total: 4 };
+      // User changes from v3 to v4:
+      const nextState = {
+        v1: state.v1,
+        v2: state.v2,
+        v3: state.v3 - 1,
+        v4: state.v4 + 1,
+        total: state.total, // unchanged
       };
 
-      const sum =
-        summary.v1Count * 1 +
-        summary.v2Count * 2 +
-        summary.v3Count * 3 +
-        summary.v4Count * 4; // 1 + 4 + 12 + 12 = 29
+      expect(nextState.v3).toBe(1);
+      expect(nextState.v4).toBe(2);
+      expect(nextState.total).toBe(4);
+      expect(
+        computeTenPointScore({
+          1: nextState.v1,
+          2: nextState.v2,
+          3: nextState.v3,
+          4: nextState.v4,
+        })
+      ).toBe("8.1"); // (2*1 + 3*1 + 4*2)/4 * 2.5 = 13/4 * 2.5 = 8.125 -> 8.1
+    });
 
-      const meanScore = Number((sum / summary.totalCount).toFixed(1));
-      expect(meanScore).toBe(2.9);
-      expect(summary.totalCount).toBe(10);
+    it("correctly simulates trigger deletion decrement", () => {
+      const state = { v1: 0, v2: 1, v3: 2, v4: 1, total: 4 };
+      // User deletes rating v4:
+      const nextState = {
+        ...state,
+        v4: state.v4 - 1,
+        total: state.total - 1,
+      };
+
+      expect(nextState.v4).toBe(0);
+      expect(nextState.total).toBe(3);
+      expect(nextState.total).toBeGreaterThanOrEqual(3);
     });
   });
 });

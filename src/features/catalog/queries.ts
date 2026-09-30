@@ -389,7 +389,7 @@ export async function browseTitles(
   if (filters.q && filters.q.trim().length > 0) {
     const searchPattern = `%${filters.q.trim().toLowerCase()}%`;
     conditions.push(
-      sql`(lower(${schema.titles.title}) LIKE ${searchPattern} OR ${schema.titles.normalizedTitle} LIKE ${searchPattern})`
+      sql`(lower(${schema.titles.title}) LIKE ${searchPattern} OR ${schema.titles.normalizedTitle} LIKE ${searchPattern} OR lower(coalesce(${schema.titles.titleEnglish}, '')) LIKE ${searchPattern})`
     );
   }
 

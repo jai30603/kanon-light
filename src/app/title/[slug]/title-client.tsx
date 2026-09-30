@@ -171,9 +171,21 @@ export function TitleClientView({
     const previousVerdict = userVerdict;
     setUserVerdict(null);
 
+    // Optimistic summary update on removal
+    setSummary((prev) => {
+      const next = { ...prev };
+      if (previousVerdict === 1) next.v1Count = Math.max(0, next.v1Count - 1);
+      if (previousVerdict === 2) next.v2Count = Math.max(0, next.v2Count - 1);
+      if (previousVerdict === 3) next.v3Count = Math.max(0, next.v3Count - 1);
+      if (previousVerdict === 4) next.v4Count = Math.max(0, next.v4Count - 1);
+      next.totalCount = Math.max(0, next.totalCount - 1);
+      return next;
+    });
+
     const res = await removeRatingAction({ titleId: title.id });
     if (!res.success) {
       setUserVerdict(previousVerdict);
+      setSummary(initialSummary);
       toast({
         title: "Failed to remove rating",
         description: res.error || "Please try again.",

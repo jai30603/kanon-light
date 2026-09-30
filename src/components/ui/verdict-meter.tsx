@@ -37,7 +37,7 @@ export function VerdictMeter({
     return (
       <div
         className={cn(
-          "border-border bg-surface space-y-4 rounded-[var(--radius-panel)] border p-5 text-center select-none",
+          "border-border bg-surface flex flex-col space-y-4 rounded-[var(--radius-panel)] border p-5 select-none",
           className
         )}
       >
@@ -47,28 +47,30 @@ export function VerdictMeter({
               Community Verdict
             </h3>
             <p className="text-text-secondary text-[11px]">
-              {total} {total === 1 ? "vote" : "votes"} logged
+              {total} {total === 1 ? "verdict" : "verdicts"} logged
             </p>
           </div>
           <div className="text-right">
-            <span className="text-muted font-mono text-sm font-semibold">
+            <span className="text-muted font-mono text-xs font-semibold">
               —/10
             </span>
           </div>
         </div>
 
-        <div className="space-y-2.5 py-5">
-          <div className="bg-surface-2 text-text-secondary border-border mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
+        <div className="flex flex-col items-center justify-center space-y-3 py-6 text-center">
+          <div className="bg-surface-2 text-text-secondary border-border flex h-12 w-12 items-center justify-center rounded-full border shadow-xs">
             <Gauge className="text-muted h-6 w-6" />
           </div>
-          <p className="font-heading text-text text-sm font-bold">
-            Awaiting Community Consensus
-          </p>
-          <p className="text-muted mx-auto max-w-xs text-xs leading-relaxed">
-            Requires at least {minVotesThreshold} member votes ({total}/
-            {minVotesThreshold} logged). Rate this title to help establish
-            consensus!
-          </p>
+          <div className="space-y-1">
+            <p className="font-heading text-text text-sm font-bold">
+              Awaiting Community Consensus
+            </p>
+            <p className="text-muted mx-auto max-w-xs text-xs leading-relaxed">
+              Requires at least {minVotesThreshold} member ratings ({total}/
+              {minVotesThreshold} logged). Rate this title to help establish
+              consensus!
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -84,7 +86,7 @@ export function VerdictMeter({
     4: Math.round(((distribution[4] || 0) / safeTotal) * 100),
   };
 
-  // Weighted score from 1-4 mapped to 10 scale
+  // Weighted score from 1-4 mapped to 10 scale (Skip=2.5, Decent=5.0, Recommended=7.5, Masterpiece=10.0)
   const weightedScore =
     ((distribution[1] * 1 +
       distribution[2] * 2 +
@@ -109,12 +111,12 @@ export function VerdictMeter({
   return (
     <div
       className={cn(
-        "border-border bg-surface space-y-4 rounded-[var(--radius-panel)] border p-5 select-none",
+        "border-border bg-surface flex flex-col space-y-4 rounded-[var(--radius-panel)] border p-5 select-none",
         className
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="border-border/40 flex items-center justify-between border-b pb-3">
         <div>
           <h3 className="font-heading text-text text-sm font-bold">
             Community Verdict
@@ -131,8 +133,11 @@ export function VerdictMeter({
       </div>
 
       {/* Semicircle Gauge (Option A: Brand Gradient Filled Track) */}
-      <div className="relative flex flex-col items-center justify-center pt-2">
-        <svg viewBox="0 0 200 115" className="w-52 max-w-full overflow-visible">
+      <div className="relative mx-auto flex w-full max-w-[240px] flex-col items-center justify-center pt-2 pb-1">
+        <svg
+          viewBox="0 0 200 115"
+          className="h-auto w-full max-w-[220px] overflow-visible"
+        >
           <defs>
             <linearGradient
               id="brandVerdictArc"
@@ -166,23 +171,23 @@ export function VerdictMeter({
             initial={{ strokeDashoffset: arcLength }}
             animate={{ strokeDashoffset }}
             transition={{
-              duration: 1,
+              duration: 0.8,
               ease: "easeOut",
             }}
           />
         </svg>
 
-        {/* Center Score & Dominant Label */}
-        <div className="absolute bottom-1 flex flex-col items-center text-center">
-          <div className="flex items-baseline justify-center gap-0.5">
-            <span className="font-heading text-text font-mono text-3xl font-black tracking-tight sm:text-4xl">
+        {/* Center Scoreboard & Dominant Label */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 flex flex-col items-center justify-center text-center">
+          <div className="flex items-baseline justify-center gap-1">
+            <span className="font-heading text-text font-mono text-3xl font-black tracking-tight tabular-nums sm:text-4xl">
               {weightedAvg}
             </span>
             <span className="text-muted font-mono text-xs font-semibold">
               /10
             </span>
           </div>
-          <div className="mt-0.5 flex items-center gap-1.5 text-xs">
+          <div className="mt-0.5 flex items-center justify-center gap-1.5 text-xs">
             <span className="text-muted font-mono text-[10px] tracking-wider uppercase">
               Dominant:
             </span>
@@ -198,15 +203,15 @@ export function VerdictMeter({
         </div>
       </div>
 
-      {/* Breakdown Legend Grid below the Arc */}
+      {/* Breakdown Legend Grid: 2x2 on narrow mobile (360px+), 4-across on sm+ screens */}
       {showLegend && (
-        <div className="border-border/50 grid grid-cols-2 gap-2 border-t pt-3 sm:grid-cols-4">
+        <div className="border-border/40 grid grid-cols-2 gap-2 border-t pt-3 sm:grid-cols-4">
           {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
             const option = VERDICT_CONFIG[lvl];
             return (
               <div
                 key={lvl}
-                className="bg-surface-2/60 border-border/60 flex items-center gap-2 rounded-[var(--radius-button)] border px-2.5 py-1.5"
+                className="bg-surface-2/70 border-border/60 flex items-center gap-2 rounded-[var(--radius-button)] border px-2.5 py-1.5"
               >
                 <div
                   className="h-2 w-2 shrink-0 rounded-full shadow-xs"
@@ -217,7 +222,7 @@ export function VerdictMeter({
                     <span className="text-text truncate font-medium">
                       {option.label}
                     </span>
-                    <span className="text-muted font-mono font-semibold">
+                    <span className="text-muted font-mono font-semibold tabular-nums">
                       {percentages[lvl]}%
                     </span>
                   </div>

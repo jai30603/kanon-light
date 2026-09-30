@@ -72,13 +72,17 @@ export async function searchTitles(
         t.slug,
         t.type,
         t.title,
+        t.title_english,
         t.year,
         t.source_popularity_rank,
         GREATEST(
           CASE 
-            WHEN lower(t.title) LIKE ${prefixPattern} OR t.normalized_title LIKE ${prefixPattern} THEN 1.0
-            WHEN lower(t.title) LIKE ${containsPattern} OR t.normalized_title LIKE ${containsPattern} THEN 0.85
-            ELSE similarity(t.normalized_title, ${normalized})
+            WHEN lower(t.title) LIKE ${prefixPattern} OR t.normalized_title LIKE ${prefixPattern} OR lower(coalesce(t.title_english, '')) LIKE ${prefixPattern} THEN 1.0
+            WHEN lower(t.title) LIKE ${containsPattern} OR t.normalized_title LIKE ${containsPattern} OR lower(coalesce(t.title_english, '')) LIKE ${containsPattern} THEN 0.85
+            ELSE GREATEST(
+              similarity(t.normalized_title, ${normalized}),
+              similarity(coalesce(t.title_english, ''), ${normalized})
+            )
           END,
           COALESCE(MAX(
             CASE 
@@ -89,9 +93,9 @@ export async function searchTitles(
           ), 0)
         ) AS match_score,
         CASE 
-          WHEN lower(t.title) LIKE ${prefixPattern} OR t.normalized_title LIKE ${prefixPattern} THEN 'exact_prefix'
-          WHEN lower(t.title) LIKE ${containsPattern} OR t.normalized_title LIKE ${containsPattern} THEN 'title_contains'
-          WHEN similarity(t.normalized_title, ${normalized}) >= 0.2 THEN 'title_similarity'
+          WHEN lower(t.title) LIKE ${prefixPattern} OR t.normalized_title LIKE ${prefixPattern} OR lower(coalesce(t.title_english, '')) LIKE ${prefixPattern} THEN 'exact_prefix'
+          WHEN lower(t.title) LIKE ${containsPattern} OR t.normalized_title LIKE ${containsPattern} OR lower(coalesce(t.title_english, '')) LIKE ${containsPattern} THEN 'title_contains'
+          WHEN similarity(t.normalized_title, ${normalized}) >= 0.2 OR similarity(coalesce(t.title_english, ''), ${normalized}) >= 0.2 THEN 'title_similarity'
           WHEN MAX(CASE WHEN a.normalized_name LIKE ${prefixPattern} THEN 1 ELSE 0 END) = 1 THEN 'alt_name_prefix'
           ELSE 'alt_name_similarity'
         END AS match_reason
@@ -103,19 +107,21 @@ export async function searchTitles(
         AND (
           lower(t.title) LIKE ${containsPattern}
           OR t.normalized_title LIKE ${containsPattern}
+          OR lower(coalesce(t.title_english, '')) LIKE ${containsPattern}
           OR similarity(t.normalized_title, ${normalized}) >= 0.15
+          OR similarity(coalesce(t.title_english, ''), ${normalized}) >= 0.15
           OR a.normalized_name LIKE ${containsPattern}
           OR similarity(a.normalized_name, ${normalized}) >= 0.15
         )
-      GROUP BY t.id, t.slug, t.type, t.title, t.year, t.cover_source_url, t.source_popularity_rank, t.normalized_title
+      GROUP BY t.id, t.slug, t.type, t.title, t.title_english, t.year, t.source_popularity_rank, t.normalized_title
     )
     SELECT 
       id,
       slug,
       type,
       title,
+      title_english,
       year,
-      cover_source_url,
       match_score,
       match_reason
     FROM matched_titles
@@ -132,8 +138,8 @@ export async function searchTitles(
     slug: string;
     type: string;
     title: string;
+    title_english?: string | null;
     year: number | null;
-    cover_source_url?: string | null;
     match_score: number | string;
     match_reason: string;
   }>;
@@ -165,9 +171,9 @@ export async function searchTitles(
     id: r.id,
     slug: r.slug,
     type: r.type as MediaType,
-    title: r.title,
+    title: r.title_english || r.title,
     year: r.year ?? 2024,
-    coverImageUrl: r.cover_source_url,
+    coverImageUrl: null,
     genres: genresByTitle.get(r.id) || [],
     reason: r.match_reason,
     score: Number(r.match_score),
