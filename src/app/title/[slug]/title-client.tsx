@@ -53,6 +53,11 @@ import {
   Globe,
   ShieldAlert,
   ArrowRight,
+  Tv,
+  BookOpen,
+  BookMarked,
+  Timer,
+  MessageSquare,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn, cleanSynopsis } from "@/lib/utils";
@@ -780,7 +785,10 @@ export function TitleClientView({
 
                 {title.episodes ? (
                   <div className="border-border/40 flex items-center justify-between border-b pb-2">
-                    <span className="text-muted">Episodes</span>
+                    <span className="text-muted flex items-center gap-1.5">
+                      <Tv className="h-3.5 w-3.5" />
+                      Episodes
+                    </span>
                     <span className="text-text font-mono">
                       {title.episodes} eps
                     </span>
@@ -789,7 +797,10 @@ export function TitleClientView({
 
                 {title.chapters ? (
                   <div className="border-border/40 flex items-center justify-between border-b pb-2">
-                    <span className="text-muted">Chapters</span>
+                    <span className="text-muted flex items-center gap-1.5">
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Chapters
+                    </span>
                     <span className="text-text font-mono">
                       {title.chapters} ch
                     </span>
@@ -798,7 +809,10 @@ export function TitleClientView({
 
                 {title.volumes ? (
                   <div className="border-border/40 flex items-center justify-between border-b pb-2">
-                    <span className="text-muted">Volumes</span>
+                    <span className="text-muted flex items-center gap-1.5">
+                      <BookMarked className="h-3.5 w-3.5" />
+                      Volumes
+                    </span>
                     <span className="text-text font-mono">
                       {title.volumes} vols
                     </span>
@@ -807,7 +821,10 @@ export function TitleClientView({
 
                 {title.durationMinutes ? (
                   <div className="border-border/40 flex items-center justify-between border-b pb-2">
-                    <span className="text-muted">Duration</span>
+                    <span className="text-muted flex items-center gap-1.5">
+                      <Timer className="h-3.5 w-3.5" />
+                      Duration
+                    </span>
                     <span className="text-text font-mono">
                       {title.durationMinutes} min / ep
                     </span>
@@ -851,7 +868,10 @@ export function TitleClientView({
                 )}
 
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">Total Reviews</span>
+                  <span className="text-muted flex items-center gap-1.5">
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    Total Reviews
+                  </span>
                   <span className="text-text font-mono font-semibold">
                     {reviews.length} community{" "}
                     {reviews.length === 1 ? "post" : "posts"}
