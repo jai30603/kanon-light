@@ -34,6 +34,7 @@ export interface Title {
   countryOfOrigin?: string | null;
   ageRating?: string | null;
   rawStatus?: string | null;
+  externalIds?: Array<{ provider: string; externalId: string }>;
   coverGradient: string;
   backdropGradient: string;
   verdictDistribution: {

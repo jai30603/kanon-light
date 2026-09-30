@@ -85,6 +85,7 @@ export interface TitleRelations {
   studios: string[];
   authors: string[];
   altNames: string[];
+  externalIds: Array<{ provider: string; externalId: string }>;
 }
 
 export function mapRowToTitle(
@@ -99,6 +100,7 @@ export function mapRowToTitle(
   const studios = relations.studios || [];
   const authors = relations.authors || [];
   const altNames = relations.altNames || [];
+  const externalIds = relations.externalIds || [];
 
   const combinedCredits = [...studios, ...authors];
   const studiosOrAuthors =
@@ -137,6 +139,7 @@ export function mapRowToTitle(
     countryOfOrigin: row.countryOfOrigin,
     ageRating: row.ageRating,
     rawStatus: row.status,
+    externalIds,
     coverGradient: gradients.cover,
     backdropGradient: gradients.backdrop,
     verdictDistribution: {
@@ -151,7 +154,7 @@ export function mapRowToTitle(
 }
 
 /**
- * Fetch relations (genres, studios, authors, altNames) for a batch of title IDs
+ * Fetch relations (genres, studios, authors, altNames, externalIds) for a batch of title IDs
  */
 async function fetchTitleRelations(
   titleIds: string[]
@@ -167,54 +170,65 @@ async function fetchTitleRelations(
       studios: [],
       authors: [],
       altNames: [],
+      externalIds: [],
     });
   }
 
-  const [genreRows, studioRows, peopleRows, altNameRows] = await Promise.all([
-    db
-      .select({
-        titleId: schema.titleGenres.titleId,
-        genreName: schema.genres.name,
-      })
-      .from(schema.titleGenres)
-      .innerJoin(
-        schema.genres,
-        eq(schema.titleGenres.genreId, schema.genres.id)
-      )
-      .where(inArray(schema.titleGenres.titleId, titleIds)),
+  const [genreRows, studioRows, peopleRows, altNameRows, externalIdRows] =
+    await Promise.all([
+      db
+        .select({
+          titleId: schema.titleGenres.titleId,
+          genreName: schema.genres.name,
+        })
+        .from(schema.titleGenres)
+        .innerJoin(
+          schema.genres,
+          eq(schema.titleGenres.genreId, schema.genres.id)
+        )
+        .where(inArray(schema.titleGenres.titleId, titleIds)),
 
-    db
-      .select({
-        titleId: schema.titleStudios.titleId,
-        studioName: schema.studios.name,
-      })
-      .from(schema.titleStudios)
-      .innerJoin(
-        schema.studios,
-        eq(schema.titleStudios.studioId, schema.studios.id)
-      )
-      .where(inArray(schema.titleStudios.titleId, titleIds)),
+      db
+        .select({
+          titleId: schema.titleStudios.titleId,
+          studioName: schema.studios.name,
+        })
+        .from(schema.titleStudios)
+        .innerJoin(
+          schema.studios,
+          eq(schema.titleStudios.studioId, schema.studios.id)
+        )
+        .where(inArray(schema.titleStudios.titleId, titleIds)),
 
-    db
-      .select({
-        titleId: schema.titlePeople.titleId,
-        personName: schema.people.name,
-      })
-      .from(schema.titlePeople)
-      .innerJoin(
-        schema.people,
-        eq(schema.titlePeople.personId, schema.people.id)
-      )
-      .where(inArray(schema.titlePeople.titleId, titleIds)),
+      db
+        .select({
+          titleId: schema.titlePeople.titleId,
+          personName: schema.people.name,
+        })
+        .from(schema.titlePeople)
+        .innerJoin(
+          schema.people,
+          eq(schema.titlePeople.personId, schema.people.id)
+        )
+        .where(inArray(schema.titlePeople.titleId, titleIds)),
 
-    db
-      .select({
-        titleId: schema.titleAltNames.titleId,
-        name: schema.titleAltNames.name,
-      })
-      .from(schema.titleAltNames)
-      .where(inArray(schema.titleAltNames.titleId, titleIds)),
-  ]);
+      db
+        .select({
+          titleId: schema.titleAltNames.titleId,
+          name: schema.titleAltNames.name,
+        })
+        .from(schema.titleAltNames)
+        .where(inArray(schema.titleAltNames.titleId, titleIds)),
+
+      db
+        .select({
+          titleId: schema.externalIds.titleId,
+          provider: schema.externalIds.provider,
+          externalId: schema.externalIds.externalId,
+        })
+        .from(schema.externalIds)
+        .where(inArray(schema.externalIds.titleId, titleIds)),
+    ]);
 
   for (const r of genreRows) {
     result.get(r.titleId)?.genres.push(r.genreName);
@@ -227,6 +241,12 @@ async function fetchTitleRelations(
   }
   for (const r of altNameRows) {
     result.get(r.titleId)?.altNames.push(r.name);
+  }
+  for (const r of externalIdRows) {
+    result.get(r.titleId)?.externalIds.push({
+      provider: r.provider,
+      externalId: r.externalId,
+    });
   }
 
   return result;

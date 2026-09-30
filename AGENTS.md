@@ -355,9 +355,18 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - ❌ Taste Circle / taste-matching (reserved for Phase 8)
 - ❌ Payment or subscription systems
 - ❌ AI / Machine Learning integrations
-- ❌ Manga/manhwa scraping scripts
 - ❌ **Direct external anime/manga API calls from the client/app**
 - ❌ **cover_source_url / any Jikan-sourced image must NEVER be rendered in the app until a licensed image source (e.g. a confirmed AniList agreement) replaces it. This applies to all cards, including feed post cards and title cards.**
+- ❌ **Vibe Chart / Weighted Genre Radar Chart**: Explicitly decided against (no real weighted genre data to support it in catalog).
+
+---
+
+## 13.1 "Where to Watch / Where to Read" External Link Architecture
+
+- **Anime Search Link**: Constructs search query `https://www.crunchyroll.com/search?q=${encodeURIComponent(title.title)}`.
+- **Manga / Manhwa Search Link**: Constructs search query `https://mangadex.org/search?q=${encodeURIComponent(title.title)}`.
+- **MyAnimeList Canonical Link**: Built strictly from `external_ids` table where `provider = 'jikan'` (`https://myanimelist.net/anime/${id}` for anime, `https://myanimelist.net/manga/${id}` for manga/manhwa). Only rendered if a real `external_id` exists for that title — never fabricated.
+- **Visual Design**: Plain text external links with icon; never uses third-party brand logos or fake subscription/partner badges.
 
 ---
 

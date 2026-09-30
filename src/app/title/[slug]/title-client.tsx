@@ -15,13 +15,6 @@ import { StatusSelect } from "@/components/ui/status-select";
 import { ReviewCard } from "@/components/ui/review-card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { VERDICT_CONFIG, VerdictLevel } from "@/lib/verdict-config";
 import {
@@ -40,12 +33,10 @@ import {
 import type { VerdictSummary } from "@/features/ratings/queries";
 import {
   Heart,
-  Star,
   Calendar,
   Layers,
   Building,
   UserCheck,
-  Plus,
   Trash2,
   FolderHeart,
   ChevronDown,
@@ -53,11 +44,14 @@ import {
   Globe,
   ShieldAlert,
   ArrowRight,
+  ExternalLink,
   Tv,
   BookOpen,
   BookMarked,
   Timer,
   MessageSquare,
+  Sparkles,
+  Send,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn, cleanSynopsis } from "@/lib/utils";
@@ -110,14 +104,35 @@ export function TitleClientView({
 
   const [summary, setSummary] = React.useState<VerdictSummary>(initialSummary);
 
-  // Review Dialog State
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [newReviewVerdict, setNewReviewVerdict] = React.useState<VerdictLevel>(
-    userVerdict || 4
+  // Identify if current user already has a review from initialReviews
+  const existingInitialReview = React.useMemo(() => {
+    if (!currentUser) return undefined;
+    return initialReviews.find((r) => r.username === currentUser.username);
+  }, [currentUser, initialReviews]);
+
+  const existingUserReview = React.useMemo(() => {
+    if (!currentUser) return undefined;
+    return reviews.find((r) => r.username === currentUser.username);
+  }, [currentUser, reviews]);
+
+  // Inline Review Composer State
+  const [reviewVerdict, setReviewVerdict] = React.useState<VerdictLevel>(
+    existingInitialReview?.verdict || initialUserRating || 4
   );
-  const [newReviewContent, setNewReviewContent] = React.useState("");
-  const [newReviewSpoiler, setNewReviewSpoiler] = React.useState(false);
+  const [reviewBody, setReviewBody] = React.useState(
+    existingInitialReview ? existingInitialReview.content : ""
+  );
+  const [reviewSpoiler, setReviewSpoiler] = React.useState(
+    existingInitialReview ? existingInitialReview.isSpoiler : false
+  );
   const [isSubmittingReview, setIsSubmittingReview] = React.useState(false);
+
+  // External IDs resolution for MAL
+  const malId = React.useMemo(() => {
+    if (!title.externalIds || title.externalIds.length === 0) return null;
+    const malEntry = title.externalIds.find((e) => e.provider === "jikan");
+    return malEntry ? malEntry.externalId : null;
+  }, [title.externalIds]);
 
   // Handler: Rating Title
   const handleSelectVerdict = async (verdict: VerdictLevel) => {
@@ -133,6 +148,7 @@ export function TitleClientView({
 
     const previousVerdict = userVerdict;
     setUserVerdict(verdict);
+    setReviewVerdict(verdict);
 
     // Optimistic Summary update
     setSummary((prev) => {
@@ -258,10 +274,10 @@ export function TitleClientView({
     }
   };
 
-  // Handler: Submit Review
-  const handleAddReview = async (e: React.FormEvent) => {
+  // Handler: Submit Inline Review
+  const handleSaveReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newReviewContent.trim()) return;
+    if (!reviewBody.trim()) return;
 
     if (!currentUser) {
       toast({
@@ -278,9 +294,9 @@ export function TitleClientView({
     try {
       const res = await createReviewAction({
         titleId: title.id,
-        body: newReviewContent.trim(),
-        containsSpoilers: newReviewSpoiler,
-        verdict: newReviewVerdict,
+        body: reviewBody.trim(),
+        containsSpoilers: reviewSpoiler,
+        verdict: reviewVerdict,
       });
 
       if (!res.success) {
@@ -290,13 +306,10 @@ export function TitleClientView({
           type: "danger",
         });
       } else {
-        setUserVerdict(newReviewVerdict);
-        setDialogOpen(false);
-        setNewReviewContent("");
+        setUserVerdict(reviewVerdict);
         toast({
-          title: "Review Published",
-          description:
-            "Your review and verdict are now live for the community.",
+          title: existingUserReview ? "Review Updated" : "Review Published",
+          description: "Your review is live for the community.",
           type: "success",
         });
         router.refresh();
@@ -316,6 +329,10 @@ export function TitleClientView({
   const handleDeleteReview = async (reviewId: string) => {
     const previous = reviews;
     setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+    if (existingUserReview && existingUserReview.id === reviewId) {
+      setReviewBody("");
+      setReviewSpoiler(false);
+    }
 
     const res = await deleteReviewAction({ reviewId });
     if (!res.success) {
@@ -331,6 +348,7 @@ export function TitleClientView({
         description: "Your review has been removed.",
         type: "info",
       });
+      router.refresh();
     }
   };
 
@@ -383,6 +401,9 @@ export function TitleClientView({
     3: summary.v3Count,
     4: summary.v4Count,
   };
+
+  const encodedTitle = encodeURIComponent(title.title);
+  const whereToWatchOrReadTitle = isAnime ? "Where to Watch" : "Where to Read";
 
   return (
     <div className="bg-background w-full flex-1 pb-12">
@@ -457,122 +478,6 @@ export function TitleClientView({
                   onChange={handleStatusChange}
                 />
 
-                {/* Rate / Verdict Picker Button & Dialog */}
-                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant={userVerdict ? "default" : "secondary"}
-                      size="default"
-                      className="min-h-[36px] gap-1.5"
-                    >
-                      <Star
-                        className={cn("h-4 w-4", userVerdict && "fill-current")}
-                      />
-                      <span>
-                        {userVerdict
-                          ? `Verdict: ${VERDICT_CONFIG[userVerdict].label}`
-                          : "Rate & Review"}
-                      </span>
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-md">
-                    <DialogHeader>
-                      <DialogTitle>Rate & Review {title.title}</DialogTitle>
-                    </DialogHeader>
-
-                    {/* Verdict Tier Picker */}
-                    <div className="space-y-4 pt-2">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="text-text text-xs font-semibold">
-                            Choose Your Verdict Tier
-                          </label>
-                          {userVerdict && (
-                            <button
-                              type="button"
-                              onClick={handleRemoveRating}
-                              className="text-danger flex items-center gap-1 text-[11px] font-medium hover:underline"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                              Clear Rating
-                            </button>
-                          )}
-                        </div>
-                        <VerdictSelector
-                          value={newReviewVerdict}
-                          onChange={(v) => {
-                            setNewReviewVerdict(v);
-                            handleSelectVerdict(v);
-                          }}
-                        />
-                      </div>
-
-                      {/* Optional Review Text Field */}
-                      <form
-                        onSubmit={handleAddReview}
-                        className="border-border/60 space-y-4 border-t pt-3"
-                      >
-                        <div className="space-y-2">
-                          <label className="text-text text-xs font-semibold">
-                            Your Written Review Thoughts (Optional)
-                          </label>
-                          <Textarea
-                            value={newReviewContent}
-                            onChange={(e) =>
-                              setNewReviewContent(e.target.value)
-                            }
-                            placeholder="What made this title stand out? Discuss animation, pacing, characters..."
-                            rows={4}
-                            maxLength={2000}
-                          />
-                          <div className="text-muted flex justify-end font-mono text-[10px]">
-                            {newReviewContent.length}/2000
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            id="spoiler-check"
-                            checked={newReviewSpoiler}
-                            onChange={(e) =>
-                              setNewReviewSpoiler(e.target.checked)
-                            }
-                            className="border-border accent-primary h-4 w-4 cursor-pointer rounded"
-                          />
-                          <label
-                            htmlFor="spoiler-check"
-                            className="text-text-secondary cursor-pointer text-xs select-none"
-                          >
-                            Mark review as containing spoilers
-                          </label>
-                        </div>
-
-                        <div className="flex justify-end gap-2 pt-2">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => setDialogOpen(false)}
-                          >
-                            Cancel
-                          </Button>
-                          <Button
-                            type="submit"
-                            variant="default"
-                            disabled={
-                              isSubmittingReview || !newReviewContent.trim()
-                            }
-                          >
-                            {isSubmittingReview
-                              ? "Saving..."
-                              : "Publish Review"}
-                          </Button>
-                        </div>
-                      </form>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-
                 {/* Add to Collection Button */}
                 <Button
                   type="button"
@@ -639,7 +544,7 @@ export function TitleClientView({
       {/* Main Content Layout */}
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Synopsis, Reviews, Related */}
+          {/* Left Column: Synopsis, Verdict Meter, Inline Review Composer, Community Reviews, Related Titles */}
           <div className="space-y-8 lg:col-span-8">
             {/* Synopsis Section */}
             <section className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
@@ -675,34 +580,149 @@ export function TitleClientView({
               </div>
             </section>
 
-            {/* Community Reviews Section */}
-            <section className="space-y-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h2 className="font-heading text-text text-lg font-bold">
-                    Community Reviews ({reviews.length})
-                  </h2>
-                  <p className="text-muted text-xs">
-                    Authentic verdicts and detailed breakdowns from verified
-                    members.
-                  </p>
+            {/* Verdict Gauge Section (Top of main reviews area) */}
+            <section className="space-y-3">
+              <VerdictMeter distribution={distribution} />
+            </section>
+
+            {/* Inline Review Composer (Directly below VerdictMeter) */}
+            <section
+              id="review-composer"
+              className="border-border bg-surface space-y-4 rounded-[var(--radius-panel)] border p-5 shadow-sm"
+            >
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="text-brand-orange h-4 w-4 shrink-0" />
+                  <h3 className="font-heading text-text text-sm font-bold">
+                    {existingUserReview ? "Edit Your Review" : "Write a Review"}
+                  </h3>
+                </div>
+                {userVerdict && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveRating}
+                    className="text-danger flex cursor-pointer items-center gap-1 self-start text-[11px] font-medium hover:underline sm:self-auto"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Clear Rating
+                  </button>
+                )}
+              </div>
+
+              {/* Verdict Picker */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-text-secondary font-mono text-xs uppercase">
+                    Your Verdict Tier
+                  </label>
+                  {userVerdict && (
+                    <span className="text-muted font-mono text-[11px]">
+                      Currently: {VERDICT_CONFIG[userVerdict].label}
+                    </span>
+                  )}
+                </div>
+                <VerdictSelector
+                  value={reviewVerdict}
+                  onChange={(v) => {
+                    setReviewVerdict(v);
+                    handleSelectVerdict(v);
+                  }}
+                />
+              </div>
+
+              {/* Review Form */}
+              <form onSubmit={handleSaveReview} className="space-y-3 pt-1">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="review-body-input"
+                      className="text-text-secondary font-mono text-xs uppercase"
+                    >
+                      Review Thoughts
+                    </label>
+                    <span className="text-muted font-mono text-[11px]">
+                      {reviewBody.length}/2000
+                    </span>
+                  </div>
+                  <Textarea
+                    id="review-body-input"
+                    value={reviewBody}
+                    onChange={(e) => setReviewBody(e.target.value)}
+                    placeholder="Share your impressions, animation quality, story pacing, characters, or standout moments..."
+                    rows={4}
+                    maxLength={2000}
+                    className="w-full text-sm"
+                  />
                 </div>
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setDialogOpen(true)}
-                  className="min-h-[36px] gap-1 self-start text-xs sm:self-auto"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Write Review
-                </Button>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="inline-spoiler-check"
+                      checked={reviewSpoiler}
+                      onChange={(e) => setReviewSpoiler(e.target.checked)}
+                      className="border-border accent-primary h-4 w-4 cursor-pointer rounded"
+                    />
+                    <label
+                      htmlFor="inline-spoiler-check"
+                      className="text-text-secondary cursor-pointer text-xs select-none"
+                    >
+                      Contains spoilers
+                    </label>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {existingUserReview && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          handleDeleteReview(existingUserReview.id)
+                        }
+                        className="text-danger hover:text-danger hover:bg-danger/10 text-xs"
+                      >
+                        Delete Review
+                      </Button>
+                    )}
+                    <Button
+                      type="submit"
+                      variant="default"
+                      size="sm"
+                      disabled={isSubmittingReview || !reviewBody.trim()}
+                      className="min-h-[36px] gap-1.5 font-medium"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>
+                        {isSubmittingReview
+                          ? "Saving..."
+                          : existingUserReview
+                            ? "Update Review"
+                            : "Publish Review"}
+                      </span>
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            </section>
+
+            {/* Community Reviews Section (Directly below Inline Composer) */}
+            <section className="space-y-4">
+              <div>
+                <h2 className="font-heading text-text text-lg font-bold">
+                  Community Reviews ({reviews.length})
+                </h2>
+                <p className="text-muted text-xs">
+                  Authentic verdicts and detailed breakdowns from verified
+                  members.
+                </p>
               </div>
 
               {reviews.length === 0 ? (
                 <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-8 text-center text-xs">
                   No community reviews logged yet. Be the first to share your
-                  verdict!
+                  verdict above!
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -732,12 +752,114 @@ export function TitleClientView({
             )}
           </div>
 
-          {/* Right Column: VerdictMeter, Metadata Sidebar, Featured Collections */}
+          {/* Right Column: Sidebar (Where to Watch/Read, Featured Collections, Production Details) */}
           <aside className="space-y-6 lg:col-span-4">
-            {/* Verdict Gauge (Live Aggregate from titles_verdict_summary) */}
-            <div className="space-y-2">
-              <VerdictMeter distribution={distribution} />
+            {/* Where to Watch / Where to Read Module */}
+            <div className="border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-5">
+              <div className="flex items-center gap-2">
+                <ExternalLink className="text-brand-orange h-4 w-4 shrink-0" />
+                <h3 className="font-heading text-text text-sm font-bold">
+                  {whereToWatchOrReadTitle}
+                </h3>
+              </div>
+              <p className="text-muted text-xs">
+                Search and official database links for this title.
+              </p>
+
+              <div className="space-y-2 pt-1">
+                {isAnime ? (
+                  <a
+                    href={`https://www.crunchyroll.com/search?q=${encodedTitle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                        Search on Crunchyroll
+                      </span>
+                      <span className="text-muted block truncate font-mono text-[10px]">
+                        Streaming service search
+                      </span>
+                    </div>
+                    <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
+                  </a>
+                ) : (
+                  <a
+                    href={`https://mangadex.org/search?q=${encodedTitle}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                        Search on MangaDex
+                      </span>
+                      <span className="text-muted block truncate font-mono text-[10px]">
+                        Manga & manhwa database search
+                      </span>
+                    </div>
+                    <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
+                  </a>
+                )}
+
+                {/* MyAnimeList link if real externalId exists */}
+                {malId && (
+                  <a
+                    href={
+                      isAnime
+                        ? `https://myanimelist.net/anime/${malId}`
+                        : `https://myanimelist.net/manga/${malId}`
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                        View on MyAnimeList
+                      </span>
+                      <span className="text-muted block truncate font-mono text-[10px]">
+                        Canonical MAL entry #{malId}
+                      </span>
+                    </div>
+                    <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
+                  </a>
+                )}
+              </div>
             </div>
+
+            {/* Featured in Collections Widget */}
+            {featuredInCollections && featuredInCollections.length > 0 && (
+              <div className="border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-5">
+                <div className="flex items-center gap-2">
+                  <FolderHeart className="text-brand-orange h-4 w-4 shrink-0" />
+                  <h3 className="font-heading text-text text-sm font-bold">
+                    Featured in Collections
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {featuredInCollections.map((col) => (
+                    <Link
+                      key={col.id}
+                      href={`/collections/${col.id}`}
+                      className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
+                          {col.name}
+                        </span>
+                        <span className="text-muted block truncate font-mono text-[10px]">
+                          by @{col.owner.username} • {col.itemCount}{" "}
+                          {col.itemCount === 1 ? "title" : "titles"}
+                        </span>
+                      </div>
+                      <ArrowRight className="text-muted group-hover:text-primary h-3.5 w-3.5 shrink-0 transition-colors" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Production / Publication Info Panel */}
             <div className="border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-5">
@@ -879,38 +1001,6 @@ export function TitleClientView({
                 </div>
               </div>
             </div>
-
-            {/* Featured in Collections Widget */}
-            {featuredInCollections && featuredInCollections.length > 0 && (
-              <div className="border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-5">
-                <div className="flex items-center gap-2">
-                  <FolderHeart className="text-brand-orange h-4 w-4 shrink-0" />
-                  <h3 className="font-heading text-text text-sm font-bold">
-                    Featured in Collections
-                  </h3>
-                </div>
-                <div className="space-y-2">
-                  {featuredInCollections.map((col) => (
-                    <Link
-                      key={col.id}
-                      href={`/collections/${col.id}`}
-                      className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5 transition-colors"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
-                          {col.name}
-                        </span>
-                        <span className="text-muted block truncate font-mono text-[10px]">
-                          by @{col.owner.username} • {col.itemCount}{" "}
-                          {col.itemCount === 1 ? "title" : "titles"}
-                        </span>
-                      </div>
-                      <ArrowRight className="text-muted group-hover:text-primary h-3.5 w-3.5 shrink-0 transition-colors" />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
           </aside>
         </div>
       </div>

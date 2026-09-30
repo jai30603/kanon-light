@@ -204,29 +204,29 @@ export function VerdictMeter({
         </div>
       </div>
 
-      {/* Breakdown Legend Grid: 2x2 on narrow mobile (360px+), 4-across on sm+ screens */}
+      {/* Breakdown Legend: Vertical line-by-line list to prevent any truncation */}
       {showLegend && (
-        <div className="border-border/40 grid grid-cols-2 gap-2 border-t pt-3 sm:grid-cols-4">
+        <div className="border-border/40 flex flex-col space-y-1.5 border-t pt-3">
           {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
             const option = VERDICT_CONFIG[lvl];
             return (
               <div
                 key={lvl}
-                className="bg-surface-2/70 border-border/60 flex items-center gap-2 rounded-[var(--radius-button)] border px-2.5 py-1.5"
+                className="bg-surface-2/60 border-border/50 flex items-center justify-between gap-3 rounded-[var(--radius-button)] border px-3 py-1.5 text-xs"
               >
-                <div
-                  className="h-2 w-2 shrink-0 rounded-full shadow-xs"
-                  style={{ backgroundColor: option.colorVar }}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-text truncate font-medium">
-                      {option.label}
-                    </span>
-                    <span className="text-muted font-mono font-semibold tabular-nums">
-                      {percentages[lvl]}%
-                    </span>
-                  </div>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div
+                    className="h-2 w-2 shrink-0 rounded-full shadow-xs"
+                    style={{ backgroundColor: option.colorVar }}
+                  />
+                  <span className="text-text font-medium whitespace-nowrap">
+                    {option.label}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center">
+                  <span className="text-text-secondary font-mono text-xs font-semibold tabular-nums">
+                    {percentages[lvl]}%
+                  </span>
                 </div>
               </div>
             );
