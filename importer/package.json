@@ -7,6 +7,7 @@
     "import:sample": "tsx src/cli/index.ts import:sample",
     "import:small": "tsx src/cli/index.ts import:small",
     "import:streaming": "tsx src/cli/index.ts import:streaming",
+    "import:trailers": "tsx src/cli/index.ts import:trailers",
     "quality": "tsx src/cli/index.ts quality",
     "runs": "tsx src/cli/index.ts runs",
     "test": "vitest run",

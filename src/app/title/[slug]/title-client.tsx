@@ -611,6 +611,28 @@ export function TitleClientView({
               </div>
             </section>
 
+            {/* Official Trailer (Anime only, when available) */}
+            {title.trailerYoutubeId && (
+              <section className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
+                <div className="flex items-center gap-2">
+                  <Tv className="text-brand-orange h-4 w-4 shrink-0" />
+                  <h2 className="font-heading text-text text-base font-bold">
+                    Official Trailer
+                  </h2>
+                </div>
+                <div className="border-border/80 bg-surface-2 relative aspect-video w-full overflow-hidden rounded-[var(--radius-button)] border">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${title.trailerYoutubeId}`}
+                    title={`${title.title} Official Trailer`}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    className="absolute inset-0 h-full w-full border-0"
+                  />
+                </div>
+              </section>
+            )}
+
             {/* Verdict Gauge Section (Top of main reviews area) */}
             <section className="space-y-3">
               <div className="flex items-center justify-between">

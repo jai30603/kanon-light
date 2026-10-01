@@ -50,12 +50,35 @@ export interface NormalizedTitle {
   synopsis: string | null;
   synopsisSource: string;
   coverSourceUrl: string | null;
+  trailerYoutubeId?: string | null;
   sourcePopularityRank: number | null;
   altNames: NormalizedAltName[];
   genres: NormalizedGenre[];
   studios: NormalizedStudio[];
   people: NormalizedPerson[];
   streamingLinks?: NormalizedStreamingLink[];
+}
+
+export function extractYoutubeId(
+  trailer?: {
+    youtube_id?: string | null;
+    url?: string | null;
+    embed_url?: string | null;
+  } | null
+): string | null {
+  if (!trailer) return null;
+  if (trailer.youtube_id && trailer.youtube_id.trim()) {
+    return trailer.youtube_id.trim();
+  }
+  if (trailer.embed_url) {
+    const match = trailer.embed_url.match(/embed\/([a-zA-Z0-9_-]{11})/);
+    if (match && match[1]) return match[1];
+  }
+  if (trailer.url) {
+    const match = trailer.url.match(/(?:v=|\/)([a-zA-Z0-9_-]{11})/);
+    if (match && match[1]) return match[1];
+  }
+  return null;
 }
 
 export type NormalizedTitleRecord = NormalizedTitle & {
@@ -370,6 +393,7 @@ export function normalizeJikanItem(
     synopsis: item.synopsis?.trim() || null,
     synopsisSource: "jikan",
     coverSourceUrl,
+    trailerYoutubeId: "trailer" in item ? extractYoutubeId(item.trailer) : null,
     sourcePopularityRank: item.popularity ?? item.rank ?? null,
     altNames,
     genres,

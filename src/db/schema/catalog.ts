@@ -45,6 +45,7 @@ export const titles = pgTable(
     synopsis: text("synopsis"),
     synopsisSource: text("synopsis_source"),
     coverSourceUrl: text("cover_source_url"), // Stored for provenance, NEVER rendered directly
+    trailerYoutubeId: text("trailer_youtube_id"),
     sourcePopularityRank: integer("source_popularity_rank"),
     primarySource: text("primary_source").references(() => sources.id),
     isPublishable: boolean("is_publishable").notNull().default(false),

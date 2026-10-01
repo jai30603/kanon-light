@@ -164,7 +164,74 @@ async function runStreamingImport(dryRun: boolean) {
 
   await closeImporterDb();
   console.log(
-    `\n✨ Streaming import completed! ${titlesWithLinks}/${animeTitles.length} anime titles populated with ${totalLinksSaved} total streaming links.`
+    `\n✨ Streaming links import completed! ${totalLinksSaved} links saved across ${titlesWithLinks}/${animeTitles.length} anime titles.`
+  );
+}
+
+async function runTrailersImport(dryRun: boolean) {
+  const db = getImporterDb();
+  console.log("\n▶ Running Trailers Import for Catalog Anime...");
+
+  // Find all anime in catalog with Jikan external_id
+  const animeTitles = await db
+    .select({
+      id: schema.titles.id,
+      title: schema.titles.title,
+      externalId: schema.externalIds.externalId,
+    })
+    .from(schema.titles)
+    .innerJoin(
+      schema.externalIds,
+      eq(schema.titles.id, schema.externalIds.titleId)
+    )
+    .where(
+      and(
+        eq(schema.titles.type, "anime"),
+        eq(schema.externalIds.provider, "jikan")
+      )
+    );
+
+  console.log(`Found ${animeTitles.length} anime titles in catalog.`);
+
+  const { JikanAdapter } = await import("../adapters/jikan");
+  const { extractYoutubeId } = await import("../pipeline/normalize");
+  const adapter = new JikanAdapter();
+  let titlesWithTrailers = 0;
+
+  for (const t of animeTitles) {
+    const malId = parseInt(t.externalId, 10);
+    if (isNaN(malId)) continue;
+
+    try {
+      console.log(`Fetching trailer for "${t.title}" (MAL ID: ${malId})...`);
+      const animeData = await adapter.fetchAnimeById(malId);
+      const ytId = extractYoutubeId(animeData.trailer);
+
+      if (ytId) {
+        titlesWithTrailers++;
+        console.log(`  Found YouTube Trailer ID: ${ytId}`);
+        if (!dryRun) {
+          await db
+            .update(schema.titles)
+            .set({
+              trailerYoutubeId: ytId,
+            })
+            .where(eq(schema.titles.id, t.id));
+        }
+      } else {
+        console.log(`  No trailer available.`);
+      }
+    } catch (err) {
+      console.warn(
+        `  Failed to fetch trailer for "${t.title}":`,
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
+  await closeImporterDb();
+  console.log(
+    `\n✨ Trailers import completed! ${titlesWithTrailers}/${animeTitles.length} anime titles populated with YouTube trailer IDs.`
   );
 }
 
@@ -174,6 +241,11 @@ async function main() {
 
   try {
     switch (command) {
+      case "import:trailers":
+      case "trailers":
+        await runTrailersImport(dryRun);
+        break;
+
       case "import:streaming":
       case "streaming":
         await runStreamingImport(dryRun);

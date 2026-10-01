@@ -156,9 +156,10 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 ### Catalog Database Schemas
 
 - **`sources`**: Data sources & rights status (`'dev-only' | 'permitted' | 'licensed'`). Seeded with `jikan` as `'dev-only'`.
-- **`titles`**: Canonical records for anime, manga, manhwa. Features `slug`, `type`, `normalized_title` (with GIN trigram index), `year`, `format`, `status`, `cover_source_url` (stored for provenance, NEVER rendered directly in UI), `is_publishable` boolean.
-- **`title_alt_names`**, **`genres`**, **`title_genres`**, **`studios`**, **`title_studios`**, **`people`**, **`title_people`**, **`external_ids`**, **`provenance`** (SHA-256 field tracking).
+- **`titles`**: Canonical records for anime, manga, manhwa. Features `slug`, `type`, `normalized_title` (with GIN trigram index), `year`, `format`, `status`, `cover_source_url` (stored for provenance, NEVER rendered directly in UI), `trailer_youtube_id` (official YouTube video ID for trailers, anime only), `is_publishable` boolean.
+- **`title_alt_names`**, **`genres`**, **`title_genres`**, **`studios`**, **`title_studios`**, **`people`**, **`title_people`**, **`title_streaming_links`**, **`external_ids`**, **`provenance`** (SHA-256 field tracking).
 - **Importer tables**: `pipeline_runs`, `checkpoints`, `raw_records`, `ingestion_errors`, `review_queue`.
+- **Importer Commands**: `import:sample`, `import:small`, `import:streaming` (official streaming links), `import:trailers` (official YouTube trailer IDs extracted from Jikan `/anime/{id}/full` payload with `youtube-nocookie.com` embed playback on title pages).
 
 ### The Rights-Gate Rule
 
@@ -300,9 +301,19 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - Private users' posts are visible ONLY to accepted followers and the author.
     - Logged-out visitors see only public users' posts with prompt to log in for following/interacting.
     - Keyset cursor pagination on `(created_at, id)`.
+  - **Unified Create Menu Architecture**:
+    - Replaces bare always-visible compose box with a deliberate create action (desktop "Create Post" button + mobile floating `+` FAB).
+    - Lightweight popup/sheet with direct post type options:
+      - **Text Post** (Active, Stage 1): Opens lightweight inline/panel composer.
+      - **Badge Showcase** (Reserved / Disabled with "Coming soon"): For showcasing earned badges on timeline.
+      - **Photo / Video** (Reserved / Disabled with "Coming soon"): For future media posts (respecting no-uploads rule).
+    - **Entity Context Boundary**: Reviews and Collection shares are NOT created from this menu — they originate exclusively from their native contexts (title detail review composer and collection "Share to Feed" button).
+  - **Deferred Features Notice**:
+    - **News**: Unbuilt / deferred (not part of current phases).
+    - **Chats & Groups**: Reserved for Stage 2.
 - **Kanongram Hub Information Architecture (`/kanongram`)**:
   - Central social hub with sub-navigation:
-    - **Community** (Live): Global timeline feed with inline update composer, post cards, filters, cursor pagination.
+    - **Community** (Live): Global timeline feed with unified create action, post cards, filters, cursor pagination.
     - **People** (Live): Dedicated people discovery search using `searchUsers` and `/api/search/users`.
     - **Groups** (Reserved): Placeholder tab with "Soon" badge (will return as part of Chats in Stage 2).
     - **Chats** (Reserved): Placeholder tab with "Soon" badge for future direct/group messaging.

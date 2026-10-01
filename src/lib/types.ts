@@ -42,6 +42,7 @@ export interface Title {
   rawStatus?: string | null;
   externalIds?: Array<{ provider: string; externalId: string }>;
   streamingLinks?: StreamingLink[];
+  trailerYoutubeId?: string | null;
   coverGradient: string;
   backdropGradient: string;
   verdictDistribution: {

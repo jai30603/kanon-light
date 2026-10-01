@@ -143,6 +143,7 @@ export function mapRowToTitle(
     rawStatus: row.status,
     externalIds,
     streamingLinks: streamingLinks.length > 0 ? streamingLinks : undefined,
+    trailerYoutubeId: row.trailerYoutubeId || undefined,
     coverGradient: gradients.cover,
     backdropGradient: gradients.backdrop,
     verdictDistribution: {
@@ -644,6 +645,7 @@ export async function getRelatedTitles(
         sourcePopularityRank: schema.titles.sourcePopularityRank,
         primarySource: schema.titles.primarySource,
         isPublishable: schema.titles.isPublishable,
+        trailerYoutubeId: schema.titles.trailerYoutubeId,
         createdAt: schema.titles.createdAt,
         updatedAt: schema.titles.updatedAt,
       })

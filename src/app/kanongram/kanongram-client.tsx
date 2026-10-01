@@ -3,18 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { FeedPost, FeedResult } from "@/features/feed/queries";
-import {
-  loadMoreFeedAction,
-  createTextPostAction,
-} from "@/features/feed/actions";
+import { loadMoreFeedAction } from "@/features/feed/actions";
 import { ReviewPostCard } from "@/components/feed/review-post-card";
 import { TextPostCard } from "@/components/feed/text-post-card";
 import { CollectionPostCard } from "@/components/feed/collection-post-card";
 import { BadgePostCard } from "@/components/feed/badge-post-card";
 import { VerdictSharePostCard } from "@/components/feed/verdict-share-post-card";
+import { CreatePostDialog } from "@/components/feed/create-post-dialog";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import {
   Rss,
@@ -29,8 +26,8 @@ import {
   MessageCircle,
   UsersRound,
   Sparkles,
-  Send,
   FileText,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -69,9 +66,8 @@ export function KanongramClient({
     "all" | "text_post" | "review" | "collection"
   >("all");
 
-  // Text Post Composer State
-  const [textPostBody, setTextPostBody] = React.useState("");
-  const [isPosting, setIsPosting] = React.useState(false);
+  // Create Post Dialog State
+  const [isCreateOpen, setIsCreateOpen] = React.useState(false);
 
   // People Search State
   const [peopleQuery, setPeopleQuery] = React.useState("");
@@ -121,66 +117,8 @@ export function KanongramClient({
     return () => clearTimeout(timer);
   }, [peopleQuery]);
 
-  const handleCreateTextPost = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = textPostBody.trim();
-    if (!trimmed || isPosting) return;
-
-    if (!currentUserId) {
-      toast({
-        title: "Login Required",
-        description: "Please sign in to post updates.",
-        type: "danger",
-      });
-      return;
-    }
-
-    setIsPosting(true);
-    try {
-      const res = await createTextPostAction({ body: trimmed });
-      if (res.success && res.data) {
-        toast({
-          title: "Post Published",
-          description: "Your update is live on the Community feed.",
-          type: "success",
-        });
-        setTextPostBody("");
-        // Prepend newly created post
-        const newPost: FeedPost = {
-          id: res.data.postId,
-          postType: "text_post",
-          createdAt: new Date(),
-          author: {
-            id: currentUserId,
-            username: "you",
-            displayName: "You",
-            avatarColor: "text-primary",
-            isPrivate: false,
-          },
-          textPost: {
-            id: res.data.postId,
-            body: trimmed,
-            likeCount: 0,
-            viewerHasLiked: false,
-          },
-        };
-        setPosts((prev) => [newPost, ...prev]);
-      } else {
-        toast({
-          title: "Failed to publish post",
-          description: res.error || "Please try again.",
-          type: "danger",
-        });
-      }
-    } catch {
-      toast({
-        title: "Error",
-        description: "Failed to publish post. Please try again.",
-        type: "danger",
-      });
-    } finally {
-      setIsPosting(false);
-    }
+  const handlePostCreated = (newPost: FeedPost) => {
+    setPosts((prev) => [newPost, ...prev]);
   };
 
   const handlePostDeleted = (deletedId: string) => {
@@ -301,55 +239,35 @@ export function KanongramClient({
       {/* VIEW: 1. COMMUNITY FEED TAB */}
       {activeTab === "community" && (
         <div className="space-y-6">
-          {/* Inline Text Post Compose Box (Visible when logged in) */}
-          {currentUserId && (
-            <div className="border-border bg-surface space-y-3 rounded-[var(--radius-panel)] border p-4 shadow-xs sm:p-5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="text-brand-orange h-4 w-4 shrink-0" />
-                <h3 className="font-heading text-text text-sm font-bold">
-                  Share an Update
-                </h3>
-              </div>
-
-              <form onSubmit={handleCreateTextPost} className="space-y-3">
-                <Textarea
-                  value={textPostBody}
-                  onChange={(e) => setTextPostBody(e.target.value)}
-                  placeholder="What are you watching, reading, or thinking about? Share a quick update..."
-                  rows={3}
-                  maxLength={500}
-                  className="w-full text-sm"
-                />
-
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-muted font-mono text-xs">
-                    {textPostBody.length}/500
-                  </span>
-
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    disabled={isPosting || !textPostBody.trim()}
-                    className="gap-1.5 font-medium"
-                  >
-                    {isPosting ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Send className="h-3.5 w-3.5" />
-                    )}
-                    <span>{isPosting ? "Posting..." : "Post"}</span>
-                  </Button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {/* Feed Filter Bar */}
+          {/* Feed Filter & Create Header Bar */}
           <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-panel)] border p-3.5 sm:flex-row sm:items-center">
-            <span className="text-text-secondary font-mono text-xs font-medium">
-              Timeline Activity
-            </span>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-text-secondary font-mono text-xs font-medium">
+                Timeline Activity
+              </span>
+
+              {/* Desktop Create Button */}
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  if (!currentUserId) {
+                    toast({
+                      title: "Login Required",
+                      description: "Please sign in to post updates.",
+                      type: "danger",
+                    });
+                    return;
+                  }
+                  setIsCreateOpen(true);
+                }}
+                className="hidden gap-1.5 font-medium shadow-xs sm:inline-flex"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Create Post</span>
+              </Button>
+            </div>
 
             {/* Filter Pills */}
             <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-[var(--radius-button)] border p-1">
@@ -644,6 +562,34 @@ export function KanongramClient({
           )}
         </div>
       )}
+
+      {/* Mobile Floating Action Button (FAB) */}
+      <button
+        type="button"
+        onClick={() => {
+          if (!currentUserId) {
+            toast({
+              title: "Login Required",
+              description: "Please sign in to post updates.",
+              type: "danger",
+            });
+            return;
+          }
+          setIsCreateOpen(true);
+        }}
+        className="bg-primary hover:bg-primary/90 focus:ring-primary/50 fixed right-5 bottom-20 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-white shadow-xl transition-transform hover:scale-105 focus:ring-2 focus:outline-none active:scale-95 sm:hidden"
+        aria-label="Create new post"
+      >
+        <Plus className="h-6 w-6" />
+      </button>
+
+      {/* Unified Create Post Dialog */}
+      <CreatePostDialog
+        open={isCreateOpen}
+        onOpenChange={setIsCreateOpen}
+        currentUserId={currentUserId}
+        onPostCreated={handlePostCreated}
+      />
     </div>
   );
 }
