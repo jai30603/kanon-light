@@ -89,6 +89,7 @@ export async function shareVerdictToFeedAction(input: {
       })
       .returning({ id: schema.posts.id });
 
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
 
     return {

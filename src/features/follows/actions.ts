@@ -144,6 +144,7 @@ export async function followUserAction(
 
     revalidatePath(`/u/${targetUser.username}`);
     revalidatePath(`/u/${session.profile.username}`);
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
 
     return {
@@ -193,6 +194,7 @@ export async function unfollowUserAction(
         )
       );
 
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
 
     return {
@@ -278,6 +280,7 @@ export async function respondFollowRequestAction(
 
     revalidatePath("/settings");
     revalidatePath(`/u/${session.profile.username}`);
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
 
     return {

@@ -21,7 +21,7 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
   const tabs = [
     { label: "Explore", href: "/", icon: Compass, exact: true },
     { label: "Browse", href: "/browse", icon: Grid },
-    { label: "Feed", href: "/feed", icon: Rss },
+    { label: "Kanongram", href: "/kanongram", icon: Rss },
     { label: "Library", href: "/library", icon: Bookmark },
     { label: profileLabel, href: profileHref, icon: ProfileIcon },
   ];

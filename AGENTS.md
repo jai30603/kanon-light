@@ -198,7 +198,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Query Layer**: `searchUsers(query, options)` matches against `username` (exact prefix -> contains) and `display_name` (prefix -> contains) with `pg_trgm` similarity scoring.
 - **Privacy Gating & Payload Rules**: Private profiles are findable in search results with public metadata only (`id`, `username`, `displayName`, `avatarColor`, `isPrivate`, `followerCount`). No private ratings, reviews, or library entries are ever touched or returned in search payloads. Clicking through to `/u/[username]` enforces the established private profile gate.
 - **Search API Route**: `/api/search/users` with per-IP rate limiting (`60 req/min/IP`) using the `rate_limits` table.
-- **GlobalSearch Overlay Integration**: `GlobalSearch` (`⌘K`) provides unified autocomplete across titles and people with tab switching (`All`, `Titles`, `People`), individual section headers, and full keyboard navigation.
+- **Kanongram Hub Integration**: Surfaced directly in the **Kanongram > People** tab (`/kanongram`), keeping the `⌘K` global search overlay focused strictly on canonical catalog titles.
 
 ### Shared Sample Data Note (`src/components/ui/sample-data-note.tsx`)
 
@@ -287,6 +287,13 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - Private users' posts are visible ONLY to accepted followers and the author.
     - Logged-out visitors see only public users' posts with prompt to log in for following/interacting.
     - Keyset cursor pagination on `(created_at, id)`.
+- **Kanongram Hub Information Architecture (`/kanongram`)**:
+  - Central social hub with sub-navigation:
+    - **Community** (Live): Global timeline feed, post cards, filters, cursor pagination.
+    - **People** (Live): Dedicated people discovery search using `searchUsers` and `/api/search/users`.
+    - **Chats** (Reserved): Placeholder tab with "Coming soon" badge for future direct/group messaging.
+    - **Groups** (Reserved): Placeholder tab with "Coming soon" badge for future community interest groups.
+  - Backward Compatibility: `/feed` permanently redirects to `/kanongram` via `next.config.ts` and `src/app/feed/page.tsx`.
 
 ---
 

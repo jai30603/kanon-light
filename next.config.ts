@@ -58,6 +58,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: "/feed",
+        destination: "/kanongram",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

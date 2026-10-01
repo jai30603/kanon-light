@@ -108,6 +108,7 @@ export async function markAllNotificationsAsReadAction(): Promise<
       )
       .returning({ id: schema.notifications.id });
 
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
     return { success: true, data: { count: updated.length } };
   } catch (err) {

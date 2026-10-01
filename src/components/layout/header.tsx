@@ -36,7 +36,7 @@ export function Header({ currentUser }: HeaderProps) {
   const navLinks = [
     { label: "Explore", href: "/", exact: true },
     { label: "Browse", href: "/browse" },
-    { label: "Feed", href: "/feed" },
+    { label: "Kanongram", href: "/kanongram" },
     { label: "Library", href: "/library" },
   ];
 

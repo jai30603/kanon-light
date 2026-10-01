@@ -199,6 +199,7 @@ export async function deleteCollectionAction(
       .where(eq(schema.collections.id, collectionId));
 
     revalidatePath(`/u/${session.profile.username}`);
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
 
     return {
@@ -547,6 +548,7 @@ export async function shareCollectionAction(
       })
       .returning({ id: schema.posts.id });
 
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
 
     return {

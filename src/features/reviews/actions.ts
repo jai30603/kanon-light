@@ -165,6 +165,7 @@ export async function createReviewAction(
 
     revalidatePath(`/title/[slug]`, "page");
     revalidatePath(`/u/${session.profile.username}`, "page");
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
 
     return {
@@ -214,6 +215,7 @@ export async function deleteReviewAction(
 
     revalidatePath(`/title/[slug]`, "page");
     revalidatePath(`/u/${session.profile.username}`, "page");
+    revalidatePath("/kanongram");
     revalidatePath("/feed");
 
     return { success: true, data: { deleted: true } };
