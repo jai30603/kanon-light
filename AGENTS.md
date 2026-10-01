@@ -193,6 +193,13 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Rights Gating**: Enforces `is_publishable = true` unless `DEV_SHOW_UNPUBLISHED="true"` in development mode.
 - **Search API Route**: `/api/search` with per-IP rate limiting (`60 req/min/IP`) using `rate_limits` table.
 
+### Global People & Profile Search (`src/features/profile/search.ts`)
+
+- **Query Layer**: `searchUsers(query, options)` matches against `username` (exact prefix -> contains) and `display_name` (prefix -> contains) with `pg_trgm` similarity scoring.
+- **Privacy Gating & Payload Rules**: Private profiles are findable in search results with public metadata only (`id`, `username`, `displayName`, `avatarColor`, `isPrivate`, `followerCount`). No private ratings, reviews, or library entries are ever touched or returned in search payloads. Clicking through to `/u/[username]` enforces the established private profile gate.
+- **Search API Route**: `/api/search/users` with per-IP rate limiting (`60 req/min/IP`) using the `rate_limits` table.
+- **GlobalSearch Overlay Integration**: `GlobalSearch` (`⌘K`) provides unified autocomplete across titles and people with tab switching (`All`, `Titles`, `People`), individual section headers, and full keyboard navigation.
+
 ### Shared Sample Data Note (`src/components/ui/sample-data-note.tsx`)
 
 - Centralized component for labeling preview mock data (reviews, ratings breakdown, library tracking) consistently across detail views and dialogs.
