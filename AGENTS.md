@@ -146,8 +146,15 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - **SELECT**: Viewable by anyone if `is_private = false`, or if viewer is the profile owner (`auth.uid() = id`).
   - **UPDATE**: Authenticated users can update only their own row (`auth.uid() = id`).
   - **INSERT / DELETE**: No client-side direct insert/delete policies. Inserts are handled exclusively by the secure `handle_new_user` trigger on `auth.users`, and deletion cascades from auth user deletion.
-- **`public.rate_limits`**:
-  - RLS is ENABLED with zero client policies. Only the server (service role or direct DB connection) has read/write access.
+### Hard Rule: Manual Migration Application Only
+
+- **MIGRATIONS ARE ONLY EVER APPLIED MANUALLY BY THE DEVELOPER IN THE SUPABASE SQL EDITOR.**
+- The AI assistant / developer must **NEVER** programmatically apply, auto-run, or script DDL migrations (e.g. `drizzle-kit push`, `drizzle-kit migrate`, or scratch node/tsx scripts executing `ALTER TABLE` / `CREATE TABLE`).
+- Whenever a database schema change is required:
+  1. Generate the SQL migration file in `drizzle/XXXX_name.sql` using idempotent syntax (`IF NOT EXISTS`, `IF EXISTS`).
+  2. Update the TypeScript Drizzle schema in `src/db/schema/`.
+  3. Stop and request the developer to execute the migration in the Supabase SQL Editor.
+  4. Never attempt to run batch importers, tests, or application queries that depend on the unapplied columns until the user confirms the migration has been applied.
 
 ---
 
