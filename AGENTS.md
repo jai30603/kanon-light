@@ -217,6 +217,16 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - **A11y / Motion Compliance**: Strictly respects `prefers-reduced-motion` media queries; disables video autoplay when motion reduction is requested and shows static backdrop.
   - **Content Security Policy (CSP)**: `next.config.ts` enforces `frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;` to enable embedded YouTube video playback.
 
+### Dedicated Trailers Browsing Section (`src/app/trailers/page.tsx` & `/trailers`)
+
+- **Query Layer (`listTitlesWithTrailers`)**: Queries titles where `trailer_youtube_id IS NOT NULL` AND `is_publishable = true` (or `DEV_SHOW_UNPUBLISHED="true"` in development), ordered by `updated_at DESC, id DESC` with keyset cursor pagination and optional media type filter (`anime`, `manga`, `manhwa`).
+- **Interactive UI & In-Place Playback**:
+  - Grid cards show pure CSS `GeneratedCover` artwork with play button overlay.
+  - Clicking any card expands/activates an in-place embedded 16:9 YouTube player (`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&enablejsapi=1`) without forcing page navigation.
+  - Direct link through to `/title/[slug]` for full canonical title details.
+  - Keyset cursor pagination ("Load More Trailers") and media type filters with responsive empty states.
+- **Navigation Integration**: Surfaced in the top Desktop Header navigation (`/trailers`) and as a direct jump action from the Browse page header.
+
 ### Shared Sample Data Note (`src/components/ui/sample-data-note.tsx`)
 
 - Centralized component for labeling preview mock data (reviews, ratings breakdown, library tracking) consistently across detail views and dialogs.
@@ -325,7 +335,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
       - **Photo / Video** (Reserved / Disabled with "Coming soon"): For future media posts (respecting no-uploads rule).
     - **Entity Context Boundary**: Reviews and Collection shares are NOT created from this menu — they originate exclusively from their native contexts (title detail review composer and collection "Share to Feed" button).
   - **Deferred Features Notice**:
-    - **News**: Unbuilt / deferred (not part of current phases).
+    - **News**: Unbuilt and deferred until after Chats (API-sourced + user-submitted + admin-submitted, kept visually separate).
     - **Chats & Groups**: Reserved for Stage 2.
 - **Kanongram Hub Information Architecture (`/kanongram`)**:
   - Central social hub with sub-navigation:

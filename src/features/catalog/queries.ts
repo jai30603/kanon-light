@@ -673,6 +673,79 @@ export async function getRelatedTitles(
 
   const titleIds = relatedRows.map((r) => r.id);
   const relationsMap = await fetchTitleRelations(titleIds);
-
   return relatedRows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
+}
+
+/**
+ * List titles with official YouTube trailers
+ * Filtered by trailer_youtube_id IS NOT NULL, rights-gated, and cursor-paginated
+ */
+export interface TrailersFilters {
+  cursor?: string;
+  type?: MediaType;
+  limit?: number;
+}
+
+export interface TrailersResult {
+  items: Title[];
+  nextCursor: string | null;
+  totalCount: number;
+}
+
+export async function listTitlesWithTrailers(
+  filters: TrailersFilters = {}
+): Promise<TrailersResult> {
+  const limit = Math.min(filters.limit ?? 20, 50);
+  const publishCond = getPublishableCondition();
+
+  const conditions = [sql`${schema.titles.trailerYoutubeId} IS NOT NULL`];
+  if (publishCond) conditions.push(publishCond);
+  if (filters.type) conditions.push(eq(schema.titles.type, filters.type));
+
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(schema.titles)
+    .where(and(...conditions));
+
+  const cursor = decodeCursor(filters.cursor);
+  if (cursor) {
+    const cursorDate = new Date(cursor.val);
+    conditions.push(
+      sql`(${schema.titles.updatedAt}, ${schema.titles.id}) < (${cursorDate}, ${cursor.id})`
+    );
+  }
+
+  const rows = await db
+    .select()
+    .from(schema.titles)
+    .where(and(...conditions))
+    .orderBy(desc(schema.titles.updatedAt), desc(schema.titles.id))
+    .limit(limit + 1);
+
+  const hasMore = rows.length > limit;
+  const pageRows = hasMore ? rows.slice(0, limit) : rows;
+
+  let nextCursor: string | null = null;
+  if (hasMore && pageRows.length > 0) {
+    const last = pageRows[pageRows.length - 1];
+    nextCursor = encodeCursor({
+      val: last.updatedAt.toISOString(),
+      id: last.id,
+    });
+  }
+
+  if (pageRows.length === 0) {
+    return { items: [], nextCursor: null, totalCount: total };
+  }
+
+  const titleIds = pageRows.map((r) => r.id);
+  const relationsMap = await fetchTitleRelations(titleIds);
+
+  const items = pageRows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
+
+  return {
+    items,
+    nextCursor,
+    totalCount: total,
+  };
 }

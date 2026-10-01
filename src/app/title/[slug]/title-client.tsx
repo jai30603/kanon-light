@@ -467,7 +467,7 @@ export function TitleClientView({
         )}
 
         {/* Layer 2: Multi-Stop Scrim Gradient Overlays (Ensures high contrast while keeping video vivid) */}
-        <div className="from-background via-background/70 to-transparent pointer-events-none absolute inset-0 bg-gradient-to-t" />
+        <div className="from-background via-background/70 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent" />
         <div className="from-background/85 via-background/40 pointer-events-none absolute inset-0 bg-gradient-to-r to-transparent" />
 
         {/* Layer 3: Hero Content (Bottom-anchored cinematic structure) */}
