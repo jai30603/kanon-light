@@ -146,6 +146,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - **SELECT**: Viewable by anyone if `is_private = false`, or if viewer is the profile owner (`auth.uid() = id`).
   - **UPDATE**: Authenticated users can update only their own row (`auth.uid() = id`).
   - **INSERT / DELETE**: No client-side direct insert/delete policies. Inserts are handled exclusively by the secure `handle_new_user` trigger on `auth.users`, and deletion cascades from auth user deletion.
+
 ### Hard Rule: Manual Migration Application Only
 
 - **MIGRATIONS ARE ONLY EVER APPLIED MANUALLY BY THE DEVELOPER IN THE SUPABASE SQL EDITOR.**
@@ -207,6 +208,14 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Privacy Gating & Payload Rules**: Private profiles are findable in search results with public metadata only (`id`, `username`, `displayName`, `avatarColor`, `isPrivate`, `followerCount`). No private ratings, reviews, or library entries are ever touched or returned in search payloads. Clicking through to `/u/[username]` enforces the established private profile gate.
 - **Search API Route**: `/api/search/users` with per-IP rate limiting (`60 req/min/IP`) using the `rate_limits` table.
 - **Kanongram Hub Integration**: Surfaced directly in the **Kanongram > People** tab (`/kanongram`), keeping the `⌘K` global search overlay focused strictly on canonical catalog titles.
+
+### Cinematic Hero Backdrop & Trailer Player (`src/app/title/[slug]/title-client.tsx`)
+
+- **Cinematic Backdrop Layout**: Full-width hero container positioned above the fold at the top of title detail pages.
+  - **With Trailer (`trailer_youtube_id` present)**: Plays a muted looping YouTube backdrop (`autoplay=1&mute=1&loop=1&playlist=<id>`) with multi-stop gradient scrims ensuring WCAG AA text legibility in both light and dark modes. Features a prominent "Watch Trailer" button opening a full unmuted 16:9 lightbox modal.
+  - **Without Trailer**: Seamlessly falls back to the dynamic `GeneratedCover` gradient backdrop.
+  - **A11y / Motion Compliance**: Strictly respects `prefers-reduced-motion` media queries; disables video autoplay when motion reduction is requested and shows static backdrop.
+  - **Content Security Policy (CSP)**: `next.config.ts` enforces `frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;` to enable embedded YouTube video playback.
 
 ### Shared Sample Data Note (`src/components/ui/sample-data-note.tsx`)
 

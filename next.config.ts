@@ -10,6 +10,7 @@ const cspHeader = `
   base-uri 'self';
   form-action 'self';
   frame-ancestors 'none';
+  frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;
   connect-src 'self' https://*.supabase.co wss://*.supabase.co;
   upgrade-insecure-requests;
 `

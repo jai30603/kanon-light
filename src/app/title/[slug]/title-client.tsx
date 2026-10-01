@@ -53,6 +53,7 @@ import {
   Sparkles,
   Send,
   Share2,
+  Play,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn, cleanSynopsis } from "@/lib/utils";
@@ -62,6 +63,12 @@ import {
 } from "@/components/collections/add-to-collection-dialog";
 import { ShareVerdictDialog } from "@/components/share/share-verdict-dialog";
 import { PlatformFavicon } from "@/components/ui/platform-favicon";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { PublicFeaturedCollection } from "@/features/collections/queries";
 
 export interface TitleClientViewProps {
@@ -76,6 +83,20 @@ export interface TitleClientViewProps {
   initialUserCollections?: UserCollectionItem[];
   featuredInCollections?: PublicFeaturedCollection[];
 }
+
+const subscribeToReducedMotion = (callback: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mediaQuery.addEventListener("change", callback);
+  return () => mediaQuery.removeEventListener("change", callback);
+};
+
+const getReducedMotionSnapshot = () => {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+};
+
+const getReducedMotionServerSnapshot = () => false;
 
 export function TitleClientView({
   title,
@@ -92,6 +113,12 @@ export function TitleClientView({
   const pathname = usePathname();
   const [showCollectionDialog, setShowCollectionDialog] = React.useState(false);
   const [showShareDialog, setShowShareDialog] = React.useState(false);
+  const [showTrailerModal, setShowTrailerModal] = React.useState(false);
+  const prefersReducedMotion = React.useSyncExternalStore(
+    subscribeToReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
   const [isSynopsisExpanded, setIsSynopsisExpanded] = React.useState(false);
   const { toast } = useToast();
 
@@ -416,21 +443,38 @@ export function TitleClientView({
 
   return (
     <div className="bg-background w-full flex-1 pb-12">
-      {/* Backdrop & Hero Header */}
-      <section className="border-border bg-surface/50 relative overflow-hidden border-b">
-        {/* Generated Backdrop Gradient Overlay (No external images) */}
-        <div
-          className={cn(
-            "pointer-events-none absolute inset-0 bg-gradient-to-b opacity-40",
-            title.backdropGradient
-          )}
-        />
-        <div className="from-background via-background/80 absolute inset-0 bg-gradient-to-t to-transparent" />
+      {/* Backdrop & Cinematic Hero Header */}
+      <section className="border-border bg-surface relative flex min-h-[460px] w-full flex-col justify-end overflow-hidden border-b md:min-h-[520px] lg:min-h-[580px]">
+        {/* Layer 1: Backdrop Media (YouTube loop or Generated Gradient) */}
+        {title.trailerYoutubeId && !prefersReducedMotion ? (
+          <div className="pointer-events-none absolute inset-0 h-full w-full scale-105 overflow-hidden opacity-45 transition-opacity md:opacity-55">
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${title.trailerYoutubeId}?autoplay=1&mute=1&loop=1&playlist=${title.trailerYoutubeId}&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&disablekb=1&fs=0&playsinline=1`}
+              title={`${title.title} Backdrop Trailer`}
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              className="pointer-events-none absolute top-1/2 left-1/2 h-[180%] w-[180%] -translate-x-1/2 -translate-y-1/2 border-0 object-cover md:h-[150%] md:w-[150%]"
+            />
+          </div>
+        ) : (
+          /* Generated Fallback Gradient Overlay (No external images) */
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-0 bg-gradient-to-b opacity-50",
+              title.backdropGradient
+            )}
+          />
+        )}
 
-        <div className="relative mx-auto max-w-7xl px-4 pt-8 pb-10 sm:px-6 sm:pt-12 sm:pb-12">
-          <div className="flex flex-col items-start gap-6 md:flex-row md:gap-8">
+        {/* Layer 2: Multi-Stop Scrim Gradient Overlays (Ensures flawless contrast in Light & Dark modes) */}
+        <div className="from-background via-background/85 to-background/25 pointer-events-none absolute inset-0 bg-gradient-to-t" />
+        <div className="from-background/95 via-background/60 pointer-events-none absolute inset-0 bg-gradient-to-r to-transparent" />
+
+        {/* Layer 3: Hero Content (Bottom-anchored cinematic structure) */}
+        <div className="relative mx-auto w-full max-w-7xl px-4 pt-20 pb-8 sm:px-6 md:pt-28 md:pb-10">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:gap-8">
             {/* Poster Cover */}
-            <div className="mx-auto w-40 shrink-0 shadow-2xl sm:w-48 md:mx-0 md:w-56">
+            <div className="border-border/80 mx-auto w-36 shrink-0 overflow-hidden rounded-[var(--radius-card)] border shadow-2xl sm:w-44 md:mx-0 md:w-52">
               <GeneratedCover
                 id={title.id}
                 title={title.title}
@@ -447,22 +491,40 @@ export function TitleClientView({
             </div>
 
             {/* Title Info & Actions */}
-            <div className="min-w-0 flex-1 space-y-4 text-center md:text-left">
+            <div className="min-w-0 flex-1 space-y-3.5 text-center md:text-left">
+              {/* Badges & Year Row */}
               <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                 <TypeBadge type={title.type} size="default" />
-                <span className="text-text-secondary border-border bg-surface-2 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs">
-                  {title.year}
-                </span>
-                <span className="text-text-secondary border-border bg-surface-2 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs">
-                  {title.format}
-                </span>
-                <span className="text-success border-success/30 bg-success/15 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs capitalize">
-                  {title.status}
-                </span>
+                {title.year && (
+                  <span className="text-text-secondary border-border bg-surface-2 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs">
+                    {title.year}
+                  </span>
+                )}
+                {title.format && (
+                  <span className="text-text-secondary border-border bg-surface-2 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs">
+                    {title.format}
+                  </span>
+                )}
+                {title.status && (
+                  <span className="text-success border-success/30 bg-success/15 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs capitalize">
+                    {title.status}
+                  </span>
+                )}
+                {title.durationMinutes && (
+                  <span className="text-muted border-border bg-surface-2/70 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs">
+                    {title.durationMinutes}m
+                  </span>
+                )}
+                {title.episodes && (
+                  <span className="text-muted border-border bg-surface-2/70 rounded-[var(--radius-button)] border px-2 py-0.5 font-mono text-xs">
+                    {title.episodes} eps
+                  </span>
+                )}
               </div>
 
+              {/* Title Name & Native */}
               <div>
-                <h1 className="font-heading text-text text-2xl font-black tracking-tight sm:text-3xl md:text-4xl">
+                <h1 className="font-heading text-text text-2xl font-black tracking-tight sm:text-3xl md:text-4xl lg:text-5xl">
                   {title.title}
                 </h1>
                 {title.nativeTitle && title.nativeTitle !== title.title && (
@@ -473,11 +535,13 @@ export function TitleClientView({
               </div>
 
               {/* Genre Chips */}
-              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 md:justify-start">
-                {title.genres.map((g) => (
-                  <GenreChip key={g} genre={g} />
-                ))}
-              </div>
+              {title.genres && title.genres.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5 md:justify-start">
+                  {title.genres.map((g) => (
+                    <GenreChip key={g} genre={g} />
+                  ))}
+                </div>
+              )}
 
               {/* Action Buttons Row */}
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 md:justify-start">
@@ -486,6 +550,20 @@ export function TitleClientView({
                   mediaType={title.type}
                   onChange={handleStatusChange}
                 />
+
+                {/* Watch Trailer Button (When trailer available) */}
+                {title.trailerYoutubeId && (
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="default"
+                    onClick={() => setShowTrailerModal(true)}
+                    className="min-h-[36px] gap-1.5 font-semibold shadow-xs"
+                  >
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>Watch Trailer</span>
+                  </Button>
+                )}
 
                 {/* Add to Collection Button */}
                 <Button
@@ -567,6 +645,32 @@ export function TitleClientView({
                 currentUser={currentUser}
                 userVerdict={userVerdict}
               />
+
+              {/* Full Trailer Lightbox Modal */}
+              {title.trailerYoutubeId && (
+                <Dialog
+                  open={showTrailerModal}
+                  onOpenChange={setShowTrailerModal}
+                >
+                  <DialogContent className="border-border bg-surface max-w-4xl p-2 sm:p-4">
+                    <DialogHeader className="px-2 pt-1 pb-2 text-left">
+                      <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
+                        <Tv className="text-brand-orange h-4 w-4" />
+                        <span>{title.title} — Official Trailer</span>
+                      </DialogTitle>
+                    </DialogHeader>
+                    <div className="border-border/60 relative aspect-video w-full overflow-hidden rounded-[var(--radius-card)] border bg-black">
+                      <iframe
+                        src={`https://www.youtube-nocookie.com/embed/${title.trailerYoutubeId}?autoplay=1&rel=0&enablejsapi=1`}
+                        title={`${title.title} Official Trailer`}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                        className="absolute inset-0 h-full w-full border-0"
+                      />
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
             </div>
           </div>
         </div>
@@ -610,28 +714,6 @@ export function TitleClientView({
                 )}
               </div>
             </section>
-
-            {/* Official Trailer (Anime only, when available) */}
-            {title.trailerYoutubeId && (
-              <section className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
-                <div className="flex items-center gap-2">
-                  <Tv className="text-brand-orange h-4 w-4 shrink-0" />
-                  <h2 className="font-heading text-text text-base font-bold">
-                    Official Trailer
-                  </h2>
-                </div>
-                <div className="border-border/80 bg-surface-2 relative aspect-video w-full overflow-hidden rounded-[var(--radius-button)] border">
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${title.trailerYoutubeId}`}
-                    title={`${title.title} Official Trailer`}
-                    loading="lazy"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                    className="absolute inset-0 h-full w-full border-0"
-                  />
-                </div>
-              </section>
-            )}
 
             {/* Verdict Gauge Section (Top of main reviews area) */}
             <section className="space-y-3">
