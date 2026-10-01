@@ -170,6 +170,11 @@ export async function persistTitle(
             synopsisSource: sourceId,
             coverSourceUrl: normalized.coverSourceUrl,
             trailerYoutubeId: normalized.trailerYoutubeId,
+            ...(normalized.trailerYoutubeId
+              ? {
+                  trailerFirstSeenAt: sql`COALESCE(${schema.titles.trailerFirstSeenAt}, now())`,
+                }
+              : {}),
             sourcePopularityRank: normalized.sourcePopularityRank,
             isPublishable,
             updatedAt: sql`now()`,
@@ -201,6 +206,7 @@ export async function persistTitle(
             synopsisSource: sourceId,
             coverSourceUrl: normalized.coverSourceUrl,
             trailerYoutubeId: normalized.trailerYoutubeId,
+            trailerFirstSeenAt: normalized.trailerYoutubeId ? sql`now()` : null,
             sourcePopularityRank: normalized.sourcePopularityRank,
             primarySource: sourceId,
             isPublishable,

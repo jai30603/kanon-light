@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import {
   listTitlesWithTrailers,
+  listNewReleaseTrailers,
   isDevUnpublishedMode,
 } from "@/features/catalog/queries";
 import { TrailersClient } from "./trailers-client";
@@ -29,11 +30,17 @@ export default async function TrailersPage({
   const currentType = params.type || "all";
   const showDevBanner = isDevUnpublishedMode();
 
-  const trailersRes = await listTitlesWithTrailers({
-    type: currentType !== "all" ? (currentType as MediaType) : undefined,
-    cursor: params.cursor,
-    limit: 16,
-  });
+  const [trailersRes, newReleasesRes] = await Promise.all([
+    listTitlesWithTrailers({
+      type: currentType !== "all" ? (currentType as MediaType) : undefined,
+      cursor: params.cursor,
+      limit: 16,
+    }),
+    listNewReleaseTrailers(
+      currentType !== "all" ? (currentType as MediaType) : undefined,
+      8
+    ),
+  ]);
 
   return (
     <div className="bg-background w-full flex-1 px-4 py-8 sm:px-6">
@@ -48,6 +55,7 @@ export default async function TrailersPage({
           initialNextCursor={trailersRes.nextCursor}
           totalCount={trailersRes.totalCount}
           currentType={currentType}
+          newReleases={newReleasesRes}
         />
       </div>
     </div>

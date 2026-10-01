@@ -144,6 +144,11 @@ export function mapRowToTitle(
     externalIds,
     streamingLinks: streamingLinks.length > 0 ? streamingLinks : undefined,
     trailerYoutubeId: row.trailerYoutubeId || undefined,
+    trailerFirstSeenAt: row.trailerFirstSeenAt
+      ? row.trailerFirstSeenAt.toISOString()
+      : row.trailerYoutubeId
+        ? row.createdAt.toISOString()
+        : undefined,
     coverGradient: gradients.cover,
     backdropGradient: gradients.backdrop,
     verdictDistribution: {
@@ -646,6 +651,7 @@ export async function getRelatedTitles(
         primarySource: schema.titles.primarySource,
         isPublishable: schema.titles.isPublishable,
         trailerYoutubeId: schema.titles.trailerYoutubeId,
+        trailerFirstSeenAt: schema.titles.trailerFirstSeenAt,
         createdAt: schema.titles.createdAt,
         updatedAt: schema.titles.updatedAt,
       })
@@ -748,4 +754,39 @@ export async function listTitlesWithTrailers(
     nextCursor,
     totalCount: total,
   };
+}
+
+/**
+ * List titles with trailers discovered within the last 30 days
+ * (Honest signal: When first recorded/seen by Kanon Light)
+ */
+export async function listNewReleaseTrailers(
+  type?: MediaType,
+  limit = 10
+): Promise<Title[]> {
+  const publishCond = getPublishableCondition();
+  const conditions = [
+    sql`${schema.titles.trailerYoutubeId} IS NOT NULL`,
+    sql`COALESCE(${schema.titles.trailerFirstSeenAt}, ${schema.titles.createdAt}) >= now() - interval '30 days'`,
+  ];
+  if (publishCond) conditions.push(publishCond);
+  if (type) conditions.push(eq(schema.titles.type, type));
+
+  const rows = await db
+    .select()
+    .from(schema.titles)
+    .where(and(...conditions))
+    .orderBy(
+      desc(
+        sql`COALESCE(${schema.titles.trailerFirstSeenAt}, ${schema.titles.createdAt})`
+      ),
+      desc(schema.titles.id)
+    )
+    .limit(limit);
+
+  if (rows.length === 0) return [];
+
+  const titleIds = rows.map((r) => r.id);
+  const relationsMap = await fetchTitleRelations(titleIds);
+  return rows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
 }

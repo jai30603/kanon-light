@@ -2,14 +2,13 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import Link from "next/link";
 import { Title } from "@/lib/types";
 import { TitleGrid } from "@/components/ui/title-grid";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { GenreChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { BookOpen, Loader2, Search, X, Tv } from "lucide-react";
+import { BookOpen, Loader2, Search, X } from "lucide-react";
 
 export interface BrowseClientProps {
   initialItems: Title[];
@@ -123,28 +122,14 @@ export function BrowseClient({
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="font-heading text-text text-2xl font-black sm:text-3xl">
-            Browse Catalog
-          </h1>
-          <p className="text-text-secondary text-xs sm:text-sm">
-            Discover canonical anime, manga, and manhwa releases with
-            high-performance cursor pagination.
-          </p>
-        </div>
-
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="gap-1.5 self-start font-medium sm:self-auto"
-        >
-          <Link href="/trailers">
-            <Tv className="text-brand-orange h-3.5 w-3.5" />
-            <span>Official Trailers</span>
-          </Link>
-        </Button>
+      <div className="space-y-1">
+        <h1 className="font-heading text-text text-2xl font-black sm:text-3xl">
+          Browse Catalog
+        </h1>
+        <p className="text-text-secondary text-xs sm:text-sm">
+          Discover canonical anime, manga, and manhwa releases with
+          high-performance cursor pagination.
+        </p>
       </div>
 
       {/* Filter Toolbar */}

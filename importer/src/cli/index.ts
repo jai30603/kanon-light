@@ -215,6 +215,7 @@ async function runTrailersImport(dryRun: boolean) {
             .update(schema.titles)
             .set({
               trailerYoutubeId: ytId,
+              trailerFirstSeenAt: sql`COALESCE(${schema.titles.trailerFirstSeenAt}, now())`,
             })
             .where(eq(schema.titles.id, t.id));
         }

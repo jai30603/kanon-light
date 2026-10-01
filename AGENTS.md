@@ -388,6 +388,35 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
+## 12.1 Kanongram Hub Architecture & Sticky Sidebar Navigation
+
+- **Unified Hub Layout**: Kanongram serves as the centralized social and media discovery hub for Kanon Light.
+- **Desktop Sticky Sidebar**: On viewports `>= 1024px`, Kanongram renders a persistent left sidebar containing:
+  1. **Community (Default/Home)**: Global timeline activity (text updates, reviews, collections, verdict shares).
+  2. **People**: Member and critic profile discovery with debounced trigram search.
+  3. **Trailers**: Dedicated anime and manga PVs section with inline expand-in-place video playback.
+  4. **Groups**: Reserved ("Soon" badge) until Stage 2 group messaging.
+  5. **Chats**: Reserved ("Soon" badge) until Stage 2 direct messaging.
+- **Mobile Responsive Pattern**: On viewports `< 1024px`, an ergonomic horizontal scrollable tab row displays all 5 sections with clean touch targets without line-wrapping or layout clutter.
+
+---
+
+## 12.2 Trailers Browsing & "New Releases" Tracking (`trailer_first_seen_at`)
+
+- **Trailers Relocation**: Trailers browsing is integrated directly inside Kanongram's sidebar navigation (removed from top-level desktop header and Browse quick links).
+- **First-Seen Tracking Column (`trailer_first_seen_at`)**:
+  - Nullable `timestamptz` column added in migration `drizzle/0009_trailer_first_seen.sql`.
+  - **Honest Signal Definition**: Populated once when a title's official `trailer_youtube_id` is first recorded/discovered by the Kanon Light batch importer. Never overwritten on subsequent re-imports if already set.
+  - Represents when the trailer was newly recorded on Kanon Light, NOT an unverified real-world YouTube premiere timestamp.
+- **"New Releases" Section**:
+  - Surfaced at the top of the Trailers section within Kanongram for titles where `COALESCE(trailer_first_seen_at, created_at) >= now() - interval '30 days'`.
+  - Ordered most recent first with distinct visual "New" badges.
+  - Cleanly collapses/hides if no titles qualify under the 30-day window (preventing empty headers).
+- **Inline Playback**: Click-to-play in-place embedded 16:9 iframe (`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&enablejsapi=1`) respecting CSP and `prefers-reduced-motion`.
+- **Deferred News Notice**: News feeds (API-sourced + user-submitted + admin-submitted, with strict visual separation) are deferred until after the Chats milestone.
+
+---
+
 ## 13. Content Security Policy (CSP) & Migrations
 
 ### Content Security Policy (CSP) Architecture

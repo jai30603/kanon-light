@@ -9,21 +9,25 @@ import { TypeBadge, GenreChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { loadMoreTrailersAction } from "@/features/catalog/actions";
-import { Play, Tv, X, Loader2, ArrowRight } from "lucide-react";
+import { Play, Tv, X, Loader2, ArrowRight, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface TrailersClientProps {
   initialItems: Title[];
   initialNextCursor: string | null;
   totalCount: number;
-  currentType: string;
+  currentType?: string;
+  newReleases?: Title[];
+  isEmbedded?: boolean;
 }
 
 export function TrailersClient({
   initialItems,
   initialNextCursor,
   totalCount,
-  currentType,
+  currentType = "all",
+  newReleases = [],
+  isEmbedded = false,
 }: TrailersClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -78,260 +82,421 @@ export function TrailersClient({
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* Header Hub */}
-      <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-5 shadow-xs sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary/15 border-primary/30 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-button)] border shadow-xs">
-              <Tv className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-heading text-text text-xl font-bold tracking-tight sm:text-2xl">
-                  Official Trailers & PVs
-                </h1>
-                <span className="border-border/80 bg-surface-2 text-muted hidden rounded px-2 py-0.5 font-mono text-[10px] sm:inline-block">
-                  {totalCount} {totalCount === 1 ? "trailer" : "trailers"}
-                </span>
+      {/* Header Hub (only shown if not embedded) */}
+      {!isEmbedded && (
+        <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-5 shadow-xs sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="bg-primary/15 border-primary/30 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-button)] border shadow-xs">
+                <Tv className="h-5 w-5" />
               </div>
-              <p className="text-text-secondary text-xs sm:text-sm">
-                Watch promotional videos and official teasers for anime and
-                manga releases
-              </p>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="font-heading text-text text-xl font-bold tracking-tight sm:text-2xl">
+                    Official Trailers & PVs
+                  </h1>
+                  <span className="border-border/80 bg-surface-2 text-muted hidden rounded px-2 py-0.5 font-mono text-[10px] sm:inline-block">
+                    {totalCount} {totalCount === 1 ? "trailer" : "trailers"}
+                  </span>
+                </div>
+                <p className="text-text-secondary text-xs sm:text-sm">
+                  Watch promotional videos and official teasers for anime and
+                  manga releases
+                </p>
+              </div>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Type Filter Bar */}
-        <div className="border-border/70 mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-[var(--radius-button)] border p-1">
-            <button
-              type="button"
-              onClick={() => handleTypeChange("all")}
-              className={cn(
-                "cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-colors",
-                !currentType || currentType === "all"
-                  ? "bg-surface text-text shadow-xs"
-                  : "text-muted hover:text-text"
-              )}
+      {/* 1. "NEW RELEASES" SECTION (Shown only when newReleases has items) */}
+      {newReleases && newReleases.length > 0 && (
+        <div className="space-y-3.5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <div className="bg-primary/15 text-primary flex h-6 w-6 items-center justify-center rounded">
+                <Flame className="h-3.5 w-3.5 fill-current" />
+              </div>
+              <h2 className="font-heading text-text text-base font-bold sm:text-lg">
+                New Releases
+              </h2>
+              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase">
+                New
+              </span>
+            </div>
+            <p
+              className="text-muted text-xs"
+              title="Recently added to Kanon Light catalog (first discovered within 30 days)"
             >
-              All Types
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTypeChange("anime")}
-              className={cn(
-                "cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-colors",
-                currentType === "anime"
-                  ? "bg-surface text-text shadow-xs"
-                  : "text-muted hover:text-text"
-              )}
-            >
-              Anime
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTypeChange("manga")}
-              className={cn(
-                "cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-colors",
-                currentType === "manga"
-                  ? "bg-surface text-text shadow-xs"
-                  : "text-muted hover:text-text"
-              )}
-            >
-              Manga
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTypeChange("manhwa")}
-              className={cn(
-                "cursor-pointer rounded px-3 py-1.5 text-xs font-semibold transition-colors",
-                currentType === "manhwa"
-                  ? "bg-surface text-text shadow-xs"
-                  : "text-muted hover:text-text"
-              )}
-            >
-              Manhwa
-            </button>
+              Recently added to Kanon Light (within 30 days)
+            </p>
           </div>
 
-          <span className="text-muted font-mono text-xs">
-            Showing {items.length} of {totalCount}
-          </span>
-        </div>
-      </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {newReleases.map((item) => {
+              const isPlaying = activePlayingId === `new-${item.id}`;
 
-      {/* Grid of Trailer Cards */}
-      {items.length === 0 ? (
-        <EmptyState
-          icon={Tv}
-          title="No trailers found"
-          description={
-            currentType && currentType !== "all" && currentType !== "anime"
-              ? `Currently there are no official trailers recorded for ${currentType}. Try switching to 'Anime' or 'All Types'.`
-              : "No titles with official YouTube trailers are currently available."
-          }
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleTypeChange("all")}
-            >
-              View All Trailers
-            </Button>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {items.map((item) => {
-            const isPlaying = activePlayingId === item.id;
-
-            return (
-              <div
-                key={item.id}
-                className="border-border bg-surface hover:border-border/80 flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all"
-              >
-                {/* Visual Area: Video player when playing, or GeneratedCover with play button */}
-                <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
-                  {isPlaying ? (
-                    <div className="relative h-full w-full bg-black">
-                      <iframe
-                        src={`https://www.youtube-nocookie.com/embed/${item.trailerYoutubeId}?autoplay=1&enablejsapi=1`}
-                        title={`${item.title} Official Trailer`}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                        className="absolute inset-0 h-full w-full border-0"
-                      />
+              return (
+                <div
+                  key={`new-${item.id}`}
+                  className="border-brand-orange/30 bg-surface hover:border-brand-orange/50 relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all"
+                >
+                  {/* Visual Area */}
+                  <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
+                    {isPlaying ? (
+                      <div className="relative h-full w-full bg-black">
+                        <iframe
+                          src={`https://www.youtube-nocookie.com/embed/${item.trailerYoutubeId}?autoplay=1&enablejsapi=1`}
+                          title={`${item.title} Official Trailer`}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                          className="absolute inset-0 h-full w-full border-0"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setActivePlayingId(null)}
+                          className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
+                          aria-label="Close player"
+                          title="Close player"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => setActivePlayingId(null)}
-                        className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
-                        aria-label="Close player"
-                        title="Close player"
+                        onClick={() => setActivePlayingId(`new-${item.id}`)}
+                        className="group relative block h-full w-full cursor-pointer text-left focus:outline-none"
+                        aria-label={`Play trailer for ${item.title}`}
                       >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setActivePlayingId(item.id)}
-                      className="group relative block h-full w-full cursor-pointer text-left focus:outline-none"
-                      aria-label={`Play trailer for ${item.title}`}
-                    >
-                      <GeneratedCover
-                        id={item.id}
-                        title={item.title}
-                        type={item.type}
-                        year={item.year}
-                        format={item.format}
-                        coverUrl={item.coverImageUrl}
-                        size="md"
-                        aspectRatio="wide"
-                        showTypeBadge={false}
-                        showDetails={false}
-                        className="h-full w-full"
-                      />
+                        <GeneratedCover
+                          id={item.id}
+                          title={item.title}
+                          type={item.type}
+                          year={item.year}
+                          format={item.format}
+                          coverUrl={item.coverImageUrl}
+                          size="md"
+                          aspectRatio="wide"
+                          showTypeBadge={false}
+                          showDetails={false}
+                          className="h-full w-full"
+                        />
 
-                      {/* Play Button Overlay Scrim */}
-                      <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
-                        <div className="bg-primary flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
-                          <Play className="ml-0.5 h-5 w-5 fill-current" />
+                        {/* Play Button Overlay Scrim */}
+                        <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
+                          <div className="bg-primary flex h-11 w-11 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
+                            <Play className="ml-0.5 h-4 w-4 fill-current" />
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Top Type Badge Overlay */}
-                      <div className="absolute top-2.5 left-2.5">
-                        <TypeBadge type={item.type} size="sm" />
-                      </div>
-                    </button>
-                  )}
-                </div>
-
-                {/* Card Content & Details */}
-                <div className="flex flex-1 flex-col justify-between p-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                      {item.year && (
-                        <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
-                          {item.year}
-                        </span>
-                      )}
-                      {item.format && (
-                        <span className="text-muted border-border bg-surface-2 rounded border px-1.5 py-0.5">
-                          {item.format}
-                        </span>
-                      )}
-                      <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
-                        {item.status}
-                      </span>
-                    </div>
-
-                    <Link
-                      href={`/title/${item.slug}`}
-                      className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
-                    >
-                      {item.title}
-                    </Link>
-
-                    {item.genres && item.genres.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                        {item.genres.slice(0, 3).map((g) => (
-                          <GenreChip key={g} genre={g} />
-                        ))}
-                      </div>
+                        {/* Top Badges */}
+                        <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                          <TypeBadge type={item.type} size="sm" />
+                          <span className="border-brand-orange/50 bg-brand-orange/90 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold text-white uppercase shadow-xs">
+                            New
+                          </span>
+                        </div>
+                      </button>
                     )}
                   </div>
 
-                  {/* Actions Bottom Bar */}
-                  <div className="border-border/60 mt-4 flex items-center justify-between border-t pt-3">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActivePlayingId(isPlaying ? null : item.id)
-                      }
-                      className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-xs font-semibold transition-colors"
-                    >
-                      <Play className="h-3.5 w-3.5 fill-current" />
-                      <span>{isPlaying ? "Stop" : "Play Trailer"}</span>
-                    </button>
+                  {/* Card Content & Details */}
+                  <div className="flex flex-1 flex-col justify-between p-3.5">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                        {item.year && (
+                          <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                            {item.year}
+                          </span>
+                        )}
+                        <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
+                          {item.status}
+                        </span>
+                      </div>
 
-                    <Link
-                      href={`/title/${item.slug}`}
-                      className="text-muted hover:text-text flex items-center gap-1 text-xs transition-colors"
-                    >
-                      <span>Details</span>
-                      <ArrowRight className="h-3 w-3" />
-                    </Link>
+                      <Link
+                        href={`/title/${item.slug}`}
+                        className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
+                      >
+                        {item.title}
+                      </Link>
+                    </div>
+
+                    {/* Actions Bottom Bar */}
+                    <div className="border-border/60 mt-3 flex items-center justify-between border-t pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActivePlayingId(
+                            isPlaying ? null : `new-${item.id}`
+                          )
+                        }
+                        className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-[11px] font-semibold transition-colors"
+                      >
+                        <Play className="h-3 w-3 fill-current" />
+                        <span>{isPlaying ? "Stop" : "Play"}</span>
+                      </button>
+
+                      <Link
+                        href={`/title/${item.slug}`}
+                        className="text-muted hover:text-text flex items-center gap-1 text-[11px] transition-colors"
+                      >
+                        <span>Details</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* Load More Button */}
-      {nextCursor && (
-        <div className="pt-4 text-center">
-          <Button
-            type="button"
-            onClick={handleLoadMore}
-            disabled={isLoadingMore}
-            variant="outline"
-            className="w-full sm:w-auto"
-          >
-            {isLoadingMore ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Loading more trailers...</span>
-              </>
-            ) : (
-              <span>Load More Trailers</span>
-            )}
-          </Button>
+      {/* 2. "ALL TRAILERS" SECTION */}
+      <div className="space-y-4">
+        {/* Section Header & Type Filter Bar */}
+        <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-panel)] border p-3.5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <h3 className="font-heading text-text text-sm font-bold">
+              All Trailers
+            </h3>
+            <span className="border-border/80 bg-surface-2 text-muted rounded px-2 py-0.5 font-mono text-[10px]">
+              {totalCount}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+            <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-[var(--radius-button)] border p-0.5">
+              <button
+                type="button"
+                onClick={() => handleTypeChange("all")}
+                className={cn(
+                  "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  !currentType || currentType === "all"
+                    ? "bg-surface text-text shadow-xs"
+                    : "text-muted hover:text-text"
+                )}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTypeChange("anime")}
+                className={cn(
+                  "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  currentType === "anime"
+                    ? "bg-surface text-text shadow-xs"
+                    : "text-muted hover:text-text"
+                )}
+              >
+                Anime
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTypeChange("manga")}
+                className={cn(
+                  "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  currentType === "manga"
+                    ? "bg-surface text-text shadow-xs"
+                    : "text-muted hover:text-text"
+                )}
+              >
+                Manga
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTypeChange("manhwa")}
+                className={cn(
+                  "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  currentType === "manhwa"
+                    ? "bg-surface text-text shadow-xs"
+                    : "text-muted hover:text-text"
+                )}
+              >
+                Manhwa
+              </button>
+            </div>
+
+            <span className="text-muted font-mono text-xs">
+              Showing {items.length} of {totalCount}
+            </span>
+          </div>
         </div>
-      )}
+
+        {/* Grid of Trailer Cards */}
+        {items.length === 0 ? (
+          <EmptyState
+            icon={Tv}
+            title="No trailers found"
+            description={
+              currentType && currentType !== "all" && currentType !== "anime"
+                ? `Currently there are no official trailers recorded for ${currentType}. Try switching to 'Anime' or 'All Types'.`
+                : "No titles with official YouTube trailers are currently available."
+            }
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleTypeChange("all")}
+              >
+                View All Trailers
+              </Button>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {items.map((item) => {
+              const isPlaying = activePlayingId === item.id;
+
+              return (
+                <div
+                  key={item.id}
+                  className="border-border bg-surface hover:border-border/80 flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all"
+                >
+                  {/* Visual Area: Video player when playing, or GeneratedCover with play button */}
+                  <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
+                    {isPlaying ? (
+                      <div className="relative h-full w-full bg-black">
+                        <iframe
+                          src={`https://www.youtube-nocookie.com/embed/${item.trailerYoutubeId}?autoplay=1&enablejsapi=1`}
+                          title={`${item.title} Official Trailer`}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                          className="absolute inset-0 h-full w-full border-0"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setActivePlayingId(null)}
+                          className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
+                          aria-label="Close player"
+                          title="Close player"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setActivePlayingId(item.id)}
+                        className="group relative block h-full w-full cursor-pointer text-left focus:outline-none"
+                        aria-label={`Play trailer for ${item.title}`}
+                      >
+                        <GeneratedCover
+                          id={item.id}
+                          title={item.title}
+                          type={item.type}
+                          year={item.year}
+                          format={item.format}
+                          coverUrl={item.coverImageUrl}
+                          size="md"
+                          aspectRatio="wide"
+                          showTypeBadge={false}
+                          showDetails={false}
+                          className="h-full w-full"
+                        />
+
+                        {/* Play Button Overlay Scrim */}
+                        <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
+                          <div className="bg-primary flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
+                            <Play className="ml-0.5 h-5 w-5 fill-current" />
+                          </div>
+                        </div>
+
+                        {/* Top Type Badge Overlay */}
+                        <div className="absolute top-2.5 left-2.5">
+                          <TypeBadge type={item.type} size="sm" />
+                        </div>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Card Content & Details */}
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                        {item.year && (
+                          <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                            {item.year}
+                          </span>
+                        )}
+                        {item.format && (
+                          <span className="text-muted border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                            {item.format}
+                          </span>
+                        )}
+                        <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
+                          {item.status}
+                        </span>
+                      </div>
+
+                      <Link
+                        href={`/title/${item.slug}`}
+                        className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
+                      >
+                        {item.title}
+                      </Link>
+
+                      {item.genres && item.genres.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                          {item.genres.slice(0, 3).map((g) => (
+                            <GenreChip key={g} genre={g} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Actions Bottom Bar */}
+                    <div className="border-border/60 mt-4 flex items-center justify-between border-t pt-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActivePlayingId(isPlaying ? null : item.id)
+                        }
+                        className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-xs font-semibold transition-colors"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        <span>{isPlaying ? "Stop" : "Play Trailer"}</span>
+                      </button>
+
+                      <Link
+                        href={`/title/${item.slug}`}
+                        className="text-muted hover:text-text flex items-center gap-1 text-xs transition-colors"
+                      >
+                        <span>Details</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Load More Button */}
+        {nextCursor && (
+          <div className="pt-4 text-center">
+            <Button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={isLoadingMore}
+              variant="outline"
+              className="w-full sm:w-auto"
+            >
+              {isLoadingMore ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Loading more trailers...</span>
+                </>
+              ) : (
+                <span>Load More Trailers</span>
+              )}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

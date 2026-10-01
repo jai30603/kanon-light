@@ -43,6 +43,7 @@ export interface Title {
   externalIds?: Array<{ provider: string; externalId: string }>;
   streamingLinks?: StreamingLink[];
   trailerYoutubeId?: string | null;
+  trailerFirstSeenAt?: string | null;
   coverGradient: string;
   backdropGradient: string;
   verdictDistribution: {
