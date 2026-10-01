@@ -291,8 +291,8 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Central social hub with sub-navigation:
     - **Community** (Live): Global timeline feed, post cards, filters, cursor pagination.
     - **People** (Live): Dedicated people discovery search using `searchUsers` and `/api/search/users`.
-    - **Chats** (Reserved): Placeholder tab with "Coming soon" badge for future direct/group messaging.
-    - **Groups** (Reserved): Placeholder tab with "Coming soon" badge for future community interest groups.
+    - **Groups** (Live): Community clubs, discover/search public groups, "Your Groups", group creation, member rosters, and discussion feeds.
+    - **Chats** (Reserved): Placeholder tab with "Soon" badge for future direct/group messaging.
   - Backward Compatibility: `/feed` permanently redirects to `/kanongram` via `next.config.ts` and `src/app/feed/page.tsx`.
 
 ---
@@ -331,7 +331,53 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 12. Content Security Policy (CSP) & Migrations
+## 12. Community & Club Groups Architecture (Phase 9)
+
+### Database Schemas & Relationships
+
+- **`public.groups`**:
+  - `id`: `uuid` primary key default `gen_random_uuid()`.
+  - `slug`: `text` unique not null.
+  - `name`: `text` not null (1-60 chars).
+  - `description`: `text` null (max 300 chars).
+  - `is_public`: `boolean` not null default `true`.
+  - `owner_id`: `uuid` not null references `auth.users(id)` ON DELETE CASCADE.
+  - `member_count`: `integer` not null default 1 (trigger-maintained).
+  - `created_at` & `updated_at`: `timestamptz`.
+- **`public.group_members`**:
+  - `id`: `uuid` primary key.
+  - `group_id`: references `public.groups(id)` ON DELETE CASCADE.
+  - `user_id`: references `auth.users(id)` ON DELETE CASCADE.
+  - `role`: `'owner' | 'member'` default `'member'`.
+  - `status`: `'pending' | 'accepted'` default `'accepted'`.
+  - `joined_at` & `responded_at`: `timestamptz`.
+  - UNIQUE `(group_id, user_id)` constraint.
+- **Trigger `handle_group_member_count()`**:
+  - Automatically recalculates `groups.member_count` on `group_members` insert, update (`status` change to/from `'accepted'`), and delete.
+- **`public.posts` Extension for Group Posts**:
+  - Added `group_id` references `groups(id)` ON DELETE CASCADE, `post_title` text null, `body` text null (1-2000 chars).
+  - `post_type` check includes `'group_post'`.
+  - Payload check constraint ensures `group_post` requires `group_id` and `body` set, with all catalog review/collection/badge/verdict references null.
+
+### Membership & Business Rules
+
+1. **Join State Machine**:
+   - Public group join = instant `'accepted'` status.
+   - Private group join = initial `'pending'` status (request state machine mirroring `follows`).
+   - Group creator is automatically inserted as `role='owner', status='accepted'` upon group creation.
+2. **Owner Constraints**:
+   - Owner cannot leave their own group (`leaveGroupAction` rejects with descriptive error).
+   - Only owner can accept/deny pending requests, remove other members, or delete the group.
+3. **Discussion Posts**:
+   - Requires accepted membership or owner status to create discussion posts.
+   - Posts can be deleted by the author or the group owner (moderation).
+4. **Group Cover Hygiene**:
+   - Group covers are strictly rendered via `GeneratedCover` seeded with the group ID (FNV-1a hash).
+   - Uploading or rendering external/real image files is prohibited across all group surfaces.
+
+---
+
+## 13. Content Security Policy (CSP) & Migrations
 
 ### Content Security Policy (CSP) Architecture
 
@@ -343,7 +389,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Database Migrations
 
-- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0000a_phase2_patch.sql`, `drizzle/0001_phase3_catalog.sql`, `drizzle/0002_phase5_ratings.sql`, `drizzle/0003_phase6_social.sql`, `drizzle/0004_phase7_notifications.sql`).
+- Migrations are defined in `drizzle/` (e.g. `drizzle/0000_phase2_profiles.sql`, `drizzle/0001_phase3_catalog.sql`, `drizzle/0002_phase5_ratings.sql`, `drizzle/0003_phase6_social.sql`, `drizzle/0004_phase7_notifications.sql`, `drizzle/0005_phase8_share.sql`, `drizzle/0006_phase9_groups.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
 - **NO AUTO-APPLY / NO SCRIPTS**: AI agents and automated scripts MUST NEVER run migrations directly against the database or execute helper scripts (no `apply-migration-*.ts`, no auto-runners). Migration files are prepared as static SQL artifacts in `drizzle/` and handed off to the user to review and run in the Supabase SQL Editor.
 - **Applied migrations are never edited; changes go in new numbered files.**
@@ -355,14 +401,18 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 13. NOT-BUILDING-YET List (Strict Prohibition)
+## 14. NOT-BUILDING-YET List (Strict Prohibition)
 
 **Do NOT build or add any of the following features on your own until explicitly directed in their scheduled phase:**
 
 - ❌ Email / Push notification delivery
 - ❌ Notification preferences / mute settings UI
+- ❌ Direct messaging / 1-on-1 chats (reserved for Chats tab)
 - ❌ Comments / replies on posts
-- ❌ Discussion spaces / forum threads / polls
+- ❌ Image / video user post uploads (all visual avatars/covers are pure CSS/SVG generated)
+- ❌ Badge unlocking engine (reserved for later gamification)
+- ❌ Taste Circle / taste-matching (reserved for Phase 8)
+- ❌ Payment or subscription systems
 - ❌ Image / video user post uploads
 - ❌ Badge unlocking engine (reserved for later gamification)
 - ❌ Global user search (reserved for dedicated pass)

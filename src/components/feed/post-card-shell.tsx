@@ -10,11 +10,12 @@ import {
   FolderHeart,
   Award,
   ArrowRight,
+  UsersRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type FeedPostType =
-  "review" | "verdict_share" | "collection_share" | "badge";
+  "review" | "verdict_share" | "collection_share" | "badge" | "group_post";
 
 export interface PostCardShellProps {
   author: {
@@ -79,6 +80,13 @@ function PostTypeBadge({ type }: { type: FeedPostType }) {
         <div className="border-amber/20 bg-amber/10 text-amber flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
           <Award className="h-3 w-3" />
           <span>Badge</span>
+        </div>
+      );
+    case "group_post":
+      return (
+        <div className="border-purple/20 bg-purple/10 text-purple flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+          <UsersRound className="h-3 w-3" />
+          <span>Group Post</span>
         </div>
       );
     default:

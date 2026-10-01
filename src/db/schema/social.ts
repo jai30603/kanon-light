@@ -12,6 +12,7 @@ import { sql } from "drizzle-orm";
 import { profiles } from "./schema";
 import { titles } from "./catalog";
 import { reviews } from "./ratings";
+import { groups } from "./groups";
 
 // 1. Follows Table (with request/approval state for private profiles)
 export const follows = pgTable(
@@ -90,7 +91,7 @@ export const collectionItems = pgTable(
   ]
 );
 
-// 4. Public Timeline Posts Table (reviews, collection shares, badges, and verdict shares)
+// 4. Public Timeline Posts Table (reviews, collection shares, badges, verdict shares, and group posts)
 export const posts = pgTable(
   "posts",
   {
@@ -98,7 +99,7 @@ export const posts = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    postType: text("post_type").notNull(), // 'review' | 'collection_share' | 'badge' | 'verdict_share'
+    postType: text("post_type").notNull(), // 'review' | 'collection_share' | 'badge' | 'verdict_share' | 'group_post'
     reviewId: uuid("review_id").references(() => reviews.id, {
       onDelete: "cascade",
     }),
@@ -109,6 +110,11 @@ export const posts = pgTable(
     sharedTitleId: uuid("shared_title_id").references(() => titles.id, {
       onDelete: "cascade",
     }),
+    groupId: uuid("group_id").references(() => groups.id, {
+      onDelete: "cascade",
+    }),
+    postTitle: text("post_title"),
+    body: text("body"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -116,15 +122,16 @@ export const posts = pgTable(
   (table) => [
     check(
       "posts_type_check",
-      sql`${table.postType} IN ('review', 'collection_share', 'badge', 'verdict_share')`
+      sql`${table.postType} IN ('review', 'collection_share', 'badge', 'verdict_share', 'group_post')`
     ),
     check(
       "posts_payload_check",
       sql`(
-        (${table.postType} = 'review' AND ${table.reviewId} IS NOT NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL AND ${table.sharedTitleId} IS NULL) OR
-        (${table.postType} = 'collection_share' AND ${table.collectionId} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.badgeKey} IS NULL AND ${table.sharedTitleId} IS NULL) OR
-        (${table.postType} = 'badge' AND ${table.badgeKey} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL AND ${table.sharedTitleId} IS NULL) OR
-        (${table.postType} = 'verdict_share' AND ${table.sharedTitleId} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL)
+        (${table.postType} = 'review' AND ${table.reviewId} IS NOT NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL AND ${table.sharedTitleId} IS NULL AND ${table.groupId} IS NULL AND ${table.postTitle} IS NULL AND ${table.body} IS NULL) OR
+        (${table.postType} = 'collection_share' AND ${table.collectionId} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.badgeKey} IS NULL AND ${table.sharedTitleId} IS NULL AND ${table.groupId} IS NULL AND ${table.postTitle} IS NULL AND ${table.body} IS NULL) OR
+        (${table.postType} = 'badge' AND ${table.badgeKey} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL AND ${table.sharedTitleId} IS NULL AND ${table.groupId} IS NULL AND ${table.postTitle} IS NULL AND ${table.body} IS NULL) OR
+        (${table.postType} = 'verdict_share' AND ${table.sharedTitleId} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL AND ${table.groupId} IS NULL AND ${table.postTitle} IS NULL AND ${table.body} IS NULL) OR
+        (${table.postType} = 'group_post' AND ${table.groupId} IS NOT NULL AND ${table.body} IS NOT NULL AND ${table.reviewId} IS NULL AND ${table.collectionId} IS NULL AND ${table.badgeKey} IS NULL AND ${table.sharedTitleId} IS NULL)
       )`
     ),
   ]
