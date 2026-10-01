@@ -447,7 +447,7 @@ export function TitleClientView({
       <section className="border-border bg-surface relative flex min-h-[460px] w-full flex-col justify-end overflow-hidden border-b md:min-h-[520px] lg:min-h-[580px]">
         {/* Layer 1: Backdrop Media (YouTube loop or Generated Gradient) */}
         {title.trailerYoutubeId && !prefersReducedMotion ? (
-          <div className="pointer-events-none absolute inset-0 h-full w-full scale-105 overflow-hidden opacity-45 transition-opacity md:opacity-55">
+          <div className="pointer-events-none absolute inset-0 h-full w-full scale-105 overflow-hidden opacity-80 transition-opacity md:opacity-90">
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${title.trailerYoutubeId}?autoplay=1&mute=1&loop=1&playlist=${title.trailerYoutubeId}&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&disablekb=1&fs=0&playsinline=1`}
               title={`${title.title} Backdrop Trailer`}
@@ -466,9 +466,9 @@ export function TitleClientView({
           />
         )}
 
-        {/* Layer 2: Multi-Stop Scrim Gradient Overlays (Ensures flawless contrast in Light & Dark modes) */}
-        <div className="from-background via-background/85 to-background/25 pointer-events-none absolute inset-0 bg-gradient-to-t" />
-        <div className="from-background/95 via-background/60 pointer-events-none absolute inset-0 bg-gradient-to-r to-transparent" />
+        {/* Layer 2: Multi-Stop Scrim Gradient Overlays (Ensures high contrast while keeping video vivid) */}
+        <div className="from-background via-background/70 to-transparent pointer-events-none absolute inset-0 bg-gradient-to-t" />
+        <div className="from-background/85 via-background/40 pointer-events-none absolute inset-0 bg-gradient-to-r to-transparent" />
 
         {/* Layer 3: Hero Content (Bottom-anchored cinematic structure) */}
         <div className="relative mx-auto w-full max-w-7xl px-4 pt-20 pb-8 sm:px-6 md:pt-28 md:pb-10">
