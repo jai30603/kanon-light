@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { feedQuerySchema } from "@/lib/validation/social";
+import {
+  feedQuerySchema,
+  createTextPostSchema,
+  deleteTextPostSchema,
+  togglePostLikeSchema,
+} from "@/lib/validation/social";
 
 describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
   it("validates feed query parameters", () => {
@@ -283,13 +288,19 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(nextDayShare.success).toBe(true);
     });
 
-    it("verifies posts payload CHECK constraint logic across all 4 post types", () => {
+    it("verifies posts payload CHECK constraint logic across all 5 post types", () => {
       interface PostPayloadRow {
-        postType: "review" | "collection_share" | "badge" | "verdict_share";
+        postType:
+          | "review"
+          | "collection_share"
+          | "badge"
+          | "verdict_share"
+          | "text_post";
         reviewId: string | null;
         collectionId: string | null;
         badgeKey: string | null;
         sharedTitleId: string | null;
+        body: string | null;
       }
 
       const validatePostPayloadConstraint = (row: PostPayloadRow): boolean => {
@@ -321,13 +332,37 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
           row.collectionId === null &&
           row.badgeKey === null;
 
-        return isReview || isCollection || isBadge || isVerdictShare;
+        const isTextPost =
+          row.postType === "text_post" &&
+          row.body !== null &&
+          row.body.trim().length > 0 &&
+          row.body.length <= 500 &&
+          row.reviewId === null &&
+          row.collectionId === null &&
+          row.badgeKey === null &&
+          row.sharedTitleId === null;
+
+        return (
+          isReview || isCollection || isBadge || isVerdictShare || isTextPost
+        );
       };
 
       // Valid cases
       expect(
         validatePostPayloadConstraint({
+          postType: "text_post",
+          body: "Just started watching Cowboy Bebop!",
+          sharedTitleId: null,
+          reviewId: null,
+          collectionId: null,
+          badgeKey: null,
+        })
+      ).toBe(true);
+
+      expect(
+        validatePostPayloadConstraint({
           postType: "verdict_share",
+          body: null,
           sharedTitleId: "t1",
           reviewId: null,
           collectionId: null,
@@ -338,6 +373,7 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(
         validatePostPayloadConstraint({
           postType: "review",
+          body: null,
           reviewId: "r1",
           collectionId: null,
           badgeKey: null,
@@ -348,6 +384,7 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(
         validatePostPayloadConstraint({
           postType: "collection_share",
+          body: null,
           collectionId: "c1",
           reviewId: null,
           badgeKey: null,
@@ -358,19 +395,32 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       // Invalid cases (missing required payload or conflicting multiple payloads)
       expect(
         validatePostPayloadConstraint({
-          postType: "verdict_share",
-          sharedTitleId: null,
+          postType: "text_post",
+          body: null,
           reviewId: null,
           collectionId: null,
           badgeKey: null,
+          sharedTitleId: null,
+        })
+      ).toBe(false);
+
+      expect(
+        validatePostPayloadConstraint({
+          postType: "text_post",
+          body: "Hello",
+          reviewId: "r1",
+          collectionId: null,
+          badgeKey: null,
+          sharedTitleId: null,
         })
       ).toBe(false);
 
       expect(
         validatePostPayloadConstraint({
           postType: "verdict_share",
-          sharedTitleId: "t1",
-          reviewId: "r1",
+          body: null,
+          sharedTitleId: null,
+          reviewId: null,
           collectionId: null,
           badgeKey: null,
         })
@@ -420,6 +470,172 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
         "Crunchyroll",
         "Netflix",
       ]);
+    });
+  });
+
+  describe("Stage 1: Text Posts, Opt-in Review Sharing & Universal Post Likes", () => {
+    it("validates text post body schema constraints (1-500 chars)", () => {
+      // Valid
+      expect(
+        createTextPostSchema.safeParse({ body: "Hello Kanon!" }).success
+      ).toBe(true);
+      expect(
+        createTextPostSchema.safeParse({ body: "a".repeat(500) }).success
+      ).toBe(true);
+
+      // Invalid
+      expect(createTextPostSchema.safeParse({ body: "" }).success).toBe(false);
+      expect(createTextPostSchema.safeParse({ body: "   " }).success).toBe(
+        false
+      );
+      expect(
+        createTextPostSchema.safeParse({ body: "a".repeat(501) }).success
+      ).toBe(false);
+
+      // Delete schema
+      expect(
+        deleteTextPostSchema.safeParse({
+          postId: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+        }).success
+      ).toBe(true);
+      expect(
+        deleteTextPostSchema.safeParse({ postId: "invalid-id" }).success
+      ).toBe(false);
+
+      // Like schema
+      expect(
+        togglePostLikeSchema.safeParse({
+          postId: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+        }).success
+      ).toBe(true);
+      expect(
+        togglePostLikeSchema.safeParse({ postId: "invalid-id" }).success
+      ).toBe(false);
+    });
+
+    it("handles opt-in review post sharing and idempotent follow-up shareReviewToFeed", () => {
+      const posts: Array<{ id: string; reviewId: string; postType: "review" }> =
+        [];
+
+      const createReview = (reviewId: string, shareToFeed: boolean) => {
+        if (shareToFeed) {
+          posts.push({ id: `p-${reviewId}`, reviewId, postType: "review" });
+        }
+      };
+
+      const shareReviewToFeed = (reviewId: string) => {
+        const alreadyShared = posts.some((p) => p.reviewId === reviewId);
+        if (!alreadyShared) {
+          posts.push({ id: `p-${reviewId}`, reviewId, postType: "review" });
+          return { success: true, shared: true };
+        }
+        return { success: true, shared: false };
+      };
+
+      // 1. Create review with toggle off -> no post created
+      createReview("rev-1", false);
+      expect(posts.find((p) => p.reviewId === "rev-1")).toBeUndefined();
+
+      // 2. Create review with toggle on -> exactly 1 post created
+      createReview("rev-2", true);
+      expect(posts.filter((p) => p.reviewId === "rev-2").length).toBe(1);
+
+      // 3. Share unshared review after the fact -> exactly 1 post created
+      const firstFollowUp = shareReviewToFeed("rev-1");
+      expect(firstFollowUp.shared).toBe(true);
+      expect(posts.filter((p) => p.reviewId === "rev-1").length).toBe(1);
+
+      // 4. Duplicate shareReviewToFeed call on already shared review -> idempotent, no duplicate
+      const duplicateFollowUp = shareReviewToFeed("rev-1");
+      expect(duplicateFollowUp.shared).toBe(false);
+      expect(posts.filter((p) => p.reviewId === "rev-1").length).toBe(1);
+    });
+
+    it("verifies universal post_likes rules (self-like blocked, toggle logic, reject review posts)", () => {
+      interface PostLikeRow {
+        postId: string;
+        userId: string;
+      }
+      interface PostRecord {
+        id: string;
+        postType: "text_post" | "collection_share" | "verdict_share" | "review";
+        authorId: string;
+        likeCount: number;
+      }
+
+      const posts: PostRecord[] = [
+        {
+          id: "post-text-1",
+          postType: "text_post",
+          authorId: "alice",
+          likeCount: 0,
+        },
+        {
+          id: "post-rev-1",
+          postType: "review",
+          authorId: "alice",
+          likeCount: 0,
+        },
+      ];
+      const postLikes: PostLikeRow[] = [];
+
+      const togglePostLike = (
+        postId: string,
+        userId: string
+      ): { success: boolean; error?: string; liked?: boolean } => {
+        const post = posts.find((p) => p.id === postId);
+        if (!post) return { success: false, error: "Post not found" };
+
+        // Must reject review posts (they use review_likes)
+        if (post.postType === "review") {
+          return {
+            success: false,
+            error: "Review posts must use toggleReviewLikeAction",
+          };
+        }
+
+        // Self-like block
+        if (post.authorId === userId) {
+          return { success: false, error: "Cannot like own post" };
+        }
+
+        const existingIndex = postLikes.findIndex(
+          (l) => l.postId === postId && l.userId === userId
+        );
+        if (existingIndex >= 0) {
+          postLikes.splice(existingIndex, 1);
+          post.likeCount = Math.max(0, post.likeCount - 1);
+          return { success: true, liked: false };
+        } else {
+          postLikes.push({ postId, userId });
+          post.likeCount += 1;
+          return { success: true, liked: true };
+        }
+      };
+
+      // 1. Self-like attempt -> blocked
+      const selfLike = togglePostLike("post-text-1", "alice");
+      expect(selfLike.success).toBe(false);
+      expect(selfLike.error).toContain("Cannot like own post");
+
+      // 2. Review post toggle attempt -> rejected
+      const revPostLike = togglePostLike("post-rev-1", "bob");
+      expect(revPostLike.success).toBe(false);
+      expect(revPostLike.error).toContain(
+        "Review posts must use toggleReviewLikeAction"
+      );
+
+      // 3. Like valid non-review post -> succeeds, likeCount = 1
+      const likeRes = togglePostLike("post-text-1", "bob");
+      expect(likeRes.success).toBe(true);
+      expect(likeRes.liked).toBe(true);
+      expect(posts.find((p) => p.id === "post-text-1")?.likeCount).toBe(1);
+
+      // 4. Unlike (toggle off) -> succeeds, likeCount = 0
+      const unlikeRes = togglePostLike("post-text-1", "bob");
+      expect(unlikeRes.success).toBe(true);
+      expect(unlikeRes.liked).toBe(false);
+      expect(posts.find((p) => p.id === "post-text-1")?.likeCount).toBe(0);
     });
   });
 });

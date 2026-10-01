@@ -10,12 +10,11 @@ import {
   FolderHeart,
   Award,
   ArrowRight,
-  UsersRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type FeedPostType =
-  "review" | "verdict_share" | "collection_share" | "badge" | "group_post";
+  "review" | "verdict_share" | "collection_share" | "badge" | "text_post";
 
 export interface PostCardShellProps {
   author: {
@@ -25,7 +24,7 @@ export interface PostCardShellProps {
   };
   createdAt: Date | string;
   postType: FeedPostType;
-  footerCta: {
+  footerCta?: {
     label: string;
     href: string;
     icon?: React.ReactNode;
@@ -61,6 +60,13 @@ function PostTypeBadge({ type }: { type: FeedPostType }) {
           <span>Review</span>
         </div>
       );
+    case "text_post":
+      return (
+        <div className="border-border/80 bg-surface-2 text-text-secondary flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+          <MessageSquare className="h-3 w-3" />
+          <span>Post</span>
+        </div>
+      );
     case "verdict_share":
       return (
         <div className="border-brand-orange/20 bg-brand-orange/10 text-brand-orange flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
@@ -80,13 +86,6 @@ function PostTypeBadge({ type }: { type: FeedPostType }) {
         <div className="border-amber/20 bg-amber/10 text-amber flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
           <Award className="h-3 w-3" />
           <span>Badge</span>
-        </div>
-      );
-    case "group_post":
-      return (
-        <div className="border-purple/20 bg-purple/10 text-purple flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
-          <UsersRound className="h-3 w-3" />
-          <span>Group Post</span>
         </div>
       );
     default:
@@ -139,17 +138,21 @@ export function PostCardShell({
         <div>{children}</div>
 
         {/* Standardized Footer: Action Controls + Primary CTA */}
-        <div className="border-border/40 flex items-center justify-between gap-3 border-t pt-3">
-          <div>{footerExtra || null}</div>
+        {(footerExtra || footerCta) && (
+          <div className="border-border/40 flex items-center justify-between gap-3 border-t pt-3">
+            <div>{footerExtra || null}</div>
 
-          <Link
-            href={footerCta.href}
-            className="border-border/80 bg-surface-2/70 text-text hover:text-primary hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border px-3 py-1.5 text-xs font-semibold transition-colors"
-          >
-            <span>{footerCta.label}</span>
-            {footerCta.icon || <ArrowRight className="h-3.5 w-3.5" />}
-          </Link>
-        </div>
+            {footerCta && (
+              <Link
+                href={footerCta.href}
+                className="border-border/80 bg-surface-2/70 text-text hover:text-primary hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border px-3 py-1.5 text-xs font-semibold transition-colors"
+              >
+                <span>{footerCta.label}</span>
+                {footerCta.icon || <ArrowRight className="h-3.5 w-3.5" />}
+              </Link>
+            )}
+          </div>
+        )}
       </div>
     </Card>
   );

@@ -262,7 +262,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 10. Following, Collections & Public Timeline Architecture (Phase 6)
+## 10. Following, Collections, Text Posts & Public Timeline Architecture (Phase 6 / Stage 1)
 
 ### Database Schemas & State Machine
 
@@ -278,9 +278,22 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Custom user lists with `name` (max 60), `description` (max 300), `is_public` boolean, `cover_title_id`.
   - Ordered entries with `position` index and `(collection_id, title_id)` UNIQUE constraint.
 - **`public.posts` & Timeline Model**:
-  - `post_type`: `'review' | 'collection_share' | 'badge'`.
-  - CHECK constraint enforcing exactly one non-null reference matching `post_type`.
-  - **Automatic Review Posts**: Creating a new review automatically creates a `posts` entry. Editing a review does not create a duplicate post or touch timestamps.
+  - `post_type`: `'review' | 'collection_share' | 'badge' | 'verdict_share' | 'text_post'`.
+  - `body`: `text` null (1-500 characters for `text_post`).
+  - `like_count`: `integer` not null default 0 (trigger-maintained via `post_likes`).
+  - CHECK constraint enforcing exactly one valid payload matching `post_type`.
+  - **Text Posts (`post_type = 'text_post'`)**:
+    - Tweet-like status updates (1-500 chars).
+    - Directly authored content living on `posts` (no external entity reference needed).
+    - Inline compose box at top of Kanongram Community tab when authenticated.
+    - Rate-limited per user, deletable by post owner (`deleteTextPostAction`).
+  - **Opt-in Review Sharing**:
+    - Review creation includes a user-controlled "Share to Community feed" checkbox (checked by default).
+    - A `posts` entry (`post_type='review'`) is created ONLY if the toggle is checked.
+    - Unshared reviews can be shared after the fact via `shareReviewToFeedAction(reviewId)` with strict deduplication (max 1 post per review).
+  - **Universal Post Likes Architecture (Two-System Model)**:
+    - **Reviews**: Always use `review_likes` table and `toggleReviewLikeAction`, displayed consistently on both the title detail page and feed review cards.
+    - **Non-Review Posts (`text_post`, `collection_share`, `verdict_share`)**: Use `post_likes` table and `togglePostLikeAction`. Maintained via database trigger `handle_post_like_count()`. Self-likes strictly blocked. Calling `togglePostLikeAction` on a review post is rejected.
   - **Collection Shares**: Owner explicitly shares a public collection with a rolling 24h cooldown to prevent spam.
   - **Public Timeline Rule for Feed Visibility**:
     - Public users' posts are visible to everyone (including logged-out visitors).
@@ -289,9 +302,9 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - Keyset cursor pagination on `(created_at, id)`.
 - **Kanongram Hub Information Architecture (`/kanongram`)**:
   - Central social hub with sub-navigation:
-    - **Community** (Live): Global timeline feed, post cards, filters, cursor pagination.
+    - **Community** (Live): Global timeline feed with inline update composer, post cards, filters, cursor pagination.
     - **People** (Live): Dedicated people discovery search using `searchUsers` and `/api/search/users`.
-    - **Groups** (Live): Community clubs, discover/search public groups, "Your Groups", group creation, member rosters, and discussion feeds.
+    - **Groups** (Reserved): Placeholder tab with "Soon" badge (will return as part of Chats in Stage 2).
     - **Chats** (Reserved): Placeholder tab with "Soon" badge for future direct/group messaging.
   - Backward Compatibility: `/feed` permanently redirects to `/kanongram` via `next.config.ts` and `src/app/feed/page.tsx`.
 
@@ -331,49 +344,10 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 12. Community & Club Groups Architecture (Phase 9)
+## 12. Community & Club Groups Status
 
-### Database Schemas & Relationships
-
-- **`public.groups`**:
-  - `id`: `uuid` primary key default `gen_random_uuid()`.
-  - `slug`: `text` unique not null.
-  - `name`: `text` not null (1-60 chars).
-  - `description`: `text` null (max 300 chars).
-  - `is_public`: `boolean` not null default `true`.
-  - `owner_id`: `uuid` not null references `auth.users(id)` ON DELETE CASCADE.
-  - `member_count`: `integer` not null default 1 (trigger-maintained).
-  - `created_at` & `updated_at`: `timestamptz`.
-- **`public.group_members`**:
-  - `id`: `uuid` primary key.
-  - `group_id`: references `public.groups(id)` ON DELETE CASCADE.
-  - `user_id`: references `auth.users(id)` ON DELETE CASCADE.
-  - `role`: `'owner' | 'member'` default `'member'`.
-  - `status`: `'pending' | 'accepted'` default `'accepted'`.
-  - `joined_at` & `responded_at`: `timestamptz`.
-  - UNIQUE `(group_id, user_id)` constraint.
-- **Trigger `handle_group_member_count()`**:
-  - Automatically recalculates `groups.member_count` on `group_members` insert, update (`status` change to/from `'accepted'`), and delete.
-- **`public.posts` Extension for Group Posts**:
-  - Added `group_id` references `groups(id)` ON DELETE CASCADE, `post_title` text null, `body` text null (1-2000 chars).
-  - `post_type` check includes `'group_post'`.
-  - Payload check constraint ensures `group_post` requires `group_id` and `body` set, with all catalog review/collection/badge/verdict references null.
-
-### Membership & Business Rules
-
-1. **Join State Machine**:
-   - Public group join = instant `'accepted'` status.
-   - Private group join = initial `'pending'` status (request state machine mirroring `follows`).
-   - Group creator is automatically inserted as `role='owner', status='accepted'` upon group creation.
-2. **Owner Constraints**:
-   - Owner cannot leave their own group (`leaveGroupAction` rejects with descriptive error).
-   - Only owner can accept/deny pending requests, remove other members, or delete the group.
-3. **Discussion Posts**:
-   - Requires accepted membership or owner status to create discussion posts.
-   - Posts can be deleted by the author or the group owner (moderation).
-4. **Group Cover Hygiene**:
-   - Group covers are strictly rendered via `GeneratedCover` seeded with the group ID (FNV-1a hash).
-   - Uploading or rendering external/real image files is prohibited across all group surfaces.
+- **Removal**: Standalone club groups and group posts were completely removed in Stage 1 via migration `drizzle/0007_remove_club_groups.sql` (dropping `groups`, `group_members`, and group-specific triggers/columns).
+- **Roadmap**: Group capabilities are scheduled to return as part of the unified **Chats & Group Messaging** architecture in Stage 2.
 
 ---
 

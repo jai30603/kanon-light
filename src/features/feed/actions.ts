@@ -2,7 +2,13 @@
 
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getGlobalFeed, FeedResult } from "./queries";
-import { feedQuerySchema } from "@/lib/validation/social";
+import {
+  feedQuerySchema,
+  createTextPostSchema,
+  deleteTextPostSchema,
+  togglePostLikeSchema,
+} from "@/lib/validation/social";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt } from "drizzle-orm";
@@ -12,6 +18,247 @@ export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+}
+
+/**
+ * Server action to create a text status update post (tweet-like)
+ */
+export async function createTextPostAction(
+  input: unknown
+): Promise<ActionResponse<{ postId: string }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return {
+        success: false,
+        error: "Authentication required to publish a post.",
+      };
+    }
+
+    const parseResult = createTextPostSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid post content",
+      };
+    }
+
+    const { body } = parseResult.data;
+
+    // Rate limiting: 30 text posts / 10 mins
+    const rateLimit = await checkRateLimit({
+      key: `user:${session.user.id}:text_post`,
+      maxAttempts: 30,
+      windowMs: 10 * 60 * 1000,
+    });
+
+    if (!rateLimit.success) {
+      return {
+        success: false,
+        error:
+          "Rate limit exceeded. Please wait a moment before posting again.",
+      };
+    }
+
+    const [inserted] = await db
+      .insert(schema.posts)
+      .values({
+        userId: session.user.id,
+        postType: "text_post",
+        body,
+      })
+      .returning({ id: schema.posts.id });
+
+    revalidatePath("/kanongram");
+    revalidatePath("/feed");
+
+    return {
+      success: true,
+      data: { postId: inserted.id },
+    };
+  } catch (err) {
+    console.error("createTextPostAction error:", err);
+    return {
+      success: false,
+      error: "An unexpected error occurred while publishing your post.",
+    };
+  }
+}
+
+/**
+ * Server action to delete a text post (owner only)
+ */
+export async function deleteTextPostAction(
+  input: unknown
+): Promise<ActionResponse<{ deleted: boolean }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return {
+        success: false,
+        error: "Authentication required.",
+      };
+    }
+
+    const parseResult = deleteTextPostSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid post ID",
+      };
+    }
+
+    const { postId } = parseResult.data;
+
+    await db
+      .delete(schema.posts)
+      .where(
+        and(
+          eq(schema.posts.id, postId),
+          eq(schema.posts.userId, session.user.id),
+          eq(schema.posts.postType, "text_post")
+        )
+      );
+
+    revalidatePath("/kanongram");
+    revalidatePath("/feed");
+
+    return {
+      success: true,
+      data: { deleted: true },
+    };
+  } catch (err) {
+    console.error("deleteTextPostAction error:", err);
+    return {
+      success: false,
+      error: "Failed to delete post.",
+    };
+  }
+}
+
+/**
+ * Universal like/unlike for non-review post types (text_post, collection_share, verdict_share)
+ */
+export async function togglePostLikeAction(
+  input: unknown
+): Promise<ActionResponse<{ liked: boolean; likeCount: number }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return {
+        success: false,
+        error: "Authentication required to like posts.",
+      };
+    }
+
+    const parseResult = togglePostLikeSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid post ID",
+      };
+    }
+
+    const { postId } = parseResult.data;
+
+    // Rate limiting: 60 like actions / 10 mins
+    const rateLimit = await checkRateLimit({
+      key: `user:${session.user.id}:post_likes`,
+      maxAttempts: 60,
+      windowMs: 10 * 60 * 1000,
+    });
+
+    if (!rateLimit.success) {
+      return {
+        success: false,
+        error: "Rate limit exceeded. Please wait a moment.",
+      };
+    }
+
+    // Check post existence and verify not review post
+    const [targetPost] = await db
+      .select({
+        id: schema.posts.id,
+        userId: schema.posts.userId,
+        postType: schema.posts.postType,
+        likeCount: schema.posts.likeCount,
+      })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, postId))
+      .limit(1);
+
+    if (!targetPost) {
+      return { success: false, error: "Post not found." };
+    }
+
+    // Reviews use review_likes, not post_likes
+    if (targetPost.postType === "review") {
+      return {
+        success: false,
+        error: "Review posts must use the review like system.",
+      };
+    }
+
+    // Disallow self-like
+    if (targetPost.userId === session.user.id) {
+      return {
+        success: false,
+        error: "You cannot like your own post.",
+      };
+    }
+
+    // Check if like exists
+    const [existingLike] = await db
+      .select()
+      .from(schema.postLikes)
+      .where(
+        and(
+          eq(schema.postLikes.userId, session.user.id),
+          eq(schema.postLikes.postId, postId)
+        )
+      )
+      .limit(1);
+
+    let liked = false;
+    if (existingLike) {
+      await db
+        .delete(schema.postLikes)
+        .where(
+          and(
+            eq(schema.postLikes.userId, session.user.id),
+            eq(schema.postLikes.postId, postId)
+          )
+        );
+      liked = false;
+    } else {
+      await db.insert(schema.postLikes).values({
+        userId: session.user.id,
+        postId,
+      });
+      liked = true;
+    }
+
+    // Query refreshed likeCount
+    const [refreshedPost] = await db
+      .select({ likeCount: schema.posts.likeCount })
+      .from(schema.posts)
+      .where(eq(schema.posts.id, postId))
+      .limit(1);
+
+    return {
+      success: true,
+      data: {
+        liked,
+        likeCount: refreshedPost?.likeCount ?? 0,
+      },
+    };
+  } catch (err) {
+    console.error("togglePostLikeAction error:", err);
+    return {
+      success: false,
+      error: "Failed to update like status.",
+    };
+  }
 }
 
 /**

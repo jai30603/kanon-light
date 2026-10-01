@@ -43,6 +43,8 @@ export interface CollectionFeedPayload {
   description: string | null;
   itemCount: number;
   itemsPreview: CollectionFeedItemPreview[];
+  likeCount: number;
+  viewerHasLiked: boolean;
 }
 
 export interface BadgeFeedPayload {
@@ -64,17 +66,28 @@ export interface VerdictShareFeedPayload {
   v3Count: number;
   v4Count: number;
   sharerVerdict?: number | null;
+  likeCount: number;
+  viewerHasLiked: boolean;
+}
+
+export interface TextPostFeedPayload {
+  id: string;
+  body: string;
+  likeCount: number;
+  viewerHasLiked: boolean;
 }
 
 export interface FeedPost {
   id: string;
-  postType: "review" | "collection_share" | "badge" | "verdict_share";
+  postType:
+    "review" | "collection_share" | "badge" | "verdict_share" | "text_post";
   createdAt: Date;
   author: FeedAuthor;
   review?: ReviewFeedPayload;
   collection?: CollectionFeedPayload;
   badge?: BadgeFeedPayload;
   verdictShare?: VerdictShareFeedPayload;
+  textPost?: TextPostFeedPayload;
 }
 
 export interface FeedResult {
@@ -179,8 +192,6 @@ export async function getGlobalFeed(options: {
     if (parsedCursor) {
       if (viewerId) {
         // Keyset condition across (tier DESC, createdAt DESC, id DESC):
-        // (tier < cursor.tier) OR
-        // (tier = cursor.tier AND (createdAt, id) < (cursor.date, cursor.id))
         cursorCondition = sql`(
           (${isFollowedExpr} < ${parsedCursor.tier})
           OR (
@@ -209,6 +220,8 @@ export async function getGlobalFeed(options: {
       collectionId: schema.posts.collectionId,
       badgeKey: schema.posts.badgeKey,
       sharedTitleId: schema.posts.sharedTitleId,
+      body: schema.posts.body,
+      likeCount: schema.posts.likeCount,
       createdAt: schema.posts.createdAt,
       authorUsername: schema.profiles.username,
       authorDisplayName: schema.profiles.displayName,
@@ -250,9 +263,53 @@ export async function getGlobalFeed(options: {
     .filter((p) => p.postType === "verdict_share" && p.sharedTitleId)
     .map((p) => p.sharedTitleId as string);
 
+  const nonReviewPostIds = pagePosts
+    .filter((p) => p.postType !== "review")
+    .map((p) => p.id);
+
+  // If viewer is logged in, batch fetch user post_likes for non-review posts
+  let userPostLikes = new Set<string>();
+  if (viewerId && nonReviewPostIds.length > 0) {
+    const postLikesRows = await db
+      .select({ postId: schema.postLikes.postId })
+      .from(schema.postLikes)
+      .where(
+        and(
+          eq(schema.postLikes.userId, viewerId),
+          inArray(schema.postLikes.postId, nonReviewPostIds)
+        )
+      );
+    userPostLikes = new Set(postLikesRows.map((l) => l.postId));
+  }
+
   const reviewMap = new Map<string, ReviewFeedPayload>();
-  const collectionMap = new Map<string, CollectionFeedPayload>();
-  const verdictShareMap = new Map<string, VerdictShareFeedPayload>();
+  const collectionMap = new Map<
+    string,
+    {
+      id: string;
+      name: string;
+      description: string | null;
+      itemCount: number;
+      itemsPreview: CollectionFeedItemPreview[];
+    }
+  >();
+  const verdictShareMap = new Map<
+    string,
+    {
+      titleId: string;
+      titleSlug: string;
+      titleName: string;
+      titleType: MediaType;
+      titleYear: number | null;
+      titleCoverUrl?: string | null;
+      score: number;
+      totalVotes: number;
+      v1Count: number;
+      v2Count: number;
+      v3Count: number;
+      v4Count: number;
+    }
+  >();
 
   if (reviewIds.length > 0) {
     const reviewRows = await db
@@ -273,8 +330,7 @@ export async function getGlobalFeed(options: {
       .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
       .where(inArray(schema.reviews.id, reviewIds));
 
-    // If viewer is logged in, check which reviews they've liked
-    let userLikes = new Set<string>();
+    let userReviewLikes = new Set<string>();
     if (viewerId) {
       const likes = await db
         .select({ reviewId: schema.reviewLikes.reviewId })
@@ -285,7 +341,7 @@ export async function getGlobalFeed(options: {
             inArray(schema.reviewLikes.reviewId, reviewIds)
           )
         );
-      userLikes = new Set(likes.map((l) => l.reviewId));
+      userReviewLikes = new Set(likes.map((l) => l.reviewId));
     }
 
     for (const r of reviewRows) {
@@ -301,7 +357,7 @@ export async function getGlobalFeed(options: {
         body: r.body,
         containsSpoilers: r.containsSpoilers,
         likeCount: r.likeCount,
-        viewerHasLiked: userLikes.has(r.id),
+        viewerHasLiked: userReviewLikes.has(r.id),
       });
     }
   }
@@ -316,7 +372,6 @@ export async function getGlobalFeed(options: {
       .from(schema.collections)
       .where(inArray(schema.collections.id, collectionIds));
 
-    // For each collection, fetch first 5 items preview
     await Promise.all(
       collectionRows.map(async (col) => {
         const [items, totalCountRes] = await Promise.all([
@@ -369,7 +424,6 @@ export async function getGlobalFeed(options: {
         title: schema.titles.title,
         type: schema.titles.type,
         year: schema.titles.year,
-        format: schema.titles.episodes,
         coverUrl: schema.titles.coverSourceUrl,
         v1Count: schema.titlesVerdictSummary.v1Count,
         v2Count: schema.titlesVerdictSummary.v2Count,
@@ -442,7 +496,11 @@ export async function getGlobalFeed(options: {
         postType: "collection_share",
         createdAt: raw.createdAt,
         author,
-        collection: collectionPayload,
+        collection: {
+          ...collectionPayload,
+          likeCount: raw.likeCount,
+          viewerHasLiked: userPostLikes.has(raw.id),
+        },
       });
     } else if (raw.postType === "badge" && raw.badgeKey) {
       posts.push({
@@ -460,7 +518,24 @@ export async function getGlobalFeed(options: {
         postType: "verdict_share",
         createdAt: raw.createdAt,
         author,
-        verdictShare: verdictPayload,
+        verdictShare: {
+          ...verdictPayload,
+          likeCount: raw.likeCount,
+          viewerHasLiked: userPostLikes.has(raw.id),
+        },
+      });
+    } else if (raw.postType === "text_post" && raw.body) {
+      posts.push({
+        id: raw.id,
+        postType: "text_post",
+        createdAt: raw.createdAt,
+        author,
+        textPost: {
+          id: raw.id,
+          body: raw.body,
+          likeCount: raw.likeCount,
+          viewerHasLiked: userPostLikes.has(raw.id),
+        },
       });
     }
   }

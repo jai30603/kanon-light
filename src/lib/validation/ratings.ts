@@ -39,6 +39,11 @@ export const createReviewSchema = z.object({
     .max(2000, "Review cannot exceed 2000 characters"),
   containsSpoilers: z.boolean().default(false),
   verdict: verdictLevelSchema.optional(),
+  shareToFeed: z.boolean().default(true).optional(),
+});
+
+export const shareReviewToFeedSchema = z.object({
+  reviewId: z.string().uuid("Invalid review ID"),
 });
 
 export const deleteReviewSchema = z.object({

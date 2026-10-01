@@ -78,8 +78,28 @@ export const shareCollectionSchema = z.object({
 });
 
 // ==========================================
+// Text Posts & Feed Schemas
+// ==========================================
+
+export const createTextPostSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Post body cannot be empty")
+    .max(500, "Post body cannot exceed 500 characters"),
+});
+
+export const deleteTextPostSchema = z.object({
+  postId: z.string().uuid("Invalid post ID format"),
+});
+
+export const togglePostLikeSchema = z.object({
+  postId: z.string().uuid("Invalid post ID format"),
+});
+
+// ==========================================
 // Feed Query Schemas
-// ==========================
+// ==========================================
 
 export const feedQuerySchema = z.object({
   cursor: z.string().optional().nullable(),

@@ -8,6 +8,7 @@ import {
   createReviewSchema,
   deleteReviewSchema,
   toggleReviewLikeSchema,
+  shareReviewToFeedSchema,
 } from "@/lib/validation/ratings";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -21,7 +22,9 @@ export interface ActionResponse<T = unknown> {
 
 export async function createReviewAction(
   input: unknown
-): Promise<ActionResponse<{ reviewId: string; verdict: number }>> {
+): Promise<
+  ActionResponse<{ reviewId: string; verdict: number; sharedToFeed: boolean }>
+> {
   try {
     const session = await getCurrentUser();
     if (!session) {
@@ -44,6 +47,7 @@ export async function createReviewAction(
       body,
       containsSpoilers,
       verdict: formVerdict,
+      shareToFeed = true,
     } = parseResult.data;
 
     // Rate limit: 20 review actions / hour per user
@@ -119,21 +123,7 @@ export async function createReviewAction(
       activeVerdict = formVerdict;
     }
 
-    // 3. Check if this is a new review or an edit
-    const [existingReview] = await db
-      .select({ id: schema.reviews.id })
-      .from(schema.reviews)
-      .where(
-        and(
-          eq(schema.reviews.userId, session.user.id),
-          eq(schema.reviews.titleId, titleId)
-        )
-      )
-      .limit(1);
-
-    const isNewReview = !existingReview;
-
-    // 4. Upsert review (enforce 1 review per user per title)
+    // 3. Upsert review (enforce 1 review per user per title)
     const [insertedReview] = await db
       .insert(schema.reviews)
       .values({
@@ -154,13 +144,24 @@ export async function createReviewAction(
       })
       .returning({ id: schema.reviews.id });
 
-    // 5. If brand new review, create a timeline post
-    if (isNewReview && insertedReview?.id) {
-      await db.insert(schema.posts).values({
-        userId: session.user.id,
-        postType: "review",
-        reviewId: insertedReview.id,
-      });
+    // 4. Opt-in: Create timeline post ONLY if shareToFeed is true
+    let sharedToFeed = false;
+    if (shareToFeed && insertedReview?.id) {
+      // Ensure no duplicate post exists for this review
+      const [existingPost] = await db
+        .select({ id: schema.posts.id })
+        .from(schema.posts)
+        .where(eq(schema.posts.reviewId, insertedReview.id))
+        .limit(1);
+
+      if (!existingPost) {
+        await db.insert(schema.posts).values({
+          userId: session.user.id,
+          postType: "review",
+          reviewId: insertedReview.id,
+        });
+        sharedToFeed = true;
+      }
     }
 
     revalidatePath(`/title/[slug]`, "page");
@@ -173,6 +174,7 @@ export async function createReviewAction(
       data: {
         reviewId: insertedReview.id,
         verdict: activeVerdict,
+        sharedToFeed,
       },
     };
   } catch (error) {
@@ -180,6 +182,78 @@ export async function createReviewAction(
     return {
       success: false,
       error: "Failed to publish review. Please try again.",
+    };
+  }
+}
+
+/**
+ * Share an existing unshared review to the Community feed
+ */
+export async function shareReviewToFeedAction(
+  input: unknown
+): Promise<ActionResponse<{ shared: boolean }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return { success: false, error: "Authentication required." };
+    }
+
+    const parseResult = shareReviewToFeedSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid review ID",
+      };
+    }
+
+    const { reviewId } = parseResult.data;
+
+    // Verify review exists and belongs to current user
+    const [review] = await db
+      .select({ id: schema.reviews.id, userId: schema.reviews.userId })
+      .from(schema.reviews)
+      .where(
+        and(
+          eq(schema.reviews.id, reviewId),
+          eq(schema.reviews.userId, session.user.id)
+        )
+      )
+      .limit(1);
+
+    if (!review) {
+      return {
+        success: false,
+        error: "Review not found or unauthorized.",
+      };
+    }
+
+    // Check if post already exists
+    const [existingPost] = await db
+      .select({ id: schema.posts.id })
+      .from(schema.posts)
+      .where(eq(schema.posts.reviewId, reviewId))
+      .limit(1);
+
+    if (!existingPost) {
+      await db.insert(schema.posts).values({
+        userId: session.user.id,
+        postType: "review",
+        reviewId: review.id,
+      });
+    }
+
+    revalidatePath("/kanongram");
+    revalidatePath("/feed");
+
+    return {
+      success: true,
+      data: { shared: true },
+    };
+  } catch (err) {
+    console.error("shareReviewToFeedAction error:", err);
+    return {
+      success: false,
+      error: "An unexpected error occurred while sharing review.",
     };
   }
 }

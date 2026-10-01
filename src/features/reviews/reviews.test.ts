@@ -3,6 +3,7 @@ import {
   createReviewSchema,
   deleteReviewSchema,
   toggleReviewLikeSchema,
+  shareReviewToFeedSchema,
 } from "@/lib/validation/ratings";
 import { formatUserInitials } from "./queries";
 
@@ -56,19 +57,31 @@ describe("Phase 5: Reviews Validation & Logic", () => {
       ).toBe(false);
     });
 
-    it("defaults containsSpoilers to false when omitted", () => {
+    it("defaults shareToFeed to true when omitted", () => {
       const res = createReviewSchema.safeParse({
         titleId: VALID_UUID,
         body: "A wonderful show.",
       });
       expect(res.success).toBe(true);
       if (res.success) {
-        expect(res.data.containsSpoilers).toBe(false);
+        expect(res.data.shareToFeed).toBe(true);
+      }
+    });
+
+    it("respects explicit shareToFeed boolean false", () => {
+      const res = createReviewSchema.safeParse({
+        titleId: VALID_UUID,
+        body: "A wonderful show.",
+        shareToFeed: false,
+      });
+      expect(res.success).toBe(true);
+      if (res.success) {
+        expect(res.data.shareToFeed).toBe(false);
       }
     });
   });
 
-  describe("deleteReviewSchema & toggleReviewLikeSchema", () => {
+  describe("deleteReviewSchema & toggleReviewLikeSchema & shareReviewToFeedSchema", () => {
     it("validates reviewId UUID format", () => {
       expect(
         deleteReviewSchema.safeParse({
@@ -78,6 +91,18 @@ describe("Phase 5: Reviews Validation & Logic", () => {
 
       expect(
         toggleReviewLikeSchema.safeParse({
+          reviewId: "not-a-uuid",
+        }).success
+      ).toBe(false);
+
+      expect(
+        shareReviewToFeedSchema.safeParse({
+          reviewId: VALID_UUID,
+        }).success
+      ).toBe(true);
+
+      expect(
+        shareReviewToFeedSchema.safeParse({
           reviewId: "not-a-uuid",
         }).success
       ).toBe(false);

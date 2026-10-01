@@ -130,6 +130,7 @@ export function TitleClientView({
   const [reviewSpoiler, setReviewSpoiler] = React.useState(
     existingInitialReview ? existingInitialReview.isSpoiler : false
   );
+  const [reviewShareToFeed, setReviewShareToFeed] = React.useState(true);
   const [isSubmittingReview, setIsSubmittingReview] = React.useState(false);
 
   // External IDs resolution for MAL
@@ -302,6 +303,7 @@ export function TitleClientView({
         body: reviewBody.trim(),
         containsSpoilers: reviewSpoiler,
         verdict: reviewVerdict,
+        shareToFeed: reviewShareToFeed,
       });
 
       if (!res.success) {
@@ -314,7 +316,9 @@ export function TitleClientView({
         setUserVerdict(reviewVerdict);
         toast({
           title: existingUserReview ? "Review Updated" : "Review Published",
-          description: "Your review is live for the community.",
+          description: reviewShareToFeed
+            ? "Your review is live and shared to Community feed."
+            : "Your review is live on this title page.",
           type: "success",
         });
         router.refresh();
@@ -697,20 +701,38 @@ export function TitleClientView({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="inline-spoiler-check"
-                      checked={reviewSpoiler}
-                      onChange={(e) => setReviewSpoiler(e.target.checked)}
-                      className="border-border accent-primary h-4 w-4 cursor-pointer rounded"
-                    />
-                    <label
-                      htmlFor="inline-spoiler-check"
-                      className="text-text-secondary cursor-pointer text-xs select-none"
-                    >
-                      Contains spoilers
-                    </label>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id="inline-spoiler-check"
+                        checked={reviewSpoiler}
+                        onChange={(e) => setReviewSpoiler(e.target.checked)}
+                        className="border-border accent-primary h-4 w-4 cursor-pointer rounded"
+                      />
+                      <label
+                        htmlFor="inline-spoiler-check"
+                        className="text-text-secondary cursor-pointer text-xs select-none"
+                      >
+                        Contains spoilers
+                      </label>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id="inline-share-feed-check"
+                        checked={reviewShareToFeed}
+                        onChange={(e) => setReviewShareToFeed(e.target.checked)}
+                        className="border-border accent-primary h-4 w-4 cursor-pointer rounded"
+                      />
+                      <label
+                        htmlFor="inline-share-feed-check"
+                        className="text-text-secondary cursor-pointer text-xs select-none"
+                      >
+                        Share to Community feed
+                      </label>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-2">
