@@ -47,6 +47,8 @@ export interface ConversationSummary {
   } | null;
   isUnread: boolean;
   isBlocked: boolean;
+  isBlockedByMe: boolean;
+  isBlockedByThem: boolean;
 }
 
 export interface MutualFollowerUser {
@@ -319,7 +321,8 @@ export async function listConversations(
     })
     .filter((id): id is string => Boolean(id));
 
-  const blockedUserSet = new Set<string>();
+  const blockedByMeSet = new Set<string>();
+  const blockedByThemSet = new Set<string>();
   if (directOtherUserIds.length > 0) {
     const blocks = await db
       .select()
@@ -337,7 +340,11 @@ export async function listConversations(
         )
       );
     for (const b of blocks) {
-      blockedUserSet.add(b.blockerId === userId ? b.blockedId : b.blockerId);
+      if (b.blockerId === userId) {
+        blockedByMeSet.add(b.blockedId);
+      } else {
+        blockedByThemSet.add(b.blockerId);
+      }
     }
   }
 
@@ -360,9 +367,13 @@ export async function listConversations(
       lastMsg!.senderId !== userId &&
       lastMsgMs > myLastReadMs;
 
-    const isBlocked = Boolean(
-      otherPart && blockedUserSet.has(otherPart.userId)
+    const isBlockedByMe = Boolean(
+      otherPart && blockedByMeSet.has(otherPart.userId)
     );
+    const isBlockedByThem = Boolean(
+      otherPart && blockedByThemSet.has(otherPart.userId)
+    );
+    const isBlocked = isBlockedByMe || isBlockedByThem;
 
     return {
       id: c.id,
@@ -379,6 +390,8 @@ export async function listConversations(
       lastMessage: lastMsg,
       isUnread,
       isBlocked,
+      isBlockedByMe,
+      isBlockedByThem,
     };
   });
 }
@@ -518,6 +531,8 @@ export async function listMessageRequests(
       lastMessage: lastMsg,
       isUnread: true,
       isBlocked: false,
+      isBlockedByMe: false,
+      isBlockedByThem: false,
     };
   });
 }
@@ -601,9 +616,13 @@ export async function getConversation(
 
   // Check block status
   let isBlocked = false;
+  let isBlockedByMe = false;
+  let isBlockedByThem = false;
   if (otherPart) {
     const blockCheck = await checkBlockStatus(userId, otherPart.userId);
     isBlocked = blockCheck.isBlocked;
+    isBlockedByMe = blockCheck.blockedByA;
+    isBlockedByThem = blockCheck.blockedByB;
   }
 
   // Get last message
@@ -649,6 +668,8 @@ export async function getConversation(
     lastMessage: lastMsg,
     isUnread: false,
     isBlocked,
+    isBlockedByMe,
+    isBlockedByThem,
   };
 }
 

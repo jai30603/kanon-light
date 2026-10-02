@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { UserProfile } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -47,11 +48,13 @@ export interface ProfileClientViewProps {
   profile: UserProfile;
   isOwner?: boolean;
   isPrivateRestricted?: boolean;
+  isBlockedRestricted?: boolean;
   currentUserId?: string | null;
   followCounts: { followersCount: number; followingCount: number };
   initialIsFollowing: boolean;
   initialIsPending: boolean;
   initialIsBlockedByMe?: boolean;
+  initialIsBlockedByThem?: boolean;
   followersList: FollowUserItem[];
   followingList: FollowUserItem[];
   pendingRequests: PendingFollowRequest[];
@@ -62,6 +65,7 @@ export function ProfileClientView({
   profile,
   isOwner = false,
   isPrivateRestricted = false,
+  isBlockedRestricted = false,
   currentUserId,
   followCounts,
   initialIsFollowing,
@@ -72,6 +76,7 @@ export function ProfileClientView({
   pendingRequests,
   collections,
 }: ProfileClientViewProps) {
+  const router = useRouter();
   const { toast } = useToast();
   const [selectedVerdictFilter, setSelectedVerdictFilter] =
     React.useState<string>("all");
@@ -124,10 +129,11 @@ export function ProfileClientView({
     setIsBlockPending(true);
     try {
       if (isBlocked) {
-        const res = await unblockUserAction(profile.id);
+        const res = await unblockUserAction({ userId: profile.id });
         if (res.success) {
           setIsBlocked(false);
           toast({ title: `Unblocked @${profile.username}`, type: "success" });
+          router.refresh();
         } else {
           toast({
             title: res.error || "Failed to unblock user",
@@ -135,10 +141,11 @@ export function ProfileClientView({
           });
         }
       } else {
-        const res = await blockUserAction(profile.id);
+        const res = await blockUserAction({ userId: profile.id });
         if (res.success) {
           setIsBlocked(true);
           toast({ title: `Blocked @${profile.username}`, type: "success" });
+          router.refresh();
         } else {
           toast({
             title: res.error || "Failed to block user",
@@ -187,17 +194,24 @@ export function ProfileClientView({
 
                 <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-end">
                   {/* Message Button (for non-owners) */}
-                  {!isOwner && currentUserId && !isBlocked && (
-                    <Link href={`/kanongram?tab=chats&target=${profile.id}`}>
-                      <Button variant="secondary" size="sm" className="gap-1.5">
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        <span>Message</span>
-                      </Button>
-                    </Link>
-                  )}
+                  {!isOwner &&
+                    currentUserId &&
+                    !isBlocked &&
+                    !isBlockedRestricted && (
+                      <Link href={`/kanongram?tab=chats&target=${profile.id}`}>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="gap-1.5"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span>Message</span>
+                        </Button>
+                      </Link>
+                    )}
 
                   {/* Follow Button (for non-owners) */}
-                  {!isOwner && !isBlocked && (
+                  {!isOwner && !isBlocked && !isBlockedRestricted && (
                     <FollowButton
                       targetUserId={profile.id}
                       targetUsername={profile.username}
@@ -210,28 +224,48 @@ export function ProfileClientView({
                   )}
 
                   {/* Block / Unblock Button (for non-owners) */}
-                  {!isOwner && currentUserId && (
-                    <Button
-                      variant={isBlocked ? "primary" : "ghost"}
-                      size="sm"
-                      onClick={handleBlockToggle}
-                      disabled={isBlockPending}
-                      className={cn(
-                        "gap-1.5 text-xs",
-                        isBlocked
-                          ? "bg-danger hover:bg-danger/90 text-white"
-                          : "text-muted hover:text-danger hover:bg-danger/10"
-                      )}
-                      title={isBlocked ? "Unblock user" : "Block user"}
-                    >
-                      {isBlockPending ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Ban className="h-3.5 w-3.5" />
-                      )}
-                      <span>{isBlocked ? "Blocked" : "Block"}</span>
-                    </Button>
-                  )}
+                  {!isOwner &&
+                    currentUserId &&
+                    (isBlockedRestricted ? (
+                      isBlocked ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleBlockToggle}
+                          disabled={isBlockPending}
+                          className="border-border hover:bg-surface text-text gap-1.5 text-xs"
+                          title="Unblock user"
+                        >
+                          {isBlockPending ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Ban className="text-danger h-3.5 w-3.5" />
+                          )}
+                          <span>Unblock</span>
+                        </Button>
+                      ) : null
+                    ) : (
+                      <Button
+                        variant={isBlocked ? "primary" : "ghost"}
+                        size="sm"
+                        onClick={handleBlockToggle}
+                        disabled={isBlockPending}
+                        className={cn(
+                          "gap-1.5 text-xs",
+                          isBlocked
+                            ? "bg-danger hover:bg-danger/90 text-white"
+                            : "text-muted hover:text-danger hover:bg-danger/10"
+                        )}
+                        title={isBlocked ? "Unblock user" : "Block user"}
+                      >
+                        {isBlockPending ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Ban className="h-3.5 w-3.5" />
+                        )}
+                        <span>{isBlocked ? "Blocked" : "Block"}</span>
+                      </Button>
+                    ))}
 
                   {/* Pending Requests Button (for private profile owners) */}
                   {isOwner &&
@@ -259,7 +293,7 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              {profile.bio && (
+              {profile.bio && !isBlockedRestricted && (
                 <p className="text-text-secondary max-w-xl text-xs sm:text-sm">
                   {profile.bio}
                 </p>
@@ -267,31 +301,46 @@ export function ProfileClientView({
 
               {/* Social Counts & Join Date */}
               <div className="flex flex-wrap items-center justify-center gap-4 pt-1 sm:justify-start">
-                <button
-                  type="button"
-                  onClick={() => setShowFollowers(true)}
-                  className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
-                >
-                  <span className="text-text group-hover:text-primary font-mono font-bold">
-                    {followCounts.followersCount}
-                  </span>
-                  <span className="text-muted group-hover:text-text">
-                    Followers
-                  </span>
-                </button>
+                {isBlockedRestricted ? (
+                  <>
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="text-muted font-mono font-bold">-</span>
+                      <span className="text-muted">Followers</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="text-muted font-mono font-bold">-</span>
+                      <span className="text-muted">Following</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowFollowers(true)}
+                      className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
+                    >
+                      <span className="text-text group-hover:text-primary font-mono font-bold">
+                        {followCounts.followersCount}
+                      </span>
+                      <span className="text-muted group-hover:text-text">
+                        Followers
+                      </span>
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowFollowing(true)}
-                  className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
-                >
-                  <span className="text-text group-hover:text-primary font-mono font-bold">
-                    {followCounts.followingCount}
-                  </span>
-                  <span className="text-muted group-hover:text-text">
-                    Following
-                  </span>
-                </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowFollowing(true)}
+                      className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
+                    >
+                      <span className="text-text group-hover:text-primary font-mono font-bold">
+                        {followCounts.followingCount}
+                      </span>
+                      <span className="text-muted group-hover:text-text">
+                        Following
+                      </span>
+                    </button>
+                  </>
+                )}
 
                 <div className="text-muted inline-flex items-center gap-1.5 font-mono text-xs">
                   <Calendar className="h-3.5 w-3.5" />
@@ -302,7 +351,7 @@ export function ProfileClientView({
           </div>
 
           {/* Stats Bar (Shown only if not restricted) */}
-          {!isPrivateRestricted && (
+          {!isPrivateRestricted && !isBlockedRestricted && (
             <div className="border-border mt-6 grid grid-cols-2 gap-2.5 border-t pt-6 sm:grid-cols-5">
               <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
                 <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
@@ -378,8 +427,20 @@ export function ProfileClientView({
         </div>
       </section>
 
-      {/* Private Profile Gate */}
-      {isPrivateRestricted ? (
+      {/* Blocked or Private Profile Gate */}
+      {isBlockedRestricted ? (
+        <div className="mx-auto max-w-md px-4 py-16 text-center">
+          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-full border">
+            <Lock className="text-muted h-6 w-6" />
+          </div>
+          <h2 className="font-heading text-text mt-4 text-lg font-bold">
+            This profile isn&apos;t available
+          </h2>
+          <p className="text-text-secondary mt-1 text-xs leading-relaxed">
+            This user&apos;s profile is not available.
+          </p>
+        </div>
+      ) : isPrivateRestricted ? (
         <div className="mx-auto max-w-md px-4 py-16 text-center">
           <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-full border">
             <Lock className="text-muted h-6 w-6" />

@@ -45,7 +45,12 @@ export async function searchUsers(
   const containsPattern = `%${normalized}%`;
 
   const excludeFilter = options.excludeUserId
-    ? sql`AND p.id != ${options.excludeUserId}`
+    ? sql`AND p.id != ${options.excludeUserId}
+         AND NOT EXISTS (
+           SELECT 1 FROM blocks b
+           WHERE (b.blocker_id = ${options.excludeUserId} AND b.blocked_id = p.id)
+              OR (b.blocker_id = p.id AND b.blocked_id = ${options.excludeUserId})
+         )`
     : sql``;
 
   const querySql = sql`

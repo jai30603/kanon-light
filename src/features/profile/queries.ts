@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc, inArray, sql } from "drizzle-orm";
+import { eq, and, or, desc, inArray, sql } from "drizzle-orm";
 import type { UserProfile, LibraryEntry, Review, MediaType } from "@/lib/types";
 import type { VerdictLevel } from "@/lib/verdict-config";
 import { mapRowToTitle } from "@/features/catalog/queries";
@@ -11,6 +11,9 @@ export interface UserProfileResult {
   profile: UserProfile | null;
   isOwner: boolean;
   isPrivateRestricted: boolean;
+  isBlockedRestricted?: boolean;
+  isBlockedByMe?: boolean;
+  isBlockedByThem?: boolean;
 }
 
 export async function getUserProfileData(
@@ -27,10 +30,79 @@ export async function getUserProfileData(
     .limit(1);
 
   if (!dbProfile) {
-    return { profile: null, isOwner: false, isPrivateRestricted: false };
+    return {
+      profile: null,
+      isOwner: false,
+      isPrivateRestricted: false,
+      isBlockedRestricted: false,
+      isBlockedByMe: false,
+      isBlockedByThem: false,
+    };
   }
 
   const isOwner = Boolean(viewerUserId && viewerUserId === dbProfile.id);
+
+  // 1.5. Symmetric Block Check
+  // If either user has blocked the other, hide profile data both ways
+  if (viewerUserId && !isOwner) {
+    const blockRows = await db
+      .select({
+        blockerId: schema.blocks.blockerId,
+        blockedId: schema.blocks.blockedId,
+      })
+      .from(schema.blocks)
+      .where(
+        or(
+          and(
+            eq(schema.blocks.blockerId, viewerUserId),
+            eq(schema.blocks.blockedId, dbProfile.id)
+          ),
+          and(
+            eq(schema.blocks.blockerId, dbProfile.id),
+            eq(schema.blocks.blockedId, viewerUserId)
+          )
+        )
+      );
+
+    if (blockRows.length > 0) {
+      const isBlockedByMe = blockRows.some((b) => b.blockerId === viewerUserId);
+      const isBlockedByThem = blockRows.some(
+        (b) => b.blockerId === dbProfile.id
+      );
+
+      return {
+        profile: {
+          id: dbProfile.id,
+          username: dbProfile.username,
+          displayName: dbProfile.displayName || dbProfile.username,
+          initials: formatUserInitials(
+            dbProfile.displayName,
+            dbProfile.username
+          ),
+          color: dbProfile.avatarColor,
+          bio: "",
+          joinedDate: `Joined ${new Date(dbProfile.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`,
+          isPrivate: dbProfile.isPrivate,
+          stats: {
+            animeWatched: 0,
+            mangaRead: 0,
+            manhwaRead: 0,
+            totalReviews: 0,
+            meanScore: 0,
+          },
+          verdictCounts: { 1: 0, 2: 0, 3: 0, 4: 0 },
+          favorites: [],
+          libraryItems: [],
+          recentReviews: [],
+        },
+        isOwner: false,
+        isPrivateRestricted: false,
+        isBlockedRestricted: true,
+        isBlockedByMe,
+        isBlockedByThem,
+      };
+    }
+  }
 
   let isAcceptedFollower = false;
   if (viewerUserId && !isOwner) {
@@ -73,6 +145,9 @@ export async function getUserProfileData(
       },
       isOwner: false,
       isPrivateRestricted: true,
+      isBlockedRestricted: false,
+      isBlockedByMe: false,
+      isBlockedByThem: false,
     };
   }
 
@@ -289,5 +364,8 @@ export async function getUserProfileData(
     profile: userProfile,
     isOwner,
     isPrivateRestricted: false,
+    isBlockedRestricted: false,
+    isBlockedByMe: false,
+    isBlockedByThem: false,
   };
 }

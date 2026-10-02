@@ -353,4 +353,127 @@ describe("Phase 10: Chats & Blocking Validation & Business Rules", () => {
       expect(canReadMessages("stranger", participants)).toBe(false);
     });
   });
+
+  describe("8. Asymmetric Block UI & Symmetric Profile Visibility", () => {
+    interface BlockRecord {
+      blockerId: string;
+      blockedId: string;
+    }
+
+    // Role-dependent banner state generator
+    function getConversationBlockUI(
+      viewerId: string,
+      otherUserId: string,
+      blocks: BlockRecord[]
+    ) {
+      const isBlockedByMe = blocks.some(
+        (b) => b.blockerId === viewerId && b.blockedId === otherUserId
+      );
+      const isBlockedByThem = blocks.some(
+        (b) => b.blockerId === otherUserId && b.blockedId === viewerId
+      );
+      const isBlocked = isBlockedByMe || isBlockedByThem;
+
+      if (!isBlocked) {
+        return { isBlocked: false, bannerText: null, showUnblockButton: false };
+      }
+
+      if (isBlockedByMe) {
+        return {
+          isBlocked: true,
+          bannerText: "You've blocked this user",
+          showUnblockButton: true,
+        };
+      }
+
+      return {
+        isBlocked: true,
+        bannerText: "You can no longer message this user",
+        showUnblockButton: false,
+      };
+    }
+
+    // Symmetric profile visibility decision
+    function getProfileVisibility(
+      viewerId: string,
+      profileOwnerId: string,
+      blocks: BlockRecord[]
+    ) {
+      if (viewerId === profileOwnerId) {
+        return { isBlockedRestricted: false, canViewFullProfile: true };
+      }
+
+      const hasBlock = blocks.some(
+        (b) =>
+          (b.blockerId === viewerId && b.blockedId === profileOwnerId) ||
+          (b.blockerId === profileOwnerId && b.blockedId === viewerId)
+      );
+
+      return {
+        isBlockedRestricted: hasBlock,
+        canViewFullProfile: !hasBlock,
+        restrictedHeading: hasBlock ? "This profile isn't available" : null,
+      };
+    }
+
+    it("presents asymmetric UI: blocker sees Unblock button, blocked user sees no button", () => {
+      const blocks: BlockRecord[] = [{ blockerId: userA, blockedId: userB }];
+
+      // User A (the blocker) viewing the conversation with User B
+      const blockerUI = getConversationBlockUI(userA, userB, blocks);
+      expect(blockerUI.isBlocked).toBe(true);
+      expect(blockerUI.bannerText).toBe("You've blocked this user");
+      expect(blockerUI.showUnblockButton).toBe(true);
+
+      // User B (the blocked user) viewing the conversation with User A
+      const blockedUI = getConversationBlockUI(userB, userA, blocks);
+      expect(blockedUI.isBlocked).toBe(true);
+      expect(blockedUI.bannerText).toBe("You can no longer message this user");
+      expect(blockedUI.showUnblockButton).toBe(false);
+    });
+
+    it("enforces symmetric profile visibility: neither user can view the other's profile while blocked", () => {
+      const blocks: BlockRecord[] = [{ blockerId: userA, blockedId: userB }];
+
+      // Blocked user B trying to view blocker A's profile
+      const bViewingA = getProfileVisibility(userB, userA, blocks);
+      expect(bViewingA.isBlockedRestricted).toBe(true);
+      expect(bViewingA.canViewFullProfile).toBe(false);
+      expect(bViewingA.restrictedHeading).toBe("This profile isn't available");
+
+      // Blocker A trying to view blocked user B's profile
+      const aViewingB = getProfileVisibility(userA, userB, blocks);
+      expect(aViewingB.isBlockedRestricted).toBe(true);
+      expect(aViewingB.canViewFullProfile).toBe(false);
+      expect(aViewingB.restrictedHeading).toBe("This profile isn't available");
+
+      // Stranger C can view profile normally
+      const cViewingA = getProfileVisibility(userC, userA, blocks);
+      expect(cViewingA.isBlockedRestricted).toBe(false);
+      expect(cViewingA.canViewFullProfile).toBe(true);
+    });
+
+    it("unblocking restores both messaging UI and full profile visibility", () => {
+      let blocks: BlockRecord[] = [{ blockerId: userA, blockedId: userB }];
+
+      // Blocker performs unblock
+      blocks = blocks.filter(
+        (b) => !(b.blockerId === userA && b.blockedId === userB)
+      );
+
+      // Both users should now see normal messaging UI (unblocked)
+      const aUI = getConversationBlockUI(userA, userB, blocks);
+      const bUI = getConversationBlockUI(userB, userA, blocks);
+      expect(aUI.isBlocked).toBe(false);
+      expect(bUI.isBlocked).toBe(false);
+
+      // Both users should now have profile visibility restored
+      const aViewingB = getProfileVisibility(userA, userB, blocks);
+      const bViewingA = getProfileVisibility(userB, userA, blocks);
+      expect(aViewingB.canViewFullProfile).toBe(true);
+      expect(aViewingB.isBlockedRestricted).toBe(false);
+      expect(bViewingA.canViewFullProfile).toBe(true);
+      expect(bViewingA.isBlockedRestricted).toBe(false);
+    });
+  });
 });

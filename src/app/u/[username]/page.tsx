@@ -27,9 +27,6 @@ export async function generateMetadata({
     description: `View ${username}'s anime, manga, and manhwa library, reviews, and collections on Kanon Light.`,
   };
 }
-
-import { checkBlockStatus } from "@/features/chats/queries";
-
 export default async function ProfilePage({ params }: PageProps) {
   const { username: rawUsername } = await params;
   const cleanUsername = decodeURIComponent(rawUsername).toLowerCase().trim();
@@ -37,16 +34,20 @@ export default async function ProfilePage({ params }: PageProps) {
   const session = await getCurrentUser();
   const currentUserId = session?.user.id || null;
 
-  const { profile, isOwner, isPrivateRestricted } = await getUserProfileData(
-    cleanUsername,
-    currentUserId || undefined
-  );
+  const {
+    profile,
+    isOwner,
+    isPrivateRestricted,
+    isBlockedRestricted = false,
+    isBlockedByMe = false,
+    isBlockedByThem = false,
+  } = await getUserProfileData(cleanUsername, currentUserId || undefined);
 
   if (!profile) {
     notFound();
   }
 
-  // Fetch social data in parallel
+  // Fetch social data in parallel (if blocked in either direction, zero out social data to prevent leaking)
   const [
     followCounts,
     followRelationship,
@@ -54,25 +55,21 @@ export default async function ProfilePage({ params }: PageProps) {
     followingList,
     pendingRequests,
     collections,
-    blockStatus,
   ] = await Promise.all([
-    getFollowCounts(profile.id),
-    getFollowRelationship(currentUserId, profile.id),
-    getFollowersList(profile.id),
-    getFollowingList(profile.id),
+    isBlockedRestricted
+      ? Promise.resolve({ followersCount: 0, followingCount: 0 })
+      : getFollowCounts(profile.id),
+    isBlockedRestricted || !currentUserId
+      ? Promise.resolve({ isFollowing: false, isPending: false })
+      : getFollowRelationship(currentUserId, profile.id),
+    isBlockedRestricted ? Promise.resolve([]) : getFollowersList(profile.id),
+    isBlockedRestricted ? Promise.resolve([]) : getFollowingList(profile.id),
     isOwner && profile.isPrivate
       ? getPendingFollowRequests(profile.id)
       : Promise.resolve([]),
-    isPrivateRestricted
+    isPrivateRestricted || isBlockedRestricted
       ? Promise.resolve([])
       : getUserCollections(profile.id, currentUserId),
-    currentUserId && !isOwner
-      ? checkBlockStatus(currentUserId, profile.id)
-      : Promise.resolve({
-          isBlocked: false,
-          blockedByA: false,
-          blockedByB: false,
-        }),
   ]);
 
   return (
@@ -80,11 +77,13 @@ export default async function ProfilePage({ params }: PageProps) {
       profile={profile}
       isOwner={isOwner}
       isPrivateRestricted={isPrivateRestricted}
+      isBlockedRestricted={isBlockedRestricted}
       currentUserId={currentUserId}
       followCounts={followCounts}
       initialIsFollowing={followRelationship.isFollowing}
       initialIsPending={followRelationship.isPending}
-      initialIsBlockedByMe={blockStatus.blockedByA}
+      initialIsBlockedByMe={isBlockedByMe}
+      initialIsBlockedByThem={isBlockedByThem}
       followersList={followersList}
       followingList={followingList}
       pendingRequests={pendingRequests}

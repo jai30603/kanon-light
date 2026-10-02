@@ -158,14 +158,21 @@ export async function getGlobalFeed(options: {
     // (a) Public profiles
     // (b) Own posts
     // (c) Private profiles where viewer is an accepted follower
-    visibilityCondition = or(
-      eq(schema.profiles.isPrivate, false),
-      eq(schema.posts.userId, viewerId),
-      sql`EXISTS (
-        SELECT 1 FROM ${schema.follows}
-        WHERE ${schema.follows.followingId} = ${schema.posts.userId}
-          AND ${schema.follows.followerId} = ${viewerId}
-          AND ${schema.follows.status} = 'accepted'
+    visibilityCondition = and(
+      or(
+        eq(schema.profiles.isPrivate, false),
+        eq(schema.posts.userId, viewerId),
+        sql`EXISTS (
+          SELECT 1 FROM ${schema.follows}
+          WHERE ${schema.follows.followingId} = ${schema.posts.userId}
+            AND ${schema.follows.followerId} = ${viewerId}
+            AND ${schema.follows.status} = 'accepted'
+        )`
+      ),
+      sql`NOT EXISTS (
+        SELECT 1 FROM ${schema.blocks}
+        WHERE (${schema.blocks.blockerId} = ${viewerId} AND ${schema.blocks.blockedId} = ${schema.posts.userId})
+           OR (${schema.blocks.blockerId} = ${schema.posts.userId} AND ${schema.blocks.blockedId} = ${viewerId})
       )`
     );
   }

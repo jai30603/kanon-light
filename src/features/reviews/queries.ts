@@ -77,6 +77,15 @@ export async function getTitleReviews(
             AND ${schema.follows.status} = 'accepted'
         ))`
       : eq(schema.profiles.isPrivate, false),
+    ...(options.viewerUserId
+      ? [
+          sql`NOT EXISTS (
+            SELECT 1 FROM ${schema.blocks}
+            WHERE (${schema.blocks.blockerId} = ${options.viewerUserId} AND ${schema.blocks.blockedId} = ${schema.profiles.id})
+               OR (${schema.blocks.blockerId} = ${schema.profiles.id} AND ${schema.blocks.blockedId} = ${options.viewerUserId})
+          )`,
+        ]
+      : []),
   ];
 
   const orderBy =

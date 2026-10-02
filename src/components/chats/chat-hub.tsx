@@ -320,8 +320,19 @@ export function ChatHub({
 
       toast({ title: "User Blocked", type: "success" });
       if (activeConv) {
-        setActiveConv({ ...activeConv, isBlocked: true });
+        setActiveConv({
+          ...activeConv,
+          isBlocked: true,
+          isBlockedByMe: true,
+        });
       }
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConv?.id
+            ? { ...c, isBlocked: true, isBlockedByMe: true }
+            : c
+        )
+      );
     } catch (err) {
       console.error(err);
     }
@@ -337,8 +348,25 @@ export function ChatHub({
 
       toast({ title: "User Unblocked", type: "success" });
       if (activeConv) {
-        setActiveConv({ ...activeConv, isBlocked: false });
+        setActiveConv({
+          ...activeConv,
+          isBlocked: false,
+          isBlockedByMe: false,
+          isBlockedByThem: false,
+        });
       }
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === activeConv?.id
+            ? {
+                ...c,
+                isBlocked: false,
+                isBlockedByMe: false,
+                isBlockedByThem: false,
+              }
+            : c
+        )
+      );
     } catch (err) {
       console.error(err);
     }
@@ -646,7 +674,7 @@ export function ChatHub({
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        {activeConv.isBlocked ? (
+                        {activeConv.isBlockedByMe ? (
                           <DropdownMenuItem
                             onClick={() =>
                               handleUnblockUser(
@@ -658,7 +686,7 @@ export function ChatHub({
                             <UserCheck className="mr-2 h-3.5 w-3.5" />
                             Unblock User
                           </DropdownMenuItem>
-                        ) : (
+                        ) : !activeConv.isBlocked ? (
                           <DropdownMenuItem
                             onClick={() =>
                               handleBlockUser(
@@ -670,7 +698,7 @@ export function ChatHub({
                             <UserX className="mr-2 h-3.5 w-3.5" />
                             Block User
                           </DropdownMenuItem>
-                        )}
+                        ) : null}
                       </>
                     )}
 
@@ -725,25 +753,32 @@ export function ChatHub({
 
             {/* Blocked State Banner */}
             {activeConv.isBlocked && (
-              <div className="border-danger/30 bg-danger/10 border-b p-3 text-center">
-                <p className="text-danger flex items-center justify-center gap-1.5 text-xs font-semibold">
-                  <ShieldAlert className="h-4 w-4" />
-                  <span>
-                    This conversation is blocked. No new messages can be sent.
-                  </span>
-                </p>
-                {activeConv.otherParticipant && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      handleUnblockUser(activeConv.otherParticipant!.userId)
-                    }
-                    className="border-danger/40 text-danger hover:bg-danger/20 mt-2 h-7 text-xs"
-                  >
-                    Unblock User
-                  </Button>
+              <div className="border-border bg-surface-2 border-b p-3 text-center">
+                {activeConv.isBlockedByMe ? (
+                  <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
+                    <p className="text-text-secondary flex items-center justify-center gap-1.5 text-xs font-medium">
+                      <ShieldAlert className="text-danger h-4 w-4" />
+                      <span>You&apos;ve blocked this user</span>
+                    </p>
+                    {activeConv.otherParticipant && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          handleUnblockUser(activeConv.otherParticipant!.userId)
+                        }
+                        className="border-border hover:bg-surface h-7 text-xs"
+                      >
+                        Unblock
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-muted flex items-center justify-center gap-1.5 text-xs">
+                    <ShieldAlert className="text-muted h-4 w-4" />
+                    <span>You can no longer message this user</span>
+                  </p>
                 )}
               </div>
             )}
