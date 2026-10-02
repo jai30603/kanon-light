@@ -16,11 +16,14 @@ import { FollowButton } from "@/components/profile/follow-button";
 import { FollowListDialog } from "@/components/profile/follow-list-dialog";
 import { FollowRequestsDialog } from "@/components/profile/follow-requests-dialog";
 import { CreateCollectionDialog } from "@/components/collections/create-collection-dialog";
+import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/utils";
 import {
   FollowUserItem,
   PendingFollowRequest,
 } from "@/features/follows/queries";
 import { CollectionSummary } from "@/features/collections/queries";
+import { blockUserAction, unblockUserAction } from "@/features/chats/actions";
 import {
   Calendar,
   Tv,
@@ -34,6 +37,9 @@ import {
   FolderPlus,
   Lock,
   Globe,
+  MessageCircle,
+  Ban,
+  Loader2,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 
@@ -45,6 +51,7 @@ export interface ProfileClientViewProps {
   followCounts: { followersCount: number; followingCount: number };
   initialIsFollowing: boolean;
   initialIsPending: boolean;
+  initialIsBlockedByMe?: boolean;
   followersList: FollowUserItem[];
   followingList: FollowUserItem[];
   pendingRequests: PendingFollowRequest[];
@@ -59,13 +66,17 @@ export function ProfileClientView({
   followCounts,
   initialIsFollowing,
   initialIsPending,
+  initialIsBlockedByMe = false,
   followersList,
   followingList,
   pendingRequests,
   collections,
 }: ProfileClientViewProps) {
+  const { toast } = useToast();
   const [selectedVerdictFilter, setSelectedVerdictFilter] =
     React.useState<string>("all");
+  const [isBlocked, setIsBlocked] = React.useState(initialIsBlockedByMe);
+  const [isBlockPending, setIsBlockPending] = React.useState(false);
 
   // Dialog States
   const [showFollowers, setShowFollowers] = React.useState(false);
@@ -108,6 +119,40 @@ export function ProfileClientView({
     }
   };
 
+  const handleBlockToggle = async () => {
+    if (!currentUserId || isBlockPending) return;
+    setIsBlockPending(true);
+    try {
+      if (isBlocked) {
+        const res = await unblockUserAction(profile.id);
+        if (res.success) {
+          setIsBlocked(false);
+          toast({ title: `Unblocked @${profile.username}`, type: "success" });
+        } else {
+          toast({
+            title: res.error || "Failed to unblock user",
+            type: "danger",
+          });
+        }
+      } else {
+        const res = await blockUserAction(profile.id);
+        if (res.success) {
+          setIsBlocked(true);
+          toast({ title: `Blocked @${profile.username}`, type: "success" });
+        } else {
+          toast({
+            title: res.error || "Failed to block user",
+            type: "danger",
+          });
+        }
+      }
+    } catch {
+      toast({ title: "An unexpected error occurred", type: "danger" });
+    } finally {
+      setIsBlockPending(false);
+    }
+  };
+
   return (
     <div className="bg-background w-full flex-1 pb-16">
       {/* Profile Header Banner */}
@@ -141,8 +186,18 @@ export function ProfileClientView({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-end">
+                  {/* Message Button (for non-owners) */}
+                  {!isOwner && currentUserId && !isBlocked && (
+                    <Link href={`/kanongram?tab=chats&target=${profile.id}`}>
+                      <Button variant="secondary" size="sm" className="gap-1.5">
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>Message</span>
+                      </Button>
+                    </Link>
+                  )}
+
                   {/* Follow Button (for non-owners) */}
-                  {!isOwner && (
+                  {!isOwner && !isBlocked && (
                     <FollowButton
                       targetUserId={profile.id}
                       targetUsername={profile.username}
@@ -152,6 +207,30 @@ export function ProfileClientView({
                       currentUserId={currentUserId}
                       size="sm"
                     />
+                  )}
+
+                  {/* Block / Unblock Button (for non-owners) */}
+                  {!isOwner && currentUserId && (
+                    <Button
+                      variant={isBlocked ? "primary" : "ghost"}
+                      size="sm"
+                      onClick={handleBlockToggle}
+                      disabled={isBlockPending}
+                      className={cn(
+                        "gap-1.5 text-xs",
+                        isBlocked
+                          ? "bg-danger hover:bg-danger/90 text-white"
+                          : "text-muted hover:text-danger hover:bg-danger/10"
+                      )}
+                      title={isBlocked ? "Unblock user" : "Block user"}
+                    >
+                      {isBlockPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Ban className="h-3.5 w-3.5" />
+                      )}
+                      <span>{isBlocked ? "Blocked" : "Block"}</span>
+                    </Button>
                   )}
 
                   {/* Pending Requests Button (for private profile owners) */}

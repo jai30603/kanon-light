@@ -27,6 +27,11 @@ interface KanongramPageProps {
   }>;
 }
 
+import {
+  listConversations,
+  listMessageRequests,
+} from "@/features/chats/queries";
+
 export default async function KanongramPage({
   searchParams,
 }: KanongramPageProps) {
@@ -36,7 +41,13 @@ export default async function KanongramPage({
   const currentTrailerType = params.type || "all";
   const showDevBanner = isDevUnpublishedMode();
 
-  const [feedData, trailersData, newReleasesData] = await Promise.all([
+  const [
+    feedData,
+    trailersData,
+    newReleasesData,
+    conversationsData,
+    requestsData,
+  ] = await Promise.all([
     getGlobalFeed({
       limit: 20,
       viewerId: session?.user.id || null,
@@ -55,6 +66,10 @@ export default async function KanongramPage({
         : undefined,
       8
     ),
+    session?.user.id ? listConversations(session.user.id) : Promise.resolve([]),
+    session?.user.id
+      ? listMessageRequests(session.user.id)
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -68,13 +83,17 @@ export default async function KanongramPage({
           initialData={feedData}
           currentUserId={session?.user.id || null}
           initialTab={
-            initialTab === "people" || initialTab === "trailers"
+            initialTab === "people" ||
+            initialTab === "trailers" ||
+            initialTab === "chats"
               ? initialTab
               : "community"
           }
           trailersData={trailersData}
           newReleases={newReleasesData}
           currentTrailerType={currentTrailerType}
+          initialConversations={conversationsData}
+          initialRequests={requestsData}
         />
       </div>
     </div>

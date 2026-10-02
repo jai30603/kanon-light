@@ -1,0 +1,885 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { UserAvatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/components/ui/toast";
+import { ConversationSummary, ChatMessage } from "@/features/chats/queries";
+import {
+  sendMessageAction,
+  markConversationReadAction,
+  acceptMessageRequestAction,
+  declineMessageRequestAction,
+  leaveGroupChatAction,
+  blockUserAction,
+  unblockUserAction,
+  getConversationMessagesAction,
+  listConversationsAction,
+  listMessageRequestsAction,
+  getConversationAction,
+} from "@/features/chats/actions";
+import {
+  subscribeToConversation,
+  subscribeToUserChats,
+} from "@/features/chats/realtime";
+import { NewChatDialog } from "./new-chat-dialog";
+import {
+  MessageSquare,
+  Users,
+  Plus,
+  Send,
+  Loader2,
+  MoreVertical,
+  ShieldAlert,
+  ArrowLeft,
+  Check,
+  X,
+  UserX,
+  LogOut,
+  Sparkles,
+  Search,
+  UserCheck,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+export interface ChatHubProps {
+  initialConversations: ConversationSummary[];
+  initialRequests: ConversationSummary[];
+  currentUserId?: string | null;
+  initialActiveId?: string | null;
+}
+
+export function ChatHub({
+  initialConversations,
+  initialRequests,
+  currentUserId,
+  initialActiveId,
+}: ChatHubProps) {
+  const { toast } = useToast();
+
+  const [conversations, setConversations] =
+    React.useState<ConversationSummary[]>(initialConversations);
+  const [requests, setRequests] =
+    React.useState<ConversationSummary[]>(initialRequests);
+  const [activeTab, setActiveTab] = React.useState<"chats" | "requests">(
+    "chats"
+  );
+  const [activeConvId, setActiveConvId] = React.useState<string | null>(
+    initialActiveId ||
+      (initialConversations.length > 0 ? initialConversations[0].id : null)
+  );
+
+  const [activeConv, setActiveConv] =
+    React.useState<ConversationSummary | null>(null);
+  const [messages, setMessages] = React.useState<ChatMessage[]>([]);
+  const [isLoadingMessages, setIsLoadingMessages] = React.useState(false);
+  const [messageInput, setMessageInput] = React.useState("");
+  const [isSending, setIsSending] = React.useState(false);
+  const [isNewChatOpen, setIsNewChatOpen] = React.useState(false);
+  const [searchFilter, setSearchFilter] = React.useState("");
+
+  const messagesEndRef = React.useRef<HTMLDivElement | null>(null);
+  const chatContainerRef = React.useRef<HTMLDivElement | null>(null);
+
+  // 1. Subscribe to global user chats updates (Realtime + Polling)
+  React.useEffect(() => {
+    if (!currentUserId) return;
+
+    const unsubscribe = subscribeToUserChats(currentUserId, async () => {
+      try {
+        const [convsRes, reqsRes] = await Promise.all([
+          listConversationsAction(),
+          listMessageRequestsAction(),
+        ]);
+        if (convsRes.success && convsRes.data) {
+          setConversations(convsRes.data);
+        }
+        if (reqsRes.success && reqsRes.data) {
+          setRequests(reqsRes.data);
+        }
+      } catch (err) {
+        console.error("Chats refresh error:", err);
+      }
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [currentUserId]);
+
+  // 2. Fetch conversation details & messages whenever activeConvId changes
+  React.useEffect(() => {
+    if (!activeConvId || !currentUserId) {
+      return;
+    }
+
+    let isMounted = true;
+    const fetchConversationData = async () => {
+      setIsLoadingMessages(true);
+      try {
+        const [convRes, msgsRes] = await Promise.all([
+          getConversationAction(activeConvId),
+          getConversationMessagesAction(activeConvId),
+          markConversationReadAction(activeConvId),
+        ]);
+        if (!isMounted) return;
+        if (convRes.success && convRes.data) {
+          setActiveConv(convRes.data);
+        } else if (!convRes.success) {
+          setActiveConv(null);
+        }
+        if (msgsRes.success && msgsRes.data) {
+          setMessages(msgsRes.data.messages);
+        }
+      } catch (err) {
+        console.error("Fetch conversation error:", err);
+      } finally {
+        if (isMounted) setIsLoadingMessages(false);
+      }
+    };
+
+    fetchConversationData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [activeConvId, currentUserId]);
+
+  // 3. Realtime subscription for active conversation (with polling fallback)
+  React.useEffect(() => {
+    if (!activeConvId || !currentUserId) return;
+
+    const unsubscribe = subscribeToConversation({
+      conversationId: activeConvId,
+      onNewMessage: (newMsg) => {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === newMsg.id)) return prev;
+          // Find sender info from active conversation participants
+          const sender = activeConv?.participants.find(
+            (p) => p.userId === newMsg.senderId
+          );
+          const completeMsg: ChatMessage = {
+            id: newMsg.id || `temp-${Date.now()}`,
+            conversationId: activeConvId,
+            senderId: newMsg.senderId || "",
+            senderUsername: sender?.username || "user",
+            senderDisplayName: sender?.displayName || null,
+            senderAvatarColor: sender?.avatarColor || "text-primary",
+            body: newMsg.body || "",
+            createdAt: newMsg.createdAt || new Date().toISOString(),
+          };
+          return [...prev, completeMsg];
+        });
+      },
+      onPollingRefetch: async () => {
+        // Polling fallback every 4s
+        const res = await getConversationMessagesAction(activeConvId);
+        if (res.success && res.data) {
+          setMessages(res.data.messages);
+        }
+      },
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [activeConvId, currentUserId, activeConv]);
+
+  // Scroll to bottom on new messages
+  React.useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
+
+  const handleSendMessage = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const trimmed = messageInput.trim();
+    if (!trimmed || !activeConvId || isSending) return;
+
+    setIsSending(true);
+    try {
+      const res = await sendMessageAction({
+        conversationId: activeConvId,
+        body: trimmed,
+      });
+
+      if (!res.success) {
+        toast({
+          title: "Message not sent",
+          description: res.error || "Failed to send message.",
+          type: "danger",
+        });
+        return;
+      }
+
+      setMessageInput("");
+
+      // Optimistic message append
+      if (res.data) {
+        const optimisticMsg: ChatMessage = {
+          id: res.data.messageId,
+          conversationId: activeConvId,
+          senderId: currentUserId || "",
+          senderUsername: "you",
+          senderDisplayName: null,
+          senderAvatarColor: "text-primary",
+          body: trimmed,
+          createdAt: res.data.createdAt,
+        };
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === optimisticMsg.id)) return prev;
+          return [...prev, optimisticMsg];
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "Error",
+        description: "Failed to send message.",
+        type: "danger",
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+  const handleAcceptRequest = async (convId: string) => {
+    try {
+      const res = await acceptMessageRequestAction(convId);
+      if (!res.success) {
+        toast({
+          title: "Error",
+          description: res.error || "Failed to accept request.",
+          type: "danger",
+        });
+        return;
+      }
+
+      toast({ title: "Request Accepted", type: "success" });
+      const acceptedItem = requests.find((r) => r.id === convId);
+      setRequests((prev) => prev.filter((r) => r.id !== convId));
+      if (acceptedItem) {
+        setConversations((prev) => [
+          { ...acceptedItem, myStatus: "accepted" },
+          ...prev,
+        ]);
+      }
+      setActiveTab("chats");
+      setActiveConvId(convId);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDeclineRequest = async (convId: string) => {
+    try {
+      const res = await declineMessageRequestAction(convId);
+      if (!res.success) {
+        toast({
+          title: "Error",
+          description: res.error || "Failed to decline request.",
+          type: "danger",
+        });
+        return;
+      }
+
+      toast({ title: "Request Declined", type: "success" });
+      setRequests((prev) => prev.filter((r) => r.id !== convId));
+      if (activeConvId === convId) {
+        setActiveConvId(null);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleBlockUser = async (targetUserId: string) => {
+    try {
+      const res = await blockUserAction({ userId: targetUserId });
+      if (!res.success) {
+        toast({ title: "Error", description: res.error, type: "danger" });
+        return;
+      }
+
+      toast({ title: "User Blocked", type: "success" });
+      if (activeConv) {
+        setActiveConv({ ...activeConv, isBlocked: true });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleUnblockUser = async (targetUserId: string) => {
+    try {
+      const res = await unblockUserAction({ userId: targetUserId });
+      if (!res.success) {
+        toast({ title: "Error", description: res.error, type: "danger" });
+        return;
+      }
+
+      toast({ title: "User Unblocked", type: "success" });
+      if (activeConv) {
+        setActiveConv({ ...activeConv, isBlocked: false });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleLeaveGroup = async (convId: string) => {
+    try {
+      const res = await leaveGroupChatAction(convId);
+      if (!res.success) {
+        toast({
+          title: "Cannot leave",
+          description: res.error,
+          type: "danger",
+        });
+        return;
+      }
+
+      toast({ title: "Left Group Chat", type: "success" });
+      setConversations((prev) => prev.filter((c) => c.id !== convId));
+      setActiveConvId(null);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const filteredConversations = React.useMemo(() => {
+    const list = activeTab === "chats" ? conversations : requests;
+    if (!searchFilter.trim()) return list;
+    const q = searchFilter.toLowerCase();
+    return list.filter((c) => {
+      if (c.type === "group" && c.name?.toLowerCase().includes(q)) return true;
+      if (c.otherParticipant?.username.toLowerCase().includes(q)) return true;
+      if (c.otherParticipant?.displayName?.toLowerCase().includes(q))
+        return true;
+      return false;
+    });
+  }, [conversations, requests, activeTab, searchFilter]);
+
+  if (!currentUserId) {
+    return (
+      <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-panel)] border border-dashed p-12 text-center">
+        <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-full">
+          <MessageSquare className="h-6 w-6" />
+        </div>
+        <h3 className="font-heading text-text text-base font-bold">
+          Sign In to Access Chats
+        </h3>
+        <p className="text-muted mt-1 max-w-sm text-xs">
+          Connect directly with other fans, send direct messages, and chat in
+          mutual-follow groups.
+        </p>
+        <Button asChild variant="primary" size="sm" className="mt-4">
+          <Link href="/login">Sign In</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-border bg-surface grid h-[680px] grid-cols-1 overflow-hidden rounded-[var(--radius-panel)] border shadow-xs md:grid-cols-[300px_1fr] lg:grid-cols-[340px_1fr]">
+      {/* 1. LEFT COLUMN: CONVERSATION LIST */}
+      <div
+        className={cn(
+          "border-border bg-surface flex flex-col border-r max-md:h-full",
+          activeConvId ? "max-md:hidden" : "max-md:flex"
+        )}
+      >
+        {/* Header & New Chat Button */}
+        <div className="border-border flex items-center justify-between border-b p-3.5">
+          <div className="flex items-center gap-2">
+            <h2 className="font-heading text-text text-sm font-bold">
+              Messages
+            </h2>
+            {requests.length > 0 && (
+              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded px-1.5 font-mono text-[10px] font-bold">
+                {requests.length} req
+              </span>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsNewChatOpen(true)}
+            className="h-8 gap-1 px-2.5 text-xs font-semibold"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>New</span>
+          </Button>
+        </div>
+
+        {/* Tab Switcher: Chats vs Requests */}
+        <div className="border-border/70 border-b p-2">
+          <div className="bg-surface-2 border-border/70 grid grid-cols-2 gap-1 rounded-[var(--radius-button)] border p-0.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("chats")}
+              className={cn(
+                "flex cursor-pointer items-center justify-center gap-1.5 rounded py-1 text-xs font-semibold transition-colors",
+                activeTab === "chats"
+                  ? "bg-surface text-text shadow-xs"
+                  : "text-muted hover:text-text"
+              )}
+            >
+              <span>Chats</span>
+              {conversations.some((c) => c.isUnread) && (
+                <span className="bg-primary h-1.5 w-1.5 rounded-full" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("requests")}
+              className={cn(
+                "flex cursor-pointer items-center justify-center gap-1.5 rounded py-1 text-xs font-semibold transition-colors",
+                activeTab === "requests"
+                  ? "bg-surface text-text shadow-xs"
+                  : "text-muted hover:text-text"
+              )}
+            >
+              <span>Requests</span>
+              {requests.length > 0 && (
+                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded px-1 font-mono text-[9px] font-bold">
+                  {requests.length}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Search Bar */}
+        <div className="border-border/60 border-b p-2.5">
+          <div className="relative flex items-center">
+            <Search className="text-muted pointer-events-none absolute left-2.5 h-3.5 w-3.5" />
+            <input
+              type="text"
+              value={searchFilter}
+              onChange={(e) => setSearchFilter(e.target.value)}
+              placeholder="Search conversations..."
+              className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary w-full rounded-[var(--radius-input)] border py-1.5 pr-3 pl-8 text-xs focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Conversation Rows */}
+        <div className="flex-1 space-y-1 overflow-y-auto p-1.5">
+          {filteredConversations.length === 0 ? (
+            <div className="p-6 text-center">
+              <p className="text-muted text-xs">
+                {activeTab === "chats"
+                  ? "No conversations yet. Start a new message above!"
+                  : "No pending message requests."}
+              </p>
+            </div>
+          ) : (
+            filteredConversations.map((conv) => {
+              const isSelected = activeConvId === conv.id;
+              const isGroup = conv.type === "group";
+              const title = isGroup
+                ? conv.name || "Group Chat"
+                : conv.otherParticipant?.displayName ||
+                  conv.otherParticipant?.username ||
+                  "Direct Message";
+              const subtitle = isGroup
+                ? `${conv.participants.length} members`
+                : `@${conv.otherParticipant?.username}`;
+
+              return (
+                <button
+                  key={conv.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveConvId(conv.id);
+                  }}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-card)] p-2.5 text-left transition-colors",
+                    isSelected
+                      ? "border-border bg-surface-2 border shadow-xs"
+                      : "hover:bg-surface-2/60 border border-transparent"
+                  )}
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {isGroup ? (
+                      <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-bold">
+                        <Users className="h-4 w-4" />
+                      </div>
+                    ) : (
+                      <UserAvatar
+                        username={conv.otherParticipant?.username || "user"}
+                        avatarColor={
+                          conv.otherParticipant?.avatarColor || "text-primary"
+                        }
+                        size="default"
+                      />
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-text truncate text-xs font-bold">
+                          {title}
+                        </span>
+                        {conv.lastMessage && (
+                          <span className="text-muted shrink-0 font-mono text-[10px]">
+                            {new Date(
+                              conv.lastMessage.createdAt
+                            ).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1 pt-0.5">
+                        <p className="text-text-secondary truncate text-[11px]">
+                          {conv.lastMessage ? conv.lastMessage.body : subtitle}
+                        </p>
+                        {conv.isUnread && (
+                          <span className="bg-primary h-2 w-2 shrink-0 rounded-full" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* 2. RIGHT COLUMN: THREAD VIEW */}
+      <div
+        className={cn(
+          "bg-surface-2/30 flex flex-col max-md:h-full",
+          !activeConvId ? "max-md:hidden" : "max-md:flex"
+        )}
+      >
+        {activeConv ? (
+          <div className="flex h-full flex-col">
+            {/* Thread Header */}
+            <div className="border-border bg-surface flex items-center justify-between border-b px-4 py-3 shadow-xs">
+              <div className="flex items-center gap-3">
+                {/* Mobile Back Button */}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setActiveConvId(null)}
+                  className="h-8 w-8 p-0 md:hidden"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+
+                {activeConv.type === "group" ? (
+                  <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 items-center justify-center rounded-full border font-bold">
+                    <Users className="h-4 w-4" />
+                  </div>
+                ) : (
+                  <UserAvatar
+                    username={activeConv.otherParticipant?.username || "user"}
+                    avatarColor={
+                      activeConv.otherParticipant?.avatarColor || "text-primary"
+                    }
+                    size="default"
+                  />
+                )}
+
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-text font-heading text-xs font-bold sm:text-sm">
+                      {activeConv.type === "group"
+                        ? activeConv.name
+                        : activeConv.otherParticipant?.displayName ||
+                          activeConv.otherParticipant?.username}
+                    </span>
+                    {activeConv.isBlocked && (
+                      <span className="border-danger/40 bg-danger/15 text-danger py-0.2 rounded px-1.5 font-mono text-[9px] font-bold">
+                        Blocked
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-muted font-mono text-[10px]">
+                    {activeConv.type === "group"
+                      ? `${activeConv.participants.length} members`
+                      : `@${activeConv.otherParticipant?.username}`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Thread Options Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  {activeConv.type === "direct" &&
+                    activeConv.otherParticipant && (
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link
+                            href={`/u/${activeConv.otherParticipant.username}`}
+                          >
+                            View Profile
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {activeConv.isBlocked ? (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              handleUnblockUser(
+                                activeConv.otherParticipant!.userId
+                              )
+                            }
+                            className="text-primary font-medium"
+                          >
+                            <UserCheck className="mr-2 h-3.5 w-3.5" />
+                            Unblock User
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              handleBlockUser(
+                                activeConv.otherParticipant!.userId
+                              )
+                            }
+                            className="text-danger font-medium"
+                          >
+                            <UserX className="mr-2 h-3.5 w-3.5" />
+                            Block User
+                          </DropdownMenuItem>
+                        )}
+                      </>
+                    )}
+
+                  {activeConv.type === "group" && (
+                    <>
+                      {activeConv.myRole !== "owner" && (
+                        <DropdownMenuItem
+                          onClick={() => handleLeaveGroup(activeConv.id)}
+                          className="text-danger font-medium"
+                        >
+                          <LogOut className="mr-2 h-3.5 w-3.5" />
+                          Leave Group
+                        </DropdownMenuItem>
+                      )}
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            {/* Message Request Banner (If Pending) */}
+            {activeConv.myStatus === "pending" && (
+              <div className="border-border bg-surface border-b p-3.5 text-center">
+                <p className="text-text-secondary text-xs">
+                  <strong>@{activeConv.otherParticipant?.username}</strong>{" "}
+                  wants to send you a direct message.
+                </p>
+                <div className="mt-2.5 flex items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleAcceptRequest(activeConv.id)}
+                    className="gap-1 text-xs"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Accept</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDeclineRequest(activeConv.id)}
+                    className="gap-1 text-xs"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>Decline</span>
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Blocked State Banner */}
+            {activeConv.isBlocked && (
+              <div className="border-danger/30 bg-danger/10 border-b p-3 text-center">
+                <p className="text-danger flex items-center justify-center gap-1.5 text-xs font-semibold">
+                  <ShieldAlert className="h-4 w-4" />
+                  <span>
+                    This conversation is blocked. No new messages can be sent.
+                  </span>
+                </p>
+                {activeConv.otherParticipant && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      handleUnblockUser(activeConv.otherParticipant!.userId)
+                    }
+                    className="border-danger/40 text-danger hover:bg-danger/20 mt-2 h-7 text-xs"
+                  >
+                    Unblock User
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {/* Scrollable Message List */}
+            <div
+              ref={chatContainerRef}
+              className="flex-1 space-y-3.5 overflow-y-auto p-4"
+            >
+              {isLoadingMessages ? (
+                <div className="flex h-full items-center justify-center">
+                  <Loader2 className="text-muted h-6 w-6 animate-spin" />
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-center">
+                  <div className="bg-surface text-muted mb-2 flex h-10 w-10 items-center justify-center rounded-full shadow-xs">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <p className="text-muted text-xs">
+                    No messages in this chat yet. Send the first message below!
+                  </p>
+                </div>
+              ) : (
+                messages.map((msg) => {
+                  const isMe = msg.senderId === currentUserId;
+                  const time = new Date(msg.createdAt).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  });
+
+                  return (
+                    <div
+                      key={msg.id}
+                      className={cn(
+                        "flex flex-col",
+                        isMe ? "items-end" : "items-start"
+                      )}
+                    >
+                      {/* Sender username for group chats */}
+                      {!isMe && activeConv.type === "group" && (
+                        <span className="text-muted mb-1 pl-1 font-mono text-[10px]">
+                          {msg.senderDisplayName || msg.senderUsername}
+                        </span>
+                      )}
+
+                      <div
+                        className={cn(
+                          "max-w-[78%] rounded-2xl px-3.5 py-2 text-xs break-words shadow-xs sm:max-w-[65%]",
+                          isMe
+                            ? "bg-primary rounded-br-xs text-white"
+                            : "border-border bg-surface text-text rounded-bl-xs border"
+                        )}
+                      >
+                        <p className="whitespace-pre-wrap">{msg.body}</p>
+                      </div>
+
+                      <span className="text-muted mt-1 px-1 font-mono text-[9px]">
+                        {time}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Bottom Composer */}
+            {activeConv.myStatus === "accepted" && !activeConv.isBlocked && (
+              <form
+                onSubmit={handleSendMessage}
+                className="border-border bg-surface border-t p-3"
+              >
+                <div className="flex items-end gap-2">
+                  <Textarea
+                    value={messageInput}
+                    onChange={(e) => setMessageInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
+                    rows={1}
+                    maxLength={2000}
+                    className="max-h-28 min-h-[40px] resize-none py-2 text-xs"
+                    autoFocus
+                  />
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={!messageInput.trim() || isSending}
+                    className="h-10 shrink-0 px-3.5"
+                  >
+                    {isSending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center p-8 text-center">
+            <div className="bg-surface text-muted mb-3 flex h-14 w-14 items-center justify-center rounded-full shadow-xs">
+              <MessageSquare className="h-7 w-7" />
+            </div>
+            <h3 className="font-heading text-text text-base font-bold">
+              Your Messages
+            </h3>
+            <p className="text-muted mt-1 max-w-sm text-xs">
+              Select a conversation from the left or start a new direct message
+              or group chat.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsNewChatOpen(true)}
+              className="mt-4 gap-1.5"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Start Conversation</span>
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* New Chat Modal */}
+      <NewChatDialog
+        open={isNewChatOpen}
+        onOpenChange={setIsNewChatOpen}
+        currentUserId={currentUserId}
+        onConversationCreated={(newId) => {
+          setActiveConvId(newId);
+          setActiveTab("chats");
+        }}
+      />
+    </div>
+  );
+}

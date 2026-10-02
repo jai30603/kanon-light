@@ -1,0 +1,900 @@
+"use server";
+
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { getCurrentUser } from "@/lib/auth/get-user";
+import {
+  startDirectConversationSchema,
+  sendMessageSchema,
+  createGroupChatSchema,
+  addGroupMemberSchema,
+  removeGroupMemberSchema,
+  blockUserSchema,
+} from "@/lib/validation/chats";
+import {
+  checkBlockStatus,
+  checkFollowRelationship,
+  type ConversationSummary,
+  type ChatMessage,
+  type MutualFollowerUser,
+} from "./queries";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+export interface ChatActionResult<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: string;
+}
+
+/**
+ * Start a 1-on-1 Direct Conversation
+ */
+export async function startDirectConversationAction(
+  rawInput: unknown
+): Promise<
+  ChatActionResult<{ conversationId: string; status: "pending" | "accepted" }>
+> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "You must be signed in to send messages." };
+  }
+
+  const parseRes = startDirectConversationSchema.safeParse(rawInput);
+  if (!parseRes.success) {
+    return {
+      success: false,
+      error: parseRes.error.issues[0]?.message || "Invalid input",
+    };
+  }
+
+  const { targetUserId } = parseRes.data;
+  const firstMessage = (parseRes.data.firstMessage ||
+    parseRes.data.firstMessageBody)!;
+  const currentUserId = session.user.id;
+
+  if (targetUserId === currentUserId) {
+    return {
+      success: false,
+      error: "You cannot start a conversation with yourself.",
+    };
+  }
+
+  // 1. Check if either user has blocked the other
+  const blockStatus = await checkBlockStatus(currentUserId, targetUserId);
+  if (blockStatus.isBlocked) {
+    return {
+      success: false,
+      error: "Unable to start conversation with this user.",
+    };
+  }
+
+  // 2. Check if a direct conversation already exists between these two users
+  const existingMyConvs = await db
+    .select({ conversationId: schema.conversationParticipants.conversationId })
+    .from(schema.conversationParticipants)
+    .innerJoin(
+      schema.conversations,
+      eq(
+        schema.conversationParticipants.conversationId,
+        schema.conversations.id
+      )
+    )
+    .where(
+      and(
+        eq(schema.conversationParticipants.userId, currentUserId),
+        eq(schema.conversations.type, "direct"),
+        sql`${schema.conversationParticipants.leftAt} IS NULL`
+      )
+    );
+
+  if (existingMyConvs.length > 0) {
+    const convIds = existingMyConvs.map((c) => c.conversationId);
+    const existingOther = await db
+      .select({
+        conversationId: schema.conversationParticipants.conversationId,
+        status: schema.conversationParticipants.status,
+      })
+      .from(schema.conversationParticipants)
+      .where(
+        and(
+          inArray(schema.conversationParticipants.conversationId, convIds),
+          eq(schema.conversationParticipants.userId, targetUserId),
+          sql`${schema.conversationParticipants.leftAt} IS NULL`
+        )
+      )
+      .limit(1);
+
+    if (existingOther.length > 0) {
+      const convId = existingOther[0].conversationId;
+      // Send the message into existing conversation
+      await db.insert(schema.messages).values({
+        conversationId: convId,
+        senderId: currentUserId,
+        body: firstMessage,
+      });
+
+      return {
+        success: true,
+        data: {
+          conversationId: convId,
+          status: existingOther[0].status as "pending" | "accepted",
+        },
+      };
+    }
+  }
+
+  // 3. Determine if this should be instant 'accepted' or 'pending' (message request)
+  // Rule: If either user follows the other (mutual OR one-way), starts accepted.
+  // If no follow relationship exists at all, starts as pending for the recipient.
+  const followRel = await checkFollowRelationship(currentUserId, targetUserId);
+  const recipientStatus = followRel.eitherFollows ? "accepted" : "pending";
+
+  // 4. Create conversation, participants, and first message
+  const [newConv] = await db
+    .insert(schema.conversations)
+    .values({
+      type: "direct",
+      createdBy: currentUserId,
+    })
+    .returning({ id: schema.conversations.id });
+
+  // Add Sender participant (always accepted)
+  await db.insert(schema.conversationParticipants).values({
+    conversationId: newConv.id,
+    userId: currentUserId,
+    role: "member",
+    status: "accepted",
+    lastReadAt: sql`now()`,
+  });
+
+  // Add Recipient participant
+  await db.insert(schema.conversationParticipants).values({
+    conversationId: newConv.id,
+    userId: targetUserId,
+    role: "member",
+    status: recipientStatus,
+  });
+
+  // Insert first message
+  await db.insert(schema.messages).values({
+    conversationId: newConv.id,
+    senderId: currentUserId,
+    body: firstMessage,
+  });
+
+  return {
+    success: true,
+    data: {
+      conversationId: newConv.id,
+      status: recipientStatus as "pending" | "accepted",
+    },
+  };
+}
+
+/**
+ * Accept a pending Message Request
+ */
+export async function acceptMessageRequestAction(
+  conversationId: string
+): Promise<ChatActionResult> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const [res] = await db
+    .update(schema.conversationParticipants)
+    .set({
+      status: "accepted",
+      lastReadAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, session.user.id),
+        eq(schema.conversationParticipants.status, "pending")
+      )
+    )
+    .returning({ id: schema.conversationParticipants.id });
+
+  if (!res) {
+    return { success: false, error: "No pending request found." };
+  }
+
+  return { success: true };
+}
+
+/**
+ * Decline a pending Message Request
+ */
+export async function declineMessageRequestAction(
+  conversationId: string
+): Promise<ChatActionResult> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  // Delete the conversation row (which cascades to messages and participants)
+  // Only allowed if current user is a pending participant
+  const [part] = await db
+    .select()
+    .from(schema.conversationParticipants)
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, session.user.id),
+        eq(schema.conversationParticipants.status, "pending")
+      )
+    )
+    .limit(1);
+
+  if (!part) {
+    return { success: false, error: "No pending request found." };
+  }
+
+  await db
+    .delete(schema.conversations)
+    .where(eq(schema.conversations.id, conversationId));
+
+  return { success: true };
+}
+
+/**
+ * Create a Mutual-Follow-Gated Group Chat
+ */
+export async function createGroupChatAction(
+  rawInput: unknown
+): Promise<ChatActionResult<{ conversationId: string }>> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "You must be signed in to create groups." };
+  }
+
+  const parseRes = createGroupChatSchema.safeParse(rawInput);
+  if (!parseRes.success) {
+    return {
+      success: false,
+      error: parseRes.error.issues[0]?.message || "Invalid input",
+    };
+  }
+
+  const { name, memberUserIds } = parseRes.data;
+  const currentUserId = session.user.id;
+
+  // Ensure creator didn't include themselves in memberUserIds
+  const uniqueMemberIds = Array.from(
+    new Set(memberUserIds.filter((id) => id !== currentUserId))
+  );
+
+  if (uniqueMemberIds.length === 0) {
+    return {
+      success: false,
+      error: "Please select at least one member to create a group chat.",
+    };
+  }
+
+  // Fetch usernames for error reporting
+  const memberProfiles = await db
+    .select({
+      id: schema.profiles.id,
+      username: schema.profiles.username,
+    })
+    .from(schema.profiles)
+    .where(inArray(schema.profiles.id, uniqueMemberIds));
+
+  const profileMap = new Map(memberProfiles.map((p) => [p.id, p.username]));
+
+  // Validate EVERY member has a MUTUAL follow with creator
+  for (const memberId of uniqueMemberIds) {
+    const followCheck = await checkFollowRelationship(currentUserId, memberId);
+    const memberName = profileMap.get(memberId) || "User";
+
+    if (!followCheck.mutual) {
+      return {
+        success: false,
+        error: `Cannot add @${memberName}: Group members must be mutual followers.`,
+      };
+    }
+
+    const blockCheck = await checkBlockStatus(currentUserId, memberId);
+    if (blockCheck.isBlocked) {
+      return {
+        success: false,
+        error: `Cannot add @${memberName}: User is blocked.`,
+      };
+    }
+  }
+
+  // Create group conversation
+  const [newGroup] = await db
+    .insert(schema.conversations)
+    .values({
+      type: "group",
+      name,
+      createdBy: currentUserId,
+    })
+    .returning({ id: schema.conversations.id });
+
+  // Add Creator as owner
+  await db.insert(schema.conversationParticipants).values({
+    conversationId: newGroup.id,
+    userId: currentUserId,
+    role: "owner",
+    status: "accepted",
+    lastReadAt: sql`now()`,
+  });
+
+  // Add all verified members
+  for (const memberId of uniqueMemberIds) {
+    await db.insert(schema.conversationParticipants).values({
+      conversationId: newGroup.id,
+      userId: memberId,
+      role: "member",
+      status: "accepted",
+      lastReadAt: sql`now()`,
+    });
+  }
+
+  return {
+    success: true,
+    data: { conversationId: newGroup.id },
+  };
+}
+
+/**
+ * Add a member to an existing Group Chat (Owner Only, Mutual Follow Check)
+ */
+export async function addGroupMemberAction(
+  rawInput: unknown
+): Promise<ChatActionResult> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const parseRes = addGroupMemberSchema.safeParse(rawInput);
+  if (!parseRes.success) {
+    return { success: false, error: "Invalid input" };
+  }
+
+  const { conversationId, userId } = parseRes.data;
+  const currentUserId = session.user.id;
+
+  // 1. Verify group exists and current user is owner
+  const [conv] = await db
+    .select()
+    .from(schema.conversations)
+    .where(
+      and(
+        eq(schema.conversations.id, conversationId),
+        eq(schema.conversations.type, "group")
+      )
+    )
+    .limit(1);
+
+  if (!conv) {
+    return { success: false, error: "Group chat not found." };
+  }
+
+  const [ownerPart] = await db
+    .select()
+    .from(schema.conversationParticipants)
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, currentUserId),
+        eq(schema.conversationParticipants.role, "owner"),
+        sql`${schema.conversationParticipants.leftAt} IS NULL`
+      )
+    )
+    .limit(1);
+
+  if (!ownerPart) {
+    return { success: false, error: "Only the group owner can add members." };
+  }
+
+  // 2. Validate mutual follow between owner and target user
+  const followCheck = await checkFollowRelationship(currentUserId, userId);
+  if (!followCheck.mutual) {
+    return {
+      success: false,
+      error: "New group members must be mutual followers with the owner.",
+    };
+  }
+
+  const blockCheck = await checkBlockStatus(currentUserId, userId);
+  if (blockCheck.isBlocked) {
+    return { success: false, error: "Cannot add a blocked user." };
+  }
+
+  // 3. Upsert or un-leave participant row
+  const [existingPart] = await db
+    .select()
+    .from(schema.conversationParticipants)
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, userId)
+      )
+    )
+    .limit(1);
+
+  if (existingPart) {
+    if (existingPart.leftAt === null) {
+      return {
+        success: false,
+        error: "User is already a member of this group.",
+      };
+    }
+    await db
+      .update(schema.conversationParticipants)
+      .set({
+        leftAt: null,
+        joinedAt: sql`now()`,
+        status: "accepted",
+      })
+      .where(eq(schema.conversationParticipants.id, existingPart.id));
+  } else {
+    await db.insert(schema.conversationParticipants).values({
+      conversationId,
+      userId,
+      role: "member",
+      status: "accepted",
+      lastReadAt: sql`now()`,
+    });
+  }
+
+  return { success: true };
+}
+
+/**
+ * Leave a Group Chat (Non-owner soft leave)
+ */
+export async function leaveGroupChatAction(
+  conversationId: string
+): Promise<ChatActionResult> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const currentUserId = session.user.id;
+
+  const [part] = await db
+    .select()
+    .from(schema.conversationParticipants)
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, currentUserId),
+        sql`${schema.conversationParticipants.leftAt} IS NULL`
+      )
+    )
+    .limit(1);
+
+  if (!part) {
+    return {
+      success: false,
+      error: "You are not an active member of this group.",
+    };
+  }
+
+  // Owner cannot leave without transferring ownership (consistent with club groups precedent)
+  if (part.role === "owner") {
+    return {
+      success: false,
+      error: "Owners cannot leave their group chat.",
+    };
+  }
+
+  await db
+    .update(schema.conversationParticipants)
+    .set({
+      leftAt: sql`now()`,
+    })
+    .where(eq(schema.conversationParticipants.id, part.id));
+
+  return { success: true };
+}
+
+/**
+ * Remove a member from a Group Chat (Owner Only)
+ */
+export async function removeGroupMemberAction(
+  rawInput: unknown
+): Promise<ChatActionResult> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const parseRes = removeGroupMemberSchema.safeParse(rawInput);
+  if (!parseRes.success) {
+    return { success: false, error: "Invalid input" };
+  }
+
+  const { conversationId, userId } = parseRes.data;
+  const currentUserId = session.user.id;
+
+  // Verify owner
+  const [ownerPart] = await db
+    .select()
+    .from(schema.conversationParticipants)
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, currentUserId),
+        eq(schema.conversationParticipants.role, "owner"),
+        sql`${schema.conversationParticipants.leftAt} IS NULL`
+      )
+    )
+    .limit(1);
+
+  if (!ownerPart) {
+    return {
+      success: false,
+      error: "Only the group owner can remove members.",
+    };
+  }
+
+  if (userId === currentUserId) {
+    return { success: false, error: "Owners cannot remove themselves." };
+  }
+
+  await db
+    .update(schema.conversationParticipants)
+    .set({ leftAt: sql`now()` })
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, userId)
+      )
+    );
+
+  return { success: true };
+}
+
+/**
+ * Send a Message in an existing Conversation
+ */
+export async function sendMessageAction(
+  rawInput: unknown
+): Promise<ChatActionResult<{ messageId: string; createdAt: string }>> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "You must be signed in to send messages." };
+  }
+
+  const parseRes = sendMessageSchema.safeParse(rawInput);
+  if (!parseRes.success) {
+    return {
+      success: false,
+      error: parseRes.error.issues[0]?.message || "Invalid input",
+    };
+  }
+
+  const { conversationId, body } = parseRes.data;
+  const currentUserId = session.user.id;
+
+  // 1. Enforce rate limit (30 messages per minute per user)
+  const rateLimit = await checkRateLimit({
+    key: `chat_send_${currentUserId}`,
+    maxAttempts: 30,
+    windowMs: 60 * 1000,
+  });
+  if (!rateLimit.success) {
+    return {
+      success: false,
+      error: "You are sending messages too quickly. Please wait a moment.",
+    };
+  }
+
+  // 2. Verify current user is an accepted, active participant
+  const [myPart] = await db
+    .select()
+    .from(schema.conversationParticipants)
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, currentUserId),
+        eq(schema.conversationParticipants.status, "accepted"),
+        sql`${schema.conversationParticipants.leftAt} IS NULL`
+      )
+    )
+    .limit(1);
+
+  if (!myPart) {
+    return {
+      success: false,
+      error: "You are not an active participant in this conversation.",
+    };
+  }
+
+  // 3. For direct conversation, verify neither party has blocked the other
+  const [conv] = await db
+    .select()
+    .from(schema.conversations)
+    .where(eq(schema.conversations.id, conversationId))
+    .limit(1);
+
+  if (!conv) {
+    return { success: false, error: "Conversation not found." };
+  }
+
+  if (conv.type === "direct") {
+    const [otherPart] = await db
+      .select({ userId: schema.conversationParticipants.userId })
+      .from(schema.conversationParticipants)
+      .where(
+        and(
+          eq(schema.conversationParticipants.conversationId, conversationId),
+          sql`${schema.conversationParticipants.userId} != ${currentUserId}`
+        )
+      )
+      .limit(1);
+
+    if (otherPart) {
+      const blockStatus = await checkBlockStatus(
+        currentUserId,
+        otherPart.userId
+      );
+      if (blockStatus.isBlocked) {
+        return {
+          success: false,
+          error: "Unable to send message: conversation is blocked.",
+        };
+      }
+    }
+  }
+
+  // 4. Insert message
+  const [newMsg] = await db
+    .insert(schema.messages)
+    .values({
+      conversationId,
+      senderId: currentUserId,
+      body,
+    })
+    .returning({
+      id: schema.messages.id,
+      createdAt: schema.messages.createdAt,
+    });
+
+  // Update own last_read_at
+  await db
+    .update(schema.conversationParticipants)
+    .set({ lastReadAt: newMsg.createdAt })
+    .where(eq(schema.conversationParticipants.id, myPart.id));
+
+  // Bump conversation updated_at
+  await db
+    .update(schema.conversations)
+    .set({ updatedAt: newMsg.createdAt })
+    .where(eq(schema.conversations.id, conversationId));
+
+  return {
+    success: true,
+    data: {
+      messageId: newMsg.id,
+      createdAt: newMsg.createdAt.toISOString(),
+    },
+  };
+}
+
+/**
+ * Mark a Conversation as Read
+ */
+export async function markConversationReadAction(
+  conversationId: string
+): Promise<ChatActionResult> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  await db
+    .update(schema.conversationParticipants)
+    .set({ lastReadAt: sql`now()` })
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, session.user.id),
+        sql`${schema.conversationParticipants.leftAt} IS NULL`
+      )
+    );
+
+  return { success: true };
+}
+
+/**
+ * Block a user
+ */
+export async function blockUserAction(
+  rawInput: unknown
+): Promise<ChatActionResult> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const parseRes = blockUserSchema.safeParse(rawInput);
+  if (!parseRes.success) {
+    return { success: false, error: "Invalid user ID" };
+  }
+
+  const targetUserId =
+    typeof parseRes.data === "string"
+      ? parseRes.data
+      : "userId" in parseRes.data
+        ? parseRes.data.userId
+        : parseRes.data.targetUserId;
+  const currentUserId = session.user.id;
+
+  if (targetUserId === currentUserId) {
+    return { success: false, error: "You cannot block yourself." };
+  }
+
+  // 1. Insert into blocks table
+  await db
+    .insert(schema.blocks)
+    .values({
+      blockerId: currentUserId,
+      blockedId: targetUserId,
+    })
+    .onConflictDoNothing();
+
+  // 2. Soft-remove blocked user from any group chats owned by the blocker
+  const ownedGroups = await db
+    .select({ id: schema.conversations.id })
+    .from(schema.conversations)
+    .where(
+      and(
+        eq(schema.conversations.type, "group"),
+        eq(schema.conversations.createdBy, currentUserId)
+      )
+    );
+
+  if (ownedGroups.length > 0) {
+    const groupIds = ownedGroups.map((g) => g.id);
+    await db
+      .update(schema.conversationParticipants)
+      .set({ leftAt: sql`now()` })
+      .where(
+        and(
+          inArray(schema.conversationParticipants.conversationId, groupIds),
+          eq(schema.conversationParticipants.userId, targetUserId)
+        )
+      );
+  }
+
+  return { success: true };
+}
+
+/**
+ * Unblock a user
+ */
+export async function unblockUserAction(
+  rawInput: unknown
+): Promise<ChatActionResult> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const parseRes = blockUserSchema.safeParse(rawInput);
+  if (!parseRes.success) {
+    return { success: false, error: "Invalid user ID" };
+  }
+
+  const targetUserId =
+    typeof parseRes.data === "string"
+      ? parseRes.data
+      : "userId" in parseRes.data
+        ? parseRes.data.userId
+        : parseRes.data.targetUserId;
+  const currentUserId = session.user.id;
+
+  await db
+    .delete(schema.blocks)
+    .where(
+      and(
+        eq(schema.blocks.blockerId, currentUserId),
+        eq(schema.blocks.blockedId, targetUserId)
+      )
+    );
+
+  return { success: true };
+}
+
+/**
+ * Fetch messages for a conversation (for client-side polling & pagination)
+ */
+export async function getConversationMessagesAction(
+  conversationId: string,
+  cursor?: string
+): Promise<
+  ChatActionResult<{
+    messages: ChatMessage[];
+    nextCursor: string | null;
+  }>
+> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const { getConversationMessages } = await import("./queries");
+  const res = await getConversationMessages(
+    conversationId,
+    session.user.id,
+    cursor
+  );
+
+  return { success: true, data: res };
+}
+
+/**
+ * Fetch conversation list (for client-side polling & updates)
+ */
+export async function listConversationsAction(): Promise<
+  ChatActionResult<ConversationSummary[]>
+> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const { listConversations } = await import("./queries");
+  const res = await listConversations(session.user.id);
+  return { success: true, data: res };
+}
+
+/**
+ * Fetch message requests (for client-side updates)
+ */
+export async function listMessageRequestsAction(): Promise<
+  ChatActionResult<ConversationSummary[]>
+> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const { listMessageRequests } = await import("./queries");
+  const res = await listMessageRequests(session.user.id);
+  return { success: true, data: res };
+}
+
+/**
+ * Fetch mutual followers list (for Group Chat creation)
+ */
+export async function listMutualFollowersAction(): Promise<
+  ChatActionResult<MutualFollowerUser[]>
+> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const { listMutualFollowers } = await import("./queries");
+  const res = await listMutualFollowers(session.user.id);
+  return { success: true, data: res };
+}
+
+/**
+ * Fetch a single conversation summary
+ */
+export async function getConversationAction(
+  conversationId: string
+): Promise<ChatActionResult<ConversationSummary | null>> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const { getConversation } = await import("./queries");
+  const res = await getConversation(conversationId, session.user.id);
+  return { success: true, data: res };
+}

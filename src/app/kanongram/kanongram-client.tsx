@@ -11,11 +11,13 @@ import { BadgePostCard } from "@/components/feed/badge-post-card";
 import { VerdictSharePostCard } from "@/components/feed/verdict-share-post-card";
 import { CreatePostDialog } from "@/components/feed/create-post-dialog";
 import { TrailersClient } from "@/app/trailers/trailers-client";
+import { ChatHub } from "@/components/chats/chat-hub";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Title } from "@/lib/types";
 import { TrailersResult } from "@/features/catalog/queries";
+import { ConversationSummary } from "@/features/chats/queries";
 import {
   Rss,
   MessageSquare,
@@ -49,9 +51,11 @@ export interface KanongramClientProps {
   trailersData?: TrailersResult;
   newReleases?: Title[];
   currentTrailerType?: string;
+  initialConversations?: ConversationSummary[];
+  initialRequests?: ConversationSummary[];
 }
 
-type TabType = "community" | "people" | "trailers";
+type TabType = "community" | "people" | "trailers" | "chats";
 
 export function KanongramClient({
   initialData,
@@ -60,10 +64,14 @@ export function KanongramClient({
   trailersData,
   newReleases = [],
   currentTrailerType = "all",
+  initialConversations = [],
+  initialRequests = [],
 }: KanongramClientProps) {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = React.useState<TabType>(
-    initialTab === "people" || initialTab === "trailers"
+    initialTab === "people" ||
+      initialTab === "trailers" ||
+      initialTab === "chats"
       ? initialTab
       : "community"
   );
@@ -287,19 +295,31 @@ export function KanongramClient({
               </span>
             </div>
 
-            {/* 5. Chats (Reserved / Coming Soon) */}
-            <div
-              className="text-muted/60 border-border/40 bg-surface-2/30 flex cursor-not-allowed items-center justify-between rounded-[var(--radius-button)] border px-3 py-2 text-xs font-medium opacity-60 select-none"
-              title="Chats feature coming soon"
+            {/* 5. Chats (Active) */}
+            <button
+              type="button"
+              onClick={() => handleTabChange("chats")}
+              className={cn(
+                "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-all",
+                activeTab === "chats"
+                  ? "border-border bg-surface-2 text-text border shadow-xs"
+                  : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+              )}
             >
               <div className="flex items-center gap-2.5">
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="text-brand-orange h-4 w-4" />
                 <span>Chats</span>
               </div>
-              <span className="border-border/60 bg-surface-2 text-muted py-0.2 rounded px-1.5 font-mono text-[9px] uppercase">
-                Soon
-              </span>
-            </div>
+              {initialRequests.length > 0 ? (
+                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange rounded px-1.5 py-0.5 font-mono text-[9px] font-bold">
+                  {initialRequests.length}
+                </span>
+              ) : (
+                initialConversations.some((c) => c.isUnread) && (
+                  <span className="bg-primary h-2 w-2 rounded-full" />
+                )
+              )}
+            </button>
           </nav>
         </div>
       </aside>
@@ -355,6 +375,30 @@ export function KanongramClient({
             )}
           </button>
 
+          {/* Chats */}
+          <button
+            type="button"
+            onClick={() => handleTabChange("chats")}
+            className={cn(
+              "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-all",
+              activeTab === "chats"
+                ? "border-border bg-surface-2 text-text border shadow-xs"
+                : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+            )}
+          >
+            <MessageCircle className="text-brand-orange h-3.5 w-3.5" />
+            <span>Chats</span>
+            {initialRequests.length > 0 ? (
+              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded px-1 font-mono text-[8px] font-bold">
+                {initialRequests.length}
+              </span>
+            ) : (
+              initialConversations.some((c) => c.isUnread) && (
+                <span className="bg-primary h-1.5 w-1.5 rounded-full" />
+              )
+            )}
+          </button>
+
           {/* Groups (Soon) */}
           <div
             className="text-muted/60 border-border/40 bg-surface-2/30 flex shrink-0 cursor-not-allowed items-center gap-1.5 rounded-[var(--radius-button)] border px-2.5 py-1.5 text-xs font-medium opacity-60 select-none"
@@ -362,18 +406,6 @@ export function KanongramClient({
           >
             <UsersRound className="h-3.5 w-3.5" />
             <span>Groups</span>
-            <span className="border-border/60 bg-surface-2 text-muted py-0.2 rounded px-1 font-mono text-[8px] uppercase">
-              Soon
-            </span>
-          </div>
-
-          {/* Chats (Soon) */}
-          <div
-            className="text-muted/60 border-border/40 bg-surface-2/30 flex shrink-0 cursor-not-allowed items-center gap-1.5 rounded-[var(--radius-button)] border px-2.5 py-1.5 text-xs font-medium opacity-60 select-none"
-            title="Chats feature coming soon"
-          >
-            <MessageCircle className="h-3.5 w-3.5" />
-            <span>Chats</span>
             <span className="border-border/60 bg-surface-2 text-muted py-0.2 rounded px-1 font-mono text-[8px] uppercase">
               Soon
             </span>
@@ -713,6 +745,17 @@ export function KanongramClient({
               currentType={currentTrailerType}
               newReleases={newReleases}
               isEmbedded={true}
+            />
+          </div>
+        )}
+
+        {/* VIEW: 4. CHATS TAB */}
+        {activeTab === "chats" && (
+          <div>
+            <ChatHub
+              initialConversations={initialConversations}
+              initialRequests={initialRequests}
+              currentUserId={currentUserId}
             />
           </div>
         )}

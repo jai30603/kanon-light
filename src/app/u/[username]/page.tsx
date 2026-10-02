@@ -28,6 +28,8 @@ export async function generateMetadata({
   };
 }
 
+import { checkBlockStatus } from "@/features/chats/queries";
+
 export default async function ProfilePage({ params }: PageProps) {
   const { username: rawUsername } = await params;
   const cleanUsername = decodeURIComponent(rawUsername).toLowerCase().trim();
@@ -52,6 +54,7 @@ export default async function ProfilePage({ params }: PageProps) {
     followingList,
     pendingRequests,
     collections,
+    blockStatus,
   ] = await Promise.all([
     getFollowCounts(profile.id),
     getFollowRelationship(currentUserId, profile.id),
@@ -63,6 +66,13 @@ export default async function ProfilePage({ params }: PageProps) {
     isPrivateRestricted
       ? Promise.resolve([])
       : getUserCollections(profile.id, currentUserId),
+    currentUserId && !isOwner
+      ? checkBlockStatus(currentUserId, profile.id)
+      : Promise.resolve({
+          isBlocked: false,
+          blockedByA: false,
+          blockedByB: false,
+        }),
   ]);
 
   return (
@@ -74,6 +84,7 @@ export default async function ProfilePage({ params }: PageProps) {
       followCounts={followCounts}
       initialIsFollowing={followRelationship.isFollowing}
       initialIsPending={followRelationship.isPending}
+      initialIsBlockedByMe={blockStatus.blockedByA}
       followersList={followersList}
       followingList={followingList}
       pendingRequests={pendingRequests}

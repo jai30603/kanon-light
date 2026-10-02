@@ -486,6 +486,75 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
+## 13.3 Chats, Group Chats & User Blocking Architecture (Phase 10)
+
+### Database Schemas & Access Controls (`drizzle/0010_phase10_chats.sql`)
+
+- **`public.blocks`**:
+  - `(blocker_id, blocked_id)` UNIQUE constraint, `blocker_id != blocked_id` CHECK constraint.
+  - Cascade deletion on user removal.
+  - **RLS**: SELECT / INSERT / DELETE restricted to owner (`auth.uid() = blocker_id`).
+- **`public.conversations`**:
+  - `id`: `uuid` primary key default `gen_random_uuid()`.
+  - `type`: `'direct' | 'group'`.
+  - `name`: `varchar(60)` null for direct chats, required for group chats.
+  - `created_by`: references `auth.users(id)`.
+  - `updated_at`: `timestamptz` automatically updated on every new message via PostgreSQL trigger `handle_conversation_updated_at()`.
+  - **RLS**: SELECT allowed if `auth.uid()` is an active participant in `conversation_participants`. INSERT handled exclusively via server actions.
+- **`public.conversation_participants`**:
+  - `(conversation_id, user_id)` UNIQUE constraint.
+  - `role`: `'owner' | 'member'` (`owner` = group creator, direct chats have both as `member`).
+  - `status`: `'pending' | 'accepted'` (for DM message requests).
+  - `last_read_at`: `timestamptz` null, used to determine unread message status.
+  - `left_at`: `timestamptz` null (soft-leave preserves conversation history for other members).
+  - **RLS**: SELECT allowed for co-participants. UPDATE restricted to own row (`auth.uid() = user_id`). No direct DELETE policy.
+- **`public.messages`**:
+  - `id`: `uuid` primary key default `gen_random_uuid()`.
+  - `conversation_id`: references `conversations(id)` on delete cascade.
+  - `sender_id`: references `auth.users(id)` on delete cascade.
+  - `body`: `text` (1-2000 characters).
+  - Index on `(conversation_id, created_at)`.
+  - **RLS**: SELECT allowed only if `auth.uid()` is an ACCEPTED active participant. INSERT handled exclusively via server action requiring accepted status and active unblocked relationship.
+
+### Business Rules & Invariants
+
+1. **Direct Message Creation & Message Request Pattern**:
+   - Starting a DM with a user where a follow relationship exists in **either direction** (user A follows B OR user B follows A) initializes both participants as `status = 'accepted'` immediately.
+   - Starting a DM with a user with **no follow relationship** initializes the sender as `accepted` and the recipient as `status = 'pending'` (a Message Request).
+   - Recipient can **Accept** (flips recipient to `status = 'accepted'`, becoming a full active chat) or **Decline** (sets recipient `left_at = now()` or removes the pending thread).
+2. **Group Chat Mutual-Follow Invariant**:
+   - Group chat creator can ONLY invite users with whom a **mutual accepted follow** exists (`follower_id = creator AND following_id = member AND status = 'accepted'` AND vice versa).
+   - Server-side action validates every member before creating the group or adding members; if any single invitee lacks mutual follow, the action is rejected with a clear descriptive error naming the user.
+   - All added group members start with `status = 'accepted'` immediately.
+3. **Group Owner Leaving Boundary**:
+   - The group owner is blocked from leaving their own group chat (`"Owner cannot leave their own group chat."`) to prevent orphaned unmanaged groups.
+4. **Blocking Enforcement & Group Cleanliness**:
+   - Blocking a user immediately prevents new DM creation, new messages in existing DMs, and group chat invitations in both directions.
+   - Blocking a user automatically soft-removes the blocked user (`left_at = now()`) from any existing group chats owned by the blocker.
+   - Profiles surface "Message" action (navigating to `/kanongram?tab=chats`) and "Block / Unblock User" controls.
+
+### Real-Time & Polling Fallback Architecture (`src/features/chats/realtime.ts`)
+
+- **Dual-Layer Realtime Subscriptions**:
+  - `subscribeToConversation(conversationId, callback)`: Listens for `INSERT` on `messages` table filtered to the open conversation.
+  - `subscribeToUserChats(userId, onNewMessage, onParticipantUpdate)`: Listens for updates across all user conversations for unread badge counts and sidebar previews.
+- **Diagnostic Logging**: Structured console logs (`[Chats Realtime] Channel status: ...`, `[Chats Realtime] Received message ...`) for instant developer visibility.
+- **Mandatory 4-Second Polling Fallback**:
+  - In addition to WebSocket subscriptions, active conversations poll every `4000ms` via `getConversationMessagesAction()`, and user chat lists poll every `6000ms` via `listConversationsAction()`.
+  - Ensures 100% dependable chat operation even if Supabase Realtime publication or WebSocket connectivity is disabled or interrupted.
+
+### Supabase Realtime Publication Setup
+
+To enable Supabase Realtime for Chats in your Supabase project:
+
+1. Open the **Supabase Dashboard** -> Select your Project.
+2. Go to **Database** -> **Publications**.
+3. Select the `supabase_realtime` publication.
+4. Enable/Add both `conversation_participants` and `messages` tables.
+5. Alternatively, run `ALTER PUBLICATION supabase_realtime ADD TABLE public.conversation_participants, public.messages;` in the SQL Editor.
+
+---
+
 ## 14. Verification Commands
 
 - `pnpm dev`: Starts Next.js development server
