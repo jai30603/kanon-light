@@ -122,6 +122,10 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - In-app notifications table with RLS, Supabase Realtime publication, trigger hooks on follow/accept/like actions, strict self-notification prevention, unread badge counter, and interactive dropdown inbox with mark-as-read controls.
 - [ ] **Phase 8: User Profiles & Taste-Matching Engine**
   - Public profile showcases, rating distributions, genre breakdowns, Taste Circle similarity matching algorithms, taste overlap scores, personalized recommendations.
+- [x] **Phase 10: 1-on-1 Direct Messages, Mutual Groups & Blocking**
+  - Direct message requests for non-followers, instant acceptance for followers, mutual-follow-gated group chats, asymmetric blocking UI, and dual-layer real-time message delivery with 4-second polling fallback.
+- [x] **Phase 11: Universal Post Sharing to Chat & Recipient Privacy**
+  - Universal Share button on all post cards (`PostCardShell`), `shared_post_id` in `messages`, reused `variant: "compact"` cards across all post types, and strict recipient privacy enforcement hiding private posts from non-followers with a neutral fallback bubble.
 
 ---
 
@@ -512,9 +516,54 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - `id`: `uuid` primary key default `gen_random_uuid()`.
   - `conversation_id`: references `conversations(id)` on delete cascade.
   - `sender_id`: references `auth.users(id)` on delete cascade.
-  - `body`: `text` (1-2000 characters).
-  - Index on `(conversation_id, created_at)`.
+  - `shared_post_id`: `uuid` null references `public.posts(id)` on delete cascade.
+  - `body`: `text` null (optional caption when sharing a post, 1-2000 characters).
+  - CHECK constraint `messages_content_check`: at least one of (trimmed body length > 0, shared_post_id IS NOT NULL) must be true, and body length <= 2000.
+  - Index on `(conversation_id, created_at)` and index on `(shared_post_id)`.
   - **RLS**: SELECT allowed only if `auth.uid()` is an ACCEPTED active participant. INSERT handled exclusively via server action requiring accepted status and active unblocked relationship.
+
+---
+
+## 13.1 Universal Post Sharing to Chat Architecture (Phase 11)
+
+### Database & Schema Extension (`drizzle/0011_phase11_post_shares.sql`)
+
+- `public.messages`:
+  - Added nullable `shared_post_id` referencing `public.posts(id) ON DELETE CASCADE`.
+  - Made `body` nullable (functions as an optional caption when sharing a post).
+  - Enforces `messages_content_check`: `(shared_post_id IS NOT NULL OR (body IS NOT NULL AND char_length(trim(body)) > 0)) AND (body IS NULL OR char_length(body) <= 2000)`.
+  - Index `messages_shared_post_id_idx` on `public.messages(shared_post_id)`.
+- **Manual Migration Policy**: Applied manually by the developer in Supabase SQL Editor.
+
+### Security Boundary: Recipient Visibility Enforcement
+
+- **Principle**: Post visibility is NOT governed by a new chat permission system or duplicated snapshot data. Instead, it is strictly evaluated at query/render time against the existing canonical post visibility rules in `getPostsByIds(postIds, viewerId)`:
+  - **Private Profile Posts**: A shared post authored by a private profile owner is ONLY visible to the recipient if the recipient is an accepted follower of that author (`follower_id = recipientId AND following_id = authorId AND status = 'accepted'`) or is the author themselves.
+  - **Non-Follower Fallback**: If the recipient cannot see the underlying post, the message renders a neutral fallback bubble (`"This post isn't available"`) with zero leaked metadata or body snippet.
+  - **Blocking Enforcement**: Active blocks between recipient and post author hide the post with the same neutral fallback bubble.
+  - **Public Profile Posts**: Visible to any unblocked recipient.
+
+### Compact Variant Pattern (No Separate 5th System)
+
+- Reused existing feed post components rather than building a redundant rendering system:
+  - Added `variant: "default" | "compact"` prop to:
+    - `ReviewPostCard`: Compact horizontal card with poster GeneratedCover, title, type badge, verdict pill, and 2-line snippet with spoiler protection.
+    - `TextPostCard`: Compact quote card with author avatar, username, and body text.
+    - `CollectionPostCard`: Compact horizontal card with featured title cover, collection title, and title count.
+    - `VerdictSharePostCard`: Compact card with GeneratedCover, title, community score, and vote count.
+    - `BadgePostCard`: Compact badge lockup with achievement key.
+  - All compact variants are click-through to their canonical URLs (`/title/[slug]`, `/collections/[id]`, `/u/[username]`).
+
+### Universal Share UI (`PostCardShell` & `SharePostDialog`)
+
+- `PostCardShell` automatically provides the Share button across all post types in the footer row next to the Like button.
+- Clicking Share opens `SharePostDialog`:
+  - Searchable list of the user's accepted, unblocked conversations (`listShareableConversationsAction`).
+  - DMs display user avatar, display name, and @username. Group chats display group icon, name, and member count.
+  - Optional caption input (up to 2,000 characters).
+  - "Copy Link" clipboard bonus button copying canonical post/title URL.
+  - Zero-conversation empty state guiding the user to start a chat in Kanongram.
+  - Optimistic feedback with success toast; dialog closes without navigating away.
 
 ### Business Rules & Invariants
 

@@ -13,9 +13,14 @@ import { cn } from "@/lib/utils";
 export interface ReviewPostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
+  variant?: "default" | "compact";
 }
 
-export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
+export function ReviewPostCard({
+  post,
+  currentUserId,
+  variant = "default",
+}: ReviewPostCardProps) {
   const review = post.review;
 
   const [hasLiked, setHasLiked] = React.useState(
@@ -28,6 +33,51 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
   );
 
   if (!review) return null;
+
+  if (variant === "compact") {
+    return (
+      <Link
+        href={`/title/${review.titleSlug}`}
+        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-[var(--radius-button)] border p-2.5 text-left shadow-xs transition-all"
+      >
+        <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-[var(--radius-button)] shadow-xs">
+          <GeneratedCover
+            id={review.titleId}
+            title={review.titleName}
+            type={review.titleType}
+            year={review.titleYear}
+            coverUrl={review.titleCoverUrl}
+            size="xs"
+            aspectRatio="poster"
+            showTypeBadge={false}
+            showDetails={false}
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+          />
+        </div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-text group-hover:text-primary font-heading truncate text-xs font-bold transition-colors">
+              {review.titleName}
+            </span>
+            <TypeBadge type={review.titleType} size="sm" />
+          </div>
+          <div>
+            <VerdictBadge verdict={review.verdict} />
+          </div>
+          {review.body && (
+            <p
+              className={cn(
+                "text-text-secondary line-clamp-2 text-[11px] leading-relaxed",
+                review.containsSpoilers && "blur-[2px] select-none"
+              )}
+            >
+              {review.containsSpoilers ? "Contains spoilers" : review.body}
+            </p>
+          )}
+        </div>
+      </Link>
+    );
+  }
 
   const handleLikeToggle = async () => {
     if (!currentUserId || isLiking) return;
@@ -77,6 +127,8 @@ export function ReviewPostCard({ post, currentUserId }: ReviewPostCardProps) {
 
   return (
     <PostCardShell
+      postId={post.id}
+      shareUrl={`/title/${review.titleSlug}`}
       author={post.author}
       createdAt={post.createdAt}
       postType="review"

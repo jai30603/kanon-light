@@ -14,14 +14,17 @@ import { useToast } from "@/components/ui/toast";
 export interface CollectionPostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
+  variant?: "default" | "compact";
 }
 
 export function CollectionPostCard({
   post,
   currentUserId,
+  variant = "default",
 }: CollectionPostCardProps) {
   const { toast } = useToast();
   const collection = post.collection;
+
   const [hasLiked, setHasLiked] = React.useState(
     collection?.viewerHasLiked ?? false
   );
@@ -32,6 +35,53 @@ export function CollectionPostCard({
 
   const [featuredItem, ...restItems] = collection.itemsPreview;
   const isOwner = currentUserId && post.author.id === currentUserId;
+
+  if (variant === "compact") {
+    return (
+      <Link
+        href={`/collections/${collection.id}`}
+        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-[var(--radius-button)] border p-2.5 text-left shadow-xs transition-all"
+      >
+        {featuredItem ? (
+          <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-[var(--radius-button)] shadow-xs">
+            <GeneratedCover
+              id={featuredItem.titleId}
+              title={featuredItem.title}
+              type={featuredItem.type}
+              year={featuredItem.year}
+              coverUrl={featuredItem.coverUrl}
+              size="xs"
+              aspectRatio="poster"
+              showTypeBadge={false}
+              showDetails={false}
+              className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+            />
+          </div>
+        ) : (
+          <div className="bg-brand-orange/15 border-brand-orange/30 text-brand-orange flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] border">
+            <FolderHeart className="h-5 w-5" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1 space-y-1">
+          <span className="text-text group-hover:text-primary font-heading block truncate text-xs font-bold transition-colors">
+            {collection.name}
+          </span>
+          <div className="text-muted flex items-center gap-1 font-mono text-[10px]">
+            <FolderHeart className="text-brand-orange h-3 w-3" />
+            <span>
+              {collection.itemCount}{" "}
+              {collection.itemCount === 1 ? "title" : "titles"}
+            </span>
+          </div>
+          {collection.description && (
+            <p className="text-text-secondary line-clamp-2 text-[11px] leading-relaxed">
+              {collection.description}
+            </p>
+          )}
+        </div>
+      </Link>
+    );
+  }
 
   const handleLikeToggle = async () => {
     if (!currentUserId || isLiking) return;
@@ -118,6 +168,8 @@ export function CollectionPostCard({
 
   return (
     <PostCardShell
+      postId={post.id}
+      shareUrl={`/collections/${collection.id}`}
       author={post.author}
       createdAt={post.createdAt}
       postType="collection_share"

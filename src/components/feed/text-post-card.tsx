@@ -7,6 +7,8 @@ import {
   deleteTextPostAction,
 } from "@/features/feed/actions";
 import { Heart, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { UserAvatar } from "@/components/ui/avatar";
 import { PostCardShell } from "./post-card-shell";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
@@ -14,16 +16,19 @@ import { useToast } from "@/components/ui/toast";
 export interface TextPostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
+  variant?: "default" | "compact";
   onDeleted?: (postId: string) => void;
 }
 
 export function TextPostCard({
   post,
   currentUserId,
+  variant = "default",
   onDeleted,
 }: TextPostCardProps) {
   const { toast } = useToast();
   const textPost = post.textPost;
+
   const [hasLiked, setHasLiked] = React.useState(
     textPost?.viewerHasLiked ?? false
   );
@@ -32,6 +37,34 @@ export function TextPostCard({
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const isOwner = currentUserId && post.author.id === currentUserId;
+
+  if (variant === "compact") {
+    return (
+      <Link
+        href={`/u/${post.author.username}`}
+        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm flex-col gap-1.5 rounded-[var(--radius-button)] border p-2.5 text-left shadow-xs transition-all"
+      >
+        <div className="flex items-center gap-2">
+          <UserAvatar
+            username={post.author.username}
+            avatarColor={post.author.avatarColor || undefined}
+            size="xs"
+          />
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <span className="text-text group-hover:text-primary truncate text-xs font-semibold">
+              {post.author.displayName || post.author.username}
+            </span>
+            <span className="text-muted font-mono text-[10px]">
+              @{post.author.username}
+            </span>
+          </div>
+        </div>
+        <p className="text-text-secondary line-clamp-3 text-xs leading-relaxed whitespace-pre-wrap">
+          {textPost?.body}
+        </p>
+      </Link>
+    );
+  }
 
   const handleLikeToggle = async () => {
     if (!currentUserId || isLiking) return;
@@ -153,6 +186,8 @@ export function TextPostCard({
 
   return (
     <PostCardShell
+      postId={post.id}
+      shareUrl={`/u/${post.author.username}`}
       author={post.author}
       createdAt={post.createdAt}
       postType="text_post"

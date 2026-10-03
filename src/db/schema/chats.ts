@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { profiles } from "./schema";
+import { posts } from "./social";
 
 // 1. User Blocks Table
 export const blocks = pgTable(
@@ -109,19 +110,23 @@ export const messages = pgTable(
     senderId: uuid("sender_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    body: text("body").notNull(),
+    sharedPostId: uuid("shared_post_id").references(() => posts.id, {
+      onDelete: "cascade",
+    }),
+    body: text("body"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
   (table) => [
     check(
-      "messages_body_length_check",
-      sql`char_length(${table.body}) >= 1 AND char_length(${table.body}) <= 2000`
+      "messages_content_check",
+      sql`(${table.sharedPostId} IS NOT NULL OR (${table.body} IS NOT NULL AND char_length(trim(${table.body})) > 0)) AND (${table.body} IS NULL OR char_length(${table.body}) <= 2000)`
     ),
     index("messages_conversation_created_idx").on(
       table.conversationId,
       table.createdAt
     ),
+    index("messages_shared_post_id_idx").on(table.sharedPostId),
   ]
 );

@@ -9,6 +9,7 @@ import {
   markConversationReadSchema,
   blockUserSchema,
   unblockUserSchema,
+  sharePostToConversationSchema,
 } from "@/lib/validation/chats";
 
 describe("Phase 10: Chats & Blocking Validation & Business Rules", () => {
@@ -474,6 +475,338 @@ describe("Phase 10: Chats & Blocking Validation & Business Rules", () => {
       expect(aViewingB.isBlockedRestricted).toBe(false);
       expect(bViewingA.canViewFullProfile).toBe(true);
       expect(bViewingA.isBlockedRestricted).toBe(false);
+    });
+  });
+
+  describe("5. Phase 11: Universal Post Sharing & Recipient Privacy", () => {
+    const postId = "55555555-5555-4555-8555-555555555555";
+    const privateAuthorId = "66666666-6666-4666-8666-666666666666";
+    const publicAuthorId = "77777777-7777-4777-8777-777777777777";
+    const followerRecipientId = userB;
+    const nonFollowerRecipientId = userC;
+
+    // Simulation of database constraint: messages_content_check
+    // ((shared_post_id IS NOT NULL OR (body IS NOT NULL AND char_length(trim(body)) > 0)) AND (body IS NULL OR char_length(body) <= 2000))
+    function isValidMessageContent(input: {
+      sharedPostId: string | null;
+      body: string | null;
+    }): boolean {
+      const hasSharedPost = input.sharedPostId !== null;
+      const hasBody = input.body !== null && input.body.trim().length > 0;
+      const validLength = input.body === null || input.body.length <= 2000;
+      return (hasSharedPost || hasBody) && validLength;
+    }
+
+    // Simulation of sharePostToConversation permission gate
+    function canSharePost(params: {
+      senderId: string;
+      participant: {
+        userId: string;
+        status: "pending" | "accepted";
+        leftAt: string | null;
+      } | null;
+      isDirect: boolean;
+      otherUserId?: string;
+      blocks: { blockerId: string; blockedId: string }[];
+    }): { allowed: boolean; error?: string } {
+      if (!params.participant) {
+        return {
+          allowed: false,
+          error: "You are not an active participant in this conversation.",
+        };
+      }
+      if (
+        params.participant.status !== "accepted" ||
+        params.participant.leftAt !== null
+      ) {
+        return {
+          allowed: false,
+          error: "You are not an active participant in this conversation.",
+        };
+      }
+
+      if (params.isDirect && params.otherUserId) {
+        const isBlocked = params.blocks.some(
+          (b) =>
+            (b.blockerId === params.senderId &&
+              b.blockedId === params.otherUserId) ||
+            (b.blockerId === params.otherUserId &&
+              b.blockedId === params.senderId)
+        );
+        if (isBlocked) {
+          return {
+            allowed: false,
+            error: "Unable to share post: conversation is blocked.",
+          };
+        }
+      }
+
+      return { allowed: true };
+    }
+
+    // Simulation of recipient post visibility boundary
+    function getRecipientPostVisibility(params: {
+      recipientId: string;
+      postAuthorId: string;
+      authorIsPrivate: boolean;
+      acceptedFollowers: Set<string>; // set of userIds following author
+      blocks: { blockerId: string; blockedId: string }[];
+    }): { isAvailable: boolean; fallbackReason?: string } {
+      // 1. Check block between recipient and post author (bidirectional)
+      const isBlocked = params.blocks.some(
+        (b) =>
+          (b.blockerId === params.recipientId &&
+            b.blockedId === params.postAuthorId) ||
+          (b.blockerId === params.postAuthorId &&
+            b.blockedId === params.recipientId)
+      );
+      if (isBlocked) {
+        return {
+          isAvailable: false,
+          fallbackReason: "This post isn't available",
+        };
+      }
+
+      // 2. Author viewing own post is always visible
+      if (params.recipientId === params.postAuthorId) {
+        return { isAvailable: true };
+      }
+
+      // 3. Public author is visible to anyone unblocked
+      if (!params.authorIsPrivate) {
+        return { isAvailable: true };
+      }
+
+      // 4. Private author requires accepted follower status
+      const isAcceptedFollower = params.acceptedFollowers.has(
+        params.recipientId
+      );
+      if (isAcceptedFollower) {
+        return { isAvailable: true };
+      }
+
+      return {
+        isAvailable: false,
+        fallbackReason: "This post isn't available",
+      };
+    }
+
+    it("validates sharePostToConversationSchema inputs", () => {
+      // With caption
+      expect(
+        sharePostToConversationSchema.safeParse({
+          postId,
+          conversationId,
+          caption: "Check out this review!",
+        }).success
+      ).toBe(true);
+
+      // Without caption
+      expect(
+        sharePostToConversationSchema.safeParse({
+          postId,
+          conversationId,
+        }).success
+      ).toBe(true);
+
+      // Empty or null caption
+      expect(
+        sharePostToConversationSchema.safeParse({
+          postId,
+          conversationId,
+          caption: null,
+        }).success
+      ).toBe(true);
+
+      // Invalid UUID rejected
+      expect(
+        sharePostToConversationSchema.safeParse({
+          postId: "not-a-uuid",
+          conversationId,
+        }).success
+      ).toBe(false);
+
+      // Caption > 2000 chars rejected
+      expect(
+        sharePostToConversationSchema.safeParse({
+          postId,
+          conversationId,
+          caption: "a".repeat(2001),
+        }).success
+      ).toBe(false);
+    });
+
+    it("enforces database messages_content_check: allows shared_post_id alone, rejects empty messages", () => {
+      // 1. Normal message with text body only: valid
+      expect(
+        isValidMessageContent({
+          sharedPostId: null,
+          body: "Hello world",
+        })
+      ).toBe(true);
+
+      // 2. Shared post with no caption: valid
+      expect(
+        isValidMessageContent({
+          sharedPostId: postId,
+          body: null,
+        })
+      ).toBe(true);
+
+      // 3. Shared post with optional caption: valid
+      expect(
+        isValidMessageContent({
+          sharedPostId: postId,
+          body: "Must read this!",
+        })
+      ).toBe(true);
+
+      // 4. Message with neither body nor shared_post_id: REJECTED
+      expect(
+        isValidMessageContent({
+          sharedPostId: null,
+          body: null,
+        })
+      ).toBe(false);
+
+      // 5. Message with only whitespace body and no shared post: REJECTED
+      expect(
+        isValidMessageContent({
+          sharedPostId: null,
+          body: "     ",
+        })
+      ).toBe(false);
+
+      // 6. Message exceeding length limit: REJECTED
+      expect(
+        isValidMessageContent({
+          sharedPostId: postId,
+          body: "a".repeat(2001),
+        })
+      ).toBe(false);
+    });
+
+    it("requires accepted participant status and respects blocking on sharePostToConversation", () => {
+      const blocks: { blockerId: string; blockedId: string }[] = [];
+
+      // 1. Accepted participant can share
+      const acceptedShare = canSharePost({
+        senderId: userA,
+        participant: { userId: userA, status: "accepted", leftAt: null },
+        isDirect: true,
+        otherUserId: userB,
+        blocks,
+      });
+      expect(acceptedShare.allowed).toBe(true);
+
+      // 2. Pending request participant CANNOT share
+      const pendingShare = canSharePost({
+        senderId: userA,
+        participant: { userId: userA, status: "pending", leftAt: null },
+        isDirect: true,
+        otherUserId: userB,
+        blocks,
+      });
+      expect(pendingShare.allowed).toBe(false);
+      expect(pendingShare.error).toContain("not an active participant");
+
+      // 3. Non-participant CANNOT share
+      const nonPartShare = canSharePost({
+        senderId: userA,
+        participant: null,
+        isDirect: true,
+        otherUserId: userB,
+        blocks,
+      });
+      expect(nonPartShare.allowed).toBe(false);
+
+      // 4. Participant who left CANNOT share
+      const leftShare = canSharePost({
+        senderId: userA,
+        participant: {
+          userId: userA,
+          status: "accepted",
+          leftAt: new Date().toISOString(),
+        },
+        isDirect: true,
+        otherUserId: userB,
+        blocks,
+      });
+      expect(leftShare.allowed).toBe(false);
+
+      // 5. Blocked direct conversation blocks sharing
+      const blockedShare = canSharePost({
+        senderId: userA,
+        participant: { userId: userA, status: "accepted", leftAt: null },
+        isDirect: true,
+        otherUserId: userB,
+        blocks: [{ blockerId: userB, blockedId: userA }],
+      });
+      expect(blockedShare.allowed).toBe(false);
+      expect(blockedShare.error).toContain("blocked");
+    });
+
+    it("enforces recipient visibility: shared post from private profile is hidden to non-follower, visible to accepted follower", () => {
+      const blocks: { blockerId: string; blockedId: string }[] = [];
+      const followersOfPrivateAuthor = new Set<string>([followerRecipientId]);
+
+      // 1. Non-follower recipient viewing shared post from private profile -> HIDDEN (fallback bubble)
+      const nonFollowerVisibility = getRecipientPostVisibility({
+        recipientId: nonFollowerRecipientId,
+        postAuthorId: privateAuthorId,
+        authorIsPrivate: true,
+        acceptedFollowers: followersOfPrivateAuthor,
+        blocks,
+      });
+      expect(nonFollowerVisibility.isAvailable).toBe(false);
+      expect(nonFollowerVisibility.fallbackReason).toBe(
+        "This post isn't available"
+      );
+
+      // 2. Accepted follower recipient viewing shared post from private profile -> VISIBLE
+      const followerVisibility = getRecipientPostVisibility({
+        recipientId: followerRecipientId,
+        postAuthorId: privateAuthorId,
+        authorIsPrivate: true,
+        acceptedFollowers: followersOfPrivateAuthor,
+        blocks,
+      });
+      expect(followerVisibility.isAvailable).toBe(true);
+
+      // 3. Private author viewing own shared post -> VISIBLE
+      const authorSelfVisibility = getRecipientPostVisibility({
+        recipientId: privateAuthorId,
+        postAuthorId: privateAuthorId,
+        authorIsPrivate: true,
+        acceptedFollowers: followersOfPrivateAuthor,
+        blocks,
+      });
+      expect(authorSelfVisibility.isAvailable).toBe(true);
+
+      // 4. Shared post from public profile -> VISIBLE to non-follower
+      const publicVisibility = getRecipientPostVisibility({
+        recipientId: nonFollowerRecipientId,
+        postAuthorId: publicAuthorId,
+        authorIsPrivate: false,
+        acceptedFollowers: new Set(),
+        blocks,
+      });
+      expect(publicVisibility.isAvailable).toBe(true);
+
+      // 5. Follower who is blocked by author -> HIDDEN even though they were a follower
+      const blockedFollowerVisibility = getRecipientPostVisibility({
+        recipientId: followerRecipientId,
+        postAuthorId: privateAuthorId,
+        authorIsPrivate: true,
+        acceptedFollowers: followersOfPrivateAuthor,
+        blocks: [
+          { blockerId: privateAuthorId, blockedId: followerRecipientId },
+        ],
+      });
+      expect(blockedFollowerVisibility.isAvailable).toBe(false);
+      expect(blockedFollowerVisibility.fallbackReason).toBe(
+        "This post isn't available"
+      );
     });
   });
 });

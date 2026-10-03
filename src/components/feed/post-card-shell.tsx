@@ -12,11 +12,14 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SharePostDialog } from "./share-post-dialog";
 
 export type FeedPostType =
   "review" | "verdict_share" | "collection_share" | "badge" | "text_post";
 
 export interface PostCardShellProps {
+  postId?: string;
+  shareUrl?: string;
   author: {
     username: string;
     displayName?: string | null;
@@ -94,6 +97,8 @@ function PostTypeBadge({ type }: { type: FeedPostType }) {
 }
 
 export function PostCardShell({
+  postId,
+  shareUrl,
   author,
   createdAt,
   postType,
@@ -102,6 +107,8 @@ export function PostCardShell({
   children,
   className,
 }: PostCardShellProps) {
+  const [isShareOpen, setIsShareOpen] = React.useState(false);
+
   return (
     <Card
       className={cn(
@@ -137,10 +144,31 @@ export function PostCardShell({
         {/* Type-Specific Content Slot */}
         <div>{children}</div>
 
-        {/* Standardized Footer: Action Controls + Primary CTA */}
-        {(footerExtra || footerCta) && (
+        {/* Standardized Footer: Action Controls + Universal Share + Primary CTA */}
+        {(footerExtra || footerCta || postId) && (
           <div className="border-border/40 flex items-center justify-between gap-3 border-t pt-3">
-            <div>{footerExtra || null}</div>
+            <div className="flex items-center gap-2">
+              {footerExtra || null}
+              {postId && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsShareOpen(true)}
+                    className="hover:bg-surface-2 text-muted hover:text-text flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border border-transparent px-2.5 py-1 text-xs font-semibold transition-colors"
+                    aria-label="Share post"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>Share</span>
+                  </button>
+                  <SharePostDialog
+                    postId={postId}
+                    shareUrl={shareUrl}
+                    isOpen={isShareOpen}
+                    onOpenChange={setIsShareOpen}
+                  />
+                </>
+              )}
+            </div>
 
             {footerCta && (
               <Link

@@ -41,7 +41,13 @@ import {
   Sparkles,
   Search,
   UserCheck,
+  AlertCircle,
 } from "lucide-react";
+import { ReviewPostCard } from "@/components/feed/review-post-card";
+import { TextPostCard } from "@/components/feed/text-post-card";
+import { CollectionPostCard } from "@/components/feed/collection-post-card";
+import { VerdictSharePostCard } from "@/components/feed/verdict-share-post-card";
+import { BadgePostCard } from "@/components/feed/badge-post-card";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -826,13 +832,76 @@ export function ChatHub({
 
                       <div
                         className={cn(
-                          "max-w-[78%] rounded-2xl px-3.5 py-2 text-xs break-words shadow-xs sm:max-w-[65%]",
+                          "max-w-[85%] rounded-2xl p-2.5 text-xs break-words shadow-xs sm:max-w-[70%]",
                           isMe
                             ? "bg-primary rounded-br-xs text-white"
                             : "border-border bg-surface text-text rounded-bl-xs border"
                         )}
                       >
-                        <p className="whitespace-pre-wrap">{msg.body}</p>
+                        {msg.body && (
+                          <p
+                            className={cn(
+                              "px-1 whitespace-pre-wrap",
+                              msg.sharedPostId && "mb-2"
+                            )}
+                          >
+                            {msg.body}
+                          </p>
+                        )}
+
+                        {msg.sharedPostId && (
+                          <>
+                            {!msg.sharedPost?.isAvailable ? (
+                              <div
+                                className={cn(
+                                  "flex items-center gap-1.5 rounded-[var(--radius-button)] border border-dashed px-3 py-2 text-xs italic",
+                                  isMe
+                                    ? "border-white/30 bg-black/10 text-white/90"
+                                    : "border-border bg-surface-2/60 text-muted"
+                                )}
+                              >
+                                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                <span>This post isn&apos;t available</span>
+                              </div>
+                            ) : (
+                              <div className="w-full">
+                                {msg.sharedPost.post?.postType === "review" && (
+                                  <ReviewPostCard
+                                    post={msg.sharedPost.post}
+                                    variant="compact"
+                                  />
+                                )}
+                                {msg.sharedPost.post?.postType ===
+                                  "text_post" && (
+                                  <TextPostCard
+                                    post={msg.sharedPost.post}
+                                    variant="compact"
+                                  />
+                                )}
+                                {msg.sharedPost.post?.postType ===
+                                  "collection_share" && (
+                                  <CollectionPostCard
+                                    post={msg.sharedPost.post}
+                                    variant="compact"
+                                  />
+                                )}
+                                {msg.sharedPost.post?.postType ===
+                                  "verdict_share" && (
+                                  <VerdictSharePostCard
+                                    post={msg.sharedPost.post}
+                                    variant="compact"
+                                  />
+                                )}
+                                {msg.sharedPost.post?.postType === "badge" && (
+                                  <BadgePostCard
+                                    post={msg.sharedPost.post}
+                                    variant="compact"
+                                  />
+                                )}
+                              </div>
+                            )}
+                          </>
+                        )}
                       </div>
 
                       <span className="text-muted mt-1 px-1 font-mono text-[9px]">

@@ -15,14 +15,17 @@ import { useToast } from "@/components/ui/toast";
 export interface VerdictSharePostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
+  variant?: "default" | "compact";
 }
 
 export function VerdictSharePostCard({
   post,
   currentUserId,
+  variant = "default",
 }: VerdictSharePostCardProps) {
   const { toast } = useToast();
   const verdictShare = post.verdictShare;
+
   const [hasLiked, setHasLiked] = React.useState(
     verdictShare?.viewerHasLiked ?? false
   );
@@ -36,6 +39,49 @@ export function VerdictSharePostCard({
   const total = verdictShare.totalVotes;
   const safeTotal = total > 0 ? total : 1;
   const isOwner = currentUserId && post.author.id === currentUserId;
+
+  if (variant === "compact") {
+    return (
+      <Link
+        href={`/title/${verdictShare.titleSlug}`}
+        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-[var(--radius-button)] border p-2.5 text-left shadow-xs transition-all"
+      >
+        <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-[var(--radius-button)] shadow-xs">
+          <GeneratedCover
+            id={verdictShare.titleId}
+            title={verdictShare.titleName}
+            type={verdictShare.titleType}
+            year={verdictShare.titleYear}
+            size="xs"
+            aspectRatio="poster"
+            showTypeBadge={false}
+            showDetails={false}
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+          />
+        </div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-text group-hover:text-primary font-heading truncate text-xs font-bold transition-colors">
+              {verdictShare.titleName}
+            </span>
+            <TypeBadge type={verdictShare.titleType} size="sm" />
+          </div>
+          <div className="flex items-baseline gap-1">
+            <span className="text-muted font-mono text-[10px] uppercase">
+              Score:
+            </span>
+            <span className="text-text font-heading font-mono text-sm font-black tabular-nums">
+              {verdictShare.score.toFixed(1)}
+            </span>
+            <span className="text-muted font-mono text-[10px]">/10</span>
+          </div>
+          <span className="text-muted block font-mono text-[10px]">
+            {verdictShare.totalVotes.toLocaleString()} votes
+          </span>
+        </div>
+      </Link>
+    );
+  }
 
   const handleLikeToggle = async () => {
     if (!currentUserId || isLiking) return;
@@ -125,6 +171,8 @@ export function VerdictSharePostCard({
 
   return (
     <PostCardShell
+      postId={post.id}
+      shareUrl={`/title/${verdictShare.titleSlug}`}
       author={post.author}
       createdAt={post.createdAt}
       postType="verdict_share"

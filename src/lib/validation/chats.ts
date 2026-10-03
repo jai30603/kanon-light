@@ -71,3 +71,14 @@ export const blockUserSchema = z.union([
 ]);
 
 export const unblockUserSchema = blockUserSchema;
+
+export const sharePostToConversationSchema = z.object({
+  postId: z.string().uuid("Invalid post ID"),
+  conversationId: z.string().uuid("Invalid conversation ID"),
+  caption: z
+    .string()
+    .trim()
+    .max(2000, "Caption cannot exceed 2,000 characters")
+    .optional()
+    .nullable(),
+});

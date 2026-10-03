@@ -2,6 +2,8 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 
+import type { FeedPost } from "@/features/feed/queries";
+
 export interface ConversationParticipantInfo {
   id: string;
   userId: string;
@@ -15,6 +17,11 @@ export interface ConversationParticipantInfo {
   leftAt: string | null;
 }
 
+export interface ChatSharedPost {
+  isAvailable: boolean;
+  post?: FeedPost;
+}
+
 export interface ChatMessage {
   id: string;
   conversationId: string;
@@ -22,7 +29,9 @@ export interface ChatMessage {
   senderUsername: string;
   senderDisplayName: string | null;
   senderAvatarColor: string;
-  body: string;
+  body: string | null;
+  sharedPostId?: string | null;
+  sharedPost?: ChatSharedPost | null;
   createdAt: string;
 }
 
@@ -40,7 +49,8 @@ export interface ConversationSummary {
   participants: ConversationParticipantInfo[];
   lastMessage: {
     id: string;
-    body: string;
+    body: string | null;
+    sharedPostId?: string | null;
     createdAt: string;
     senderId: string;
     senderUsername: string;
@@ -277,6 +287,7 @@ export async function listConversations(
       id: schema.messages.id,
       conversationId: schema.messages.conversationId,
       senderId: schema.messages.senderId,
+      sharedPostId: schema.messages.sharedPostId,
       body: schema.messages.body,
       createdAt: schema.messages.createdAt,
       senderUsername: schema.profiles.username,
@@ -293,7 +304,8 @@ export async function listConversations(
     string,
     {
       id: string;
-      body: string;
+      body: string | null;
+      sharedPostId?: string | null;
       createdAt: string;
       senderId: string;
       senderUsername: string;
@@ -303,7 +315,8 @@ export async function listConversations(
     if (!latestMessageByConv.has(m.conversationId)) {
       latestMessageByConv.set(m.conversationId, {
         id: m.id,
-        body: m.body,
+        body: m.body || (m.sharedPostId ? "Shared a post" : null),
+        sharedPostId: m.sharedPostId,
         createdAt: m.createdAt.toISOString(),
         senderId: m.senderId,
         senderUsername: m.senderUsername,
@@ -476,6 +489,7 @@ export async function listMessageRequests(
       id: schema.messages.id,
       conversationId: schema.messages.conversationId,
       senderId: schema.messages.senderId,
+      sharedPostId: schema.messages.sharedPostId,
       body: schema.messages.body,
       createdAt: schema.messages.createdAt,
       senderUsername: schema.profiles.username,
@@ -492,7 +506,8 @@ export async function listMessageRequests(
     string,
     {
       id: string;
-      body: string;
+      body: string | null;
+      sharedPostId?: string | null;
       createdAt: string;
       senderId: string;
       senderUsername: string;
@@ -502,7 +517,8 @@ export async function listMessageRequests(
     if (!latestMessageByConv.has(m.conversationId)) {
       latestMessageByConv.set(m.conversationId, {
         id: m.id,
-        body: m.body,
+        body: m.body || (m.sharedPostId ? "Shared a post" : null),
+        sharedPostId: m.sharedPostId,
         createdAt: m.createdAt.toISOString(),
         senderId: m.senderId,
         senderUsername: m.senderUsername,
@@ -629,6 +645,7 @@ export async function getConversation(
   const [lastMsgRow] = await db
     .select({
       id: schema.messages.id,
+      sharedPostId: schema.messages.sharedPostId,
       body: schema.messages.body,
       createdAt: schema.messages.createdAt,
       senderId: schema.messages.senderId,
@@ -646,7 +663,9 @@ export async function getConversation(
   const lastMsg = lastMsgRow
     ? {
         id: lastMsgRow.id,
-        body: lastMsgRow.body,
+        body:
+          lastMsgRow.body || (lastMsgRow.sharedPostId ? "Shared a post" : null),
+        sharedPostId: lastMsgRow.sharedPostId,
         createdAt: lastMsgRow.createdAt.toISOString(),
         senderId: lastMsgRow.senderId,
         senderUsername: lastMsgRow.senderUsername,
@@ -712,6 +731,7 @@ export async function getConversationMessages(
       id: schema.messages.id,
       conversationId: schema.messages.conversationId,
       senderId: schema.messages.senderId,
+      sharedPostId: schema.messages.sharedPostId,
       body: schema.messages.body,
       createdAt: schema.messages.createdAt,
       senderUsername: schema.profiles.username,
@@ -736,6 +756,17 @@ export async function getConversationMessages(
     nextCursor = oldest.createdAt.toISOString();
   }
 
+  // Hydrate shared posts if any exist in the page
+  const sharedPostIds = pageRows
+    .map((r) => r.sharedPostId)
+    .filter((id): id is string => Boolean(id));
+
+  const { getPostsByIds } = await import("@/features/feed/queries");
+  const postMap =
+    sharedPostIds.length > 0
+      ? await getPostsByIds(sharedPostIds, userId)
+      : new Map();
+
   // Reverse to chronological order (oldest -> newest) for thread display
   const chronological = pageRows.reverse().map((r) => ({
     id: r.id,
@@ -745,6 +776,10 @@ export async function getConversationMessages(
     senderDisplayName: r.senderDisplayName,
     senderAvatarColor: r.senderAvatarColor,
     body: r.body,
+    sharedPostId: r.sharedPostId,
+    sharedPost: r.sharedPostId
+      ? postMap.get(r.sharedPostId) || { isAvailable: false }
+      : null,
     createdAt: r.createdAt.toISOString(),
   }));
 

@@ -11,6 +11,7 @@ import {
   addGroupMemberSchema,
   removeGroupMemberSchema,
   blockUserSchema,
+  sharePostToConversationSchema,
 } from "@/lib/validation/chats";
 import {
   checkBlockStatus,
@@ -897,4 +898,152 @@ export async function getConversationAction(
   const { getConversation } = await import("./queries");
   const res = await getConversation(conversationId, session.user.id);
   return { success: true, data: res };
+}
+
+/**
+ * Share a Post into an existing Conversation
+ */
+export async function sharePostToConversationAction(
+  rawInput: unknown
+): Promise<ChatActionResult<{ messageId: string; createdAt: string }>> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "You must be signed in to share posts." };
+  }
+
+  const parseRes = sharePostToConversationSchema.safeParse(rawInput);
+  if (!parseRes.success) {
+    return {
+      success: false,
+      error: parseRes.error.issues[0]?.message || "Invalid input",
+    };
+  }
+
+  const { postId, conversationId, caption } = parseRes.data;
+  const currentUserId = session.user.id;
+
+  // 1. Enforce rate limit (30 messages per minute per user, same as sendMessage)
+  const rateLimit = await checkRateLimit({
+    key: `chat_send_${currentUserId}`,
+    maxAttempts: 30,
+    windowMs: 60 * 1000,
+  });
+  if (!rateLimit.success) {
+    return {
+      success: false,
+      error: "You are sending messages too quickly. Please wait a moment.",
+    };
+  }
+
+  // 2. Verify current user is an accepted, active participant
+  const [myPart] = await db
+    .select()
+    .from(schema.conversationParticipants)
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        eq(schema.conversationParticipants.userId, currentUserId),
+        eq(schema.conversationParticipants.status, "accepted"),
+        sql`${schema.conversationParticipants.leftAt} IS NULL`
+      )
+    )
+    .limit(1);
+
+  if (!myPart) {
+    return {
+      success: false,
+      error: "You are not an active participant in this conversation.",
+    };
+  }
+
+  // 3. For direct conversation, verify neither party has blocked the other
+  const [conv] = await db
+    .select()
+    .from(schema.conversations)
+    .where(eq(schema.conversations.id, conversationId))
+    .limit(1);
+
+  if (!conv) {
+    return { success: false, error: "Conversation not found." };
+  }
+
+  if (conv.type === "direct") {
+    const [otherPart] = await db
+      .select({ userId: schema.conversationParticipants.userId })
+      .from(schema.conversationParticipants)
+      .where(
+        and(
+          eq(schema.conversationParticipants.conversationId, conversationId),
+          sql`${schema.conversationParticipants.userId} != ${currentUserId}`
+        )
+      )
+      .limit(1);
+
+    if (otherPart) {
+      const blockStatus = await checkBlockStatus(
+        currentUserId,
+        otherPart.userId
+      );
+      if (blockStatus.isBlocked) {
+        return {
+          success: false,
+          error: "Unable to share post: conversation is blocked.",
+        };
+      }
+    }
+  }
+
+  // 4. Insert message with sharedPostId and optional caption body
+  const trimmedCaption = caption?.trim() || null;
+  const [newMsg] = await db
+    .insert(schema.messages)
+    .values({
+      conversationId,
+      senderId: currentUserId,
+      sharedPostId: postId,
+      body: trimmedCaption,
+    })
+    .returning({
+      id: schema.messages.id,
+      createdAt: schema.messages.createdAt,
+    });
+
+  // Update own lastReadAt
+  await db
+    .update(schema.conversationParticipants)
+    .set({ lastReadAt: newMsg.createdAt })
+    .where(eq(schema.conversationParticipants.id, myPart.id));
+
+  // Bump conversation updatedAt
+  await db
+    .update(schema.conversations)
+    .set({ updatedAt: newMsg.createdAt })
+    .where(eq(schema.conversations.id, conversationId));
+
+  return {
+    success: true,
+    data: {
+      messageId: newMsg.id,
+      createdAt: newMsg.createdAt.toISOString(),
+    },
+  };
+}
+
+/**
+ * Fetch shareable conversations for post sharing picker (accepted, unblocked)
+ */
+export async function listShareableConversationsAction(): Promise<
+  ChatActionResult<ConversationSummary[]>
+> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required" };
+  }
+
+  const { listConversations } = await import("./queries");
+  const allConvs = await listConversations(session.user.id);
+  const shareable = allConvs.filter(
+    (c) => c.myStatus === "accepted" && !c.isBlocked
+  );
+  return { success: true, data: shareable };
 }
