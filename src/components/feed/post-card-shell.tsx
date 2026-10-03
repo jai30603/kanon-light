@@ -12,6 +12,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { motion } from "motion/react";
 import { SharePostDialog } from "./share-post-dialog";
 
 export type FeedPostType =
@@ -151,15 +152,18 @@ export function PostCardShell({
               {footerExtra || null}
               {postId && (
                 <>
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.94 }}
+                    transition={{ type: "spring", stiffness: 450, damping: 20 }}
                     onClick={() => setIsShareOpen(true)}
                     className="hover:bg-surface-2 text-muted hover:text-text flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border border-transparent px-2.5 py-1 text-xs font-semibold transition-colors"
                     aria-label="Share post"
                   >
                     <Share2 className="h-3.5 w-3.5" />
                     <span>Share</span>
-                  </button>
+                  </motion.button>
                   <SharePostDialog
                     postId={postId}
                     shareUrl={shareUrl}

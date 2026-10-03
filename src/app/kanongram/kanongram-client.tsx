@@ -32,6 +32,13 @@ import {
   Plus,
   Tv,
 } from "lucide-react";
+import { motion } from "motion/react";
+import {
+  StaggerList,
+  PressableCard,
+  TabTransition,
+  usePrefersReducedMotion,
+} from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 export interface KanongramUserItem {
@@ -68,6 +75,7 @@ export function KanongramClient({
   initialRequests = [],
 }: KanongramClientProps) {
   const { toast } = useToast();
+  const prefersReduced = usePrefersReducedMotion();
   const [activeTab, setActiveTab] = React.useState<TabType>(
     initialTab === "people" ||
       initialTab === "trailers" ||
@@ -219,18 +227,34 @@ export function KanongramClient({
               type="button"
               onClick={() => handleTabChange("community")}
               className={cn(
-                "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-all",
+                "relative flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
                 activeTab === "community"
-                  ? "border-border bg-surface-2 text-text border shadow-xs"
-                  : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                  ? "text-text"
+                  : "text-muted hover:text-text hover:bg-surface-2/50"
               )}
             >
-              <div className="flex items-center gap-2.5">
-                <Rss className="text-brand-orange h-4 w-4" />
+              {activeTab === "community" && (
+                <motion.div
+                  layoutId={
+                    prefersReduced ? undefined : "kanongram-desktop-active-pill"
+                  }
+                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
+              )}
+              <div className="relative z-10 flex items-center gap-2.5">
+                <motion.div
+                  whileTap={{ scale: 0.82, rotate: -6 }}
+                  whileHover={{ scale: 1.15 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                  className="shrink-0"
+                >
+                  <Rss className="text-brand-orange h-4 w-4" />
+                </motion.div>
                 <span>Community</span>
               </div>
               {posts.length > 0 && (
-                <span className="text-muted border-border/70 bg-surface rounded px-1.5 py-0.5 font-mono text-[10px]">
+                <span className="text-muted border-border/70 bg-surface relative z-10 rounded px-1.5 py-0.5 font-mono text-[10px]">
                   {posts.length}
                 </span>
               )}
@@ -241,14 +265,30 @@ export function KanongramClient({
               type="button"
               onClick={() => handleTabChange("people")}
               className={cn(
-                "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-all",
+                "relative flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
                 activeTab === "people"
-                  ? "border-border bg-surface-2 text-text border shadow-xs"
-                  : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                  ? "text-text"
+                  : "text-muted hover:text-text hover:bg-surface-2/50"
               )}
             >
-              <div className="flex items-center gap-2.5">
-                <Users className="h-4 w-4" />
+              {activeTab === "people" && (
+                <motion.div
+                  layoutId={
+                    prefersReduced ? undefined : "kanongram-desktop-active-pill"
+                  }
+                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
+              )}
+              <div className="relative z-10 flex items-center gap-2.5">
+                <motion.div
+                  whileTap={{ scale: 0.82, rotate: -6 }}
+                  whileHover={{ scale: 1.15 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                  className="shrink-0"
+                >
+                  <Users className="h-4 w-4" />
+                </motion.div>
                 <span>People</span>
               </div>
             </button>
@@ -258,23 +298,39 @@ export function KanongramClient({
               type="button"
               onClick={() => handleTabChange("trailers")}
               className={cn(
-                "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-all",
+                "relative flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
                 activeTab === "trailers"
-                  ? "border-border bg-surface-2 text-text border shadow-xs"
-                  : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                  ? "text-text"
+                  : "text-muted hover:text-text hover:bg-surface-2/50"
               )}
             >
-              <div className="flex items-center gap-2.5">
-                <Tv className="text-brand-orange h-4 w-4" />
+              {activeTab === "trailers" && (
+                <motion.div
+                  layoutId={
+                    prefersReduced ? undefined : "kanongram-desktop-active-pill"
+                  }
+                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
+              )}
+              <div className="relative z-10 flex items-center gap-2.5">
+                <motion.div
+                  whileTap={{ scale: 0.82, rotate: -6 }}
+                  whileHover={{ scale: 1.15 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                  className="shrink-0"
+                >
+                  <Tv className="text-brand-orange h-4 w-4" />
+                </motion.div>
                 <span>Trailers</span>
               </div>
               {newReleases && newReleases.length > 0 ? (
-                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase">
+                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange relative z-10 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase">
                   New
                 </span>
               ) : (
                 trailersData && (
-                  <span className="text-muted border-border/70 bg-surface rounded px-1.5 py-0.5 font-mono text-[10px]">
+                  <span className="text-muted border-border/70 bg-surface relative z-10 rounded px-1.5 py-0.5 font-mono text-[10px]">
                     {trailersData.totalCount}
                   </span>
                 )
@@ -300,23 +356,39 @@ export function KanongramClient({
               type="button"
               onClick={() => handleTabChange("chats")}
               className={cn(
-                "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-all",
+                "relative flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
                 activeTab === "chats"
-                  ? "border-border bg-surface-2 text-text border shadow-xs"
-                  : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                  ? "text-text"
+                  : "text-muted hover:text-text hover:bg-surface-2/50"
               )}
             >
-              <div className="flex items-center gap-2.5">
-                <MessageCircle className="text-brand-orange h-4 w-4" />
+              {activeTab === "chats" && (
+                <motion.div
+                  layoutId={
+                    prefersReduced ? undefined : "kanongram-desktop-active-pill"
+                  }
+                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
+              )}
+              <div className="relative z-10 flex items-center gap-2.5">
+                <motion.div
+                  whileTap={{ scale: 0.82, rotate: -6 }}
+                  whileHover={{ scale: 1.15 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                  className="shrink-0"
+                >
+                  <MessageCircle className="text-brand-orange h-4 w-4" />
+                </motion.div>
                 <span>Chats</span>
               </div>
               {initialRequests.length > 0 ? (
-                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange rounded px-1.5 py-0.5 font-mono text-[9px] font-bold">
+                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange relative z-10 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold">
                   {initialRequests.length}
                 </span>
               ) : (
                 initialConversations.some((c) => c.isUnread) && (
-                  <span className="bg-primary h-2 w-2 rounded-full" />
+                  <span className="bg-primary relative z-10 h-2 w-2 rounded-full" />
                 )
               )}
             </button>
@@ -332,14 +404,30 @@ export function KanongramClient({
             type="button"
             onClick={() => handleTabChange("community")}
             className={cn(
-              "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-all",
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
               activeTab === "community"
-                ? "border-border bg-surface-2 text-text border shadow-xs"
-                : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                ? "text-text"
+                : "text-muted hover:text-text hover:bg-surface-2/50"
             )}
           >
-            <Rss className="text-brand-orange h-3.5 w-3.5" />
-            <span>Community</span>
+            {activeTab === "community" && (
+              <motion.div
+                layoutId={
+                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
+                }
+                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+              />
+            )}
+            <motion.div
+              whileTap={{ scale: 0.82, rotate: -6 }}
+              whileHover={{ scale: 1.15 }}
+              transition={{ type: "spring", stiffness: 500, damping: 15 }}
+              className="relative z-10 shrink-0"
+            >
+              <Rss className="text-brand-orange h-3.5 w-3.5" />
+            </motion.div>
+            <span className="relative z-10">Community</span>
           </button>
 
           {/* People */}
@@ -347,14 +435,30 @@ export function KanongramClient({
             type="button"
             onClick={() => handleTabChange("people")}
             className={cn(
-              "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-all",
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
               activeTab === "people"
-                ? "border-border bg-surface-2 text-text border shadow-xs"
-                : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                ? "text-text"
+                : "text-muted hover:text-text hover:bg-surface-2/50"
             )}
           >
-            <Users className="h-3.5 w-3.5" />
-            <span>People</span>
+            {activeTab === "people" && (
+              <motion.div
+                layoutId={
+                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
+                }
+                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+              />
+            )}
+            <motion.div
+              whileTap={{ scale: 0.82, rotate: -6 }}
+              whileHover={{ scale: 1.15 }}
+              transition={{ type: "spring", stiffness: 500, damping: 15 }}
+              className="relative z-10 shrink-0"
+            >
+              <Users className="h-3.5 w-3.5" />
+            </motion.div>
+            <span className="relative z-10">People</span>
           </button>
 
           {/* Trailers */}
@@ -362,16 +466,32 @@ export function KanongramClient({
             type="button"
             onClick={() => handleTabChange("trailers")}
             className={cn(
-              "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-all",
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
               activeTab === "trailers"
-                ? "border-border bg-surface-2 text-text border shadow-xs"
-                : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                ? "text-text"
+                : "text-muted hover:text-text hover:bg-surface-2/50"
             )}
           >
-            <Tv className="text-brand-orange h-3.5 w-3.5" />
-            <span>Trailers</span>
+            {activeTab === "trailers" && (
+              <motion.div
+                layoutId={
+                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
+                }
+                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+              />
+            )}
+            <motion.div
+              whileTap={{ scale: 0.82, rotate: -6 }}
+              whileHover={{ scale: 1.15 }}
+              transition={{ type: "spring", stiffness: 500, damping: 15 }}
+              className="relative z-10 shrink-0"
+            >
+              <Tv className="text-brand-orange h-3.5 w-3.5" />
+            </motion.div>
+            <span className="relative z-10">Trailers</span>
             {newReleases && newReleases.length > 0 && (
-              <span className="bg-brand-orange h-1.5 w-1.5 rounded-full" />
+              <span className="bg-brand-orange relative z-10 h-1.5 w-1.5 rounded-full" />
             )}
           </button>
 
@@ -380,21 +500,37 @@ export function KanongramClient({
             type="button"
             onClick={() => handleTabChange("chats")}
             className={cn(
-              "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-all",
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
               activeTab === "chats"
-                ? "border-border bg-surface-2 text-text border shadow-xs"
-                : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                ? "text-text"
+                : "text-muted hover:text-text hover:bg-surface-2/50"
             )}
           >
-            <MessageCircle className="text-brand-orange h-3.5 w-3.5" />
-            <span>Chats</span>
+            {activeTab === "chats" && (
+              <motion.div
+                layoutId={
+                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
+                }
+                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+              />
+            )}
+            <motion.div
+              whileTap={{ scale: 0.82, rotate: -6 }}
+              whileHover={{ scale: 1.15 }}
+              transition={{ type: "spring", stiffness: 500, damping: 15 }}
+              className="relative z-10 shrink-0"
+            >
+              <MessageCircle className="text-brand-orange h-3.5 w-3.5" />
+            </motion.div>
+            <span className="relative z-10">Chats</span>
             {initialRequests.length > 0 ? (
-              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded px-1 font-mono text-[8px] font-bold">
+              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 relative z-10 rounded px-1 font-mono text-[8px] font-bold">
                 {initialRequests.length}
               </span>
             ) : (
               initialConversations.some((c) => c.isUnread) && (
-                <span className="bg-primary h-1.5 w-1.5 rounded-full" />
+                <span className="bg-primary relative z-10 h-1.5 w-1.5 rounded-full" />
               )
             )}
           </button>
@@ -415,350 +551,372 @@ export function KanongramClient({
 
       {/* 3. MAIN CONTENT AREA */}
       <main className="min-w-0 flex-1 space-y-6">
-        {/* VIEW: 1. COMMUNITY FEED TAB */}
-        {activeTab === "community" && (
-          <div className="space-y-6">
-            {/* Feed Filter & Create Header Bar */}
-            <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-panel)] border p-3.5 sm:flex-row sm:items-center">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-text-secondary font-mono text-xs font-medium">
-                  Timeline Activity
-                </span>
+        <TabTransition tabKey={activeTab}>
+          {/* VIEW: 1. COMMUNITY FEED TAB */}
+          {activeTab === "community" && (
+            <div className="space-y-6">
+              {/* Feed Filter & Create Header Bar */}
+              <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-panel)] border p-3.5 sm:flex-row sm:items-center">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-text-secondary font-mono text-xs font-medium">
+                    Timeline Activity
+                  </span>
 
-                {/* Desktop Create Button */}
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    if (!currentUserId) {
-                      toast({
-                        title: "Login Required",
-                        description: "Please sign in to post updates.",
-                        type: "danger",
-                      });
-                      return;
-                    }
-                    setIsCreateOpen(true);
-                  }}
-                  className="gap-1.5 font-semibold sm:hidden"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Post</span>
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-                {/* Filter Pills */}
-                <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-[var(--radius-button)] border p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setFeedFilter("all")}
-                    className={cn(
-                      "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
-                      feedFilter === "all"
-                        ? "bg-surface text-text shadow-xs"
-                        : "text-muted hover:text-text"
-                    )}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFeedFilter("text_post")}
-                    className={cn(
-                      "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
-                      feedFilter === "text_post"
-                        ? "bg-surface text-text shadow-xs"
-                        : "text-muted hover:text-text"
-                    )}
-                  >
-                    Posts
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFeedFilter("review")}
-                    className={cn(
-                      "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
-                      feedFilter === "review"
-                        ? "bg-surface text-text shadow-xs"
-                        : "text-muted hover:text-text"
-                    )}
-                  >
-                    Reviews
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFeedFilter("collection")}
-                    className={cn(
-                      "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
-                      feedFilter === "collection"
-                        ? "bg-surface text-text shadow-xs"
-                        : "text-muted hover:text-text"
-                    )}
-                  >
-                    Collections
-                  </button>
-                </div>
-
-                {/* Desktop Create Button */}
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    if (!currentUserId) {
-                      toast({
-                        title: "Login Required",
-                        description: "Please sign in to post updates.",
-                        type: "danger",
-                      });
-                      return;
-                    }
-                    setIsCreateOpen(true);
-                  }}
-                  className="hidden gap-1.5 font-semibold sm:inline-flex"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Create Post</span>
-                </Button>
-              </div>
-            </div>
-
-            {/* Post Feed List */}
-            {filteredPosts.length === 0 ? (
-              <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center">
-                <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-full">
-                  <MessageSquare className="h-6 w-6" />
-                </div>
-                <h3 className="font-heading text-text text-base font-bold">
-                  No timeline posts found
-                </h3>
-                <p className="text-muted mt-1 max-w-sm text-xs">
-                  {feedFilter === "all"
-                    ? "Be the first to share an update, review, or collection with the community!"
-                    : `No items matching the '${feedFilter}' filter yet.`}
-                </p>
-                {currentUserId && (
+                  {/* Desktop Create Button */}
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="primary"
                     size="sm"
-                    onClick={() => setIsCreateOpen(true)}
-                    className="mt-4 gap-1.5 text-xs"
+                    onClick={() => {
+                      if (!currentUserId) {
+                        toast({
+                          title: "Login Required",
+                          description: "Please sign in to post updates.",
+                          type: "danger",
+                        });
+                        return;
+                      }
+                      setIsCreateOpen(true);
+                    }}
+                    className="gap-1.5 font-semibold sm:hidden"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Create First Post</span>
+                    <span>Post</span>
                   </Button>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {filteredPosts.map((post) => {
-                  switch (post.postType) {
-                    case "review":
-                      return (
-                        <ReviewPostCard
-                          key={post.id}
-                          post={post}
-                          currentUserId={currentUserId}
-                        />
-                      );
-                    case "text_post":
-                      return (
-                        <TextPostCard
-                          key={post.id}
-                          post={post}
-                          currentUserId={currentUserId}
-                          onDeleted={handlePostDeleted}
-                        />
-                      );
-                    case "collection_share":
-                      return (
-                        <CollectionPostCard
-                          key={post.id}
-                          post={post}
-                          currentUserId={currentUserId}
-                        />
-                      );
-                    case "verdict_share":
-                      return (
-                        <VerdictSharePostCard
-                          key={post.id}
-                          post={post}
-                          currentUserId={currentUserId}
-                        />
-                      );
-                    case "badge":
-                      return (
-                        <BadgePostCard
-                          key={post.id}
-                          post={post}
-                          currentUserId={currentUserId}
-                        />
-                      );
-                    default:
-                      return null;
-                  }
-                })}
+                </div>
 
-                {/* Load More Feed Button */}
-                {hasMore && nextCursor && (
-                  <div className="pt-2 text-center">
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                  {/* Filter Pills */}
+                  <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-[var(--radius-button)] border p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setFeedFilter("all")}
+                      className={cn(
+                        "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                        feedFilter === "all"
+                          ? "bg-surface text-text shadow-xs"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFeedFilter("text_post")}
+                      className={cn(
+                        "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                        feedFilter === "text_post"
+                          ? "bg-surface text-text shadow-xs"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      Posts
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFeedFilter("review")}
+                      className={cn(
+                        "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                        feedFilter === "review"
+                          ? "bg-surface text-text shadow-xs"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      Reviews
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFeedFilter("collection")}
+                      className={cn(
+                        "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                        feedFilter === "collection"
+                          ? "bg-surface text-text shadow-xs"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      Collections
+                    </button>
+                  </div>
+
+                  {/* Desktop Create Button */}
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      if (!currentUserId) {
+                        toast({
+                          title: "Login Required",
+                          description: "Please sign in to post updates.",
+                          type: "danger",
+                        });
+                        return;
+                      }
+                      setIsCreateOpen(true);
+                    }}
+                    className="hidden gap-1.5 font-semibold sm:inline-flex"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Create Post</span>
+                  </Button>
+                </div>
+              </div>
+
+              {/* Post Feed List */}
+              {filteredPosts.length === 0 ? (
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center">
+                  <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-full">
+                    <MessageSquare className="h-6 w-6" />
+                  </div>
+                  <h3 className="font-heading text-text text-base font-bold">
+                    No timeline posts found
+                  </h3>
+                  <p className="text-muted mt-1 max-w-sm text-xs">
+                    {feedFilter === "all"
+                      ? "Be the first to share an update, review, or collection with the community!"
+                      : `No items matching the '${feedFilter}' filter yet.`}
+                  </p>
+                  {currentUserId && (
                     <Button
                       type="button"
-                      onClick={handleLoadMore}
-                      disabled={isLoadingMore}
                       variant="outline"
-                      className="w-full sm:w-auto"
+                      size="sm"
+                      onClick={() => setIsCreateOpen(true)}
+                      className="mt-4 gap-1.5 text-xs"
                     >
-                      {isLoadingMore ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          <span>Loading more activity...</span>
-                        </>
-                      ) : (
-                        <span>Load More Activity</span>
-                      )}
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Create First Post</span>
                     </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+                  )}
+                </div>
+              ) : (
+                <>
+                  <StaggerList className="space-y-4">
+                    {filteredPosts.map((post) => {
+                      let cardContent = null;
+                      switch (post.postType) {
+                        case "review":
+                          cardContent = (
+                            <ReviewPostCard
+                              post={post}
+                              currentUserId={currentUserId}
+                            />
+                          );
+                          break;
+                        case "text_post":
+                          cardContent = (
+                            <TextPostCard
+                              post={post}
+                              currentUserId={currentUserId}
+                              onDeleted={handlePostDeleted}
+                            />
+                          );
+                          break;
+                        case "collection_share":
+                          cardContent = (
+                            <CollectionPostCard
+                              post={post}
+                              currentUserId={currentUserId}
+                            />
+                          );
+                          break;
+                        case "verdict_share":
+                          cardContent = (
+                            <VerdictSharePostCard
+                              post={post}
+                              currentUserId={currentUserId}
+                            />
+                          );
+                          break;
+                        case "badge":
+                          cardContent = (
+                            <BadgePostCard
+                              post={post}
+                              currentUserId={currentUserId}
+                            />
+                          );
+                          break;
+                        default:
+                          cardContent = null;
+                      }
 
-        {/* VIEW: 2. PEOPLE SEARCH TAB */}
-        {activeTab === "people" && (
-          <div className="space-y-4">
-            {/* Search Input Bar */}
-            <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-4 shadow-xs">
-              <div className="relative flex items-center">
-                <Search className="text-muted pointer-events-none absolute left-3.5 h-4 w-4" />
-                <input
-                  type="text"
-                  value={peopleQuery}
-                  onChange={(e) => handlePeopleInputChange(e.target.value)}
-                  placeholder="Search members by username or display name..."
-                  className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus:ring-primary/20 w-full rounded-[var(--radius-input)] border py-2.5 pr-4 pl-10 text-sm transition-colors focus:ring-2 focus:outline-none"
-                />
-                {isSearchingPeople && (
-                  <Loader2 className="text-muted absolute right-3.5 h-4 w-4 animate-spin" />
-                )}
-              </div>
+                      if (!cardContent) return null;
+
+                      return (
+                        <PressableCard
+                          key={post.id}
+                          elevation="sm"
+                          className="rounded-[var(--radius-card)]"
+                        >
+                          {cardContent}
+                        </PressableCard>
+                      );
+                    })}
+                  </StaggerList>
+
+                  {/* Load More Feed Button */}
+                  {hasMore && nextCursor && (
+                    <div className="pt-2 text-center">
+                      <Button
+                        type="button"
+                        onClick={handleLoadMore}
+                        disabled={isLoadingMore}
+                        variant="outline"
+                        className="w-full sm:w-auto"
+                      >
+                        {isLoadingMore ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Loading more activity...</span>
+                          </>
+                        ) : (
+                          <span>Load More Activity</span>
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
+          )}
 
-            {/* People Results / Guidance */}
-            {!hasSearchedPeople || peopleQuery.trim().length < 2 ? (
-              <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-10 text-center">
-                <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-full">
-                  <Users className="h-5 w-5" />
-                </div>
-                <h3 className="font-heading text-text text-sm font-bold">
-                  Discover Kanon Members
-                </h3>
-                <p className="text-muted mt-1 max-w-sm text-xs">
-                  Type at least 2 characters above to search across public
-                  member profiles, critics, and collectors.
-                </p>
-              </div>
-            ) : peopleResults.length === 0 && !isSearchingPeople ? (
-              <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-10 text-center">
-                <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-full">
-                  <Search className="h-5 w-5" />
-                </div>
-                <h3 className="font-heading text-text text-base font-bold">
-                  No people found matching &quot;{peopleQuery}&quot;
-                </h3>
-                <p className="text-muted text-xs">
-                  Check the username spelling or try a different name.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="text-muted font-mono text-xs">
-                  Found {peopleResults.length}{" "}
-                  {peopleResults.length === 1 ? "person" : "people"}
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {peopleResults.map((user) => (
-                    <Link
-                      key={user.id}
-                      href={`/u/${user.username}`}
-                      className="border-border bg-surface hover:border-primary/50 hover:bg-surface-2/40 group flex items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-4 shadow-xs transition-all"
-                    >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <UserAvatar
-                          username={user.username}
-                          avatarColor={user.avatarColor}
-                          size="lg"
-                        />
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-text group-hover:text-primary truncate text-sm font-bold transition-colors">
-                              {user.displayName || user.username}
-                            </span>
-                            {user.isPrivate && (
-                              <span
-                                className="border-border/80 bg-surface-2 text-muted py-0.2 inline-flex items-center gap-1 rounded border px-1.5 font-mono text-[9px]"
-                                title="Private profile"
-                              >
-                                <Lock className="h-2.5 w-2.5" />
-                                <span>Private</span>
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-muted truncate font-mono text-xs">
-                            @{user.username}
-                          </div>
-                          {user.bio && (
-                            <p className="text-text-secondary line-clamp-1 text-xs">
-                              {user.bio}
-                            </p>
-                          )}
-                          <div className="text-muted font-mono text-[11px]">
-                            {user.followerCount}{" "}
-                            {user.followerCount === 1
-                              ? "follower"
-                              : "followers"}
-                          </div>
-                        </div>
-                      </div>
-
-                      <ArrowRight className="text-muted group-hover:text-primary h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                  ))}
+          {/* VIEW: 2. PEOPLE SEARCH TAB */}
+          {activeTab === "people" && (
+            <div className="space-y-4">
+              {/* Search Input Bar */}
+              <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-4 shadow-xs">
+                <div className="relative flex items-center">
+                  <Search className="text-muted pointer-events-none absolute left-3.5 h-4 w-4" />
+                  <input
+                    type="text"
+                    value={peopleQuery}
+                    onChange={(e) => handlePeopleInputChange(e.target.value)}
+                    placeholder="Search members by username or display name..."
+                    className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus:ring-primary/20 w-full rounded-[var(--radius-input)] border py-2.5 pr-4 pl-10 text-sm transition-colors focus:ring-2 focus:outline-none"
+                  />
+                  {isSearchingPeople && (
+                    <Loader2 className="text-muted absolute right-3.5 h-4 w-4 animate-spin" />
+                  )}
                 </div>
               </div>
-            )}
-          </div>
-        )}
 
-        {/* VIEW: 3. TRAILERS TAB */}
-        {activeTab === "trailers" && (
-          <div className="space-y-6">
-            <TrailersClient
-              initialItems={trailersData?.items || []}
-              initialNextCursor={trailersData?.nextCursor || null}
-              totalCount={trailersData?.totalCount || 0}
-              currentType={currentTrailerType}
-              newReleases={newReleases}
-              isEmbedded={true}
-            />
-          </div>
-        )}
+              {/* People Results / Guidance */}
+              {!hasSearchedPeople || peopleQuery.trim().length < 2 ? (
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-10 text-center">
+                  <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-full">
+                    <Users className="h-5 w-5" />
+                  </div>
+                  <h3 className="font-heading text-text text-sm font-bold">
+                    Discover Kanon Members
+                  </h3>
+                  <p className="text-muted mt-1 max-w-sm text-xs">
+                    Type at least 2 characters above to search across public
+                    member profiles, critics, and collectors.
+                  </p>
+                </div>
+              ) : peopleResults.length === 0 && !isSearchingPeople ? (
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-10 text-center">
+                  <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-full">
+                    <Search className="h-5 w-5" />
+                  </div>
+                  <h3 className="font-heading text-text text-base font-bold">
+                    No people found matching &quot;{peopleQuery}&quot;
+                  </h3>
+                  <p className="text-muted text-xs">
+                    Check the username spelling or try a different name.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="text-muted font-mono text-xs">
+                    Found {peopleResults.length}{" "}
+                    {peopleResults.length === 1 ? "person" : "people"}
+                  </div>
 
-        {/* VIEW: 4. CHATS TAB */}
-        {activeTab === "chats" && (
-          <div>
-            <ChatHub
-              initialConversations={initialConversations}
-              initialRequests={initialRequests}
-              currentUserId={currentUserId}
-            />
-          </div>
-        )}
+                  <StaggerList className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {peopleResults.map((user) => (
+                      <PressableCard
+                        key={user.id}
+                        elevation="sm"
+                        className="rounded-[var(--radius-card)]"
+                      >
+                        <Link
+                          href={`/u/${user.username}`}
+                          className="border-border bg-surface hover:border-primary/50 hover:bg-surface-2/40 group flex h-full items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-4 shadow-xs transition-all"
+                        >
+                          <div className="flex min-w-0 items-center gap-3.5">
+                            <UserAvatar
+                              username={user.username}
+                              avatarColor={user.avatarColor}
+                              size="lg"
+                            />
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-text group-hover:text-primary truncate text-sm font-bold transition-colors">
+                                  {user.displayName || user.username}
+                                </span>
+                                {user.isPrivate && (
+                                  <span
+                                    className="border-border/80 bg-surface-2 text-muted py-0.2 inline-flex items-center gap-1 rounded border px-1.5 font-mono text-[9px]"
+                                    title="Private profile"
+                                  >
+                                    <Lock className="h-2.5 w-2.5" />
+                                    <span>Private</span>
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-muted truncate font-mono text-xs">
+                                @{user.username}
+                              </div>
+                              {user.bio && (
+                                <p className="text-text-secondary line-clamp-1 text-xs">
+                                  {user.bio}
+                                </p>
+                              )}
+                              <div className="text-muted font-mono text-[11px]">
+                                {user.followerCount}{" "}
+                                {user.followerCount === 1
+                                  ? "follower"
+                                  : "followers"}
+                              </div>
+                            </div>
+                          </div>
+
+                          <ArrowRight className="text-muted group-hover:text-primary h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                        </Link>
+                      </PressableCard>
+                    ))}
+                  </StaggerList>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* VIEW: 3. TRAILERS TAB */}
+          {activeTab === "trailers" && (
+            <div className="space-y-6">
+              <TrailersClient
+                initialItems={trailersData?.items || []}
+                initialNextCursor={trailersData?.nextCursor || null}
+                totalCount={trailersData?.totalCount || 0}
+                currentType={currentTrailerType}
+                newReleases={newReleases}
+                isEmbedded={true}
+              />
+            </div>
+          )}
+
+          {/* VIEW: 4. CHATS TAB */}
+          {activeTab === "chats" && (
+            <div>
+              <ChatHub
+                initialConversations={initialConversations}
+                initialRequests={initialRequests}
+                currentUserId={currentUserId}
+              />
+            </div>
+          )}
+        </TabTransition>
       </main>
 
       {/* Mobile Floating Action Button (FAB) */}

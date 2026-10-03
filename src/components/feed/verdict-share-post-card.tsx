@@ -8,8 +8,7 @@ import { FeedPost } from "@/features/feed/queries";
 import { togglePostLikeAction } from "@/features/feed/actions";
 import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
 import { PostCardShell } from "./post-card-shell";
-import { Heart } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { LikeButton } from "./like-button";
 import { useToast } from "@/components/ui/toast";
 
 export interface VerdictSharePostCardProps {
@@ -144,24 +143,13 @@ export function VerdictSharePostCard({
 
   const footerExtra = (
     <div className="flex items-center gap-3">
-      <button
-        type="button"
-        onClick={handleLikeToggle}
+      <LikeButton
+        hasLiked={hasLiked}
+        likeCount={likeCount}
+        onToggle={handleLikeToggle}
         disabled={!currentUserId || isLiking || Boolean(isOwner)}
-        className={cn(
-          "flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-colors",
-          hasLiked
-            ? "border-rose/30 bg-rose/15 text-rose border"
-            : "hover:bg-surface-2 text-muted hover:text-text border border-transparent",
-          (!currentUserId || isOwner) && "cursor-default opacity-70"
-        )}
-        aria-label={hasLiked ? "Unlike verdict share" : "Like verdict share"}
-      >
-        <Heart
-          className={cn("h-3.5 w-3.5", hasLiked && "text-rose fill-current")}
-        />
-        <span className="font-mono text-xs">{likeCount}</span>
-      </button>
+        ariaLabel={hasLiked ? "Unlike verdict share" : "Like verdict share"}
+      />
 
       <div className="text-muted flex items-center gap-1.5 font-mono text-[11px]">
         <span>Community Verdict</span>

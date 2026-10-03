@@ -6,11 +6,11 @@ import {
   togglePostLikeAction,
   deleteTextPostAction,
 } from "@/features/feed/actions";
-import { Heart, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { UserAvatar } from "@/components/ui/avatar";
 import { PostCardShell } from "./post-card-shell";
-import { cn } from "@/lib/utils";
+import { LikeButton } from "./like-button";
 import { useToast } from "@/components/ui/toast";
 
 export interface TextPostCardProps {
@@ -150,24 +150,13 @@ export function TextPostCard({
 
   const footerExtra = (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={handleLikeToggle}
+      <LikeButton
+        hasLiked={hasLiked}
+        likeCount={likeCount}
+        onToggle={handleLikeToggle}
         disabled={!currentUserId || isLiking || Boolean(isOwner)}
-        className={cn(
-          "flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-colors",
-          hasLiked
-            ? "border-rose/30 bg-rose/15 text-rose border"
-            : "hover:bg-surface-2 text-muted hover:text-text border border-transparent",
-          (!currentUserId || isOwner) && "cursor-default opacity-70"
-        )}
-        aria-label={hasLiked ? "Unlike post" : "Like post"}
-      >
-        <Heart
-          className={cn("h-3.5 w-3.5", hasLiked && "text-rose fill-current")}
-        />
-        <span className="font-mono text-xs">{likeCount}</span>
-      </button>
+        ariaLabel={hasLiked ? "Unlike post" : "Like post"}
+      />
 
       {isOwner && (
         <button

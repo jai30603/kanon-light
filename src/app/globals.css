@@ -49,6 +49,10 @@
   --radius-input: var(--radius-input);
   --radius-card: var(--radius-card);
   --radius-panel: var(--radius-panel);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
 }
 
 @layer base {

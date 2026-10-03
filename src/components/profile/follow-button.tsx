@@ -2,12 +2,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import {
   followUserAction,
   unfollowUserAction,
 } from "@/features/follows/actions";
 import { UserCheck, UserPlus, Clock, Loader2 } from "lucide-react";
+import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 export interface FollowButtonProps {
@@ -32,6 +34,7 @@ export function FollowButton({
   size = "default",
 }: FollowButtonProps) {
   const router = useRouter();
+  const prefersReduced = usePrefersReducedMotion();
   const [isFollowing, setIsFollowing] = React.useState(initialIsFollowing);
   const [isPending, setIsPending] = React.useState(initialIsPending);
   const [isLoading, setIsLoading] = React.useState(false);
@@ -81,68 +84,109 @@ export function FollowButton({
     }
   };
 
-  if (isLoading) {
-    return (
-      <Button
-        variant="secondary"
-        size={size}
-        disabled
-        className={cn("min-w-[100px]", className)}
-      >
-        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-        <span>Saving...</span>
-      </Button>
-    );
-  }
+  const stateKey = isLoading
+    ? "loading"
+    : isFollowing
+      ? isHovered
+        ? "unfollow"
+        : "following"
+      : isPending
+        ? isHovered
+          ? "cancel"
+          : "requested"
+        : isTargetPrivate
+          ? "request"
+          : "follow";
 
-  if (isFollowing) {
-    return (
-      <Button
-        variant={isHovered ? "danger" : "secondary"}
-        size={size}
-        onClick={handleFollowClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        className={cn(
-          "min-w-[105px] transition-colors",
-          !isHovered && "bg-surface-2 hover:border-danger/40 border-border",
-          className
-        )}
-      >
-        <UserCheck className="mr-1.5 h-3.5 w-3.5" />
-        <span>{isHovered ? "Unfollow" : "Following"}</span>
-      </Button>
-    );
-  }
+  const renderContent = () => {
+    switch (stateKey) {
+      case "loading":
+        return (
+          <span className="flex items-center">
+            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            <span>Saving...</span>
+          </span>
+        );
+      case "unfollow":
+        return (
+          <span className="flex items-center">
+            <UserCheck className="mr-1.5 h-3.5 w-3.5" />
+            <span>Unfollow</span>
+          </span>
+        );
+      case "following":
+        return (
+          <span className="flex items-center">
+            <UserCheck className="mr-1.5 h-3.5 w-3.5" />
+            <span>Following</span>
+          </span>
+        );
+      case "cancel":
+        return (
+          <span className="flex items-center">
+            <Clock className="mr-1.5 h-3.5 w-3.5" />
+            <span>Cancel Request</span>
+          </span>
+        );
+      case "requested":
+        return (
+          <span className="flex items-center">
+            <Clock className="mr-1.5 h-3.5 w-3.5" />
+            <span>Requested</span>
+          </span>
+        );
+      case "request":
+        return (
+          <span className="flex items-center">
+            <UserPlus className="mr-1.5 h-3.5 w-3.5" />
+            <span>Request</span>
+          </span>
+        );
+      case "follow":
+      default:
+        return (
+          <span className="flex items-center">
+            <UserPlus className="mr-1.5 h-3.5 w-3.5" />
+            <span>Follow</span>
+          </span>
+        );
+    }
+  };
 
-  if (isPending) {
-    return (
-      <Button
-        variant={isHovered ? "danger" : "outline"}
-        size={size}
-        onClick={handleFollowClick}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        className={cn(
-          "border-amber/40 text-amber hover:bg-danger/10 hover:border-danger/40 min-w-[115px] transition-colors",
-          className
-        )}
-      >
-        <Clock className="mr-1.5 h-3.5 w-3.5" />
-        <span>{isHovered ? "Cancel Request" : "Requested"}</span>
-      </Button>
-    );
-  }
+  const getVariant = () => {
+    if (isLoading) return "secondary";
+    if (isFollowing) return isHovered ? "danger" : "secondary";
+    if (isPending) return isHovered ? "danger" : "outline";
+    return "primary";
+  };
 
   return (
     <Button
-      variant="primary"
+      variant={getVariant()}
       size={size}
       onClick={handleFollowClick}
-      className={cn("min-w-[95px] shadow-sm", className)}
+      disabled={isLoading}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className={cn(
+        "min-w-[105px] overflow-hidden transition-all duration-200 select-none",
+        isPending && !isHovered && "border-amber/40 text-amber",
+        isFollowing && !isHovered && "bg-surface-2 border-border text-text",
+        className
+      )}
     >
-      <UserPlus className="mr-1.5 h-3.5 w-3.5" />
-      <span>{isTargetPrivate ? "Request" : "Follow"}</span>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={stateKey}
+          initial={prefersReduced ? false : { opacity: 0, y: 6, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={prefersReduced ? undefined : { opacity: 0, y: -6, scale: 0.94 }}
+          transition={{ type: "spring", stiffness: 500, damping: 26 }}
+          className="inline-flex items-center justify-center"
+        >
+          {renderContent()}
+        </motion.span>
+      </AnimatePresence>
     </Button>
   );
 }

@@ -10,6 +10,12 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { loadMoreTrailersAction } from "@/features/catalog/actions";
 import { Play, Tv, X, Loader2, ArrowRight, Flame } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  StaggerList,
+  PressableCard,
+  usePrefersReducedMotion,
+} from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 export interface TrailersClientProps {
@@ -41,6 +47,7 @@ export function TrailersClient({
   const [activePlayingId, setActivePlayingId] = React.useState<string | null>(
     null
   );
+  const prefersReduced = usePrefersReducedMotion();
 
   const handleTypeChange = (type: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -132,125 +139,161 @@ export function TrailersClient({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <StaggerList className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {newReleases.map((item) => {
               const isPlaying = activePlayingId === `new-${item.id}`;
 
               return (
-                <div
+                <PressableCard
                   key={`new-${item.id}`}
-                  className="border-brand-orange/30 bg-surface hover:border-brand-orange/50 relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all"
+                  hoverScale={1.015}
+                  elevation="sm"
+                  className="h-full"
                 >
-                  {/* Visual Area */}
-                  <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
-                    {isPlaying ? (
-                      <div className="relative h-full w-full bg-black">
-                        <iframe
-                          src={`https://www.youtube-nocookie.com/embed/${item.trailerYoutubeId}?autoplay=1&enablejsapi=1`}
-                          title={`${item.title} Official Trailer`}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
-                          className="absolute inset-0 h-full w-full border-0"
-                        />
+                  <div className="border-brand-orange/30 bg-surface hover:border-brand-orange/50 relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all">
+                    {/* Visual Area */}
+                    <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
+                      <AnimatePresence mode="wait" initial={false}>
+                        {isPlaying ? (
+                          <motion.div
+                            key="player"
+                            initial={
+                              prefersReduced
+                                ? false
+                                : { opacity: 0, scale: 0.94 }
+                            }
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={
+                              prefersReduced
+                                ? undefined
+                                : { opacity: 0, scale: 0.94 }
+                            }
+                            transition={{
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 28,
+                            }}
+                            className="relative h-full w-full bg-black"
+                          >
+                            <iframe
+                              src={`https://www.youtube-nocookie.com/embed/${item.trailerYoutubeId}?autoplay=1&enablejsapi=1`}
+                              title={`${item.title} Official Trailer`}
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                              className="absolute inset-0 h-full w-full border-0"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setActivePlayingId(null)}
+                              className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
+                              aria-label="Close player"
+                              title="Close player"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="preview"
+                            initial={prefersReduced ? false : { opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={prefersReduced ? undefined : { opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="relative h-full w-full"
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActivePlayingId(`new-${item.id}`)
+                              }
+                              className="group relative block h-full w-full cursor-pointer text-left focus:outline-none"
+                              aria-label={`Play trailer for ${item.title}`}
+                            >
+                              <GeneratedCover
+                                id={item.id}
+                                title={item.title}
+                                type={item.type}
+                                year={item.year}
+                                format={item.format}
+                                coverUrl={item.coverImageUrl}
+                                size="md"
+                                aspectRatio="wide"
+                                showTypeBadge={false}
+                                showDetails={false}
+                                className="h-full w-full"
+                              />
+
+                              {/* Play Button Overlay Scrim */}
+                              <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
+                                <div className="bg-primary flex h-11 w-11 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
+                                  <Play className="ml-0.5 h-4 w-4 fill-current" />
+                                </div>
+                              </div>
+
+                              {/* Top Badges */}
+                              <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                                <TypeBadge type={item.type} size="sm" />
+                                <span className="border-brand-orange/50 bg-brand-orange/90 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold text-white uppercase shadow-xs">
+                                  New
+                                </span>
+                              </div>
+                            </button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Card Content & Details */}
+                    <div className="flex flex-1 flex-col justify-between p-3.5">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                          {item.year && (
+                            <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                              {item.year}
+                            </span>
+                          )}
+                          <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
+                            {item.status}
+                          </span>
+                        </div>
+
+                        <Link
+                          href={`/title/${item.slug}`}
+                          className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
+                        >
+                          {item.title}
+                        </Link>
+                      </div>
+
+                      {/* Actions Bottom Bar */}
+                      <div className="border-border/60 mt-3 flex items-center justify-between border-t pt-2.5">
                         <button
                           type="button"
-                          onClick={() => setActivePlayingId(null)}
-                          className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
-                          aria-label="Close player"
-                          title="Close player"
+                          onClick={() =>
+                            setActivePlayingId(
+                              isPlaying ? null : `new-${item.id}`
+                            )
+                          }
+                          className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-[11px] font-semibold transition-colors"
                         >
-                          <X className="h-4 w-4" />
+                          <Play className="h-3 w-3 fill-current" />
+                          <span>{isPlaying ? "Stop" : "Play"}</span>
                         </button>
+
+                        <Link
+                          href={`/title/${item.slug}`}
+                          className="text-muted hover:text-text flex items-center gap-1 text-[11px] transition-colors"
+                        >
+                          <span>Details</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setActivePlayingId(`new-${item.id}`)}
-                        className="group relative block h-full w-full cursor-pointer text-left focus:outline-none"
-                        aria-label={`Play trailer for ${item.title}`}
-                      >
-                        <GeneratedCover
-                          id={item.id}
-                          title={item.title}
-                          type={item.type}
-                          year={item.year}
-                          format={item.format}
-                          coverUrl={item.coverImageUrl}
-                          size="md"
-                          aspectRatio="wide"
-                          showTypeBadge={false}
-                          showDetails={false}
-                          className="h-full w-full"
-                        />
-
-                        {/* Play Button Overlay Scrim */}
-                        <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
-                          <div className="bg-primary flex h-11 w-11 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
-                            <Play className="ml-0.5 h-4 w-4 fill-current" />
-                          </div>
-                        </div>
-
-                        {/* Top Badges */}
-                        <div className="absolute top-2 left-2 flex items-center gap-1.5">
-                          <TypeBadge type={item.type} size="sm" />
-                          <span className="border-brand-orange/50 bg-brand-orange/90 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold text-white uppercase shadow-xs">
-                            New
-                          </span>
-                        </div>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Card Content & Details */}
-                  <div className="flex flex-1 flex-col justify-between p-3.5">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                        {item.year && (
-                          <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
-                            {item.year}
-                          </span>
-                        )}
-                        <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
-                          {item.status}
-                        </span>
-                      </div>
-
-                      <Link
-                        href={`/title/${item.slug}`}
-                        className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
-                      >
-                        {item.title}
-                      </Link>
-                    </div>
-
-                    {/* Actions Bottom Bar */}
-                    <div className="border-border/60 mt-3 flex items-center justify-between border-t pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActivePlayingId(
-                            isPlaying ? null : `new-${item.id}`
-                          )
-                        }
-                        className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-[11px] font-semibold transition-colors"
-                      >
-                        <Play className="h-3 w-3 fill-current" />
-                        <span>{isPlaying ? "Stop" : "Play"}</span>
-                      </button>
-
-                      <Link
-                        href={`/title/${item.slug}`}
-                        className="text-muted hover:text-text flex items-center gap-1 text-[11px] transition-colors"
-                      >
-                        <span>Details</span>
-                        <ArrowRight className="h-3 w-3" />
-                      </Link>
                     </div>
                   </div>
-                </div>
+                </PressableCard>
               );
             })}
-          </div>
+          </StaggerList>
         </div>
       )}
 
@@ -346,133 +389,167 @@ export function TrailersClient({
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <StaggerList className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((item) => {
               const isPlaying = activePlayingId === item.id;
 
               return (
-                <div
+                <PressableCard
                   key={item.id}
-                  className="border-border bg-surface hover:border-border/80 flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all"
+                  hoverScale={1.015}
+                  elevation="sm"
+                  className="h-full"
                 >
-                  {/* Visual Area: Video player when playing, or GeneratedCover with play button */}
-                  <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
-                    {isPlaying ? (
-                      <div className="relative h-full w-full bg-black">
-                        <iframe
-                          src={`https://www.youtube-nocookie.com/embed/${item.trailerYoutubeId}?autoplay=1&enablejsapi=1`}
-                          title={`${item.title} Official Trailer`}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
-                          className="absolute inset-0 h-full w-full border-0"
-                        />
+                  <div className="border-border bg-surface hover:border-border/80 flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all">
+                    {/* Visual Area: Video player when playing, or GeneratedCover with play button */}
+                    <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
+                      <AnimatePresence mode="wait" initial={false}>
+                        {isPlaying ? (
+                          <motion.div
+                            key="player"
+                            initial={
+                              prefersReduced
+                                ? false
+                                : { opacity: 0, scale: 0.94 }
+                            }
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={
+                              prefersReduced
+                                ? undefined
+                                : { opacity: 0, scale: 0.94 }
+                            }
+                            transition={{
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 28,
+                            }}
+                            className="relative h-full w-full bg-black"
+                          >
+                            <iframe
+                              src={`https://www.youtube-nocookie.com/embed/${item.trailerYoutubeId}?autoplay=1&enablejsapi=1`}
+                              title={`${item.title} Official Trailer`}
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                              className="absolute inset-0 h-full w-full border-0"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setActivePlayingId(null)}
+                              className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
+                              aria-label="Close player"
+                              title="Close player"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            key="preview"
+                            initial={prefersReduced ? false : { opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={prefersReduced ? undefined : { opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="relative h-full w-full"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setActivePlayingId(item.id)}
+                              className="group relative block h-full w-full cursor-pointer text-left focus:outline-none"
+                              aria-label={`Play trailer for ${item.title}`}
+                            >
+                              <GeneratedCover
+                                id={item.id}
+                                title={item.title}
+                                type={item.type}
+                                year={item.year}
+                                format={item.format}
+                                coverUrl={item.coverImageUrl}
+                                size="md"
+                                aspectRatio="wide"
+                                showTypeBadge={false}
+                                showDetails={false}
+                                className="h-full w-full"
+                              />
+
+                              {/* Play Button Overlay Scrim */}
+                              <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
+                                <div className="bg-primary flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
+                                  <Play className="ml-0.5 h-5 w-5 fill-current" />
+                                </div>
+                              </div>
+
+                              {/* Top Type Badge Overlay */}
+                              <div className="absolute top-2.5 left-2.5">
+                                <TypeBadge type={item.type} size="sm" />
+                              </div>
+                            </button>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Card Content & Details */}
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                          {item.year && (
+                            <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                              {item.year}
+                            </span>
+                          )}
+                          {item.format && (
+                            <span className="text-muted border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                              {item.format}
+                            </span>
+                          )}
+                          <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
+                            {item.status}
+                          </span>
+                        </div>
+
+                        <Link
+                          href={`/title/${item.slug}`}
+                          className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
+                        >
+                          {item.title}
+                        </Link>
+
+                        {item.genres && item.genres.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                            {item.genres.slice(0, 3).map((g) => (
+                              <GenreChip key={g} genre={g} />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Actions Bottom Bar */}
+                      <div className="border-border/60 mt-4 flex items-center justify-between border-t pt-3">
                         <button
                           type="button"
-                          onClick={() => setActivePlayingId(null)}
-                          className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
-                          aria-label="Close player"
-                          title="Close player"
+                          onClick={() =>
+                            setActivePlayingId(isPlaying ? null : item.id)
+                          }
+                          className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-xs font-semibold transition-colors"
                         >
-                          <X className="h-4 w-4" />
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                          <span>{isPlaying ? "Stop" : "Play Trailer"}</span>
                         </button>
+
+                        <Link
+                          href={`/title/${item.slug}`}
+                          className="text-muted hover:text-text flex items-center gap-1 text-xs transition-colors"
+                        >
+                          <span>Details</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setActivePlayingId(item.id)}
-                        className="group relative block h-full w-full cursor-pointer text-left focus:outline-none"
-                        aria-label={`Play trailer for ${item.title}`}
-                      >
-                        <GeneratedCover
-                          id={item.id}
-                          title={item.title}
-                          type={item.type}
-                          year={item.year}
-                          format={item.format}
-                          coverUrl={item.coverImageUrl}
-                          size="md"
-                          aspectRatio="wide"
-                          showTypeBadge={false}
-                          showDetails={false}
-                          className="h-full w-full"
-                        />
-
-                        {/* Play Button Overlay Scrim */}
-                        <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
-                          <div className="bg-primary flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
-                            <Play className="ml-0.5 h-5 w-5 fill-current" />
-                          </div>
-                        </div>
-
-                        {/* Top Type Badge Overlay */}
-                        <div className="absolute top-2.5 left-2.5">
-                          <TypeBadge type={item.type} size="sm" />
-                        </div>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Card Content & Details */}
-                  <div className="flex flex-1 flex-col justify-between p-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                        {item.year && (
-                          <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
-                            {item.year}
-                          </span>
-                        )}
-                        {item.format && (
-                          <span className="text-muted border-border bg-surface-2 rounded border px-1.5 py-0.5">
-                            {item.format}
-                          </span>
-                        )}
-                        <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
-                          {item.status}
-                        </span>
-                      </div>
-
-                      <Link
-                        href={`/title/${item.slug}`}
-                        className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
-                      >
-                        {item.title}
-                      </Link>
-
-                      {item.genres && item.genres.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                          {item.genres.slice(0, 3).map((g) => (
-                            <GenreChip key={g} genre={g} />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Actions Bottom Bar */}
-                    <div className="border-border/60 mt-4 flex items-center justify-between border-t pt-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActivePlayingId(isPlaying ? null : item.id)
-                        }
-                        className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-xs font-semibold transition-colors"
-                      >
-                        <Play className="h-3.5 w-3.5 fill-current" />
-                        <span>{isPlaying ? "Stop" : "Play Trailer"}</span>
-                      </button>
-
-                      <Link
-                        href={`/title/${item.slug}`}
-                        className="text-muted hover:text-text flex items-center gap-1 text-xs transition-colors"
-                      >
-                        <span>Details</span>
-                        <ArrowRight className="h-3 w-3" />
-                      </Link>
                     </div>
                   </div>
-                </div>
+                </PressableCard>
               );
             })}
-          </div>
+          </StaggerList>
         )}
 
         {/* Load More Button */}

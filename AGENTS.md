@@ -16,7 +16,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Language**: TypeScript (`strict: true` enabled)
 - **Styling**: Tailwind CSS + shadcn/ui architecture
 - **Typography**: Two-font system loaded via `next/font` (Inter for UI, Sora for Headings and Brand Wordmarks, Tabular numbers for data)
-- **Animation**: Motion (`framer-motion` / `motion`) with strict `prefers-reduced-motion` compliance
+- **Animation**: Motion (`motion/react` v13+) with energetic spring physics over linear easing, and strict `prefers-reduced-motion` compliance. Standardized single animation dependency (`framer-motion` package removed).
 - **Theme**: `next-themes` (Dark theme default + Rebuilt warm Light theme; single brand orange/red accent `#FF6A1A` / `--brand-orange`)
 - **Database & Auth**: Supabase (PostgreSQL + Auth) via `@supabase/ssr`
 - **ORM & Migrations**: Drizzle ORM + `drizzle-kit`
@@ -59,6 +59,17 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Text (Secondary)**: `#5A5850` (verified > 4.5:1 contrast against all light surfaces)
 - **Muted**: `#86847A`
 
+### Elevation & Depth Tokens (CSS Variables in `src/styles/tokens.css`)
+
+- **Dark Mode Shadows** (layered ambient depth with subtle edge crispness and brand warmth):
+  - `--shadow-sm`: `0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04)`
+  - `--shadow-md`: `0 6px 16px -2px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 8px -1px rgba(255, 106, 26, 0.05)`
+  - `--shadow-lg`: `0 14px 32px -4px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 16px rgba(255, 106, 26, 0.09)`
+- **Light Mode Shadows** (clean, soft dimensional drop shadows):
+  - `--shadow-sm`: `0 1px 3px 0 rgba(20, 20, 15, 0.06), 0 1px 2px -1px rgba(20, 20, 15, 0.04)`
+  - `--shadow-md`: `0 4px 16px -2px rgba(20, 20, 15, 0.1), 0 2px 6px -1px rgba(20, 20, 15, 0.05)`
+  - `--shadow-lg`: `0 16px 32px -4px rgba(20, 20, 15, 0.13), 0 6px 14px -2px rgba(20, 20, 15, 0.06)`
+
 ### Radii Tokens
 
 - **Buttons / Inputs**: `6px` (`--radius-button`, `--radius-input`)
@@ -93,6 +104,12 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - `GlobalSearch`: Quick search modal overlay with keyboard shortcut (`⌘K` / `Ctrl+K`), debounced `/api/search` query, and responsive mobile dialog.
   - `ThemeSwitcher`: Color mode selector (`dark` / `light` / `system`) using brand orange accent.
   - `Footer`: Legal links and branding.
+- **Motion Primitives (`src/components/motion/`)**:
+  - `usePrefersReducedMotion()`: React 19 `useSyncExternalStore`-based hook subscribing to `(prefers-reduced-motion: reduce)`. Degrades all motion primitives to instant transitions with 0s duration and removes transforms.
+  - `StaggerList` & `StaggerItem`: Spring-based staggered entrance container (~40ms fast stagger, `stiffness: 400, damping: 26`).
+  - `PressableCard`: Interactive card wrapper providing spring hover lift (`scale: 1.015, y: -2`) and tactile press squash (`scale: 0.975, y: 0`) plus elevation shadow promotion.
+  - `TabTransition`: Animated crossfade + slide container for seamless tab switching.
+  - `LikeButton` (`src/components/feed/like-button.tsx`): Bouncy social-app like button with spring scale pop (`scale: [1, 1.45, 0.88, 1.15, 1]`) and 8-particle radial burst.
 
 ---
 
@@ -126,6 +143,11 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Direct message requests for non-followers, instant acceptance for followers, mutual-follow-gated group chats, asymmetric blocking UI, and dual-layer real-time message delivery with 4-second polling fallback.
 - [x] **Phase 11: Universal Post Sharing to Chat & Recipient Privacy**
   - Universal Share button on all post cards (`PostCardShell`), `shared_post_id` in `messages`, reused `variant: "compact"` cards across all post types, and strict recipient privacy enforcement hiding private posts from non-followers with a neutral fallback bubble.
+- [x] **Phase 12: Dynamic Motion Redesign & Depth Tokens (Kanongram Pass)**
+  - Standardized application on `motion` (`motion/react`), removed redundant `framer-motion` dependency.
+  - Added dark/light mode shadow depth tokens (`--shadow-sm`, `--shadow-md`, `--shadow-lg`).
+  - Built reusable motion primitives (`StaggerList`, `PressableCard`, `TabTransition`, `usePrefersReducedMotion`, `LikeButton`).
+  - Dynamic interactive feel: `layoutId` shared-element sliding indicator for Kanongram sidebar tabs, spring-bounced icons, bouncy like-button pop with particle burst, smooth spoiler blur reveal transition, smooth trailer video expansion, and directional spring entrance on chat messages with strict `prefers-reduced-motion` compliance.
 
 ---
 

@@ -6,9 +6,11 @@ import { TypeBadge, VerdictBadge } from "@/components/ui/badge";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { FeedPost } from "@/features/feed/queries";
 import { toggleReviewLikeAction } from "@/features/reviews/actions";
-import { Heart, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { PostCardShell } from "./post-card-shell";
 import { cn } from "@/lib/utils";
+
+import { LikeButton } from "./like-button";
 
 export interface ReviewPostCardProps {
   post: FeedPost;
@@ -105,24 +107,13 @@ export function ReviewPostCard({
   };
 
   const likeButton = (
-    <button
-      type="button"
-      onClick={handleLikeToggle}
+    <LikeButton
+      hasLiked={hasLiked}
+      likeCount={likeCount}
+      onToggle={handleLikeToggle}
       disabled={!currentUserId || isLiking}
-      className={cn(
-        "flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-colors",
-        hasLiked
-          ? "border-rose/30 bg-rose/15 text-rose border"
-          : "hover:bg-surface-2 text-muted hover:text-text border border-transparent",
-        !currentUserId && "cursor-default opacity-70"
-      )}
-      aria-label={hasLiked ? "Unlike review" : "Like review"}
-    >
-      <Heart
-        className={cn("h-3.5 w-3.5", hasLiked && "text-rose fill-current")}
-      />
-      <span className="font-mono text-xs">{likeCount}</span>
-    </button>
+      ariaLabel={hasLiked ? "Unlike review" : "Like review"}
+    />
   );
 
   return (
@@ -209,10 +200,10 @@ export function ReviewPostCard({
 
           <div
             className={cn(
-              "text-text/90 text-xs leading-relaxed whitespace-pre-line transition-all duration-200 sm:text-sm",
-              review.containsSpoilers &&
-                !revealSpoiler &&
-                "cursor-pointer opacity-40 blur-sm select-none"
+              "text-text/90 text-xs leading-relaxed whitespace-pre-line transition-[filter,opacity] duration-300 ease-out sm:text-sm",
+              review.containsSpoilers && !revealSpoiler
+                ? "cursor-pointer opacity-30 blur-sm select-none"
+                : "opacity-100 blur-none"
             )}
             onClick={() => {
               if (review.containsSpoilers && !revealSpoiler) {

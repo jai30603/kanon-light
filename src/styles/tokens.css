@@ -36,6 +36,16 @@
   --radius-card: 8px;
   --radius-panel: 10px;
 
+  /* Depth & Elevation Shadows (Dark theme: subtle border glow + ambient occlusion) */
+  --shadow-sm:
+    0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-md:
+    0 6px 16px -2px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 2px 8px -1px rgba(255, 106, 26, 0.05);
+  --shadow-lg:
+    0 14px 32px -4px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 4px 16px rgba(255, 106, 26, 0.09);
+
   /* shadcn UI compatibility mappings */
   --foreground: var(--text);
   --card: var(--surface);
@@ -72,6 +82,15 @@ html:not(.dark) {
   --success: #16a34a;
   --danger: #dc2626;
 
+  /* Depth & Elevation Shadows (Light theme: soft warm natural shadows) */
+  --shadow-sm:
+    0 1px 3px 0 rgba(20, 20, 15, 0.06), 0 1px 2px -1px rgba(20, 20, 15, 0.04);
+  --shadow-md:
+    0 4px 16px -2px rgba(20, 20, 15, 0.1), 0 2px 6px -1px rgba(20, 20, 15, 0.05);
+  --shadow-lg:
+    0 16px 32px -4px rgba(20, 20, 15, 0.13),
+    0 6px 14px -2px rgba(20, 20, 15, 0.06);
+
   --foreground: var(--text);
   --card: var(--surface);
   --card-foreground: var(--text);
@@ -100,6 +119,16 @@ html:not(.dark) {
 
   --success: #22c55e;
   --danger: #ef4444;
+
+  /* Depth & Elevation Shadows (Dark theme: subtle border glow + ambient occlusion) */
+  --shadow-sm:
+    0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-md:
+    0 6px 16px -2px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 2px 8px -1px rgba(255, 106, 26, 0.05);
+  --shadow-lg:
+    0 14px 32px -4px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 4px 16px rgba(255, 106, 26, 0.09);
 
   --foreground: var(--text);
   --card: var(--surface);

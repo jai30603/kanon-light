@@ -22,6 +22,8 @@ import {
   ChevronLeft,
   Sparkles,
 } from "lucide-react";
+import { motion } from "motion/react";
+import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 export interface CreatePostDialogProps {
@@ -38,6 +40,7 @@ export function CreatePostDialog({
   onPostCreated,
 }: CreatePostDialogProps) {
   const { toast } = useToast();
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [mode, setMode] = React.useState<"menu" | "text_post">("menu");
   const [textPostBody, setTextPostBody] = React.useState("");
   const [isPosting, setIsPosting] = React.useState(false);
@@ -128,171 +131,184 @@ export function CreatePostDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md p-5 sm:p-6">
-        {mode === "menu" ? (
-          <div className="space-y-4">
-            <DialogHeader>
-              <div className="flex items-center gap-2">
-                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
-                  <Sparkles className="h-4 w-4" />
-                </div>
-                <div>
-                  <DialogTitle className="text-base sm:text-lg">
-                    Create New Post
-                  </DialogTitle>
-                  <DialogDescription className="text-xs">
-                    Choose what you want to share with the community
-                  </DialogDescription>
-                </div>
-              </div>
-            </DialogHeader>
-
-            <div className="space-y-2 pt-2">
-              {/* Option 1: Text Post (Active) */}
-              <button
-                type="button"
-                onClick={() => handleSelectType("text_post")}
-                className="group border-border bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 flex w-full cursor-pointer items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 text-left transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="bg-primary/15 text-primary group-hover:bg-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] transition-colors group-hover:text-white">
-                    <FileText className="h-5 w-5" />
+      <DialogContent className="max-w-md overflow-hidden p-5 sm:p-6">
+        <motion.div
+          key={mode}
+          initial={
+            prefersReducedMotion ? false : { opacity: 0, scale: 0.95, y: 8 }
+          }
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 420, damping: 26, mass: 0.8 }
+          }
+        >
+          {mode === "menu" ? (
+            <div className="space-y-4">
+              <DialogHeader>
+                <div className="flex items-center gap-2">
+                  <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+                    <Sparkles className="h-4 w-4" />
                   </div>
                   <div>
-                    <div className="font-heading text-text group-hover:text-primary text-sm font-semibold transition-colors">
-                      Text Post
-                    </div>
-                    <div className="text-muted text-xs">
-                      Share thoughts, reactions, or status updates
-                    </div>
+                    <DialogTitle className="text-base sm:text-lg">
+                      Create New Post
+                    </DialogTitle>
+                    <DialogDescription className="text-xs">
+                      Choose what you want to share with the community
+                    </DialogDescription>
                   </div>
                 </div>
-              </button>
+              </DialogHeader>
 
-              {/* Option 2: Badge (Disabled / Reserved) */}
-              <div className="border-border/40 bg-surface-2/20 text-muted/60 flex w-full cursor-not-allowed items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 opacity-60 select-none">
-                <div className="flex items-center gap-3">
-                  <div className="border-border/60 bg-surface-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] border">
-                    <Award className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="font-heading text-text/70 text-sm font-semibold">
-                      Badge Showcase
-                    </div>
-                    <div className="text-muted/80 text-xs">
-                      Feature earned achievement badges on timeline
-                    </div>
-                  </div>
-                </div>
-                <span className="border-border/60 bg-surface-2 text-muted rounded px-2 py-0.5 font-mono text-[10px] uppercase">
-                  Coming soon
-                </span>
-              </div>
-
-              {/* Option 3: Photo/Video (Disabled / Reserved) */}
-              <div className="border-border/40 bg-surface-2/20 text-muted/60 flex w-full cursor-not-allowed items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 opacity-60 select-none">
-                <div className="flex items-center gap-3">
-                  <div className="border-border/60 bg-surface-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] border">
-                    <ImageIcon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="font-heading text-text/70 text-sm font-semibold">
-                      Photo / Video
-                    </div>
-                    <div className="text-muted/80 text-xs">
-                      Share screenshots, fanart, or video clips
-                    </div>
-                  </div>
-                </div>
-                <span className="border-border/60 bg-surface-2 text-muted rounded px-2 py-0.5 font-mono text-[10px] uppercase">
-                  Coming soon
-                </span>
-              </div>
-            </div>
-
-            <div className="text-muted border-border/60 border-t pt-3 font-mono text-[11px] leading-relaxed">
-              💡 Reviews and Collections are shared directly from title details
-              and your collection management screen.
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <DialogHeader>
-              <div className="flex items-center gap-2">
+              <div className="space-y-2 pt-2">
+                {/* Option 1: Text Post (Active) */}
                 <button
                   type="button"
-                  onClick={handleBackToMenu}
-                  className="hover:bg-surface-2 text-muted hover:text-text -ml-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-button)] transition-colors"
-                  aria-label="Back to options"
+                  onClick={() => handleSelectType("text_post")}
+                  className="group border-border bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 flex w-full cursor-pointer items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 text-left transition-all"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <div className="flex items-center gap-3">
+                    <div className="bg-primary/15 text-primary group-hover:bg-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] transition-colors group-hover:text-white">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="font-heading text-text group-hover:text-primary text-sm font-semibold transition-colors">
+                        Text Post
+                      </div>
+                      <div className="text-muted text-xs">
+                        Share thoughts, reactions, or status updates
+                      </div>
+                    </div>
+                  </div>
                 </button>
-                <div>
-                  <DialogTitle className="text-base sm:text-lg">
-                    New Text Post
-                  </DialogTitle>
-                  <DialogDescription className="text-xs">
-                    Post a quick update to the Community feed
-                  </DialogDescription>
+
+                {/* Option 2: Badge (Disabled / Reserved) */}
+                <div className="border-border/40 bg-surface-2/20 text-muted/60 flex w-full cursor-not-allowed items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 opacity-60 select-none">
+                  <div className="flex items-center gap-3">
+                    <div className="border-border/60 bg-surface-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] border">
+                      <Award className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="font-heading text-text/70 text-sm font-semibold">
+                        Badge Showcase
+                      </div>
+                      <div className="text-muted/80 text-xs">
+                        Feature earned achievement badges on timeline
+                      </div>
+                    </div>
+                  </div>
+                  <span className="border-border/60 bg-surface-2 text-muted rounded px-2 py-0.5 font-mono text-[10px] uppercase">
+                    Coming soon
+                  </span>
+                </div>
+
+                {/* Option 3: Photo/Video (Disabled / Reserved) */}
+                <div className="border-border/40 bg-surface-2/20 text-muted/60 flex w-full cursor-not-allowed items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 opacity-60 select-none">
+                  <div className="flex items-center gap-3">
+                    <div className="border-border/60 bg-surface-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] border">
+                      <ImageIcon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="font-heading text-text/70 text-sm font-semibold">
+                        Photo / Video
+                      </div>
+                      <div className="text-muted/80 text-xs">
+                        Share screenshots, fanart, or video clips
+                      </div>
+                    </div>
+                  </div>
+                  <span className="border-border/60 bg-surface-2 text-muted rounded px-2 py-0.5 font-mono text-[10px] uppercase">
+                    Coming soon
+                  </span>
                 </div>
               </div>
-            </DialogHeader>
 
-            <form onSubmit={handleSubmitTextPost} className="space-y-3 pt-1">
-              <Textarea
-                value={textPostBody}
-                onChange={(e) => setTextPostBody(e.target.value)}
-                placeholder="What are you watching, reading, or thinking about? Share your thoughts..."
-                rows={4}
-                maxLength={500}
-                autoFocus
-                className="w-full text-sm"
-              />
-
-              <div className="flex items-center justify-between pt-1">
-                <span
-                  className={cn(
-                    "font-mono text-xs",
-                    textPostBody.length >= 480
-                      ? "text-danger"
-                      : textPostBody.length >= 400
-                        ? "text-amber-500"
-                        : "text-muted"
-                  )}
-                >
-                  {textPostBody.length}/500
-                </span>
-
+              <div className="text-muted border-border/60 border-t pt-3 font-mono text-[11px] leading-relaxed">
+                💡 Reviews and Collections are shared directly from title
+                details and your collection management screen.
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <DialogHeader>
                 <div className="flex items-center gap-2">
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onOpenChange(false)}
-                    disabled={isPosting}
-                    className="text-xs"
+                    onClick={handleBackToMenu}
+                    className="hover:bg-surface-2 text-muted hover:text-text -ml-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-button)] transition-colors"
+                    aria-label="Back to options"
                   >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    disabled={isPosting || !textPostBody.trim()}
-                    className="gap-1.5 font-medium"
-                  >
-                    {isPosting ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Send className="h-3.5 w-3.5" />
-                    )}
-                    <span>{isPosting ? "Posting..." : "Post"}</span>
-                  </Button>
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <div>
+                    <DialogTitle className="text-base sm:text-lg">
+                      New Text Post
+                    </DialogTitle>
+                    <DialogDescription className="text-xs">
+                      Post a quick update to the Community feed
+                    </DialogDescription>
+                  </div>
                 </div>
-              </div>
-            </form>
-          </div>
-        )}
+              </DialogHeader>
+
+              <form onSubmit={handleSubmitTextPost} className="space-y-3 pt-1">
+                <Textarea
+                  value={textPostBody}
+                  onChange={(e) => setTextPostBody(e.target.value)}
+                  placeholder="What are you watching, reading, or thinking about? Share your thoughts..."
+                  rows={4}
+                  maxLength={500}
+                  autoFocus
+                  className="w-full text-sm"
+                />
+
+                <div className="flex items-center justify-between pt-1">
+                  <span
+                    className={cn(
+                      "font-mono text-xs",
+                      textPostBody.length >= 480
+                        ? "text-danger"
+                        : textPostBody.length >= 400
+                          ? "text-amber-500"
+                          : "text-muted"
+                    )}
+                  >
+                    {textPostBody.length}/500
+                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onOpenChange(false)}
+                      disabled={isPosting}
+                      className="text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      disabled={isPosting || !textPostBody.trim()}
+                      className="gap-1.5 font-medium"
+                    >
+                      {isPosting ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      <span>{isPosting ? "Posting..." : "Post"}</span>
+                    </Button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          )}
+        </motion.div>
       </DialogContent>
     </Dialog>
   );

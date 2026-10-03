@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
 import { cn } from "@/lib/utils";
 import { Gauge } from "lucide-react";

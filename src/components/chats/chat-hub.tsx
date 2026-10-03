@@ -55,6 +55,12 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { motion } from "motion/react";
+import {
+  StaggerList,
+  PressableCard,
+  usePrefersReducedMotion,
+} from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 export interface ChatHubProps {
@@ -71,6 +77,7 @@ export function ChatHub({
   initialActiveId,
 }: ChatHubProps) {
   const { toast } = useToast();
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const [conversations, setConversations] =
     React.useState<ConversationSummary[]>(initialConversations);
@@ -527,77 +534,89 @@ export function ChatHub({
               </p>
             </div>
           ) : (
-            filteredConversations.map((conv) => {
-              const isSelected = activeConvId === conv.id;
-              const isGroup = conv.type === "group";
-              const title = isGroup
-                ? conv.name || "Group Chat"
-                : conv.otherParticipant?.displayName ||
-                  conv.otherParticipant?.username ||
-                  "Direct Message";
-              const subtitle = isGroup
-                ? `${conv.participants.length} members`
-                : `@${conv.otherParticipant?.username}`;
+            <StaggerList className="space-y-1">
+              {filteredConversations.map((conv) => {
+                const isSelected = activeConvId === conv.id;
+                const isGroup = conv.type === "group";
+                const title = isGroup
+                  ? conv.name || "Group Chat"
+                  : conv.otherParticipant?.displayName ||
+                    conv.otherParticipant?.username ||
+                    "Direct Message";
+                const subtitle = isGroup
+                  ? `${conv.participants.length} members`
+                  : `@${conv.otherParticipant?.username}`;
 
-              return (
-                <button
-                  key={conv.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveConvId(conv.id);
-                  }}
-                  className={cn(
-                    "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-card)] p-2.5 text-left transition-colors",
-                    isSelected
-                      ? "border-border bg-surface-2 border shadow-xs"
-                      : "hover:bg-surface-2/60 border border-transparent"
-                  )}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    {isGroup ? (
-                      <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-bold">
-                        <Users className="h-4 w-4" />
-                      </div>
-                    ) : (
-                      <UserAvatar
-                        username={conv.otherParticipant?.username || "user"}
-                        avatarColor={
-                          conv.otherParticipant?.avatarColor || "text-primary"
-                        }
-                        size="default"
-                      />
-                    )}
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-text truncate text-xs font-bold">
-                          {title}
-                        </span>
-                        {conv.lastMessage && (
-                          <span className="text-muted shrink-0 font-mono text-[10px]">
-                            {new Date(
-                              conv.lastMessage.createdAt
-                            ).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
+                return (
+                  <PressableCard
+                    key={conv.id}
+                    hoverScale={1.01}
+                    tapScale={0.98}
+                    elevation={isSelected ? "sm" : "none"}
+                    className="w-full rounded-[var(--radius-card)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveConvId(conv.id);
+                      }}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-card)] p-2.5 text-left transition-colors",
+                        isSelected
+                          ? "border-border bg-surface-2 border shadow-xs"
+                          : "hover:bg-surface-2/60 border border-transparent"
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        {isGroup ? (
+                          <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-bold">
+                            <Users className="h-4 w-4" />
+                          </div>
+                        ) : (
+                          <UserAvatar
+                            username={conv.otherParticipant?.username || "user"}
+                            avatarColor={
+                              conv.otherParticipant?.avatarColor ||
+                              "text-primary"
+                            }
+                            size="default"
+                          />
                         )}
-                      </div>
 
-                      <div className="flex items-center justify-between gap-1 pt-0.5">
-                        <p className="text-text-secondary truncate text-[11px]">
-                          {conv.lastMessage ? conv.lastMessage.body : subtitle}
-                        </p>
-                        {conv.isUnread && (
-                          <span className="bg-primary h-2 w-2 shrink-0 rounded-full" />
-                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-text truncate text-xs font-bold">
+                              {title}
+                            </span>
+                            {conv.lastMessage && (
+                              <span className="text-muted shrink-0 font-mono text-[10px]">
+                                {new Date(
+                                  conv.lastMessage.createdAt
+                                ).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-1 pt-0.5">
+                            <p className="text-text-secondary truncate text-[11px]">
+                              {conv.lastMessage
+                                ? conv.lastMessage.body
+                                : subtitle}
+                            </p>
+                            {conv.isUnread && (
+                              <span className="bg-primary h-2 w-2 shrink-0 rounded-full" />
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })
+                    </button>
+                  </PressableCard>
+                );
+              })}
+            </StaggerList>
           )}
         </div>
       </div>
@@ -816,8 +835,32 @@ export function ChatHub({
                   });
 
                   return (
-                    <div
+                    <motion.div
                       key={msg.id}
+                      initial={
+                        prefersReducedMotion
+                          ? false
+                          : {
+                              opacity: 0,
+                              y: 12,
+                              x: isMe ? 8 : -8,
+                            }
+                      }
+                      animate={{
+                        opacity: 1,
+                        y: 0,
+                        x: 0,
+                      }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : {
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 26,
+                              mass: 0.8,
+                            }
+                      }
                       className={cn(
                         "flex flex-col",
                         isMe ? "items-end" : "items-start"
@@ -907,7 +950,7 @@ export function ChatHub({
                       <span className="text-muted mt-1 px-1 font-mono text-[9px]">
                         {time}
                       </span>
-                    </div>
+                    </motion.div>
                   );
                 })
               )}

@@ -6,9 +6,9 @@ import { TypeBadge } from "@/components/ui/badge";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { FeedPost } from "@/features/feed/queries";
 import { togglePostLikeAction } from "@/features/feed/actions";
-import { FolderHeart, Heart } from "lucide-react";
+import { FolderHeart } from "lucide-react";
 import { PostCardShell } from "./post-card-shell";
-import { cn } from "@/lib/utils";
+import { LikeButton } from "./like-button";
 import { useToast } from "@/components/ui/toast";
 
 export interface CollectionPostCardProps {
@@ -135,26 +135,15 @@ export function CollectionPostCard({
 
   const footerExtra = (
     <div className="flex items-center gap-3">
-      <button
-        type="button"
-        onClick={handleLikeToggle}
+      <LikeButton
+        hasLiked={hasLiked}
+        likeCount={likeCount}
+        onToggle={handleLikeToggle}
         disabled={!currentUserId || isLiking || Boolean(isOwner)}
-        className={cn(
-          "flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-colors",
-          hasLiked
-            ? "border-rose/30 bg-rose/15 text-rose border"
-            : "hover:bg-surface-2 text-muted hover:text-text border border-transparent",
-          (!currentUserId || isOwner) && "cursor-default opacity-70"
-        )}
-        aria-label={
+        ariaLabel={
           hasLiked ? "Unlike collection share" : "Like collection share"
         }
-      >
-        <Heart
-          className={cn("h-3.5 w-3.5", hasLiked && "text-rose fill-current")}
-        />
-        <span className="font-mono text-xs">{likeCount}</span>
-      </button>
+      />
 
       <div className="text-muted flex items-center gap-1.5 text-xs">
         <FolderHeart className="text-brand-orange h-3.5 w-3.5" />
