@@ -22,12 +22,31 @@ const connectionString =
   sanitizeDatabaseUrl(rawConnectionString) ||
   "postgresql://localhost:5432/postgres";
 
-// Disable prefetch as it is not supported for "Transaction" pool mode (pgbouncer)
-const client = postgres(connectionString, {
-  prepare: false,
-  max: 10,
-  idle_timeout: 20,
-  connect_timeout: 10,
-});
+declare global {
+  // eslint-disable-next-line no-var
+  var __postgresClient: ReturnType<typeof postgres> | undefined;
+  // eslint-disable-next-line no-var
+  var __drizzleDb: ReturnType<typeof drizzle<typeof schema>> | undefined;
+}
 
-export const db = drizzle(client, { schema });
+// Disable prefetch as it is not supported for "Transaction" pool mode (pgbouncer)
+const client =
+  globalThis.__postgresClient ??
+  postgres(connectionString, {
+    prepare: false,
+    max: 5,
+    idle_timeout: 20,
+    connect_timeout: 10,
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  globalThis.__postgresClient = client;
+}
+
+export const db =
+  globalThis.__drizzleDb ??
+  drizzle(client, { schema });
+
+if (process.env.NODE_ENV !== "production") {
+  globalThis.__drizzleDb = db;
+}
