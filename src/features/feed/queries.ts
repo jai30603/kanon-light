@@ -370,57 +370,72 @@ export async function getGlobalFeed(options: {
   }
 
   if (collectionIds.length > 0) {
-    const collectionRows = await db
-      .select({
-        id: schema.collections.id,
-        name: schema.collections.name,
-        description: schema.collections.description,
-      })
-      .from(schema.collections)
-      .where(inArray(schema.collections.id, collectionIds));
+    const [collectionRows, allItems, countRows] = await Promise.all([
+      db
+        .select({
+          id: schema.collections.id,
+          name: schema.collections.name,
+          description: schema.collections.description,
+        })
+        .from(schema.collections)
+        .where(inArray(schema.collections.id, collectionIds)),
+      db
+        .select({
+          collectionId: schema.collectionItems.collectionId,
+          titleId: schema.collectionItems.titleId,
+          slug: schema.titles.slug,
+          title: schema.titles.title,
+          type: schema.titles.type,
+          year: schema.titles.year,
+          coverUrl: schema.titles.coverSourceUrl,
+        })
+        .from(schema.collectionItems)
+        .innerJoin(
+          schema.titles,
+          eq(schema.collectionItems.titleId, schema.titles.id)
+        )
+        .where(inArray(schema.collectionItems.collectionId, collectionIds))
+        .orderBy(schema.collectionItems.position),
+      db
+        .select({
+          collectionId: schema.collectionItems.collectionId,
+          count: sql<number>`count(*)`,
+        })
+        .from(schema.collectionItems)
+        .where(inArray(schema.collectionItems.collectionId, collectionIds))
+        .groupBy(schema.collectionItems.collectionId),
+    ]);
 
-    await Promise.all(
-      collectionRows.map(async (col) => {
-        const [items, totalCountRes] = await Promise.all([
-          db
-            .select({
-              titleId: schema.collectionItems.titleId,
-              slug: schema.titles.slug,
-              title: schema.titles.title,
-              type: schema.titles.type,
-              year: schema.titles.year,
-              coverUrl: schema.titles.coverSourceUrl,
-            })
-            .from(schema.collectionItems)
-            .innerJoin(
-              schema.titles,
-              eq(schema.collectionItems.titleId, schema.titles.id)
-            )
-            .where(eq(schema.collectionItems.collectionId, col.id))
-            .orderBy(schema.collectionItems.position)
-            .limit(5),
-          db
-            .select({ count: sql<number>`count(*)` })
-            .from(schema.collectionItems)
-            .where(eq(schema.collectionItems.collectionId, col.id)),
-        ]);
+    const countMap = new Map<string, number>();
+    for (const c of countRows) {
+      countMap.set(c.collectionId, Number(c.count || 0));
+    }
 
-        collectionMap.set(col.id, {
-          id: col.id,
-          name: col.name,
-          description: col.description,
-          itemCount: Number(totalCountRes[0]?.count || 0),
-          itemsPreview: items.map((i) => ({
-            titleId: i.titleId,
-            slug: i.slug,
-            title: i.title,
-            type: i.type as MediaType,
-            year: i.year,
-            coverUrl: i.coverUrl,
-          })),
+    const itemsMap = new Map<string, CollectionFeedItemPreview[]>();
+    for (const item of allItems) {
+      const list = itemsMap.get(item.collectionId) ?? [];
+      if (list.length < 5) {
+        list.push({
+          titleId: item.titleId,
+          slug: item.slug,
+          title: item.title,
+          type: item.type as MediaType,
+          year: item.year,
+          coverUrl: item.coverUrl,
         });
-      })
-    );
+        itemsMap.set(item.collectionId, list);
+      }
+    }
+
+    for (const col of collectionRows) {
+      collectionMap.set(col.id, {
+        id: col.id,
+        name: col.name,
+        description: col.description,
+        itemCount: countMap.get(col.id) ?? 0,
+        itemsPreview: itemsMap.get(col.id) ?? [],
+      });
+    }
   }
 
   if (verdictShareTitleIds.length > 0) {

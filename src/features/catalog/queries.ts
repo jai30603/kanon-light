@@ -166,7 +166,8 @@ export function mapRowToTitle(
  * Fetch relations (genres, studios, authors, altNames, externalIds, streamingLinks) for a batch of title IDs
  */
 async function fetchTitleRelations(
-  titleIds: string[]
+  titleIds: string[],
+  includeFull: boolean = false
 ): Promise<Map<string, TitleRelations>> {
   const result = new Map<string, TitleRelations>();
   if (titleIds.length === 0) {
@@ -184,6 +185,26 @@ async function fetchTitleRelations(
     });
   }
 
+  const genrePromise = db
+    .select({
+      titleId: schema.titleGenres.titleId,
+      genreName: schema.genres.name,
+    })
+    .from(schema.titleGenres)
+    .innerJoin(
+      schema.genres,
+      eq(schema.titleGenres.genreId, schema.genres.id)
+    )
+    .where(inArray(schema.titleGenres.titleId, titleIds));
+
+  if (!includeFull) {
+    const genreRows = await genrePromise;
+    for (const r of genreRows) {
+      result.get(r.titleId)?.genres.push(r.genreName);
+    }
+    return result;
+  }
+
   const [
     genreRows,
     studioRows,
@@ -192,18 +213,7 @@ async function fetchTitleRelations(
     externalIdRows,
     streamingRows,
   ] = await Promise.all([
-    db
-      .select({
-        titleId: schema.titleGenres.titleId,
-        genreName: schema.genres.name,
-      })
-      .from(schema.titleGenres)
-      .innerJoin(
-        schema.genres,
-        eq(schema.titleGenres.genreId, schema.genres.id)
-      )
-      .where(inArray(schema.titleGenres.titleId, titleIds)),
-
+    genrePromise,
     db
       .select({
         titleId: schema.titleStudios.titleId,
@@ -312,7 +322,7 @@ export async function getTitleBySlug(slug: string): Promise<{
 
   if (!row) return null;
 
-  const relationsMap = await fetchTitleRelations([row.id]);
+  const relationsMap = await fetchTitleRelations([row.id], true);
   const relations = relationsMap.get(row.id);
 
   let attributionText: string | undefined;

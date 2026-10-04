@@ -5,6 +5,8 @@ import { eq } from "drizzle-orm";
 import { User } from "@supabase/supabase-js";
 import { RESERVED_USERNAMES } from "@/lib/validation/auth";
 
+import { cache } from "react";
+
 export interface CurrentUserSession {
   user: User;
   profile: Profile;
@@ -15,8 +17,9 @@ export interface CurrentUserSession {
  * If the user is authenticated but has no profiles record, one is automatically
  * created with a safe generated username.
  * Returns null if unauthenticated.
+ * Memoized per request using React.cache().
  */
-export async function getCurrentUser(): Promise<CurrentUserSession | null> {
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUserSession | null> {
   try {
     const supabase = await createClient();
     const {
@@ -154,4 +157,4 @@ export async function getCurrentUser(): Promise<CurrentUserSession | null> {
     }
     return null;
   }
-}
+});
