@@ -83,6 +83,8 @@ export async function getUserProfileData(
           bio: "",
           joinedDate: `Joined ${new Date(dbProfile.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`,
           isPrivate: dbProfile.isPrivate,
+          role: dbProfile.role || "user",
+          isSuspended: dbProfile.isSuspended ?? false,
           stats: {
             animeWatched: 0,
             mangaRead: 0,
@@ -131,6 +133,8 @@ export async function getUserProfileData(
         bio: dbProfile.bio || "",
         joinedDate: `Joined ${new Date(dbProfile.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`,
         isPrivate: true,
+        role: dbProfile.role || "user",
+        isSuspended: dbProfile.isSuspended ?? false,
         stats: {
           animeWatched: 0,
           mangaRead: 0,
@@ -347,6 +351,8 @@ export async function getUserProfileData(
     bio: dbProfile.bio || "No bio provided yet.",
     joinedDate: `Joined ${new Date(dbProfile.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`,
     isPrivate: dbProfile.isPrivate,
+    role: dbProfile.role || "user",
+    isSuspended: dbProfile.isSuspended ?? false,
     stats: {
       animeWatched,
       mangaRead,

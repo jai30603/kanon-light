@@ -1,0 +1,214 @@
+import Link from "next/link";
+import { getAdminStatsAction } from "@/features/admin/stats";
+import { Card } from "@/components/ui/card";
+import {
+  Users,
+  Film,
+  AlertTriangle,
+  Newspaper,
+  ArrowRight,
+  ShieldAlert,
+  Lock,
+  CheckCircle,
+} from "lucide-react";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminDashboardPage() {
+  const statsRes = await getAdminStatsAction();
+  const stats = statsRes.data || {
+    totalUsers: 0,
+    suspendedUsers: 0,
+    totalTitles: 0,
+    publishableTitles: 0,
+    adminLockedTitles: 0,
+    pendingReports: 0,
+    pendingNews: 0,
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-heading text-text text-xl font-bold sm:text-2xl">
+          System Overview
+        </h1>
+        <p className="text-muted text-xs sm:text-sm">
+          Platform health metrics, moderation queues, and catalog control.
+        </p>
+      </div>
+
+      {/* Metrics Grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Users Card */}
+        <Card className="border-border bg-surface !border-l-brand-orange rounded-none border-l-[3px] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-muted text-xs font-medium tracking-wider uppercase">
+              Users
+            </span>
+            <Users className="text-muted h-4 w-4" />
+          </div>
+          <div className="font-heading text-text mt-2 text-2xl font-bold tabular-nums">
+            {stats.totalUsers.toLocaleString()}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs">
+            <span className="text-muted">{stats.suspendedUsers} suspended</span>
+            <Link
+              href="/admin/users"
+              className="text-primary inline-flex items-center gap-1 font-semibold hover:underline"
+            >
+              <span>Manage</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </Card>
+
+        {/* Catalog Card */}
+        <Card className="border-border bg-surface !border-l-cyan rounded-none border-l-[3px] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-muted text-xs font-medium tracking-wider uppercase">
+              Catalog Titles
+            </span>
+            <Film className="text-muted h-4 w-4" />
+          </div>
+          <div className="font-heading text-text mt-2 text-2xl font-bold tabular-nums">
+            {stats.totalTitles.toLocaleString()}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs">
+            <span className="text-muted">
+              {stats.publishableTitles} live • {stats.adminLockedTitles} locked
+            </span>
+            <Link
+              href="/admin/catalog"
+              className="text-cyan inline-flex items-center gap-1 font-semibold hover:underline"
+            >
+              <span>Catalog</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </Card>
+
+        {/* Reports Card */}
+        <Card className="border-border bg-surface !border-l-danger rounded-none border-l-[3px] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-muted text-xs font-medium tracking-wider uppercase">
+              Pending Reports
+            </span>
+            <AlertTriangle className="text-danger h-4 w-4" />
+          </div>
+          <div className="font-heading text-text mt-2 text-2xl font-bold tabular-nums">
+            {stats.pendingReports}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs">
+            <span className="text-muted">
+              {stats.pendingReports > 0 ? "Action required" : "Queue clear"}
+            </span>
+            <Link
+              href="/admin/reports"
+              className="text-danger inline-flex items-center gap-1 font-semibold hover:underline"
+            >
+              <span>Review</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </Card>
+
+        {/* News Submissions Card */}
+        <Card className="border-border bg-surface !border-l-purple rounded-none border-l-[3px] p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-muted text-xs font-medium tracking-wider uppercase">
+              Pending News
+            </span>
+            <Newspaper className="text-purple h-4 w-4" />
+          </div>
+          <div className="font-heading text-text mt-2 text-2xl font-bold tabular-nums">
+            {stats.pendingNews}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs">
+            <span className="text-muted">
+              {stats.pendingNews > 0 ? "Awaiting review" : "Up to date"}
+            </span>
+            <Link
+              href="/admin/news"
+              className="text-purple inline-flex items-center gap-1 font-semibold hover:underline"
+            >
+              <span>Moderate</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </Card>
+      </div>
+
+      {/* Quick Launch & Guidance */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="border-border bg-surface space-y-3 rounded-none p-5">
+          <h2 className="font-heading text-text flex items-center gap-2 text-sm font-bold tracking-wider uppercase">
+            <ShieldAlert className="text-primary h-4 w-4" />
+            Moderation Protocol
+          </h2>
+          <ul className="text-text-secondary space-y-2 text-xs">
+            <li className="flex items-start gap-2">
+              <span className="bg-primary/20 text-primary rounded-none px-1 py-0.5 font-mono text-[10px] font-bold">
+                1
+              </span>
+              <span>
+                <strong>Reports Queue</strong>: Review reported user accounts,
+                reviews, posts, collections, or chat messages. Resolving or
+                dismissing marks the report handled.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="bg-primary/20 text-primary rounded-none px-1 py-0.5 font-mono text-[10px] font-bold">
+                2
+              </span>
+              <span>
+                <strong>Suspensions</strong>: Suspending an account blocks all
+                writing actions (posts, reviews, ratings, messages, follows,
+                news) while keeping viewing and login intact.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="bg-primary/20 text-primary rounded-none px-1 py-0.5 font-mono text-[10px] font-bold">
+                3
+              </span>
+              <span>
+                <strong>Content Deletion</strong>: Admins can delete any
+                user&apos;s review, post, collection, or chat message directly
+                from the Content tab or Reports queue.
+              </span>
+            </li>
+          </ul>
+        </Card>
+
+        <Card className="border-border bg-surface space-y-3 rounded-none p-5">
+          <h2 className="font-heading text-text flex items-center gap-2 text-sm font-bold tracking-wider uppercase">
+            <Lock className="text-cyan h-4 w-4" />
+            Catalog Readiness & Locking
+          </h2>
+          <ul className="text-text-secondary space-y-2 text-xs">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="text-cyan mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                <strong>Publishable Toggle</strong>: Controls whether a title
+                appears to public users. Dev-only imported titles default to
+                unpublished. Flip this on to take a title live.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Lock className="text-amber mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                <strong>
+                  Admin Lock (
+                  <code className="font-mono text-[11px]">is_admin_locked</code>
+                  )
+                </strong>
+                : Set automatically whenever an admin edits a title. The batch
+                importer will never overwrite locked titles on future
+                re-imports.
+              </span>
+            </li>
+          </ul>
+        </Card>
+      </div>
+    </div>
+  );
+}

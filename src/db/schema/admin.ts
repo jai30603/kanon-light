@@ -1,0 +1,34 @@
+import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
+import { profiles } from "./schema";
+
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    targetType: text("target_type").notNull(), // 'user' | 'review' | 'post' | 'collection' | 'message' | 'news_item'
+    targetId: uuid("target_id").notNull(),
+    reason: text("reason").notNull(),
+    status: text("status").notNull().default("pending"), // 'pending' | 'resolved' | 'dismissed'
+    resolvedBy: uuid("resolved_by").references(() => profiles.id, {
+      onDelete: "set null",
+    }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("reports_status_created_at_idx").on(
+      table.status,
+      table.createdAt.desc()
+    ),
+    index("reports_reporter_id_idx").on(table.reporterId),
+    index("reports_target_idx").on(table.targetType, table.targetId),
+  ]
+);
+
+export type Report = typeof reports.$inferSelect;
+export type NewReport = typeof reports.$inferInsert;

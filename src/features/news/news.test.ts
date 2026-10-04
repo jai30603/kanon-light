@@ -4,7 +4,6 @@ import {
   submitAdminNewsSchema,
   moderateNewsItemSchema,
 } from "@/lib/validation/news";
-import { isUserAdmin } from "@/features/news/admin";
 import {
   submitUserNewsAction,
   submitAdminNewsAction,
@@ -12,6 +11,7 @@ import {
   rejectNewsItemAction,
   listPendingSubmissionsAction,
 } from "@/features/news/actions";
+import { isAdmin } from "@/features/admin/auth";
 
 // Mock dependencies for server action tests
 vi.mock("@/lib/auth/get-user", () => ({
@@ -20,6 +20,11 @@ vi.mock("@/lib/auth/get-user", () => ({
 
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
+}));
+
+vi.mock("@/features/admin/auth", () => ({
+  isAdmin: vi.fn(),
+  assertCanPerformAction: vi.fn().mockResolvedValue({ allowed: true }),
 }));
 
 const { mockDb } = vi.hoisted(() => {
@@ -52,6 +57,7 @@ describe("Phase 13: News System Tests", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env = { ...originalEnv };
+    vi.mocked(isAdmin).mockResolvedValue(false);
   });
 
   afterEach(() => {
@@ -130,51 +136,16 @@ describe("Phase 13: News System Tests", () => {
     });
   });
 
-  describe("2. Temporary Admin Gate Check (isUserAdmin)", () => {
-    it("recognizes admin by process.env.ADMIN_USER_ID", () => {
-      process.env.ADMIN_USER_ID = "admin-uuid-111";
-      expect(
-        isUserAdmin({ id: "admin-uuid-111", email: "user@test.com" })
-      ).toBe(true);
-      expect(
-        isUserAdmin({ id: "other-user-999", email: "user@test.com" })
-      ).toBe(false);
-    });
-
-    it("recognizes admin by process.env.ADMIN_EMAIL (case-insensitive)", () => {
-      process.env.ADMIN_EMAIL = "superadmin@kanonlight.com";
-      expect(
-        isUserAdmin({ id: "user-1", email: "SuperAdmin@KanonLight.com" })
-      ).toBe(true);
-      expect(
-        isUserAdmin({ id: "user-2", email: "normal@kanonlight.com" })
-      ).toBe(false);
-    });
-
-    it("strictly rejects username 'admin' when env vars are unset (no username fallback)", () => {
-      delete process.env.ADMIN_USER_ID;
-      delete process.env.ADMIN_EMAIL;
-      expect(isUserAdmin({ id: "user-1", username: "admin" })).toBe(false);
-      expect(isUserAdmin({ id: "user-1", username: "ADMIN" })).toBe(false);
-    });
-
-    it("strictly rejects previous hardcoded fallback emails when env vars are unset (no email fallback list)", () => {
-      delete process.env.ADMIN_USER_ID;
-      delete process.env.ADMIN_EMAIL;
-      expect(isUserAdmin({ id: "user-1", email: "admin@kanonlight.com" })).toBe(
-        false
-      );
-      expect(isUserAdmin({ id: "user-2", email: "jaili@example.com" })).toBe(
-        false
-      );
-    });
-
-    it("returns false for any user when neither ADMIN_USER_ID nor ADMIN_EMAIL is configured", () => {
-      delete process.env.ADMIN_USER_ID;
-      delete process.env.ADMIN_EMAIL;
-      expect(
-        isUserAdmin({ id: "user-1", email: "any@example.com", username: "any" })
-      ).toBe(false);
+  describe("2. Database Role-Backed Admin Gate Check (isAdmin)", () => {
+    it("recognizes admin from profile object or role directly", async () => {
+      const { isAdmin: actualIsAdmin } = await vi.importActual<
+        typeof import("@/features/admin/auth")
+      >("@/features/admin/auth");
+      expect(await actualIsAdmin({ role: "admin" })).toBe(true);
+      expect(await actualIsAdmin({ role: "user" })).toBe(false);
+      expect(await actualIsAdmin({ role: "" })).toBe(false);
+      expect(await actualIsAdmin(null)).toBe(false);
+      expect(await actualIsAdmin(undefined)).toBe(false);
     });
   });
 

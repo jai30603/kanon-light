@@ -21,6 +21,7 @@ import {
   type MutualFollowerUser,
 } from "./queries";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
 
 export interface ChatActionResult<T = unknown> {
   success: boolean;
@@ -39,6 +40,11 @@ export async function startDirectConversationAction(
   const session = await getCurrentUser();
   if (!session) {
     return { success: false, error: "You must be signed in to send messages." };
+  }
+
+  const canPerform = await assertCanPerformAction(session.user.id);
+  if (!canPerform.allowed) {
+    return { success: false, error: canPerform.error };
   }
 
   const parseRes = startDirectConversationSchema.safeParse(rawInput);
@@ -251,6 +257,11 @@ export async function createGroupChatAction(
   const session = await getCurrentUser();
   if (!session) {
     return { success: false, error: "You must be signed in to create groups." };
+  }
+
+  const canPerform = await assertCanPerformAction(session.user.id);
+  if (!canPerform.allowed) {
+    return { success: false, error: canPerform.error };
   }
 
   const parseRes = createGroupChatSchema.safeParse(rawInput);
@@ -566,6 +577,11 @@ export async function sendMessageAction(
   const session = await getCurrentUser();
   if (!session) {
     return { success: false, error: "You must be signed in to send messages." };
+  }
+
+  const canPerform = await assertCanPerformAction(session.user.id);
+  if (!canPerform.allowed) {
+    return { success: false, error: canPerform.error };
   }
 
   const parseRes = sendMessageSchema.safeParse(rawInput);
@@ -911,6 +927,11 @@ export async function sharePostToConversationAction(
     return { success: false, error: "You must be signed in to share posts." };
   }
 
+  const canPerform = await assertCanPerformAction(session.user.id);
+  if (!canPerform.allowed) {
+    return { success: false, error: canPerform.error };
+  }
+
   const parseRes = sharePostToConversationSchema.safeParse(rawInput);
   if (!parseRes.success) {
     return {
@@ -1046,4 +1067,52 @@ export async function listShareableConversationsAction(): Promise<
     (c) => c.myStatus === "accepted" && !c.isBlocked
   );
   return { success: true, data: shareable };
+}
+
+/**
+ * Delete a message (Sender only or Admin override)
+ */
+export async function deleteMessageAction(
+  rawInput: unknown
+): Promise<ChatActionResult<{ deleted: boolean }>> {
+  const session = await getCurrentUser();
+  if (!session) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const messageId =
+    typeof rawInput === "string"
+      ? rawInput
+      : (rawInput as { messageId?: string })?.messageId;
+
+  if (!messageId) {
+    return { success: false, error: "Invalid message ID." };
+  }
+
+  const callerIsAdmin = await isAdmin(session.user.id);
+
+  const [message] = await db
+    .select({
+      id: schema.messages.id,
+      senderId: schema.messages.senderId,
+      conversationId: schema.messages.conversationId,
+    })
+    .from(schema.messages)
+    .where(eq(schema.messages.id, messageId))
+    .limit(1);
+
+  if (!message) {
+    return { success: false, error: "Message not found." };
+  }
+
+  if (message.senderId !== session.user.id && !callerIsAdmin) {
+    return {
+      success: false,
+      error: "Forbidden: You cannot delete this message.",
+    };
+  }
+
+  await db.delete(schema.messages).where(eq(schema.messages.id, messageId));
+
+  return { success: true, data: { deleted: true } };
 }

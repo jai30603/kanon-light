@@ -7,3 +7,4 @@ export * from "./social";
 export * from "./notifications";
 export * from "./chats";
 export * from "./news";
+export * from "./admin";

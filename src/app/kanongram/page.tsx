@@ -32,7 +32,7 @@ import {
   listMessageRequests,
 } from "@/features/chats/queries";
 import { listNews } from "@/features/news/queries";
-import { isUserAdmin } from "@/features/news/admin";
+import { isAdmin } from "@/features/admin/auth";
 
 export default async function KanongramPage({
   searchParams,
@@ -42,12 +42,7 @@ export default async function KanongramPage({
   const initialTab = params.tab || "community";
   const currentTrailerType = params.type || "all";
   const showDevBanner = isDevUnpublishedMode();
-  const isAdmin = session?.user
-    ? isUserAdmin({
-        id: session.user.id,
-        email: session.user.email,
-      })
-    : false;
+  const isUserAnAdmin = session?.user ? await isAdmin(session.user.id) : false;
 
   const [
     feedData,
@@ -109,7 +104,7 @@ export default async function KanongramPage({
           initialConversations={conversationsData}
           initialRequests={requestsData}
           initialNewsData={newsData}
-          isAdmin={isAdmin}
+          isAdmin={isUserAnAdmin}
         />
       </div>
     </div>

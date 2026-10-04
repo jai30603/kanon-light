@@ -652,6 +652,7 @@ export async function getRelatedTitles(
         isPublishable: schema.titles.isPublishable,
         trailerYoutubeId: schema.titles.trailerYoutubeId,
         trailerFirstSeenAt: schema.titles.trailerFirstSeenAt,
+        isAdminLocked: schema.titles.isAdminLocked,
         createdAt: schema.titles.createdAt,
         updatedAt: schema.titles.updatedAt,
       })

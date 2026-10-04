@@ -7,13 +7,29 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import {
   submitUserNewsSchema,
   submitAdminNewsSchema,
-  moderateNewsItemSchema,
   type SubmitUserNewsInput,
   type SubmitAdminNewsInput,
 } from "@/lib/validation/news";
 import { eq, desc } from "drizzle-orm";
+import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
+export async function approveNewsItemAction(
+  newsItemId: string
+): Promise<ActionResponse<{ id: string; status: string }>> {
+  const { approveNewsItemAction: fn } = await import("@/features/admin/news");
+  return fn(newsItemId);
+}
 
-import { isUserAdmin } from "./admin";
+export async function rejectNewsItemAction(
+  newsItemId: string
+): Promise<ActionResponse<{ id: string; status: string }>> {
+  const { rejectNewsItemAction: fn } = await import("@/features/admin/news");
+  return fn(newsItemId);
+}
+
+export async function listPendingNewsAction() {
+  const { listPendingNewsAction: fn } = await import("@/features/admin/news");
+  return fn();
+}
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -32,6 +48,11 @@ export async function submitUserNewsAction(
   const session = await getCurrentUser();
   if (!session?.user) {
     return { success: false, error: "Authentication required to submit news." };
+  }
+
+  const canPerform = await assertCanPerformAction(session.user.id);
+  if (!canPerform.allowed) {
+    return { success: false, error: canPerform.error };
   }
 
   // 1. Validate payload
@@ -120,13 +141,8 @@ export async function submitAdminNewsAction(
     .where(eq(schema.profiles.id, session.user.id))
     .limit(1);
 
-  const isAdmin = isUserAdmin({
-    id: session.user.id,
-    email: session.user.email,
-    username: profile?.username,
-  });
-
-  if (!isAdmin) {
+  const callerIsAdmin = await isAdmin(session.user.id);
+  if (!callerIsAdmin) {
     return {
       success: false,
       error: "Forbidden: Administrative access required.",
@@ -167,119 +183,6 @@ export async function submitAdminNewsAction(
 }
 
 /**
- * Approve a pending user news submission.
- * Gated to admin users only.
- */
-export async function approveNewsItemAction(
-  newsItemId: string
-): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const [profile] = await db
-    .select({ username: schema.profiles.username })
-    .from(schema.profiles)
-    .where(eq(schema.profiles.id, session.user.id))
-    .limit(1);
-
-  if (
-    !isUserAdmin({
-      id: session.user.id,
-      email: session.user.email,
-      username: profile?.username,
-    })
-  ) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
-  }
-
-  const parsed = moderateNewsItemSchema.safeParse({ id: newsItemId });
-  if (!parsed.success) {
-    return { success: false, error: "Invalid news item ID." };
-  }
-
-  const [updated] = await db
-    .update(schema.newsItems)
-    .set({
-      status: "approved",
-      publishedAt: new Date(), // Set publish time to approval time
-    })
-    .where(eq(schema.newsItems.id, parsed.data.id))
-    .returning({ id: schema.newsItems.id, status: schema.newsItems.status });
-
-  if (!updated) {
-    return { success: false, error: "News item not found." };
-  }
-
-  return {
-    success: true,
-    data: {
-      id: updated.id,
-      status: updated.status,
-    },
-  };
-}
-
-/**
- * Reject a pending user news submission.
- * Gated to admin users only.
- */
-export async function rejectNewsItemAction(
-  newsItemId: string
-): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const [profile] = await db
-    .select({ username: schema.profiles.username })
-    .from(schema.profiles)
-    .where(eq(schema.profiles.id, session.user.id))
-    .limit(1);
-
-  if (
-    !isUserAdmin({
-      id: session.user.id,
-      email: session.user.email,
-      username: profile?.username,
-    })
-  ) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
-  }
-
-  const parsed = moderateNewsItemSchema.safeParse({ id: newsItemId });
-  if (!parsed.success) {
-    return { success: false, error: "Invalid news item ID." };
-  }
-
-  const [updated] = await db
-    .update(schema.newsItems)
-    .set({ status: "rejected" })
-    .where(eq(schema.newsItems.id, parsed.data.id))
-    .returning({ id: schema.newsItems.id, status: schema.newsItems.status });
-
-  if (!updated) {
-    return { success: false, error: "News item not found." };
-  }
-
-  return {
-    success: true,
-    data: {
-      id: updated.id,
-      status: updated.status,
-    },
-  };
-}
-
-/**
  * List pending user submissions awaiting moderation.
  * Gated to admin users only.
  */
@@ -306,19 +209,8 @@ export async function listPendingSubmissionsAction(): Promise<
     return { success: false, error: "Authentication required." };
   }
 
-  const [profile] = await db
-    .select({ username: schema.profiles.username })
-    .from(schema.profiles)
-    .where(eq(schema.profiles.id, session.user.id))
-    .limit(1);
-
-  if (
-    !isUserAdmin({
-      id: session.user.id,
-      email: session.user.email,
-      username: profile?.username,
-    })
-  ) {
+  const callerIsAdmin = await isAdmin(session.user.id);
+  if (!callerIsAdmin) {
     return {
       success: false,
       error: "Forbidden: Administrative access required.",

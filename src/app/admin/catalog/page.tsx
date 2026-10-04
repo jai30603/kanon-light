@@ -1,0 +1,33 @@
+import { listCatalogTitlesAction } from "@/features/admin/catalog";
+import { CatalogClient } from "./catalog-client";
+import { Metadata } from "next";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Catalog Management — Kanon Light Admin",
+  description:
+    "Control title publishing status and edit metadata with importer edit locking.",
+};
+
+export default async function AdminCatalogPage() {
+  const res = await listCatalogTitlesAction({ limit: 50 });
+  const titles = res.data?.titles || [];
+  const total = res.data?.total || 0;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-heading text-text text-xl font-bold sm:text-2xl">
+          Catalog Management
+        </h1>
+        <p className="text-muted text-xs sm:text-sm">
+          Activate titles for public release and edit metadata with automatic
+          import-protection locks.
+        </p>
+      </div>
+
+      <CatalogClient initialTitles={titles} initialTotal={total} />
+    </div>
+  );
+}

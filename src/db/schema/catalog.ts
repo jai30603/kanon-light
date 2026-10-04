@@ -52,6 +52,7 @@ export const titles = pgTable(
     sourcePopularityRank: integer("source_popularity_rank"),
     primarySource: text("primary_source").references(() => sources.id),
     isPublishable: boolean("is_publishable").notNull().default(false),
+    isAdminLocked: boolean("is_admin_locked").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

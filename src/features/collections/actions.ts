@@ -13,6 +13,7 @@ import {
   reorderCollectionItemsSchema,
   shareCollectionSchema,
 } from "@/lib/validation/social";
+import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
 import { eq, and, max, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -35,6 +36,11 @@ export async function createCollectionAction(
         success: false,
         error: "Authentication required to create collections.",
       };
+    }
+
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
     }
 
     const parseResult = createCollectionSchema.safeParse(input);
@@ -181,13 +187,18 @@ export async function deleteCollectionAction(
 
     const { collectionId } = parseResult.data;
 
+    const callerIsAdmin = await isAdmin(session.user.id);
+
     const existing = await db
       .select({ id: schema.collections.id, userId: schema.collections.userId })
       .from(schema.collections)
       .where(eq(schema.collections.id, collectionId))
       .limit(1);
 
-    if (!existing[0] || existing[0].userId !== session.user.id) {
+    if (
+      !existing[0] ||
+      (existing[0].userId !== session.user.id && !callerIsAdmin)
+    ) {
       return {
         success: false,
         error: "Collection not found or unauthorized.",

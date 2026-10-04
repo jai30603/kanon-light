@@ -5,6 +5,7 @@ import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { rateTitleSchema, removeRatingSchema } from "@/lib/validation/ratings";
+import { assertCanPerformAction } from "@/features/admin/auth";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -24,6 +25,11 @@ export async function rateTitleAction(
         success: false,
         error: "Authentication required to rate titles.",
       };
+    }
+
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
     }
 
     const parseResult = rateTitleSchema.safeParse(input);

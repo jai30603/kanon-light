@@ -10,10 +10,12 @@ import {
   FolderHeart,
   Award,
   ArrowRight,
+  Flag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { SharePostDialog } from "./share-post-dialog";
+import { ReportDialog } from "@/components/reports/report-dialog";
 
 export type FeedPostType =
   "review" | "verdict_share" | "collection_share" | "badge" | "text_post";
@@ -117,6 +119,7 @@ export function PostCardShell({
   className,
 }: PostCardShellProps) {
   const [isShareOpen, setIsShareOpen] = React.useState(false);
+  const [isReportOpen, setIsReportOpen] = React.useState(false);
 
   return (
     <Card
@@ -178,6 +181,26 @@ export function PostCardShell({
                     shareUrl={shareUrl}
                     isOpen={isShareOpen}
                     onOpenChange={setIsShareOpen}
+                  />
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.94 }}
+                    transition={{ type: "spring", stiffness: 450, damping: 20 }}
+                    onClick={() => setIsReportOpen(true)}
+                    className="hover:bg-surface-2 text-muted hover:text-danger flex cursor-pointer items-center gap-1.5 rounded-none border border-transparent px-2 py-1 text-xs font-semibold transition-colors"
+                    aria-label="Report post"
+                    title="Report post"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Report</span>
+                  </motion.button>
+                  <ReportDialog
+                    isOpen={isReportOpen}
+                    onOpenChange={setIsReportOpen}
+                    targetType="post"
+                    targetId={postId}
+                    targetLabel={`Post by @${author.username}`}
                   />
                 </>
               )}

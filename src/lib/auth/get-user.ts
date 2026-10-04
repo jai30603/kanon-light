@@ -130,6 +130,8 @@ export async function getCurrentUser(): Promise<CurrentUserSession | null> {
         bio: user.user_metadata?.bio || null,
         avatarColor: initialAvatarColor,
         isPrivate: false,
+        role: "user",
+        isSuspended: false,
         createdAt: new Date(user.created_at),
         updatedAt: new Date(),
       };

@@ -149,37 +149,46 @@ export async function persistTitle(
       ) {
         targetTitleId = resolution.titleId;
 
-        // Update title metadata (do not overwrite if new data is empty)
-        await tx
-          .update(schema.titles)
-          .set({
-            title: normalized.title,
-            titleEnglish: normalized.titleEnglish,
-            titleNative: normalized.titleNative,
-            normalizedTitle: normalized.normalizedTitle,
-            year: normalized.year,
-            season: normalized.season,
-            status: normalized.status,
-            episodes: normalized.episodes,
-            chapters: normalized.chapters,
-            volumes: normalized.volumes,
-            durationMinutes: normalized.durationMinutes,
-            countryOfOrigin: normalized.countryOfOrigin,
-            ageRating: normalized.ageRating,
-            synopsis: normalized.synopsis,
-            synopsisSource: sourceId,
-            coverSourceUrl: normalized.coverSourceUrl,
-            trailerYoutubeId: normalized.trailerYoutubeId,
-            ...(normalized.trailerYoutubeId
-              ? {
-                  trailerFirstSeenAt: sql`COALESCE(${schema.titles.trailerFirstSeenAt}, now())`,
-                }
-              : {}),
-            sourcePopularityRank: normalized.sourcePopularityRank,
-            isPublishable,
-            updatedAt: sql`now()`,
-          })
-          .where(eq(schema.titles.id, targetTitleId));
+        // Check if title is admin-locked (skip overwriting if locked)
+        const [existingTitle] = await tx
+          .select({ isAdminLocked: schema.titles.isAdminLocked })
+          .from(schema.titles)
+          .where(eq(schema.titles.id, targetTitleId))
+          .limit(1);
+
+        if (!existingTitle?.isAdminLocked) {
+          // Update title metadata (do not overwrite if new data is empty)
+          await tx
+            .update(schema.titles)
+            .set({
+              title: normalized.title,
+              titleEnglish: normalized.titleEnglish,
+              titleNative: normalized.titleNative,
+              normalizedTitle: normalized.normalizedTitle,
+              year: normalized.year,
+              season: normalized.season,
+              status: normalized.status,
+              episodes: normalized.episodes,
+              chapters: normalized.chapters,
+              volumes: normalized.volumes,
+              durationMinutes: normalized.durationMinutes,
+              countryOfOrigin: normalized.countryOfOrigin,
+              ageRating: normalized.ageRating,
+              synopsis: normalized.synopsis,
+              synopsisSource: sourceId,
+              coverSourceUrl: normalized.coverSourceUrl,
+              trailerYoutubeId: normalized.trailerYoutubeId,
+              ...(normalized.trailerYoutubeId
+                ? {
+                    trailerFirstSeenAt: sql`COALESCE(${schema.titles.trailerFirstSeenAt}, now())`,
+                  }
+                : {}),
+              sourcePopularityRank: normalized.sourcePopularityRank,
+              isPublishable,
+              updatedAt: sql`now()`,
+            })
+            .where(eq(schema.titles.id, targetTitleId));
+        }
       } else {
         // CREATE_NEW
         const uniqueSlug = await generateUniqueSlug(tx, normalized.slug);

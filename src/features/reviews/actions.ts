@@ -13,6 +13,7 @@ import {
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/features/notifications/queries";
+import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -32,6 +33,11 @@ export async function createReviewAction(
         success: false,
         error: "Authentication required to post a review.",
       };
+    }
+
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
     }
 
     const parseResult = createReviewSchema.safeParse(input);
@@ -277,15 +283,16 @@ export async function deleteReviewAction(
 
     const { reviewId } = parseResult.data;
 
-    // Delete review only if owned by current user (leaves user's rating untouched)
-    await db
-      .delete(schema.reviews)
-      .where(
-        and(
+    const callerIsAdmin = await isAdmin(session.user.id);
+    const deleteWhere = callerIsAdmin
+      ? eq(schema.reviews.id, reviewId)
+      : and(
           eq(schema.reviews.id, reviewId),
           eq(schema.reviews.userId, session.user.id)
-        )
-      );
+        );
+
+    // Delete review (leaves user's rating untouched)
+    await db.delete(schema.reviews).where(deleteWhere);
 
     revalidatePath(`/title/[slug]`, "page");
     revalidatePath(`/u/${session.profile.username}`, "page");

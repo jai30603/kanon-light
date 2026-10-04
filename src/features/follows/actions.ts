@@ -12,6 +12,7 @@ import {
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/features/notifications/queries";
+import { assertCanPerformAction } from "@/features/admin/auth";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -32,6 +33,11 @@ export async function followUserAction(
         success: false,
         error: "Authentication required to follow users.",
       };
+    }
+
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
     }
 
     const parseResult = followUserSchema.safeParse(input);

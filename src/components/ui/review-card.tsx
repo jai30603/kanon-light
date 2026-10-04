@@ -12,8 +12,10 @@ import {
   Eye,
   EyeOff,
   Trash2,
+  Flag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ReportDialog } from "@/components/reports/report-dialog";
 
 export interface ReviewCardProps {
   review: Review & { isLikedByViewer?: boolean };
@@ -37,6 +39,7 @@ export function ReviewCard({
   );
   const [liked, setLiked] = React.useState(Boolean(review.isLikedByViewer));
   const [likesCount, setLikesCount] = React.useState(review.likes);
+  const [isReportOpen, setIsReportOpen] = React.useState(false);
 
   const handleLike = async () => {
     const nextLiked = !liked;
@@ -182,17 +185,37 @@ export function ReviewCard({
           </div>
         </div>
 
-        {onDelete && (
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={onDelete}
-            title="Delete Review"
-            aria-label="Delete review"
+            onClick={() => setIsReportOpen(true)}
+            title="Report Review"
+            aria-label="Report review"
             className="hover:text-danger rounded-none p-1 transition-colors"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Flag className="h-3.5 w-3.5" />
           </button>
-        )}
+          <ReportDialog
+            isOpen={isReportOpen}
+            onOpenChange={setIsReportOpen}
+            targetType="review"
+            targetId={review.id}
+            targetLabel={
+              review.username ? `Review by @${review.username}` : "Review"
+            }
+          />
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              title="Delete Review"
+              aria-label="Delete review"
+              className="hover:text-danger rounded-none p-1 transition-colors"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

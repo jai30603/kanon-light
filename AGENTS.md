@@ -176,6 +176,13 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - No full article text stored or displayed: headline (max 200), short summary excerpt (max 500), source attribution, and external link to canonical source.
   - User submission flow with rate limiting (5/hr) and pending moderation queue.
   - Temporary application-level admin authorization gate for approvals and official staff announcements.
+- [x] **Phase 14: Admin Dashboard, Moderation Engine & Database Role System**
+  - Database-backed role system: `profiles.role` (`'user' | 'admin'`) and `profiles.is_suspended` boolean flag. Replaces all legacy environment variable checks.
+  - Suspended user restriction: Suspended users can view content and log in, but are blocked from creating all content (reviews, ratings, posts, messages, conversations, follows, collections, news submissions). "Account suspended" indicator displayed on profile.
+  - Moderation reports queue: Polymorphic `reports` table (`target_type: 'user' | 'review' | 'post' | 'collection' | 'message' | 'news_item'`, `target_id`, `reason`, `status`, `resolved_by`, `resolved_at`) with rate-limited submission entry points across post cards, review cards, and user profiles.
+  - Importer title lock: `titles.is_admin_locked` flag prevents batch importers from overwriting manual admin edits.
+  - Admin dashboard routes: `/admin` overview, `/admin/users` (search & suspend/unsuspend), `/admin/catalog` (metadata editing & publish toggling), `/admin/reports` (moderation resolution queue), `/admin/content` (direct UUID deletion tool), and `/admin/news` (pending user news submissions approval/rejection).
+  - Admin override actions: Admin bypass path on deletion of reviews, posts, collections, and messages.
 
 ---
 
@@ -733,14 +740,57 @@ To enable Supabase Realtime for Chats in your Supabase project:
   - `pnpm --filter kanon-importer import:news` (fetches, parses, and ingests latest ANN RSS feed).
   - `pnpm --filter kanon-importer import:news --dry-run` (previews parsed headlines without database writes).
 
-### Temporary Admin Gate Check (`isUserAdmin`)
+## 14. Admin Dashboard, Moderation System & Standing Rule (Phase 14)
 
-- **Context**: Kanon Light currently has no database-level RBAC role table or `role` column on `profiles`.
-- **Enforcement Layer**: Gated strictly at the application server layer in `src/features/news/admin.ts`:
-  1. `process.env.ADMIN_USER_ID`: Matches authenticated user ID.
-  2. `process.env.ADMIN_EMAIL`: Matches authenticated user email (case-insensitive).
-     _(Username 'admin' and hardcoded fallback email checks have been completely removed for security; environment variables are the only supported mechanism)._
-- **CRITICAL MIGRATION NOTE**: This environment-variable gate is a temporary development measure. Before any public launch, it must be migrated to a dedicated database roles table (`user_roles`) or Supabase Auth custom claims (`app_metadata.role = 'admin'`).
+### Database-Backed Role System
+
+- Role check is strictly backed by `profiles.role = 'admin'` via `isAdmin(userId | profile)` in `src/features/admin/auth.ts`.
+- Legacy environment variables (`ADMIN_USER_ID`, `ADMIN_EMAIL`) and fallback checks are completely eliminated.
+- Initial admin bootstrap is performed via a manual one-time SQL snippet executed by the developer in the Supabase SQL editor:
+  ```sql
+  UPDATE public.profiles
+  SET role = 'admin'
+  WHERE id = (
+    SELECT id FROM auth.users WHERE lower(email) = lower('your-email@example.com')
+  );
+  ```
+
+### User Suspension Architecture
+
+- Flagged via `profiles.is_suspended = true`.
+- Suspended users maintain read-only access (login, browsing, viewing content), but are strictly forbidden from all write/content-creation operations.
+- Enforced at server action boundaries via `assertCanPerformAction(profile)`.
+- All audited content-creation actions:
+  - `createReviewAction` (`src/features/reviews/actions.ts`)
+  - `rateTitleAction` (`src/features/ratings/actions.ts`)
+  - `createTextPostAction` (`src/features/feed/actions.ts`)
+  - `startDirectConversationAction` (`src/features/chats/actions.ts`)
+  - `createGroupChatAction` (`src/features/chats/actions.ts`)
+  - `sendMessageAction` (`src/features/chats/actions.ts`)
+  - `sharePostToConversationAction` (`src/features/chats/actions.ts`)
+  - `followUserAction` (`src/features/follows/actions.ts`)
+  - `submitUserNewsAction` (`src/features/news/actions.ts`)
+  - `createCollectionAction` (`src/features/collections/actions.ts`)
+- UI surfaces a prominent "Account suspended" badge on the user's public profile page (`/u/[username]`).
+
+### Catalog Admin Lock
+
+- `titles.is_admin_locked`: When an administrator edits title metadata via `/admin/catalog`, `is_admin_locked` is set to `true`.
+- The batch catalog importer (`importer/src/pipeline/persist.ts`) checks `is_admin_locked` before updating any canonical title record; if locked, importer overwrites are skipped to protect human curation.
+
+### Polymorphic Reports Queue
+
+- `reports` table tracks flagged content across `'user' | 'review' | 'post' | 'collection' | 'message' | 'news_item'`.
+- Report entry points are embedded on post cards (`PostCardShell`), review cards (`ReviewCard`), and user profiles (`/u/[username]`).
+- Reports are processed in `/admin/reports` with "Resolve" and "Dismiss" controls, alongside quick-action delete hooks.
+
+### Content Deletion & Admin Override
+
+- Admin override bypass implemented across core user content deletion actions (`deleteReviewAction`, `deleteTextPostAction`, `deleteCollectionAction`, `deleteMessageAction`), allowing either the original author or an administrator to delete offending content.
+
+### STANDING RULE FOR FUTURE EXPANSIONS
+
+> **MANDATORY**: Every new user-facing feature must include a corresponding admin control (at minimum: ability to delete/moderate the content it creates) before being considered launch-ready — design this in parallel with the feature, not as a follow-up.
 
 ---
 

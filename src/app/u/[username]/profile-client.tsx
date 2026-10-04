@@ -41,7 +41,10 @@ import {
   MessageCircle,
   Ban,
   Loader2,
+  Flag,
+  AlertOctagon,
 } from "lucide-react";
+import { ReportDialog } from "@/components/reports/report-dialog";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 
 export interface ProfileClientViewProps {
@@ -88,6 +91,7 @@ export function ProfileClientView({
   const [showFollowing, setShowFollowing] = React.useState(false);
   const [showRequests, setShowRequests] = React.useState(false);
   const [showCreateCollection, setShowCreateCollection] = React.useState(false);
+  const [showReport, setShowReport] = React.useState(false);
 
   // Filtered reviews
   const filteredReviews = React.useMemo(() => {
@@ -186,6 +190,12 @@ export function ProfileClientView({
                         <span>Private</span>
                       </span>
                     )}
+                    {profile.isSuspended && (
+                      <span className="border-danger/40 bg-danger/10 text-danger flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold">
+                        <AlertOctagon className="h-3 w-3" />
+                        <span>Account suspended</span>
+                      </span>
+                    )}
                   </div>
                   <span className="text-muted font-mono text-xs">
                     @{profile.username}
@@ -266,6 +276,30 @@ export function ProfileClientView({
                         <span>{isBlocked ? "Blocked" : "Block"}</span>
                       </Button>
                     ))}
+
+                  {/* Report Button (for non-owners) */}
+                  {!isOwner && currentUserId && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowReport(true)}
+                      className="text-muted hover:text-danger hover:bg-danger/10 gap-1.5 text-xs"
+                      title="Report user"
+                    >
+                      <Flag className="h-3.5 w-3.5" />
+                      <span>Report</span>
+                    </Button>
+                  )}
+
+                  {!isOwner && currentUserId && (
+                    <ReportDialog
+                      isOpen={showReport}
+                      onOpenChange={setShowReport}
+                      targetType="user"
+                      targetId={profile.id}
+                      targetLabel={`@${profile.username}`}
+                    />
+                  )}
 
                   {/* Pending Requests Button (for private profile owners) */}
                   {isOwner &&

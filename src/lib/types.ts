@@ -99,6 +99,8 @@ export interface UserProfile {
   bio: string;
   joinedDate: string;
   isPrivate?: boolean;
+  role?: string;
+  isSuspended?: boolean;
   stats: {
     animeWatched: number;
     mangaRead: number;

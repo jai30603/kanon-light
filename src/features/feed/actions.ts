@@ -9,6 +9,7 @@ import {
   togglePostLikeSchema,
 } from "@/lib/validation/social";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt } from "drizzle-orm";
@@ -33,6 +34,11 @@ export async function createTextPostAction(
         success: false,
         error: "Authentication required to publish a post.",
       };
+    }
+
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
     }
 
     const parseResult = createTextPostSchema.safeParse(input);
@@ -110,15 +116,16 @@ export async function deleteTextPostAction(
 
     const { postId } = parseResult.data;
 
-    await db
-      .delete(schema.posts)
-      .where(
-        and(
+    const callerIsAdmin = await isAdmin(session.user.id);
+    const deleteWhere = callerIsAdmin
+      ? eq(schema.posts.id, postId)
+      : and(
           eq(schema.posts.id, postId),
           eq(schema.posts.userId, session.user.id),
           eq(schema.posts.postType, "text_post")
-        )
-      );
+        );
+
+    await db.delete(schema.posts).where(deleteWhere);
 
     revalidatePath("/kanongram");
     revalidatePath("/feed");
