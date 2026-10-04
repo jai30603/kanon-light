@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { getImporterDb, closeImporterDb, schema } from "../db";
 import { runPipeline, type ImportType } from "../pipeline/runner";
 import { runQualityAudit } from "./quality";
+import { ingestAnnRss, parseAnnRssFeed, ANN_RSS_URL } from "../adapters/rss";
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -236,12 +237,59 @@ async function runTrailersImport(dryRun: boolean) {
   );
 }
 
+async function runNewsImport(dryRun = false) {
+  console.log("\n========================================");
+  console.log("📰 Anime News Network (ANN) RSS Ingestion");
+  console.log("========================================\n");
+
+  const db = getImporterDb();
+  try {
+    if (dryRun) {
+      console.log(
+        "[Dry Run] Fetching and parsing RSS feed without writing to database..."
+      );
+      const res = await fetch(ANN_RSS_URL, {
+        headers: { "User-Agent": "KanonLight-News-Importer/1.0" },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      const xml = await res.text();
+      const items = parseAnnRssFeed(xml);
+      console.log(`\n✅ Successfully parsed ${items.length} news items:`);
+      items.slice(0, 5).forEach((item, idx) => {
+        console.log(`\n[${idx + 1}] ${item.headline}`);
+        console.log(`    Date:    ${item.publishedAt.toISOString()}`);
+        console.log(`    URL:     ${item.sourceUrl}`);
+        console.log(`    Excerpt: ${item.excerpt?.slice(0, 100)}...`);
+      });
+      return;
+    }
+
+    const result = await ingestAnnRss(db);
+    console.log(`\n✅ RSS Ingestion Complete:`);
+    console.log(`   Fetched from feed:  ${result.totalFetched}`);
+    console.log(`   New items inserted: ${result.insertedCount}`);
+    console.log(`   Duplicates skipped: ${result.skippedCount}`);
+
+    console.log("\nSample of fetched headlines:");
+    result.items.slice(0, 5).forEach((item, idx) => {
+      console.log(`   [${idx + 1}] ${item.headline}`);
+    });
+  } finally {
+    await closeImporterDb();
+  }
+}
+
 async function main() {
   const { command, flags } = parseArgs();
   const dryRun = Boolean(flags["dry-run"] || flags.dryRun);
 
   try {
     switch (command) {
+      case "import:news":
+      case "news":
+        await runNewsImport(dryRun);
+        break;
+
       case "import:trailers":
       case "trailers":
         await runTrailersImport(dryRun);
@@ -278,6 +326,7 @@ Usage:
   tsx src/cli/index.ts <command> [options]
 
 Commands:
+  import:news         Import/sync RSS news from Anime News Network
   import:streaming    Import/sync official streaming links for catalog anime
   import:sample       Import top 10 anime, 5 manga, 5 manhwa
   import:small        Import up to 300 per type (or specify --limit N)

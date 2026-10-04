@@ -170,6 +170,12 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Added dark/light mode shadow depth tokens (`--shadow-sm`, `--shadow-md`, `--shadow-lg`).
   - Built reusable motion primitives (`StaggerList`, `PressableCard`, `TabTransition`, `usePrefersReducedMotion`, `LikeButton`).
   - Dynamic interactive feel: `layoutId` shared-element sliding indicator for Kanongram sidebar tabs, spring-bounced icons, bouncy like-button pop with particle burst, smooth spoiler blur reveal transition, smooth trailer video expansion, and directional spring entrance on chat messages with strict `prefers-reduced-motion` compliance.
+- [x] **Phase 13: News Aggregation & Community Dispatches**
+  - Two clearly separated sources: Aggregated (RSS via Anime News Network) and Community (user & admin submissions).
+  - Standalone batch CLI importer command (`import:news`) with XML parsing and `source_url` deduplication.
+  - No full article text stored or displayed: headline (max 200), short summary excerpt (max 500), source attribution, and external link to canonical source.
+  - User submission flow with rate limiting (5/hr) and pending moderation queue.
+  - Temporary application-level admin authorization gate for approvals and official staff announcements.
 
 ---
 
@@ -678,6 +684,66 @@ To enable Supabase Realtime for Chats in your Supabase project:
 - **Realtime Push Notifications**: Realtime push for notifications (toast + live badge update while user is online) is not yet working — notifications ARE correctly created and visible in the inbox on refresh/reopen, but live delivery without a refresh is unconfirmed/broken. Diagnostic logging already exists in `notifications-context.tsx` (channel status + INSERT payload logs) to resume debugging later. Not a blocker for other phases.
 - **Realtime Push for Chats**: Verified via live script testing that Supabase WebSocket channels connect and reach `SUBSCRIBED` status, and both `messages` and `conversation_participants` are verified in `pg_publication_tables`. However, direct PostgreSQL row change broadcasts from Supabase Realtime do not arrive at the client (matching the notifications behavior). Live message updates in the UI are reliably delivered via the mandatory 4-second polling fallback in `src/features/chats/realtime.ts`.
 - **Cover Images Production Gating**: Cover images (`cover_source_url`) are currently rendered in dev for visual preview purposes only. Before any production/public deployment, confirm images are disabled again (`is_publishable` gate and/or the rendering itself) unless a licensed image source has replaced Jikan by then.
+
+---
+
+## 17. News Architecture & Ingestion System (Phase 13)
+
+### Core Policy & Rights Boundaries
+
+- **Source Linking Only**: No full article body or copyrighted editorial content is ever fetched, persisted, or displayed. Kanon Light only stores a headline (max 200 chars), short excerpt/summary (max 500 chars), source name, and canonical external link to the original publisher.
+- **Offline Batch Ingestion**: The Next.js web application NEVER fetches external RSS feeds directly. RSS ingestion is handled exclusively through the offline batch importer CLI (`pnpm --filter kanon-importer import:news`).
+
+### Database Schema (`public.news_items`)
+
+- **Table**: `news_items`
+  - `id`: `uuid` primary key default `gen_random_uuid()`.
+  - `source_type`: `text` check in (`'rss'`, `'user'`, `'admin'`).
+  - `headline`: `varchar(200)` not null.
+  - `excerpt`: `varchar(500)` null (short summary only).
+  - `source_name`: `varchar(100)` not null (e.g. `"Anime News Network"` or submitter display name/username).
+  - `source_url`: `text` null (required for `'rss'` and `'user'`; optional for original `'admin'` dispatches).
+  - `submitted_by`: `uuid` references `auth.users(id)` ON DELETE SET NULL (set for `'user'` and `'admin'`, null for `'rss'`).
+  - `status`: `text` check in (`'pending'`, `'approved'`, `'rejected'`) default `'approved'`.
+    - `'rss'` items: Auto-approved upon ingestion.
+    - `'user'` items: Default to `'pending'` until reviewed by staff.
+    - `'admin'` items: Auto-approved upon creation.
+  - `published_at`: `timestamptz` not null (article published timestamp for RSS; submission/approval timestamp for user/admin).
+  - `created_at` & `updated_at`: `timestamptz` with automatic updated_at trigger.
+- **Indexes**:
+  - `news_items_status_published_at_idx`: `(status, published_at desc)` for fast keyset cursor pagination of public approved items.
+  - `news_items_rss_source_url_idx`: Unique partial index on `(source_url) WHERE source_type = 'rss' AND source_url IS NOT NULL` providing natural deduplication against re-inserting identical articles on successive CLI runs.
+- **Row Level Security (RLS)**:
+  - `SELECT`: Anyone (including anonymous public users) can select rows where `status = 'approved'`. Authenticated submitters can also select their own rows (`submitted_by = auth.uid()`) to monitor pending/rejected status.
+  - `INSERT`: Server-side actions only (no direct client-side insert).
+  - `UPDATE / DELETE`: Admin moderation via server actions.
+
+### RSS Ingestion Adapter (`importer/src/adapters/rss.ts`)
+
+- **Feed Source**: `https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us` (confirmed live and active).
+- **Extraction Rules**:
+  - Uses `fast-xml-parser` to parse XML payload.
+  - Strips HTML tags and unescapes XML entities in `<description>`.
+  - Clamps excerpt to 500 characters on clean word boundaries with trailing ellipsis.
+  - Preserves article published timestamp from `<pubDate>`.
+- **Deduplication**:
+  - Checks incoming URLs against existing URLs in `news_items` (`WHERE source_type = 'rss'`).
+  - Backed by the database-level unique partial index on `source_url`.
+- **CLI Commands**:
+  - `pnpm --filter kanon-importer import:news` (fetches, parses, and ingests latest ANN RSS feed).
+  - `pnpm --filter kanon-importer import:news --dry-run` (previews parsed headlines without database writes).
+
+### Temporary Admin Gate Check (`isUserAdmin`)
+
+- **Context**: Kanon Light currently has no database-level RBAC role table or `role` column on `profiles`.
+- **Enforcement Layer**: Gated strictly at the application server-action layer in `src/features/news/actions.ts`:
+  1. `process.env.ADMIN_USER_ID`: Matches authenticated user ID.
+  2. `process.env.ADMIN_EMAIL`: Matches authenticated user email (case-insensitive).
+  3. Username check: `username.toLowerCase() === 'admin'`.
+  4. Hardcoded developer/owner fallback emails (`admin@kanonlight.com`, `jaili@example.com`).
+- **CRITICAL MIGRATION NOTE**: This hardcoded check is a temporary development measure. Before any public launch, it must be migrated to a dedicated database roles table (`user_roles`) or Supabase Auth custom claims (`app_metadata.role = 'admin'`).
+
+---
 
 <!-- BEGIN:nextjs-agent-rules -->
 

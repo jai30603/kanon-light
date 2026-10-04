@@ -31,6 +31,7 @@ import {
   Sparkles,
   Plus,
   Tv,
+  Newspaper,
 } from "lucide-react";
 import { motion } from "motion/react";
 import {
@@ -40,6 +41,15 @@ import {
   usePrefersReducedMotion,
 } from "@/components/motion";
 import { cn } from "@/lib/utils";
+import { NewsCard } from "@/components/news/news-card";
+import { SubmitNewsDialog } from "@/components/news/submit-news-dialog";
+import type { NewsItemDTO, ListNewsResult } from "@/features/news/queries";
+import {
+  loadMoreNewsAction,
+  approveNewsItemAction,
+  rejectNewsItemAction,
+  listPendingSubmissionsAction,
+} from "@/features/news/actions";
 
 export interface KanongramUserItem {
   id: string;
@@ -60,9 +70,11 @@ export interface KanongramClientProps {
   currentTrailerType?: string;
   initialConversations?: ConversationSummary[];
   initialRequests?: ConversationSummary[];
+  initialNewsData?: ListNewsResult;
+  isAdmin?: boolean;
 }
 
-type TabType = "community" | "people" | "trailers" | "chats";
+type TabType = "community" | "news" | "people" | "trailers" | "chats";
 
 export function KanongramClient({
   initialData,
@@ -73,14 +85,17 @@ export function KanongramClient({
   currentTrailerType = "all",
   initialConversations = [],
   initialRequests = [],
+  initialNewsData,
+  isAdmin = false,
 }: KanongramClientProps) {
   const { toast } = useToast();
   const prefersReduced = usePrefersReducedMotion();
   const [activeTab, setActiveTab] = React.useState<TabType>(
-    initialTab === "people" ||
+    initialTab === "news" ||
+      initialTab === "people" ||
       initialTab === "trailers" ||
       initialTab === "chats"
-      ? initialTab
+      ? (initialTab as TabType)
       : "community"
   );
 
@@ -94,6 +109,24 @@ export function KanongramClient({
   const [feedFilter, setFeedFilter] = React.useState<
     "all" | "text_post" | "review" | "collection"
   >("all");
+
+  // News State
+  const [newsItems, setNewsItems] = React.useState<NewsItemDTO[]>(
+    initialNewsData?.items || []
+  );
+  const [newsCursor, setNewsCursor] = React.useState<string | null>(
+    initialNewsData?.nextCursor || null
+  );
+  const [newsHasMore, setNewsHasMore] = React.useState(
+    initialNewsData?.hasMore || false
+  );
+  const [isLoadingMoreNews, setIsLoadingMoreNews] = React.useState(false);
+  const [newsFilter, setNewsFilter] = React.useState<
+    "all" | "aggregated" | "community" | "pending"
+  >("all");
+  const [isSubmitNewsOpen, setIsSubmitNewsOpen] = React.useState(false);
+  const [pendingNews, setPendingNews] = React.useState<NewsItemDTO[]>([]);
+  const [isLoadingPending, setIsLoadingPending] = React.useState(false);
 
   // Create Post Dialog State
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
@@ -202,6 +235,119 @@ export function KanongramClient({
     }
   };
 
+  // News Handlers & Memo
+  const displayedNews = React.useMemo(() => {
+    if (newsFilter === "pending") return pendingNews;
+    if (newsFilter === "aggregated") {
+      return newsItems.filter((i) => i.sourceType === "rss");
+    }
+    if (newsFilter === "community") {
+      return newsItems.filter((i) => i.sourceType !== "rss");
+    }
+    return newsItems;
+  }, [newsItems, pendingNews, newsFilter]);
+
+  const loadPendingSubmissions = React.useCallback(async () => {
+    if (!isAdmin) return;
+    setIsLoadingPending(true);
+    try {
+      const res = await listPendingSubmissionsAction();
+      if (res.success && res.data) {
+        const formatted: NewsItemDTO[] = res.data.map((item) => ({
+          id: item.id,
+          sourceType: "user",
+          headline: item.headline,
+          excerpt: item.excerpt,
+          sourceName: item.sourceName,
+          sourceUrl: item.sourceUrl,
+          status: "pending",
+          publishedAt: item.createdAt,
+          createdAt: item.createdAt,
+          author: item.submittedBy,
+        }));
+        setPendingNews(formatted);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setIsLoadingPending(false);
+    }
+  }, [isAdmin]);
+
+  const handleApproveNews = async (id: string) => {
+    try {
+      const res = await approveNewsItemAction(id);
+      if (res.success) {
+        toast({
+          title: "Approved",
+          description: "News item approved and published.",
+          type: "success",
+        });
+        setPendingNews((prev) => prev.filter((p) => p.id !== id));
+      } else {
+        toast({
+          title: "Error",
+          description: res.error || "Failed to approve news item.",
+          type: "danger",
+        });
+      }
+    } catch {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        type: "danger",
+      });
+    }
+  };
+
+  const handleRejectNews = async (id: string) => {
+    try {
+      const res = await rejectNewsItemAction(id);
+      if (res.success) {
+        toast({
+          title: "Rejected",
+          description: "News item rejected.",
+          type: "info",
+        });
+        setPendingNews((prev) => prev.filter((p) => p.id !== id));
+      } else {
+        toast({
+          title: "Error",
+          description: res.error || "Failed to reject news item.",
+          type: "danger",
+        });
+      }
+    } catch {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        type: "danger",
+      });
+    }
+  };
+
+  const handleLoadMoreNews = async () => {
+    if (!newsCursor || isLoadingMoreNews) return;
+
+    setIsLoadingMoreNews(true);
+    try {
+      const res = await loadMoreNewsAction({
+        cursor: newsCursor,
+        sourceFilter: newsFilter === "pending" ? "all" : newsFilter,
+        limit: 15,
+      });
+      if (res.success && res.data) {
+        setNewsItems((prev) => [...prev, ...res.data!.items]);
+        setNewsCursor(res.data.nextCursor);
+        setNewsHasMore(res.data.hasMore);
+      }
+    } catch (err) {
+      console.error("Load more news error:", err);
+    } finally {
+      setIsLoadingMoreNews(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
       {/* 1. DESKTOP STICKY SIDEBAR NAVIGATION */}
@@ -260,7 +406,45 @@ export function KanongramClient({
               )}
             </button>
 
-            {/* 2. People */}
+            {/* 2. News */}
+            <button
+              type="button"
+              onClick={() => handleTabChange("news")}
+              className={cn(
+                "relative flex w-full cursor-pointer items-center justify-between rounded-none px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
+                activeTab === "news"
+                  ? "text-text font-bold"
+                  : "text-muted hover:text-text hover:bg-surface-2/50"
+              )}
+            >
+              {activeTab === "news" && (
+                <motion.div
+                  layoutId={
+                    prefersReduced ? undefined : "kanongram-desktop-active-pill"
+                  }
+                  className="border-border border-l-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-l-[3px] shadow-xs"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
+              )}
+              <div className="relative z-10 flex items-center gap-2.5">
+                <motion.div
+                  whileTap={{ scale: 0.82, rotate: -6 }}
+                  whileHover={{ scale: 1.15 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                  className="shrink-0"
+                >
+                  <Newspaper className="text-brand-orange h-4 w-4" />
+                </motion.div>
+                <span>News</span>
+              </div>
+              {newsItems.length > 0 && (
+                <span className="text-muted border-border/70 bg-surface relative z-10 rounded-none px-1.5 py-0.5 font-mono text-[10px]">
+                  {newsItems.length}
+                </span>
+              )}
+            </button>
+
+            {/* 3. People */}
             <button
               type="button"
               onClick={() => handleTabChange("people")}
@@ -428,6 +612,37 @@ export function KanongramClient({
               <Rss className="text-brand-orange h-3.5 w-3.5" />
             </motion.div>
             <span className="relative z-10">Community</span>
+          </button>
+
+          {/* News */}
+          <button
+            type="button"
+            onClick={() => handleTabChange("news")}
+            className={cn(
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-none px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
+              activeTab === "news"
+                ? "text-text font-bold"
+                : "text-muted hover:text-text hover:bg-surface-2/50"
+            )}
+          >
+            {activeTab === "news" && (
+              <motion.div
+                layoutId={
+                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
+                }
+                className="border-border border-b-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-b-2 shadow-xs"
+                transition={{ type: "spring", stiffness: 450, damping: 32 }}
+              />
+            )}
+            <motion.div
+              whileTap={{ scale: 0.82, rotate: -6 }}
+              whileHover={{ scale: 1.15 }}
+              transition={{ type: "spring", stiffness: 500, damping: 15 }}
+              className="relative z-10 shrink-0"
+            >
+              <Newspaper className="text-brand-orange h-3.5 w-3.5" />
+            </motion.div>
+            <span className="relative z-10">News</span>
           </button>
 
           {/* People */}
@@ -780,7 +995,212 @@ export function KanongramClient({
             </div>
           )}
 
-          {/* VIEW: 2. PEOPLE SEARCH TAB */}
+          {/* VIEW: 2. NEWS TAB */}
+          {activeTab === "news" && (
+            <div className="space-y-6">
+              {/* Header Bar with Sub-tabs and Submit News CTA */}
+              <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-none border p-3.5 sm:flex-row sm:items-center">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Newspaper className="text-brand-orange h-4 w-4" />
+                    <span className="text-text-secondary font-mono text-xs font-medium">
+                      Industry & Community Dispatches
+                    </span>
+                  </div>
+
+                  {/* Mobile Submit News Button */}
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      if (!currentUserId) {
+                        toast({
+                          title: "Login Required",
+                          description: "Please sign in to submit news.",
+                          type: "danger",
+                        });
+                        return;
+                      }
+                      setIsSubmitNewsOpen(true);
+                    }}
+                    className="gap-1.5 font-semibold sm:hidden"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Submit</span>
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                  {/* News Subtab Filter Pills */}
+                  <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-none border p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setNewsFilter("all")}
+                      className={cn(
+                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
+                        newsFilter === "all"
+                          ? "bg-surface text-text shadow-xs"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewsFilter("aggregated")}
+                      className={cn(
+                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
+                        newsFilter === "aggregated"
+                          ? "bg-surface text-text shadow-xs"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      Aggregated
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewsFilter("community")}
+                      className={cn(
+                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
+                        newsFilter === "community"
+                          ? "bg-surface text-text shadow-xs"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      Community
+                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewsFilter("pending");
+                          loadPendingSubmissions();
+                        }}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-1 rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
+                          newsFilter === "pending"
+                            ? "bg-surface text-text shadow-xs"
+                            : "text-muted hover:text-text"
+                        )}
+                      >
+                        <span>Review Queue</span>
+                        {pendingNews.length > 0 && (
+                          <span className="border-amber/40 bg-amber/20 text-amber py-0.2 rounded-none px-1 font-mono text-[9px] font-bold">
+                            {pendingNews.length}
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Desktop Submit News Button */}
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      if (!currentUserId) {
+                        toast({
+                          title: "Login Required",
+                          description: "Please sign in to submit news.",
+                          type: "danger",
+                        });
+                        return;
+                      }
+                      setIsSubmitNewsOpen(true);
+                    }}
+                    className="hidden gap-1.5 font-semibold sm:inline-flex"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Submit News</span>
+                  </Button>
+                </div>
+              </div>
+
+              {/* News Items List */}
+              {isLoadingPending && newsFilter === "pending" ? (
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border p-12 text-center shadow-xs">
+                  <Loader2 className="text-brand-orange mb-3 h-8 w-8 animate-spin" />
+                  <h4 className="text-text text-sm font-semibold">
+                    Loading Review Queue...
+                  </h4>
+                  <p className="text-muted mx-auto mt-1 max-w-sm text-xs">
+                    Fetching pending submissions awaiting moderation.
+                  </p>
+                </div>
+              ) : displayedNews.length === 0 ? (
+                <div className="border-border bg-surface rounded-none border p-12 text-center shadow-xs">
+                  <Newspaper className="text-muted mx-auto mb-3 h-8 w-8" />
+                  <h4 className="text-text text-sm font-semibold">
+                    {newsFilter === "pending"
+                      ? "No pending submissions"
+                      : "No news items found"}
+                  </h4>
+                  <p className="text-muted mx-auto mt-1 max-w-sm text-xs">
+                    {newsFilter === "pending"
+                      ? "The review queue is currently clear."
+                      : newsFilter === "aggregated"
+                        ? "No aggregated RSS articles available at this time. Run 'import:news' to fetch latest dispatches."
+                        : "No community submissions found. Be the first to submit news!"}
+                  </p>
+                </div>
+              ) : (
+                <StaggerList className="space-y-4">
+                  {displayedNews.map((item) => (
+                    <NewsCard
+                      key={item.id}
+                      item={item}
+                      onApprove={
+                        newsFilter === "pending" ? handleApproveNews : undefined
+                      }
+                      onReject={
+                        newsFilter === "pending" ? handleRejectNews : undefined
+                      }
+                      isModeration={newsFilter === "pending"}
+                    />
+                  ))}
+                </StaggerList>
+              )}
+
+              {/* Load More Button */}
+              {newsFilter !== "pending" && newsHasMore && (
+                <div className="flex justify-center pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleLoadMoreNews}
+                    disabled={isLoadingMoreNews}
+                    className="border-border bg-surface text-text hover:bg-surface-2 rounded-none px-6 text-xs font-semibold"
+                  >
+                    {isLoadingMoreNews ? (
+                      <>
+                        <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                        <span>Loading Dispatches...</span>
+                      </>
+                    ) : (
+                      <span>Load More News</span>
+                    )}
+                  </Button>
+                </div>
+              )}
+
+              {/* Submit News Dialog */}
+              <SubmitNewsDialog
+                open={isSubmitNewsOpen}
+                onOpenChange={setIsSubmitNewsOpen}
+                currentUserId={currentUserId}
+                onSubmitted={() => {
+                  if (isAdmin) {
+                    loadPendingSubmissions();
+                  }
+                }}
+              />
+            </div>
+          )}
+
+          {/* VIEW: 3. PEOPLE SEARCH TAB */}
           {activeTab === "people" && (
             <div className="space-y-4">
               {/* Search Input Bar */}

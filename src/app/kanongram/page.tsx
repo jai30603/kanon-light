@@ -31,6 +31,8 @@ import {
   listConversations,
   listMessageRequests,
 } from "@/features/chats/queries";
+import { listNews } from "@/features/news/queries";
+import { isUserAdmin } from "@/features/news/admin";
 
 export default async function KanongramPage({
   searchParams,
@@ -40,6 +42,12 @@ export default async function KanongramPage({
   const initialTab = params.tab || "community";
   const currentTrailerType = params.type || "all";
   const showDevBanner = isDevUnpublishedMode();
+  const isAdmin = session?.user
+    ? isUserAdmin({
+        id: session.user.id,
+        email: session.user.email,
+      })
+    : false;
 
   const [
     feedData,
@@ -47,6 +55,7 @@ export default async function KanongramPage({
     newReleasesData,
     conversationsData,
     requestsData,
+    newsData,
   ] = await Promise.all([
     getGlobalFeed({
       limit: 20,
@@ -70,6 +79,10 @@ export default async function KanongramPage({
     session?.user.id
       ? listMessageRequests(session.user.id)
       : Promise.resolve([]),
+    listNews({ limit: 20 }).catch((err) => {
+      console.warn("Failed to load news (table may not be migrated yet):", err);
+      return { items: [], nextCursor: null, hasMore: false };
+    }),
   ]);
 
   return (
@@ -83,6 +96,7 @@ export default async function KanongramPage({
           initialData={feedData}
           currentUserId={session?.user.id || null}
           initialTab={
+            initialTab === "news" ||
             initialTab === "people" ||
             initialTab === "trailers" ||
             initialTab === "chats"
@@ -94,6 +108,8 @@ export default async function KanongramPage({
           currentTrailerType={currentTrailerType}
           initialConversations={conversationsData}
           initialRequests={requestsData}
+          initialNewsData={newsData}
+          isAdmin={isAdmin}
         />
       </div>
     </div>
