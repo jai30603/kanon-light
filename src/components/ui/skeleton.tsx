@@ -7,7 +7,7 @@ function Skeleton({
   return (
     <div
       className={cn(
-        "bg-surface-2 border-border/40 animate-pulse rounded-[var(--radius-button)] border",
+        "bg-surface-2 border-border/40 animate-pulse rounded-none border",
         className
       )}
       {...props}

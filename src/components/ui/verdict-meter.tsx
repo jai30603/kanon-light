@@ -37,7 +37,7 @@ export function VerdictMeter({
     return (
       <div
         className={cn(
-          "border-border bg-surface flex flex-col space-y-4 rounded-[var(--radius-panel)] border p-5 select-none",
+          "border-border bg-surface border-l-brand-orange flex flex-col space-y-4 rounded-none border border-l-[3px] p-5 select-none",
           className
         )}
       >
@@ -58,7 +58,7 @@ export function VerdictMeter({
         </div>
 
         <div className="flex flex-col items-center justify-center space-y-3 py-6 text-center">
-          <div className="bg-surface-2 text-text-secondary border-border flex h-12 w-12 items-center justify-center rounded-full border shadow-xs">
+          <div className="bg-surface-2 text-text-secondary border-border flex h-12 w-12 items-center justify-center rounded-none border shadow-xs">
             <Gauge className="text-muted h-6 w-6" />
           </div>
           <div className="space-y-1">
@@ -105,7 +105,7 @@ export function VerdictMeter({
   return (
     <div
       className={cn(
-        "border-border bg-surface flex flex-col space-y-4 rounded-[var(--radius-panel)] border p-5 select-none",
+        "border-border bg-surface border-l-brand-orange flex flex-col space-y-4 rounded-none border border-l-[3px] p-5 select-none",
         className
       )}
     >
@@ -126,41 +126,28 @@ export function VerdictMeter({
         </div>
       </div>
 
-      {/* Semicircle Gauge (Option A: Brand Gradient Filled Track) */}
+      {/* Semicircle Gauge (Solid Flat Matte Orange Track) */}
       <div className="relative mx-auto flex w-full max-w-[240px] flex-col items-center justify-center pt-2 pb-1">
         <svg
           viewBox="0 0 200 115"
           className="h-auto w-full max-w-[220px] overflow-visible"
         >
-          <defs>
-            <linearGradient
-              id="brandVerdictArc"
-              x1="0%"
-              y1="0%"
-              x2="100%"
-              y2="0%"
-            >
-              <stop offset="0%" stopColor="var(--brand-orange)" />
-              <stop offset="100%" stopColor="var(--brand-red)" />
-            </linearGradient>
-          </defs>
-
           {/* Background Arc Track */}
           <path
             d="M 26 105 A 74 74 0 0 1 174 105"
             fill="none"
             stroke="var(--surface-2)"
             strokeWidth="14"
-            strokeLinecap="round"
+            strokeLinecap="butt"
           />
 
-          {/* Smooth Filled Brand Gradient Arc Track */}
+          {/* Smooth Filled Solid Matte Orange Arc Track */}
           <motion.path
             d="M 26 105 A 74 74 0 0 1 174 105"
             fill="none"
-            stroke="url(#brandVerdictArc)"
+            stroke="var(--brand-orange)"
             strokeWidth="14"
-            strokeLinecap="round"
+            strokeLinecap="butt"
             strokeDasharray={arcLength}
             initial={{ strokeDashoffset: arcLength }}
             animate={{ strokeDashoffset }}
@@ -198,11 +185,11 @@ export function VerdictMeter({
             return (
               <div
                 key={lvl}
-                className="bg-surface-2/60 border-border/50 flex items-center justify-between gap-3 rounded-[var(--radius-button)] border px-3 py-1.5 text-xs"
+                className="bg-surface-2/60 border-border/50 flex items-center justify-between gap-3 rounded-none border px-3 py-1.5 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div
-                    className="h-2 w-2 shrink-0 rounded-full shadow-xs"
+                    className="h-2 w-2 shrink-0 rounded-none shadow-xs"
                     style={{ backgroundColor: option.colorVar }}
                   />
                   <span className="text-text font-medium whitespace-nowrap">

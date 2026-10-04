@@ -173,13 +173,13 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
                   handleInputChange("");
                   inputRef.current?.focus();
                 }}
-                className="text-muted hover:text-text cursor-pointer rounded p-0.5 text-xs transition-colors"
+                className="text-muted hover:text-text cursor-pointer rounded-none p-0.5 text-xs transition-colors"
                 aria-label="Clear search input"
               >
                 Clear
               </button>
             )}
-            <kbd className="border-border bg-surface text-muted hidden items-center rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
+            <kbd className="border-border bg-surface text-muted hidden items-center rounded-none border px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
               ESC
             </kbd>
           </div>
@@ -205,12 +205,12 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
                 {[...Array(3)].map((_, i) => (
                   <div
                     key={i}
-                    className="border-border/50 bg-surface-2/40 flex h-14 animate-pulse items-center gap-3 rounded-[var(--radius-button)] border p-2"
+                    className="border-border/50 bg-surface-2/40 flex h-14 animate-pulse items-center gap-3 rounded-none border p-2"
                   >
-                    <div className="bg-surface-2 h-10 w-8 rounded-[4px]" />
+                    <div className="bg-surface-2 h-10 w-8 rounded-none" />
                     <div className="flex-1 space-y-1.5">
-                      <div className="bg-surface-2 h-3.5 w-1/2 rounded" />
-                      <div className="bg-surface-2 h-2.5 w-1/4 rounded" />
+                      <div className="bg-surface-2 h-3.5 w-1/2 rounded-none" />
+                      <div className="bg-surface-2 h-2.5 w-1/4 rounded-none" />
                     </div>
                   </div>
                 ))}
@@ -240,7 +240,7 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
                       onClick={() => handleSelect(title.slug)}
                       onMouseEnter={() => setSelectedIndex(idx)}
                       className={cn(
-                        "group focus-visible:ring-primary flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-button)] p-2 text-left transition-colors focus-visible:ring-1 focus-visible:outline-none",
+                        "group focus-visible:ring-primary flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 rounded-none p-2 text-left transition-colors focus-visible:ring-1 focus-visible:outline-none",
                         isSelected
                           ? "bg-surface-2 text-text"
                           : "hover:bg-surface-2/60 text-text-secondary"

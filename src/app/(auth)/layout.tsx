@@ -14,7 +14,7 @@ export default function AuthLayout({
         </div>
 
         {/* Card Container */}
-        <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-6 shadow-sm sm:p-8">
+        <div className="border-border bg-surface border-l-brand-orange rounded-none border border-l-[3px] p-6 shadow-sm sm:p-8">
           {children}
         </div>
       </div>

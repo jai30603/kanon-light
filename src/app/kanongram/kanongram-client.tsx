@@ -206,10 +206,10 @@ export function KanongramClient({
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
       {/* 1. DESKTOP STICKY SIDEBAR NAVIGATION */}
       <aside className="hidden w-64 shrink-0 space-y-4 lg:sticky lg:top-20 lg:block">
-        <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-4 shadow-xs">
+        <div className="border-border bg-surface rounded-none border p-4 shadow-xs">
           {/* Brand & Section Header */}
           <div className="border-border/70 mb-4 flex items-center gap-3 border-b pb-3.5">
-            <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-button)] border shadow-xs">
+            <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-none border shadow-xs">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
@@ -227,9 +227,9 @@ export function KanongramClient({
               type="button"
               onClick={() => handleTabChange("community")}
               className={cn(
-                "relative flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
+                "relative flex w-full cursor-pointer items-center justify-between rounded-none px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
                 activeTab === "community"
-                  ? "text-text"
+                  ? "text-text font-bold"
                   : "text-muted hover:text-text hover:bg-surface-2/50"
               )}
             >
@@ -238,7 +238,7 @@ export function KanongramClient({
                   layoutId={
                     prefersReduced ? undefined : "kanongram-desktop-active-pill"
                   }
-                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                  className="border-border border-l-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-l-[3px] shadow-xs"
                   transition={{ type: "spring", stiffness: 450, damping: 32 }}
                 />
               )}
@@ -254,7 +254,7 @@ export function KanongramClient({
                 <span>Community</span>
               </div>
               {posts.length > 0 && (
-                <span className="text-muted border-border/70 bg-surface relative z-10 rounded px-1.5 py-0.5 font-mono text-[10px]">
+                <span className="text-muted border-border/70 bg-surface relative z-10 rounded-none px-1.5 py-0.5 font-mono text-[10px]">
                   {posts.length}
                 </span>
               )}
@@ -265,9 +265,9 @@ export function KanongramClient({
               type="button"
               onClick={() => handleTabChange("people")}
               className={cn(
-                "relative flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
+                "relative flex w-full cursor-pointer items-center justify-between rounded-none px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
                 activeTab === "people"
-                  ? "text-text"
+                  ? "text-text font-bold"
                   : "text-muted hover:text-text hover:bg-surface-2/50"
               )}
             >
@@ -276,7 +276,7 @@ export function KanongramClient({
                   layoutId={
                     prefersReduced ? undefined : "kanongram-desktop-active-pill"
                   }
-                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                  className="border-border border-l-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-l-[3px] shadow-xs"
                   transition={{ type: "spring", stiffness: 450, damping: 32 }}
                 />
               )}
@@ -298,9 +298,9 @@ export function KanongramClient({
               type="button"
               onClick={() => handleTabChange("trailers")}
               className={cn(
-                "relative flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
+                "relative flex w-full cursor-pointer items-center justify-between rounded-none px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
                 activeTab === "trailers"
-                  ? "text-text"
+                  ? "text-text font-bold"
                   : "text-muted hover:text-text hover:bg-surface-2/50"
               )}
             >
@@ -309,7 +309,7 @@ export function KanongramClient({
                   layoutId={
                     prefersReduced ? undefined : "kanongram-desktop-active-pill"
                   }
-                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                  className="border-border border-l-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-l-[3px] shadow-xs"
                   transition={{ type: "spring", stiffness: 450, damping: 32 }}
                 />
               )}
@@ -325,12 +325,12 @@ export function KanongramClient({
                 <span>Trailers</span>
               </div>
               {newReleases && newReleases.length > 0 ? (
-                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange relative z-10 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase">
+                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange relative z-10 rounded-none px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase">
                   New
                 </span>
               ) : (
                 trailersData && (
-                  <span className="text-muted border-border/70 bg-surface relative z-10 rounded px-1.5 py-0.5 font-mono text-[10px]">
+                  <span className="text-muted border-border/70 bg-surface relative z-10 rounded-none px-1.5 py-0.5 font-mono text-[10px]">
                     {trailersData.totalCount}
                   </span>
                 )
@@ -339,14 +339,14 @@ export function KanongramClient({
 
             {/* 4. Groups (Reserved / Coming Soon) */}
             <div
-              className="text-muted/60 border-border/40 bg-surface-2/30 flex cursor-not-allowed items-center justify-between rounded-[var(--radius-button)] border px-3 py-2 text-xs font-medium opacity-60 select-none"
+              className="text-muted/60 border-border/40 bg-surface-2/30 flex cursor-not-allowed items-center justify-between rounded-none border px-3 py-2 text-xs font-medium opacity-60 select-none"
               title="Groups feature coming soon with Chats"
             >
               <div className="flex items-center gap-2.5">
                 <UsersRound className="h-4 w-4" />
                 <span>Groups</span>
               </div>
-              <span className="border-border/60 bg-surface-2 text-muted py-0.2 rounded px-1.5 font-mono text-[9px] uppercase">
+              <span className="border-border/60 bg-surface-2 text-muted py-0.2 rounded-none px-1.5 font-mono text-[9px] uppercase">
                 Soon
               </span>
             </div>
@@ -356,9 +356,9 @@ export function KanongramClient({
               type="button"
               onClick={() => handleTabChange("chats")}
               className={cn(
-                "relative flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
+                "relative flex w-full cursor-pointer items-center justify-between rounded-none px-3 py-2 text-xs font-semibold transition-colors duration-200 select-none",
                 activeTab === "chats"
-                  ? "text-text"
+                  ? "text-text font-bold"
                   : "text-muted hover:text-text hover:bg-surface-2/50"
               )}
             >
@@ -367,7 +367,7 @@ export function KanongramClient({
                   layoutId={
                     prefersReduced ? undefined : "kanongram-desktop-active-pill"
                   }
-                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                  className="border-border border-l-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-l-[3px] shadow-xs"
                   transition={{ type: "spring", stiffness: 450, damping: 32 }}
                 />
               )}
@@ -383,12 +383,12 @@ export function KanongramClient({
                 <span>Chats</span>
               </div>
               {initialRequests.length > 0 ? (
-                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange relative z-10 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold">
+                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange relative z-10 rounded-none px-1.5 py-0.5 font-mono text-[9px] font-bold">
                   {initialRequests.length}
                 </span>
               ) : (
                 initialConversations.some((c) => c.isUnread) && (
-                  <span className="bg-primary relative z-10 h-2 w-2 rounded-full" />
+                  <span className="bg-primary relative z-10 h-2 w-2 rounded-none" />
                 )
               )}
             </button>
@@ -397,16 +397,16 @@ export function KanongramClient({
       </aside>
 
       {/* 2. MOBILE TOP NAVIGATION ROW (< lg) */}
-      <div className="border-border bg-surface block rounded-[var(--radius-panel)] border p-2.5 shadow-xs lg:hidden">
+      <div className="border-border bg-surface block rounded-none border p-2.5 shadow-xs lg:hidden">
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {/* Community */}
           <button
             type="button"
             onClick={() => handleTabChange("community")}
             className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-none px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
               activeTab === "community"
-                ? "text-text"
+                ? "text-text font-bold"
                 : "text-muted hover:text-text hover:bg-surface-2/50"
             )}
           >
@@ -415,7 +415,7 @@ export function KanongramClient({
                 layoutId={
                   prefersReduced ? undefined : "kanongram-mobile-active-pill"
                 }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                className="border-border border-b-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-b-2 shadow-xs"
                 transition={{ type: "spring", stiffness: 450, damping: 32 }}
               />
             )}
@@ -435,9 +435,9 @@ export function KanongramClient({
             type="button"
             onClick={() => handleTabChange("people")}
             className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-none px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
               activeTab === "people"
-                ? "text-text"
+                ? "text-text font-bold"
                 : "text-muted hover:text-text hover:bg-surface-2/50"
             )}
           >
@@ -446,7 +446,7 @@ export function KanongramClient({
                 layoutId={
                   prefersReduced ? undefined : "kanongram-mobile-active-pill"
                 }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                className="border-border border-b-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-b-2 shadow-xs"
                 transition={{ type: "spring", stiffness: 450, damping: 32 }}
               />
             )}
@@ -466,9 +466,9 @@ export function KanongramClient({
             type="button"
             onClick={() => handleTabChange("trailers")}
             className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-none px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
               activeTab === "trailers"
-                ? "text-text"
+                ? "text-text font-bold"
                 : "text-muted hover:text-text hover:bg-surface-2/50"
             )}
           >
@@ -477,7 +477,7 @@ export function KanongramClient({
                 layoutId={
                   prefersReduced ? undefined : "kanongram-mobile-active-pill"
                 }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                className="border-border border-b-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-b-2 shadow-xs"
                 transition={{ type: "spring", stiffness: 450, damping: 32 }}
               />
             )}
@@ -491,7 +491,7 @@ export function KanongramClient({
             </motion.div>
             <span className="relative z-10">Trailers</span>
             {newReleases && newReleases.length > 0 && (
-              <span className="bg-brand-orange relative z-10 h-1.5 w-1.5 rounded-full" />
+              <span className="bg-brand-orange relative z-10 h-1.5 w-1.5 rounded-none" />
             )}
           </button>
 
@@ -500,9 +500,9 @@ export function KanongramClient({
             type="button"
             onClick={() => handleTabChange("chats")}
             className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
+              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-none px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
               activeTab === "chats"
-                ? "text-text"
+                ? "text-text font-bold"
                 : "text-muted hover:text-text hover:bg-surface-2/50"
             )}
           >
@@ -511,7 +511,7 @@ export function KanongramClient({
                 layoutId={
                   prefersReduced ? undefined : "kanongram-mobile-active-pill"
                 }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-[var(--radius-button)] border shadow-xs"
+                className="border-border border-b-brand-orange bg-surface-2 absolute inset-0 -z-0 rounded-none border border-b-2 shadow-xs"
                 transition={{ type: "spring", stiffness: 450, damping: 32 }}
               />
             )}
@@ -525,24 +525,24 @@ export function KanongramClient({
             </motion.div>
             <span className="relative z-10">Chats</span>
             {initialRequests.length > 0 ? (
-              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 relative z-10 rounded px-1 font-mono text-[8px] font-bold">
+              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 relative z-10 rounded-none px-1 font-mono text-[8px] font-bold">
                 {initialRequests.length}
               </span>
             ) : (
               initialConversations.some((c) => c.isUnread) && (
-                <span className="bg-primary relative z-10 h-1.5 w-1.5 rounded-full" />
+                <span className="bg-primary relative z-10 h-1.5 w-1.5 rounded-none" />
               )
             )}
           </button>
 
           {/* Groups (Soon) */}
           <div
-            className="text-muted/60 border-border/40 bg-surface-2/30 flex shrink-0 cursor-not-allowed items-center gap-1.5 rounded-[var(--radius-button)] border px-2.5 py-1.5 text-xs font-medium opacity-60 select-none"
+            className="text-muted/60 border-border/40 bg-surface-2/30 flex shrink-0 cursor-not-allowed items-center gap-1.5 rounded-none border px-2.5 py-1.5 text-xs font-medium opacity-60 select-none"
             title="Groups feature coming soon with Chats"
           >
             <UsersRound className="h-3.5 w-3.5" />
             <span>Groups</span>
-            <span className="border-border/60 bg-surface-2 text-muted py-0.2 rounded px-1 font-mono text-[8px] uppercase">
+            <span className="border-border/60 bg-surface-2 text-muted py-0.2 rounded-none px-1 font-mono text-[8px] uppercase">
               Soon
             </span>
           </div>
@@ -556,7 +556,7 @@ export function KanongramClient({
           {activeTab === "community" && (
             <div className="space-y-6">
               {/* Feed Filter & Create Header Bar */}
-              <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-panel)] border p-3.5 sm:flex-row sm:items-center">
+              <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-none border p-3.5 sm:flex-row sm:items-center">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-text-secondary font-mono text-xs font-medium">
                     Timeline Activity
@@ -587,12 +587,12 @@ export function KanongramClient({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                   {/* Filter Pills */}
-                  <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-[var(--radius-button)] border p-0.5">
+                  <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-none border p-0.5">
                     <button
                       type="button"
                       onClick={() => setFeedFilter("all")}
                       className={cn(
-                        "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
                         feedFilter === "all"
                           ? "bg-surface text-text shadow-xs"
                           : "text-muted hover:text-text"
@@ -604,7 +604,7 @@ export function KanongramClient({
                       type="button"
                       onClick={() => setFeedFilter("text_post")}
                       className={cn(
-                        "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
                         feedFilter === "text_post"
                           ? "bg-surface text-text shadow-xs"
                           : "text-muted hover:text-text"
@@ -616,7 +616,7 @@ export function KanongramClient({
                       type="button"
                       onClick={() => setFeedFilter("review")}
                       className={cn(
-                        "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
                         feedFilter === "review"
                           ? "bg-surface text-text shadow-xs"
                           : "text-muted hover:text-text"
@@ -628,7 +628,7 @@ export function KanongramClient({
                       type="button"
                       onClick={() => setFeedFilter("collection")}
                       className={cn(
-                        "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
                         feedFilter === "collection"
                           ? "bg-surface text-text shadow-xs"
                           : "text-muted hover:text-text"
@@ -664,8 +664,8 @@ export function KanongramClient({
 
               {/* Post Feed List */}
               {filteredPosts.length === 0 ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center">
-                  <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-full">
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border border-dashed p-12 text-center">
+                  <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-none">
                     <MessageSquare className="h-6 w-6" />
                   </div>
                   <h3 className="font-heading text-text text-base font-bold">
@@ -746,7 +746,7 @@ export function KanongramClient({
                         <PressableCard
                           key={post.id}
                           elevation="sm"
-                          className="rounded-[var(--radius-card)]"
+                          className="rounded-none"
                         >
                           {cardContent}
                         </PressableCard>
@@ -784,7 +784,7 @@ export function KanongramClient({
           {activeTab === "people" && (
             <div className="space-y-4">
               {/* Search Input Bar */}
-              <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-4 shadow-xs">
+              <div className="border-border bg-surface rounded-none border p-4 shadow-xs">
                 <div className="relative flex items-center">
                   <Search className="text-muted pointer-events-none absolute left-3.5 h-4 w-4" />
                   <input
@@ -792,7 +792,7 @@ export function KanongramClient({
                     value={peopleQuery}
                     onChange={(e) => handlePeopleInputChange(e.target.value)}
                     placeholder="Search members by username or display name..."
-                    className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus:ring-primary/20 w-full rounded-[var(--radius-input)] border py-2.5 pr-4 pl-10 text-sm transition-colors focus:ring-2 focus:outline-none"
+                    className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus:ring-primary/20 w-full rounded-none border py-2.5 pr-4 pl-10 text-sm transition-colors focus:ring-2 focus:outline-none"
                   />
                   {isSearchingPeople && (
                     <Loader2 className="text-muted absolute right-3.5 h-4 w-4 animate-spin" />
@@ -802,8 +802,8 @@ export function KanongramClient({
 
               {/* People Results / Guidance */}
               {!hasSearchedPeople || peopleQuery.trim().length < 2 ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-10 text-center">
-                  <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-full">
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border border-dashed p-10 text-center">
+                  <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-none">
                     <Users className="h-5 w-5" />
                   </div>
                   <h3 className="font-heading text-text text-sm font-bold">
@@ -815,8 +815,8 @@ export function KanongramClient({
                   </p>
                 </div>
               ) : peopleResults.length === 0 && !isSearchingPeople ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-10 text-center">
-                  <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-full">
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border border-dashed p-10 text-center">
+                  <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-none">
                     <Search className="h-5 w-5" />
                   </div>
                   <h3 className="font-heading text-text text-base font-bold">
@@ -838,11 +838,11 @@ export function KanongramClient({
                       <PressableCard
                         key={user.id}
                         elevation="sm"
-                        className="rounded-[var(--radius-card)]"
+                        className="rounded-none"
                       >
                         <Link
                           href={`/u/${user.username}`}
-                          className="border-border bg-surface hover:border-primary/50 hover:bg-surface-2/40 group flex h-full items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-4 shadow-xs transition-all"
+                          className="border-border bg-surface hover:border-primary/50 hover:bg-surface-2/40 group flex h-full items-center justify-between gap-3.5 rounded-none border p-4 shadow-xs transition-all"
                         >
                           <div className="flex min-w-0 items-center gap-3.5">
                             <UserAvatar
@@ -857,7 +857,7 @@ export function KanongramClient({
                                 </span>
                                 {user.isPrivate && (
                                   <span
-                                    className="border-border/80 bg-surface-2 text-muted py-0.2 inline-flex items-center gap-1 rounded border px-1.5 font-mono text-[9px]"
+                                    className="border-border/80 bg-surface-2 text-muted py-0.2 inline-flex items-center gap-1 rounded-none border px-1.5 font-mono text-[9px]"
                                     title="Private profile"
                                   >
                                     <Lock className="h-2.5 w-2.5" />
@@ -933,7 +933,7 @@ export function KanongramClient({
           }
           setIsCreateOpen(true);
         }}
-        className="bg-primary hover:bg-primary/90 focus:ring-primary/50 fixed right-5 bottom-20 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-white shadow-xl transition-transform hover:scale-105 focus:ring-2 focus:outline-none active:scale-95 sm:hidden"
+        className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary/40 focus:ring-primary/50 fixed right-5 bottom-20 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-none border shadow-xl transition-transform hover:scale-105 focus:ring-2 focus:outline-none active:scale-95 sm:hidden"
         aria-label="Create new post"
       >
         <Plus className="h-6 w-6" />

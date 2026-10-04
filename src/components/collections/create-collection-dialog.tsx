@@ -82,7 +82,7 @@ export function CreateCollectionDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {error && (
-            <div className="border-danger/30 bg-danger/10 text-danger rounded-[var(--radius-button)] border p-2.5 text-xs">
+            <div className="border-danger/30 bg-danger/10 text-danger rounded-none border p-2.5 text-xs">
               {error}
             </div>
           )}
@@ -131,7 +131,7 @@ export function CreateCollectionDialog({
           </div>
 
           {/* Visibility Toggle */}
-          <div className="border-border/60 bg-surface-2/40 flex items-center justify-between rounded-[var(--radius-button)] border p-3">
+          <div className="border-border/60 bg-surface-2/40 flex items-center justify-between rounded-none border p-3">
             <div className="flex items-center gap-2.5">
               {isPublic ? (
                 <Globe className="text-primary h-4 w-4 shrink-0" />

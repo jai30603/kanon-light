@@ -87,11 +87,11 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
         <button
           type="button"
           aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ""}`}
-          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors focus-visible:ring-1 focus-visible:outline-none"
+          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-none border transition-colors focus-visible:ring-1 focus-visible:outline-none"
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[9px] font-extrabold shadow-sm">
+            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-none px-1 font-mono text-[9px] font-extrabold shadow-sm">
               {badgeText}
             </span>
           )}
@@ -110,7 +110,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
               Notifications
             </h3>
             {unreadCount > 0 && (
-              <span className="bg-primary/15 text-primary border-primary/30 py-0.2 rounded-full border px-1.5 font-mono text-[10px] font-bold">
+              <span className="bg-primary/15 text-primary border-primary/30 py-0.2 rounded-none border px-1.5 font-mono text-[10px] font-bold">
                 {unreadCount} new
               </span>
             )}
@@ -221,7 +221,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
 
                   {/* Unread indicator */}
                   {!n.isRead && (
-                    <div className="bg-primary mt-1.5 h-2 w-2 shrink-0 rounded-full" />
+                    <div className="bg-primary mt-1.5 h-2 w-2 shrink-0 rounded-none" />
                   )}
                 </div>
               );

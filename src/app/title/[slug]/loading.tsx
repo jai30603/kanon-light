@@ -6,7 +6,7 @@ export default function TitleLoading() {
       {/* Hero Skeleton */}
       <section className="border-border bg-surface/50 border-b px-4 py-10 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 md:flex-row">
-          <Skeleton className="mx-auto aspect-[2/3] w-44 shrink-0 rounded-[var(--radius-card)] md:mx-0 md:w-56" />
+          <Skeleton className="mx-auto aspect-[2/3] w-44 shrink-0 rounded-none md:mx-0 md:w-56" />
           <div className="w-full flex-1 space-y-4">
             <div className="flex gap-2">
               <Skeleton className="h-6 w-16" />
@@ -30,12 +30,12 @@ export default function TitleLoading() {
       {/* Main Grid Skeleton */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
-          <Skeleton className="h-32 w-full rounded-[var(--radius-card)]" />
-          <Skeleton className="h-48 w-full rounded-[var(--radius-card)]" />
+          <Skeleton className="h-32 w-full rounded-none" />
+          <Skeleton className="h-48 w-full rounded-none" />
         </div>
         <div className="space-y-6 lg:col-span-4">
-          <Skeleton className="h-64 w-full rounded-[var(--radius-panel)]" />
-          <Skeleton className="h-48 w-full rounded-[var(--radius-panel)]" />
+          <Skeleton className="h-64 w-full rounded-none" />
+          <Skeleton className="h-48 w-full rounded-none" />
         </div>
       </div>
     </div>

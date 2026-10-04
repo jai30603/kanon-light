@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function AccountDeletedPage() {
   return (
     <div className="space-y-4 py-4 text-center">
-      <div className="bg-surface-2 text-text-secondary mx-auto flex h-12 w-12 items-center justify-center rounded-full">
+      <div className="bg-surface-2 text-text-secondary border-border mx-auto flex h-12 w-12 items-center justify-center rounded-none border">
         <CheckCircle2 className="h-6 w-6" />
       </div>
       <div className="space-y-1">

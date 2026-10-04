@@ -40,9 +40,9 @@ export function ReviewPostCard({
     return (
       <Link
         href={`/title/${review.titleSlug}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-[var(--radius-button)] border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-none border p-2.5 text-left shadow-xs transition-all"
       >
-        <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-[var(--radius-button)] shadow-xs">
+        <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none shadow-xs">
           <GeneratedCover
             id={review.titleId}
             title={review.titleName}
@@ -134,7 +134,7 @@ export function ReviewPostCard({
         <div className="flex flex-col items-center">
           <Link
             href={`/title/${review.titleSlug}`}
-            className="group relative block aspect-[2/3] w-40 overflow-hidden rounded-[var(--radius-button)] shadow-xl transition-transform duration-200 hover:scale-[1.03] sm:w-48"
+            className="group border-border relative block aspect-[2/3] w-40 overflow-hidden rounded-none border shadow-md transition-transform duration-200 hover:scale-[1.03] sm:w-48"
           >
             <GeneratedCover
               id={review.titleId}
@@ -174,10 +174,10 @@ export function ReviewPostCard({
         </div>
 
         {/* Review Text Body with Accessible Spoiler Blur Toggle */}
-        <div className="border-border/50 bg-surface-2/40 space-y-2 rounded-[var(--radius-button)] border p-3.5">
+        <div className="border-border/50 bg-surface-2/40 space-y-2 rounded-none border p-3.5">
           {review.containsSpoilers && (
             <div className="border-border/40 flex items-center justify-between border-b pb-2">
-              <span className="border-danger/40 bg-danger/15 text-danger inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase">
+              <span className="border-danger/40 bg-danger/15 text-danger inline-flex items-center gap-1 rounded-none px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase">
                 Contains Spoilers
               </span>
               <button

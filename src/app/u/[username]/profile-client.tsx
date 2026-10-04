@@ -181,7 +181,7 @@ export function ProfileClientView({
                       {profile.displayName}
                     </h1>
                     {profile.isPrivate && (
-                      <span className="bg-surface-2 border-border text-muted flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px]">
+                      <span className="bg-surface-2 border-border text-muted flex items-center gap-1 rounded-none border px-1.5 py-0.5 font-mono text-[10px]">
                         <Lock className="h-2.5 w-2.5" />
                         <span>Private</span>
                       </span>
@@ -353,8 +353,8 @@ export function ProfileClientView({
           {/* Stats Bar (Shown only if not restricted) */}
           {!isPrivateRestricted && !isBlockedRestricted && (
             <div className="border-border mt-6 grid grid-cols-2 gap-2.5 border-t pt-6 sm:grid-cols-5">
-              <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
-                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+              <div className="border-border bg-surface border-l-brand-orange flex items-center gap-3 rounded-none border border-l-[3px] p-3">
+                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-none border">
                   <Tv className="h-4 w-4" />
                 </div>
                 <div>
@@ -367,8 +367,8 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
-                <div className="bg-cyan/15 border-cyan/30 text-cyan flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+              <div className="border-border bg-surface border-l-cyan flex items-center gap-3 rounded-none border border-l-[3px] p-3">
+                <div className="bg-cyan/15 border-cyan/30 text-cyan flex h-8 w-8 items-center justify-center rounded-none border">
                   <BookOpen className="h-4 w-4" />
                 </div>
                 <div>
@@ -381,8 +381,8 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
-                <div className="bg-amber/15 border-amber/30 text-amber flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+              <div className="border-border bg-surface border-l-amber flex items-center gap-3 rounded-none border border-l-[3px] p-3">
+                <div className="bg-amber/15 border-amber/30 text-amber flex h-8 w-8 items-center justify-center rounded-none border">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
@@ -395,8 +395,8 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              <div className="border-border bg-surface flex items-center gap-3 rounded-[var(--radius-card)] border p-3">
-                <div className="bg-surface-2 border-border text-text flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+              <div className="border-border bg-surface border-l-border flex items-center gap-3 rounded-none border border-l-[3px] p-3">
+                <div className="bg-surface-2 border-border text-text flex h-8 w-8 items-center justify-center rounded-none border">
                   <MessageSquare className="h-4 w-4" />
                 </div>
                 <div>
@@ -409,8 +409,8 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              <div className="border-border bg-surface col-span-2 flex items-center gap-3 rounded-[var(--radius-card)] border p-3 sm:col-span-1">
-                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+              <div className="border-border bg-surface border-l-brand-orange col-span-2 flex items-center gap-3 rounded-none border border-l-[3px] p-3 sm:col-span-1">
+                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-none border">
                   <span className="font-mono text-xs font-extrabold">★</span>
                 </div>
                 <div>
@@ -430,7 +430,7 @@ export function ProfileClientView({
       {/* Blocked or Private Profile Gate */}
       {isBlockedRestricted ? (
         <div className="mx-auto max-w-md px-4 py-16 text-center">
-          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-full border">
+          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-none border">
             <Lock className="text-muted h-6 w-6" />
           </div>
           <h2 className="font-heading text-text mt-4 text-lg font-bold">
@@ -442,7 +442,7 @@ export function ProfileClientView({
         </div>
       ) : isPrivateRestricted ? (
         <div className="mx-auto max-w-md px-4 py-16 text-center">
-          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-full border">
+          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-none border">
             <Lock className="text-muted h-6 w-6" />
           </div>
           <h2 className="font-heading text-text mt-4 text-lg font-bold">
@@ -501,7 +501,7 @@ export function ProfileClientView({
             {/* Library Tab Content */}
             <TabsContent value="library" className="space-y-4">
               {filteredLibrary.length === 0 ? (
-                <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs">
+                <div className="border-border bg-surface text-muted rounded-none border border-dashed p-12 text-center text-xs">
                   No titles in library match this verdict filter.
                 </div>
               ) : (
@@ -509,7 +509,7 @@ export function ProfileClientView({
                   {filteredLibrary.map((item) => (
                     <div
                       key={item.title.id}
-                      className="border-border bg-surface hover:border-primary/40 group flex items-start gap-3.5 rounded-[var(--radius-card)] border p-3.5 transition-colors"
+                      className="border-border bg-surface hover:border-primary/40 group border-l-brand-orange flex items-start gap-3.5 rounded-none border border-l-[3px] p-3.5 transition-colors"
                     >
                       <Link
                         href={`/title/${item.title.slug}`}
@@ -564,7 +564,7 @@ export function ProfileClientView({
             {/* Reviews Tab Content */}
             <TabsContent value="reviews" className="space-y-4">
               {filteredReviews.length === 0 ? (
-                <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs">
+                <div className="border-border bg-surface text-muted rounded-none border border-dashed p-12 text-center text-xs">
                   No reviews match this verdict filter.
                 </div>
               ) : (
@@ -631,7 +631,7 @@ export function ProfileClientView({
                     <Link
                       key={col.id}
                       href={`/collections/${col.id}`}
-                      className="border-border bg-surface hover:border-primary/50 group flex flex-col justify-between rounded-[var(--radius-card)] border p-4 transition-colors"
+                      className="border-border bg-surface hover:border-primary/50 group border-l-cyan flex flex-col justify-between rounded-none border border-l-[3px] p-4 transition-colors"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">

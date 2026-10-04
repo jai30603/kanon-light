@@ -43,9 +43,9 @@ export function VerdictSharePostCard({
     return (
       <Link
         href={`/title/${verdictShare.titleSlug}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-[var(--radius-button)] border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-none border p-2.5 text-left shadow-xs transition-all"
       >
-        <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-[var(--radius-button)] shadow-xs">
+        <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none shadow-xs">
           <GeneratedCover
             id={verdictShare.titleId}
             title={verdictShare.titleName}
@@ -175,7 +175,7 @@ export function VerdictSharePostCard({
         <div className="flex flex-col items-center">
           <Link
             href={`/title/${verdictShare.titleSlug}`}
-            className="group relative block aspect-[2/3] w-36 overflow-hidden rounded-[var(--radius-button)] shadow-xl transition-transform duration-200 hover:scale-[1.03] sm:w-44"
+            className="group border-border relative block aspect-[2/3] w-36 overflow-hidden rounded-none border shadow-md transition-transform duration-200 hover:scale-[1.03] sm:w-44"
           >
             {/* STRICT RULE: Always render GeneratedCover without coverUrl */}
             <GeneratedCover
@@ -210,7 +210,7 @@ export function VerdictSharePostCard({
         </div>
 
         {/* Compact Verdict Score & Breakdown Card */}
-        <div className="border-border/50 bg-surface-2/40 space-y-3 rounded-[var(--radius-button)] border p-3.5">
+        <div className="border-border/50 bg-surface-2/40 space-y-3 rounded-none border p-3.5">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-muted block font-mono text-[10px] tracking-wider uppercase">
@@ -242,11 +242,11 @@ export function VerdictSharePostCard({
                 return (
                   <div
                     key={lvl}
-                    className="bg-surface border-border/40 flex flex-col items-center rounded-[var(--radius-button)] border p-1 text-center"
+                    className="bg-surface border-border/40 flex flex-col items-center rounded-none border p-1 text-center"
                   >
                     <div className="flex items-center gap-1">
                       <div
-                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        className="h-1.5 w-1.5 shrink-0 rounded-none"
                         style={{ backgroundColor: opt.colorVar }}
                       />
                       <span className="text-muted max-w-[50px] truncate text-[10px]">

@@ -55,39 +55,47 @@ export function formatRelativeTime(date: Date | string): string {
   });
 }
 
+const postTypeStripeMap: Record<FeedPostType, string> = {
+  review: "border-l-[3px] border-l-brand-orange",
+  verdict_share: "border-l-[3px] border-l-brand-orange",
+  collection_share: "border-l-[3px] border-l-cyan",
+  badge: "border-l-[3px] border-l-purple",
+  text_post: "border-l-[3px] border-l-primary",
+};
+
 function PostTypeBadge({ type }: { type: FeedPostType }) {
   switch (type) {
     case "review":
       return (
-        <div className="border-border/80 bg-surface-2 text-text-secondary flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+        <div className="border-brand-orange/30 bg-brand-orange/10 text-brand-orange flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <MessageSquare className="h-3 w-3" />
           <span>Review</span>
         </div>
       );
     case "text_post":
       return (
-        <div className="border-border/80 bg-surface-2 text-text-secondary flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+        <div className="border-border/80 bg-surface-2 text-text-secondary flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <MessageSquare className="h-3 w-3" />
           <span>Post</span>
         </div>
       );
     case "verdict_share":
       return (
-        <div className="border-brand-orange/20 bg-brand-orange/10 text-brand-orange flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+        <div className="border-brand-orange/30 bg-brand-orange/10 text-brand-orange flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <Share2 className="h-3 w-3" />
           <span>Verdict Share</span>
         </div>
       );
     case "collection_share":
       return (
-        <div className="border-cyan/20 bg-cyan/10 text-cyan flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+        <div className="border-cyan/30 bg-cyan/10 text-cyan flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <FolderHeart className="h-3 w-3" />
           <span>Collection</span>
         </div>
       );
     case "badge":
       return (
-        <div className="border-amber/20 bg-amber/10 text-amber flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+        <div className="border-purple/30 bg-purple/10 text-purple flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <Award className="h-3 w-3" />
           <span>Badge</span>
         </div>
@@ -113,7 +121,8 @@ export function PostCardShell({
   return (
     <Card
       className={cn(
-        "border-border bg-surface hover:border-border/80 rounded-[var(--radius-card)] shadow-xs transition-all",
+        "border-border bg-surface hover:border-border/80 rounded-none shadow-xs transition-all",
+        postTypeStripeMap[postType],
         className
       )}
     >
@@ -158,7 +167,7 @@ export function PostCardShell({
                     whileTap={{ scale: 0.94 }}
                     transition={{ type: "spring", stiffness: 450, damping: 20 }}
                     onClick={() => setIsShareOpen(true)}
-                    className="hover:bg-surface-2 text-muted hover:text-text flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border border-transparent px-2.5 py-1 text-xs font-semibold transition-colors"
+                    className="hover:bg-surface-2 text-muted hover:text-text flex cursor-pointer items-center gap-1.5 rounded-none border border-transparent px-2.5 py-1 text-xs font-semibold transition-colors"
                     aria-label="Share post"
                   >
                     <Share2 className="h-3.5 w-3.5" />
@@ -177,7 +186,7 @@ export function PostCardShell({
             {footerCta && (
               <Link
                 href={footerCta.href}
-                className="border-border/80 bg-surface-2/70 text-text hover:text-primary hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border px-3 py-1.5 text-xs font-semibold transition-colors"
+                className="border-border/80 bg-surface-2/70 text-text hover:text-primary hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-none border px-3 py-1.5 text-xs font-semibold transition-colors"
               >
                 <span>{footerCta.label}</span>
                 {footerCta.icon || <ArrowRight className="h-3.5 w-3.5" />}

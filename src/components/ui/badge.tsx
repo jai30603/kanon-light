@@ -5,7 +5,7 @@ import { Star } from "lucide-react";
 import { MediaType } from "@/lib/types";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-[var(--radius-button)] border px-2 py-0.5 text-xs font-semibold tracking-wide transition-colors focus:outline-none focus:ring-1 focus:ring-primary select-none",
+  "inline-flex items-center rounded-none border px-2 py-0.5 text-xs font-semibold tracking-wide transition-colors focus:outline-none focus:ring-1 focus:ring-primary select-none",
   {
     variants: {
       variant: {
@@ -48,7 +48,7 @@ function Badge({ className, variant, size, ...props }: BadgeProps) {
   );
 }
 
-// Specialized TypeBadge (Anime, Manga, Manhwa) — Solid background with maximum contrast over any cover art
+// Specialized TypeBadge (Anime, Manga, Manhwa) — Solid background with maximum contrast over any cover art, sharp edges
 export function TypeBadge({
   type,
   className,
@@ -61,27 +61,27 @@ export function TypeBadge({
   const typeConfig: Record<MediaType, { label: string; style: string }> = {
     anime: {
       label: "ANIME",
-      style: "bg-[#0B0C10] text-brand-orange border-brand-orange/60 shadow-md",
+      style: "bg-[#0B0C10] text-brand-orange border-brand-orange/60",
     },
     manhwa: {
       label: "MANHWA",
-      style: "bg-[#0B0C10] text-cyan border-cyan/60 shadow-md",
+      style: "bg-[#0B0C10] text-cyan border-cyan/60",
     },
     manga: {
       label: "MANGA",
-      style: "bg-[#0B0C10] text-amber border-amber/60 shadow-md",
+      style: "bg-[#0B0C10] text-amber border-amber/60",
     },
   };
 
   const config = typeConfig[type] || {
     label: type.toUpperCase(),
-    style: "bg-[#0B0C10] text-text border-border shadow-md",
+    style: "bg-[#0B0C10] text-text border-border",
   };
 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-[4px] border font-mono font-extrabold tracking-widest uppercase select-none",
+        "inline-flex items-center rounded-none border font-mono font-extrabold tracking-widest uppercase select-none",
         size === "sm"
           ? "px-1.5 py-0.5 text-[9px] leading-tight"
           : "px-2 py-0.5 text-[11px] leading-tight",
@@ -94,7 +94,7 @@ export function TypeBadge({
   );
 }
 
-// Specialized VerdictBadge (Skip, Decent, Recommended, Masterpiece) — Distinct pill with colored indicator dot
+// Specialized VerdictBadge (Skip, Decent, Recommended, Masterpiece) — Distinct sharp pill with flat indicator square
 export function VerdictBadge({
   verdict,
   short = false,
@@ -155,25 +155,20 @@ export function VerdictBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide select-none",
+        "inline-flex items-center gap-1.5 rounded-none border px-2 py-0.5 text-xs font-semibold tracking-wide select-none",
         cfg.bgClass,
         cfg.borderClass,
         cfg.textClass,
         className
       )}
     >
-      <span
-        className={cn(
-          "h-1.5 w-1.5 shrink-0 rounded-full shadow-xs",
-          cfg.dotClass
-        )}
-      />
+      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-none", cfg.dotClass)} />
       <span>{short ? cfg.shortLabel : cfg.label}</span>
     </span>
   );
 }
 
-// Specialized RatingBadge
+// Specialized RatingBadge — Sharp geometric badge
 export function RatingBadge({
   score,
   className,
@@ -184,7 +179,7 @@ export function RatingBadge({
   return (
     <div
       className={cn(
-        "border-border bg-surface text-text inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-1.5 py-0.5 font-mono text-xs font-semibold shadow-xs",
+        "border-border bg-surface text-text inline-flex items-center gap-1 rounded-none border px-1.5 py-0.5 font-mono text-xs font-semibold shadow-xs",
         className
       )}
     >
@@ -194,7 +189,7 @@ export function RatingBadge({
   );
 }
 
-// Specialized GenreChip
+// Specialized GenreChip — Sharp geometric filter chip
 export function GenreChip({
   genre,
   selected = false,
@@ -212,9 +207,9 @@ export function GenreChip({
       onClick={onClick}
       disabled={!onClick}
       className={cn(
-        "inline-flex items-center rounded-[var(--radius-button)] border px-2.5 py-0.5 text-xs font-medium transition-all",
+        "inline-flex items-center rounded-none border px-2.5 py-0.5 text-xs font-medium transition-all",
         selected
-          ? "border-primary bg-primary text-primary-foreground shadow-xs"
+          ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
           : "border-border bg-surface-2 text-text-secondary hover:border-text-secondary/40 hover:text-text",
         onClick ? "cursor-pointer" : "cursor-default",
         className

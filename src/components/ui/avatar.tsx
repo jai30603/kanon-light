@@ -29,7 +29,7 @@ const Avatar = React.forwardRef<
   <AvatarPrimitive.Root
     ref={ref}
     className={cn(
-      "border-border bg-surface-2 relative flex h-9 w-9 shrink-0 overflow-hidden rounded-[var(--radius-button)] border",
+      "border-border bg-surface-2 relative flex h-9 w-9 shrink-0 overflow-hidden rounded-full border",
       className
     )}
     {...props}
@@ -80,7 +80,7 @@ export function UserAvatar({
   return (
     <div
       className={cn(
-        "relative flex shrink-0 items-center justify-center rounded-[var(--radius-button)] border font-mono font-medium select-none",
+        "relative flex shrink-0 items-center justify-center rounded-full border font-mono font-medium select-none",
         colorPair.bg,
         colorPair.text,
         sizeClasses[size],

@@ -176,22 +176,22 @@ export function CollectionClient({
   return (
     <div className="space-y-6">
       {/* Collection Header Panel */}
-      <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-6">
+      <div className="border-border bg-surface border-l-cyan rounded-none border border-l-[3px] p-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <span className="bg-primary/15 border-primary/30 text-primary inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-2 py-0.5 text-xs font-semibold">
+              <span className="bg-primary/15 border-primary/30 text-primary inline-flex items-center gap-1 rounded-none border px-2 py-0.5 text-xs font-semibold">
                 <FolderHeart className="h-3.5 w-3.5" />
                 <span>Collection</span>
               </span>
 
               {collection.isPublic ? (
-                <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-2 py-0.5 text-xs">
+                <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-none border px-2 py-0.5 text-xs">
                   <Globe className="h-3 w-3" />
                   <span>Public</span>
                 </span>
               ) : (
-                <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-2 py-0.5 text-xs">
+                <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-none border px-2 py-0.5 text-xs">
                   <Lock className="h-3 w-3" />
                   <span>Private</span>
                 </span>
@@ -279,7 +279,7 @@ export function CollectionClient({
 
         {/* Share Notifications */}
         {shareError && (
-          <div className="border-danger/30 bg-danger/10 text-danger mt-4 flex items-center gap-2 rounded-[var(--radius-button)] border p-2.5 text-xs">
+          <div className="border-danger/30 bg-danger/10 text-danger mt-4 flex items-center gap-2 rounded-none border p-2.5 text-xs">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{shareError}</span>
           </div>
@@ -309,7 +309,7 @@ export function CollectionClient({
             {items.map((item, idx) => (
               <div
                 key={item.id}
-                className="border-border bg-surface hover:border-border/80 group relative flex items-center justify-between gap-3 rounded-[var(--radius-card)] border p-3 transition-colors"
+                className="border-border bg-surface hover:border-border/80 group border-l-cyan relative flex items-center justify-between gap-3 rounded-none border border-l-[3px] p-3 transition-colors"
               >
                 <Link
                   href={`/title/${item.title.slug}`}
@@ -348,7 +348,7 @@ export function CollectionClient({
                       onClick={() => handleMoveItem(idx, "up")}
                       disabled={idx === 0}
                       className={cn(
-                        "text-muted hover:text-text rounded p-1 transition-colors",
+                        "text-muted hover:text-text rounded-none p-1 transition-colors",
                         idx === 0 && "cursor-not-allowed opacity-30"
                       )}
                       aria-label="Move title up"
@@ -360,7 +360,7 @@ export function CollectionClient({
                       onClick={() => handleMoveItem(idx, "down")}
                       disabled={idx === items.length - 1}
                       className={cn(
-                        "text-muted hover:text-text rounded p-1 transition-colors",
+                        "text-muted hover:text-text rounded-none p-1 transition-colors",
                         idx === items.length - 1 &&
                           "cursor-not-allowed opacity-30"
                       )}
@@ -372,7 +372,7 @@ export function CollectionClient({
                       type="button"
                       onClick={() => handleRemoveItem(item.titleId)}
                       disabled={removingId === item.titleId}
-                      className="text-muted hover:text-danger rounded p-1 transition-colors"
+                      className="text-muted hover:text-danger rounded-none p-1 transition-colors"
                       aria-label="Remove title from collection"
                     >
                       {removingId === item.titleId ? (
@@ -431,7 +431,7 @@ export function CollectionClient({
               />
             </div>
 
-            <div className="border-border/60 bg-surface-2/40 flex items-center justify-between rounded-[var(--radius-button)] border p-3">
+            <div className="border-border/60 bg-surface-2/40 flex items-center justify-between rounded-none border p-3">
               <div className="flex items-center gap-2">
                 {editPublic ? (
                   <Globe className="text-primary h-4 w-4" />

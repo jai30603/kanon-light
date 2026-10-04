@@ -27,15 +27,16 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ## 3. Design Tokens & Styling Rules
 
-**Aesthetic Core**: Dark, dense, cinematic, structured. Warm geometric light mode. Small radii, crisp borders over shadows, no heavy glassmorphism or glow, content first.
+**Aesthetic Core**: Sharp, dense, cinematic, structured, bold flat matte. Zero-radius edges throughout with crisp borders over shadows, solid matte accent blocks, dark text on orange, flat left accent stripes on cards, no gradients, no glow, content first.
 
 ### Brand Identity & Colors (CSS Variables in `src/styles/tokens.css`)
 
-- **Brand Orange**: `#FF6A1A` (`--brand-orange` / fixed `--primary` across light and dark modes)
-- **Brand Red**: `#FF3D2E` (`--brand-red`)
-- **Brand Gradient**: `linear-gradient(135deg, #FF7A1A 0%, #FF3D2E 100%)` (`--brand-gradient` - for logo mark, key CTAs, gauge fill, and hero accents)
-- **Verdict Tier Colors (Fixed & Decoupled)**: Tier 1 Skip: Danger (`#EF4444`), Tier 2 Decent: Amber (`#F59E0B`), Tier 3 Recommended: Cyan (`#06B6D4`), Tier 4 Masterpiece: Purple (`#8B5CF6`).
-- **Single Brand Accent Theme**: User-selectable accents (purple, cyan, amber, rose) are removed; the app strictly uses the Kanon brand orange/red color scheme with Dark / Light / System modes.
+- **Brand Orange**: `#D2541F` (`--brand-orange` / fixed `--primary` across light and dark modes — single solid matte orange)
+- **Brand Primary Foreground**: `#0D0D0E` (`--primary-foreground` — high-contrast dark text on orange for primary buttons, active tags, and user chat bubbles)
+- **Brand Red**: `#C54646` (`--brand-red`)
+- **Brand Accent**: Solid matte `#D2541F` (gradients and glowing ambient blooms removed project-wide; `--brand-gradient` maps directly to solid `#D2541F`)
+- **Verdict Tier Colors (Desaturated Matte & Fixed)**: Tier 1 Skip: Danger (`#C54646`), Tier 2 Decent: Amber (`#C87A1E`), Tier 3 Recommended: Cyan (`#2A8C9E`), Tier 4 Masterpiece: Purple (`#7B5EC0`).
+- **Single Brand Accent Theme**: User-selectable accents are removed; the app strictly uses the Kanon brand solid matte orange color scheme with Dark / Light / System modes.
 
 ### Dark Mode Tokens (Default)
 
@@ -61,27 +62,31 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Elevation & Depth Tokens (CSS Variables in `src/styles/tokens.css`)
 
-- **Dark Mode Shadows** (layered ambient depth with subtle edge crispness and brand warmth):
+- **Dark Mode Shadows** (clean neutral elevation drop shadows without orange glow):
   - `--shadow-sm`: `0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04)`
-  - `--shadow-md`: `0 6px 16px -2px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 2px 8px -1px rgba(255, 106, 26, 0.05)`
-  - `--shadow-lg`: `0 14px 32px -4px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 16px rgba(255, 106, 26, 0.09)`
+  - `--shadow-md`: `0 6px 16px -2px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07)`
+  - `--shadow-lg`: `0 14px 32px -4px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1)`
 - **Light Mode Shadows** (clean, soft dimensional drop shadows):
   - `--shadow-sm`: `0 1px 3px 0 rgba(20, 20, 15, 0.06), 0 1px 2px -1px rgba(20, 20, 15, 0.04)`
   - `--shadow-md`: `0 4px 16px -2px rgba(20, 20, 15, 0.1), 0 2px 6px -1px rgba(20, 20, 15, 0.05)`
   - `--shadow-lg`: `0 16px 32px -4px rgba(20, 20, 15, 0.13), 0 6px 14px -2px rgba(20, 20, 15, 0.06)`
 
-### Radii Tokens
+### Radii Tokens (Sharp Edges)
 
-- **Buttons / Inputs**: `6px` (`--radius-button`, `--radius-input`)
-- **Cards**: `8px` (`--radius-card`)
-- **Panels**: `10px` (`--radius-panel`)
+- **Buttons / Inputs**: `0px` (`--radius-button`, `--radius-input`)
+- **Cards**: `0px` (`--radius-card`)
+- **Panels**: `0px` (`--radius-panel`)
+- **Shadcn Base**: `0px` (`--radius`)
+- **All Rectilinear Elements**: Explicit `rounded-none`.
+- **Non-Rectilinear Exceptions**: Circular avatars (`rounded-full` on `Avatar`, `UserAvatar`) and the `VerdictMeter` semicircle arc gauge are inherently non-rectilinear exceptions.
 
 ### Mandatory Token & Styling Rules
 
-1. **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface`, `text-primary`, `border-border`, `rounded-[var(--radius-card)]`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes inside JSX / TSX or CSS classes.
+1. **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface`, `text-primary`, `border-border`, `text-primary-foreground`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes inside JSX / TSX or CSS classes.
 2. **TWO-FONT SYSTEM**: Inter (UI / body / numbers with `tabular-nums`) and Sora (Headings / Wordmark) via `next/font`.
 3. **MOCK DATA HYGIENE**: Mock data lives exclusively in `src/lib/mock`. Components receive data strictly via props; components never import from `src/lib/mock`.
 4. **NO EXTERNAL IMAGES/ASSETS**: All covers and placeholders are rendered via pure CSS/SVG gradients.
+5. **SHARP EDGES & FLAT ACCENT STRIPES**: All cards, inputs, buttons, dialogs, badges, and modals have 0 radius. Cards incorporate flat semantic left accent stripes (`border-l-[3px]`). Solid matte orange `#D2541F` with dark `#0D0D0E` text is used for primary CTAs and active states. No radial gradients or neon glows.
 
 ---
 

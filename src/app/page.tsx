@@ -64,7 +64,7 @@ export default async function ExplorePage() {
                   {/* Hero Details */}
                   <div className="space-y-3.5 md:col-span-8">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="border-primary/40 bg-primary/15 text-primary inline-flex items-center gap-1 rounded-[var(--radius-button)] border px-2.5 py-0.5 text-xs font-semibold">
+                      <span className="border-primary/40 bg-primary/15 text-primary inline-flex items-center gap-1 rounded-none border px-2.5 py-0.5 text-xs font-semibold">
                         <Flame className="h-3.5 w-3.5" />
                         Featured Spotlight
                       </span>
@@ -162,7 +162,7 @@ export default async function ExplorePage() {
 
               {/* Desktop Sidebar: Ranked "Most Interested This Week" */}
               <aside className="space-y-6 lg:col-span-4 xl:col-span-3">
-                <div className="border-border bg-surface space-y-4 rounded-[var(--radius-panel)] border p-5">
+                <div className="border-border bg-surface border-l-brand-orange space-y-4 rounded-none border border-l-[3px] p-5">
                   <div className="border-border flex items-center justify-between border-b pb-3">
                     <div className="flex items-center gap-2">
                       <TrendingUp className="text-primary h-4 w-4" />
@@ -180,7 +180,7 @@ export default async function ExplorePage() {
                       <Link
                         key={item.id}
                         href={`/title/${item.slug}`}
-                        className="hover:bg-surface-2 group flex items-center gap-3 rounded-[var(--radius-button)] p-1.5 transition-colors focus:outline-none"
+                        className="hover:bg-surface-2 group flex items-center gap-3 rounded-none p-1.5 transition-colors focus:outline-none"
                       >
                         <span
                           className={cn(
@@ -239,7 +239,7 @@ export default async function ExplorePage() {
                 </div>
 
                 {/* Quick Community Stats Card */}
-                <div className="border-border bg-surface-2/60 space-y-2 rounded-[var(--radius-card)] border p-4">
+                <div className="border-border bg-surface-2/60 border-l-cyan space-y-2 rounded-none border border-l-[3px] p-4">
                   <h3 className="text-text text-xs font-semibold">
                     Kanon Canonical Catalog
                   </h3>

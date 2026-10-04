@@ -24,7 +24,7 @@ export function ThemeSwitcher() {
 
   if (!isMounted) {
     return (
-      <div className="border-border bg-surface-2 h-9 w-9 rounded-[var(--radius-button)] border" />
+      <div className="border-border bg-surface-2 h-9 w-9 rounded-none border" />
     );
   }
 
@@ -36,7 +36,7 @@ export function ThemeSwitcher() {
         <button
           type="button"
           aria-label="Toggle color theme (Dark / Light)"
-          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors focus-visible:ring-1 focus-visible:outline-none"
+          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary flex h-9 w-9 cursor-pointer items-center justify-center rounded-none border transition-colors focus-visible:ring-1 focus-visible:outline-none"
         >
           {isDark ? (
             <Moon className="h-4 w-4" />
@@ -55,7 +55,7 @@ export function ThemeSwitcher() {
             type="button"
             onClick={() => setTheme("dark")}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-button)] px-2.5 py-1.5 text-xs font-medium transition-colors",
+              "flex w-full cursor-pointer items-center gap-2.5 rounded-none px-2.5 py-1.5 text-xs font-medium transition-colors",
               theme === "dark"
                 ? "border-border bg-surface text-primary border font-semibold shadow-xs"
                 : "text-text-secondary hover:bg-surface-2 hover:text-text"
@@ -68,7 +68,7 @@ export function ThemeSwitcher() {
             type="button"
             onClick={() => setTheme("light")}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-button)] px-2.5 py-1.5 text-xs font-medium transition-colors",
+              "flex w-full cursor-pointer items-center gap-2.5 rounded-none px-2.5 py-1.5 text-xs font-medium transition-colors",
               theme === "light"
                 ? "border-border bg-surface text-primary border font-semibold shadow-xs"
                 : "text-text-secondary hover:bg-surface-2 hover:text-text"
@@ -81,7 +81,7 @@ export function ThemeSwitcher() {
             type="button"
             onClick={() => setTheme("system")}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-button)] px-2.5 py-1.5 text-xs font-medium transition-colors",
+              "flex w-full cursor-pointer items-center gap-2.5 rounded-none px-2.5 py-1.5 text-xs font-medium transition-colors",
               theme === "system"
                 ? "border-border bg-surface text-primary border font-semibold shadow-xs"
                 : "text-text-secondary hover:bg-surface-2 hover:text-text"

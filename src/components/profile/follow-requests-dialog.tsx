@@ -70,7 +70,7 @@ export function FollowRequestsDialog({
               return (
                 <div
                   key={req.id}
-                  className="border-border/60 bg-surface-2/40 flex items-center justify-between gap-3 rounded-[var(--radius-button)] border p-2.5"
+                  className="border-border/60 bg-surface-2/40 flex items-center justify-between gap-3 rounded-none border p-2.5"
                 >
                   <Link
                     href={`/u/${req.username}`}

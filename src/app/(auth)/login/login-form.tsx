@@ -68,7 +68,7 @@ export function LoginForm() {
       {state?.error && (
         <div
           role="alert"
-          className="border-danger/30 bg-danger/10 text-danger flex items-center gap-2 rounded-[var(--radius-input)] border p-3 text-xs"
+          className="border-danger/30 bg-danger/10 text-danger flex items-center gap-2 rounded-none border p-3 text-xs"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{state.error}</span>

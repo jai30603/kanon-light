@@ -67,7 +67,7 @@ export function Header({ currentUser }: HeaderProps) {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "focus-visible:ring-primary rounded-[var(--radius-button)] px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-1",
+                    "focus-visible:ring-primary rounded-none px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-1",
                     isActive
                       ? "bg-surface-2 text-text border-border border font-semibold"
                       : "text-text-secondary hover:text-text hover:bg-surface-2/60"
@@ -87,13 +87,13 @@ export function Header({ currentUser }: HeaderProps) {
             type="button"
             onClick={openSearch}
             aria-label="Open search dialog"
-            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-primary flex min-h-[36px] cursor-pointer items-center gap-2 rounded-[var(--radius-button)] border px-2.5 py-1.5 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-primary flex min-h-[36px] cursor-pointer items-center gap-2 rounded-none border px-2.5 py-1.5 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
           >
             <Search className="text-muted h-3.5 w-3.5" />
             <span className="hidden text-[11px] sm:inline">
               Search titles...
             </span>
-            <kbd className="border-border bg-surface py-0.2 text-muted hidden items-center rounded border px-1 font-mono text-[9px] lg:inline-flex">
+            <kbd className="border-border bg-surface py-0.2 text-muted hidden items-center rounded-none border px-1 font-mono text-[9px] lg:inline-flex">
               ⌘K
             </kbd>
           </button>
@@ -113,7 +113,7 @@ export function Header({ currentUser }: HeaderProps) {
                 <button
                   type="button"
                   aria-label="User profile menu"
-                  className="focus-visible:ring-primary cursor-pointer rounded-[var(--radius-button)] p-0.5 focus:outline-none focus-visible:ring-2"
+                  className="focus-visible:ring-primary cursor-pointer rounded-none p-0.5 focus:outline-none focus-visible:ring-2"
                 >
                   <UserAvatar
                     name={currentUser.displayName || currentUser.username}

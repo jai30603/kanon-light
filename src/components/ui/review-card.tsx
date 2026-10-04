@@ -62,7 +62,7 @@ export function ReviewCard({
   return (
     <div
       className={cn(
-        "border-border bg-surface space-y-3.5 rounded-[var(--radius-card)] border p-4 transition-colors sm:p-5",
+        "border-border bg-surface border-l-brand-orange space-y-3.5 rounded-none border border-l-[3px] p-4 transition-colors sm:p-5",
         className
       )}
     >
@@ -71,7 +71,7 @@ export function ReviewCard({
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={`/u/${review.username}`}
-            className="group focus-visible:ring-primary flex items-center gap-2.5 rounded-[var(--radius-button)] focus:outline-none focus-visible:ring-1"
+            className="group focus-visible:ring-primary flex items-center gap-2.5 rounded-none focus:outline-none focus-visible:ring-1"
           >
             <UserAvatar
               name={review.displayName}
@@ -99,7 +99,7 @@ export function ReviewCard({
           Review for{" "}
           <Link
             href={`/title/${review.titleSlug}`}
-            className="text-text hover:text-primary focus-visible:ring-primary rounded font-medium transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            className="text-text hover:text-primary focus-visible:ring-primary rounded-none font-medium transition-colors focus-visible:ring-1 focus-visible:outline-none"
           >
             {review.titleName}
           </Link>
@@ -122,7 +122,7 @@ export function ReviewCard({
                   ? "Reveal spoiler content"
                   : "Hide spoiler content"
               }
-              className="text-text-secondary hover:text-text focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] focus-visible:ring-1 focus-visible:outline-none"
+              className="text-text-secondary hover:text-text focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-none px-1.5 py-0.5 font-mono text-[11px] focus-visible:ring-1 focus-visible:outline-none"
             >
               {isSpoilerHidden ? (
                 <>
@@ -166,7 +166,7 @@ export function ReviewCard({
             onClick={handleLike}
             aria-label={liked ? "Unlike review" : "Like review"}
             className={cn(
-              "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1.5 rounded px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
+              "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1.5 rounded-none px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
               liked ? "text-rose font-medium" : "hover:text-text"
             )}
           >
@@ -188,7 +188,7 @@ export function ReviewCard({
             onClick={onDelete}
             title="Delete Review"
             aria-label="Delete review"
-            className="hover:text-danger rounded p-1 transition-colors"
+            className="hover:text-danger rounded-none p-1 transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

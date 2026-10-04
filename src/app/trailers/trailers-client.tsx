@@ -91,10 +91,10 @@ export function TrailersClient({
     <div className="space-y-6 sm:space-y-8">
       {/* Header Hub (only shown if not embedded) */}
       {!isEmbedded && (
-        <div className="border-border bg-surface rounded-[var(--radius-panel)] border p-5 shadow-xs sm:p-6">
+        <div className="border-border bg-surface rounded-none border p-5 shadow-xs sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <div className="bg-primary/15 border-primary/30 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-button)] border shadow-xs">
+              <div className="bg-primary/15 border-primary/30 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-none border shadow-xs">
                 <Tv className="h-5 w-5" />
               </div>
               <div>
@@ -102,7 +102,7 @@ export function TrailersClient({
                   <h1 className="font-heading text-text text-xl font-bold tracking-tight sm:text-2xl">
                     Official Trailers & PVs
                   </h1>
-                  <span className="border-border/80 bg-surface-2 text-muted hidden rounded px-2 py-0.5 font-mono text-[10px] sm:inline-block">
+                  <span className="border-border/80 bg-surface-2 text-muted hidden rounded-none px-2 py-0.5 font-mono text-[10px] sm:inline-block">
                     {totalCount} {totalCount === 1 ? "trailer" : "trailers"}
                   </span>
                 </div>
@@ -121,13 +121,13 @@ export function TrailersClient({
         <div className="space-y-3.5">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <div className="bg-primary/15 text-primary flex h-6 w-6 items-center justify-center rounded">
+              <div className="bg-primary/15 text-primary flex h-6 w-6 items-center justify-center rounded-none">
                 <Flame className="h-3.5 w-3.5 fill-current" />
               </div>
               <h2 className="font-heading text-text text-base font-bold sm:text-lg">
                 New Releases
               </h2>
-              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase">
+              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange rounded-none px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase">
                 New
               </span>
             </div>
@@ -150,7 +150,7 @@ export function TrailersClient({
                   elevation="sm"
                   className="h-full"
                 >
-                  <div className="border-brand-orange/30 bg-surface hover:border-brand-orange/50 relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all">
+                  <div className="border-brand-orange/30 bg-surface hover:border-brand-orange/50 relative flex h-full flex-col justify-between overflow-hidden rounded-none border shadow-xs transition-all">
                     {/* Visual Area */}
                     <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
                       <AnimatePresence mode="wait" initial={false}>
@@ -185,7 +185,7 @@ export function TrailersClient({
                             <button
                               type="button"
                               onClick={() => setActivePlayingId(null)}
-                              className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
+                              className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-none backdrop-blur-xs transition-colors"
                               aria-label="Close player"
                               title="Close player"
                             >
@@ -225,7 +225,7 @@ export function TrailersClient({
 
                               {/* Play Button Overlay Scrim */}
                               <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
-                                <div className="bg-primary flex h-11 w-11 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
+                                <div className="bg-primary text-primary-foreground flex h-11 w-11 items-center justify-center rounded-none shadow-xl transition-transform group-hover:scale-110">
                                   <Play className="ml-0.5 h-4 w-4 fill-current" />
                                 </div>
                               </div>
@@ -233,7 +233,7 @@ export function TrailersClient({
                               {/* Top Badges */}
                               <div className="absolute top-2 left-2 flex items-center gap-1.5">
                                 <TypeBadge type={item.type} size="sm" />
-                                <span className="border-brand-orange/50 bg-brand-orange/90 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold text-white uppercase shadow-xs">
+                                <span className="border-brand-orange/50 bg-brand-orange text-primary-foreground rounded-none px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase shadow-xs">
                                   New
                                 </span>
                               </div>
@@ -248,11 +248,11 @@ export function TrailersClient({
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-1.5 font-mono text-[10px]">
                           {item.year && (
-                            <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                            <span className="text-text-secondary border-border bg-surface-2 rounded-none border px-1.5 py-0.5">
                               {item.year}
                             </span>
                           )}
-                          <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
+                          <span className="text-success border-success/30 bg-success/15 rounded-none border px-1.5 py-0.5 capitalize">
                             {item.status}
                           </span>
                         </div>
@@ -300,23 +300,23 @@ export function TrailersClient({
       {/* 2. "ALL TRAILERS" SECTION */}
       <div className="space-y-4">
         {/* Section Header & Type Filter Bar */}
-        <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-panel)] border p-3.5 sm:flex-row sm:items-center">
+        <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-none border p-3.5 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <h3 className="font-heading text-text text-sm font-bold">
               All Trailers
             </h3>
-            <span className="border-border/80 bg-surface-2 text-muted rounded px-2 py-0.5 font-mono text-[10px]">
+            <span className="border-border/80 bg-surface-2 text-muted rounded-none px-2 py-0.5 font-mono text-[10px]">
               {totalCount}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-            <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-[var(--radius-button)] border p-0.5">
+            <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-none border p-0.5">
               <button
                 type="button"
                 onClick={() => handleTypeChange("all")}
                 className={cn(
-                  "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
                   !currentType || currentType === "all"
                     ? "bg-surface text-text shadow-xs"
                     : "text-muted hover:text-text"
@@ -328,7 +328,7 @@ export function TrailersClient({
                 type="button"
                 onClick={() => handleTypeChange("anime")}
                 className={cn(
-                  "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
                   currentType === "anime"
                     ? "bg-surface text-text shadow-xs"
                     : "text-muted hover:text-text"
@@ -340,7 +340,7 @@ export function TrailersClient({
                 type="button"
                 onClick={() => handleTypeChange("manga")}
                 className={cn(
-                  "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
                   currentType === "manga"
                     ? "bg-surface text-text shadow-xs"
                     : "text-muted hover:text-text"
@@ -352,7 +352,7 @@ export function TrailersClient({
                 type="button"
                 onClick={() => handleTypeChange("manhwa")}
                 className={cn(
-                  "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
                   currentType === "manhwa"
                     ? "bg-surface text-text shadow-xs"
                     : "text-muted hover:text-text"
@@ -400,7 +400,7 @@ export function TrailersClient({
                   elevation="sm"
                   className="h-full"
                 >
-                  <div className="border-border bg-surface hover:border-border/80 flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all">
+                  <div className="border-border bg-surface hover:border-border/80 flex h-full flex-col justify-between overflow-hidden rounded-none border shadow-xs transition-all">
                     {/* Visual Area: Video player when playing, or GeneratedCover with play button */}
                     <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
                       <AnimatePresence mode="wait" initial={false}>
@@ -435,7 +435,7 @@ export function TrailersClient({
                             <button
                               type="button"
                               onClick={() => setActivePlayingId(null)}
-                              className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-xs transition-colors"
+                              className="bg-background/80 hover:bg-background text-text absolute top-2 right-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-none backdrop-blur-xs transition-colors"
                               aria-label="Close player"
                               title="Close player"
                             >
@@ -473,7 +473,7 @@ export function TrailersClient({
 
                               {/* Play Button Overlay Scrim */}
                               <div className="bg-background/30 group-hover:bg-background/50 absolute inset-0 flex items-center justify-center transition-colors">
-                                <div className="bg-primary flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl transition-transform group-hover:scale-110">
+                                <div className="bg-primary text-primary-foreground flex h-12 w-12 items-center justify-center rounded-none shadow-xl transition-transform group-hover:scale-110">
                                   <Play className="ml-0.5 h-5 w-5 fill-current" />
                                 </div>
                               </div>
@@ -493,16 +493,16 @@ export function TrailersClient({
                       <div className="space-y-2">
                         <div className="flex items-center gap-1.5 font-mono text-[11px]">
                           {item.year && (
-                            <span className="text-text-secondary border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                            <span className="text-text-secondary border-border bg-surface-2 rounded-none border px-1.5 py-0.5">
                               {item.year}
                             </span>
                           )}
                           {item.format && (
-                            <span className="text-muted border-border bg-surface-2 rounded border px-1.5 py-0.5">
+                            <span className="text-muted border-border bg-surface-2 rounded-none border px-1.5 py-0.5">
                               {item.format}
                             </span>
                           )}
-                          <span className="text-success border-success/30 bg-success/15 rounded border px-1.5 py-0.5 capitalize">
+                          <span className="text-success border-success/30 bg-success/15 rounded-none border px-1.5 py-0.5 capitalize">
                             {item.status}
                           </span>
                         </div>

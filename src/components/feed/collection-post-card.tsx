@@ -40,10 +40,10 @@ export function CollectionPostCard({
     return (
       <Link
         href={`/collections/${collection.id}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-[var(--radius-button)] border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-none border p-2.5 text-left shadow-xs transition-all"
       >
         {featuredItem ? (
-          <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-[var(--radius-button)] shadow-xs">
+          <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none shadow-xs">
             <GeneratedCover
               id={featuredItem.titleId}
               title={featuredItem.title}
@@ -58,7 +58,7 @@ export function CollectionPostCard({
             />
           </div>
         ) : (
-          <div className="bg-brand-orange/15 border-brand-orange/30 text-brand-orange flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] border">
+          <div className="bg-brand-orange/15 border-brand-orange/30 text-brand-orange flex h-10 w-10 shrink-0 items-center justify-center rounded-none border">
             <FolderHeart className="h-5 w-5" />
           </div>
         )}
@@ -193,7 +193,7 @@ export function CollectionPostCard({
             {/* Featured Primary Cover Card */}
             <Link
               href={`/title/${featuredItem.slug}`}
-              className="border-border/70 bg-surface-2/60 hover:bg-surface-2 group flex items-center gap-3.5 rounded-[var(--radius-button)] border p-2.5 transition-colors"
+              className="border-border/70 bg-surface-2/60 hover:bg-surface-2 group flex items-center gap-3.5 rounded-none border p-2.5 transition-colors"
             >
               <GeneratedCover
                 id={featuredItem.titleId}
@@ -205,7 +205,7 @@ export function CollectionPostCard({
                 aspectRatio="poster"
                 showTypeBadge={false}
                 showDetails={false}
-                className="h-16 w-11 shrink-0 rounded shadow-xs transition-transform duration-200 group-hover:scale-[1.04]"
+                className="h-16 w-11 shrink-0 rounded-none shadow-xs transition-transform duration-200 group-hover:scale-[1.04]"
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <span className="text-muted block font-mono text-[10px] font-semibold tracking-wider uppercase">
@@ -232,7 +232,7 @@ export function CollectionPostCard({
                   <Link
                     key={item.titleId}
                     href={`/title/${item.slug}`}
-                    className="border-border/60 bg-surface-2/40 hover:bg-surface-2 group flex flex-col justify-between rounded-[var(--radius-button)] border p-1.5 transition-colors"
+                    className="border-border/60 bg-surface-2/40 hover:bg-surface-2 group flex flex-col justify-between rounded-none border p-1.5 transition-colors"
                   >
                     <GeneratedCover
                       id={item.titleId}
@@ -244,7 +244,7 @@ export function CollectionPostCard({
                       aspectRatio="poster"
                       showTypeBadge={false}
                       showDetails={false}
-                      className="h-14 w-full rounded shadow-2xs transition-transform duration-200 group-hover:scale-[1.03]"
+                      className="h-14 w-full rounded-none shadow-2xs transition-transform duration-200 group-hover:scale-[1.03]"
                     />
                     <span className="text-text group-hover:text-primary mt-1.5 block truncate text-[11px] font-semibold transition-colors">
                       {item.title}

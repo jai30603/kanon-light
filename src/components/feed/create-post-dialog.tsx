@@ -148,7 +148,7 @@ export function CreatePostDialog({
             <div className="space-y-4">
               <DialogHeader>
                 <div className="flex items-center gap-2">
-                  <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+                  <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-none border">
                     <Sparkles className="h-4 w-4" />
                   </div>
                   <div>
@@ -167,10 +167,10 @@ export function CreatePostDialog({
                 <button
                   type="button"
                   onClick={() => handleSelectType("text_post")}
-                  className="group border-border bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 flex w-full cursor-pointer items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 text-left transition-all"
+                  className="group border-border bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 flex w-full cursor-pointer items-center justify-between gap-3.5 rounded-none border p-3.5 text-left transition-all"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="bg-primary/15 text-primary group-hover:bg-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] transition-colors group-hover:text-white">
+                    <div className="bg-primary/15 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-none transition-colors">
                       <FileText className="h-5 w-5" />
                     </div>
                     <div>
@@ -185,9 +185,9 @@ export function CreatePostDialog({
                 </button>
 
                 {/* Option 2: Badge (Disabled / Reserved) */}
-                <div className="border-border/40 bg-surface-2/20 text-muted/60 flex w-full cursor-not-allowed items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 opacity-60 select-none">
+                <div className="border-border/40 bg-surface-2/20 text-muted/60 flex w-full cursor-not-allowed items-center justify-between gap-3.5 rounded-none border p-3.5 opacity-60 select-none">
                   <div className="flex items-center gap-3">
-                    <div className="border-border/60 bg-surface-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] border">
+                    <div className="border-border/60 bg-surface-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-none border">
                       <Award className="h-5 w-5" />
                     </div>
                     <div>
@@ -199,15 +199,15 @@ export function CreatePostDialog({
                       </div>
                     </div>
                   </div>
-                  <span className="border-border/60 bg-surface-2 text-muted rounded px-2 py-0.5 font-mono text-[10px] uppercase">
+                  <span className="border-border/60 bg-surface-2 text-muted rounded-none px-2 py-0.5 font-mono text-[10px] uppercase">
                     Coming soon
                   </span>
                 </div>
 
                 {/* Option 3: Photo/Video (Disabled / Reserved) */}
-                <div className="border-border/40 bg-surface-2/20 text-muted/60 flex w-full cursor-not-allowed items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-3.5 opacity-60 select-none">
+                <div className="border-border/40 bg-surface-2/20 text-muted/60 flex w-full cursor-not-allowed items-center justify-between gap-3.5 rounded-none border p-3.5 opacity-60 select-none">
                   <div className="flex items-center gap-3">
-                    <div className="border-border/60 bg-surface-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-button)] border">
+                    <div className="border-border/60 bg-surface-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-none border">
                       <ImageIcon className="h-5 w-5" />
                     </div>
                     <div>
@@ -219,7 +219,7 @@ export function CreatePostDialog({
                       </div>
                     </div>
                   </div>
-                  <span className="border-border/60 bg-surface-2 text-muted rounded px-2 py-0.5 font-mono text-[10px] uppercase">
+                  <span className="border-border/60 bg-surface-2 text-muted rounded-none px-2 py-0.5 font-mono text-[10px] uppercase">
                     Coming soon
                   </span>
                 </div>
@@ -237,7 +237,7 @@ export function CreatePostDialog({
                   <button
                     type="button"
                     onClick={handleBackToMenu}
-                    className="hover:bg-surface-2 text-muted hover:text-text -ml-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-button)] transition-colors"
+                    className="hover:bg-surface-2 text-muted hover:text-text -ml-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-none transition-colors"
                     aria-label="Back to options"
                   >
                     <ChevronLeft className="h-4 w-4" />

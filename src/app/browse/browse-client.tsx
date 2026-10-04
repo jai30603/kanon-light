@@ -133,7 +133,7 @@ export function BrowseClient({
       </div>
 
       {/* Filter Toolbar */}
-      <div className="border-border bg-surface space-y-4 rounded-[var(--radius-panel)] border p-4">
+      <div className="border-border bg-surface border-l-brand-orange space-y-4 rounded-none border border-l-[3px] p-4">
         {/* Search Input Bar in Browse Toolbar */}
         <form
           onSubmit={handleSearchSubmit}
@@ -146,7 +146,7 @@ export function BrowseClient({
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search titles within catalog..."
             aria-label="Search titles in browse catalog"
-            className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus-visible:ring-primary w-full rounded-[var(--radius-input)] border py-2 pr-20 pl-9 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus-visible:ring-primary w-full rounded-none border py-2 pr-20 pl-9 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
           />
           <div className="absolute right-1.5 flex items-center gap-1">
             {searchInput && (
@@ -189,7 +189,7 @@ export function BrowseClient({
             <select
               value={currentSort}
               onChange={(e) => updateFilters("sort", e.target.value)}
-              className="bg-surface-2 border-border text-text focus:border-primary cursor-pointer rounded-[var(--radius-input)] border px-3 py-1.5 text-xs focus:outline-none"
+              className="bg-surface-2 border-border text-text focus:border-primary cursor-pointer rounded-none border px-3 py-1.5 text-xs focus:outline-none"
             >
               <option value="latest">Recently Added</option>
               <option value="title">Alphabetical (A-Z)</option>

@@ -250,7 +250,7 @@ export function SharePostDialog({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search conversations..."
-                className="bg-surface-2/60 text-text placeholder:text-muted focus:ring-primary h-8 w-full rounded-[var(--radius-input)] pr-3 pl-8 text-xs focus:ring-1 focus:outline-none"
+                className="bg-surface-2/60 text-text placeholder:text-muted focus:ring-primary h-8 w-full rounded-none pr-3 pl-8 text-xs focus:ring-1 focus:outline-none"
               />
             </div>
           </div>
@@ -263,7 +263,7 @@ export function SharePostDialog({
               </div>
             ) : conversations.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-6 text-center">
-                <div className="bg-surface-2 text-muted mb-2 flex h-10 w-10 items-center justify-center rounded-full">
+                <div className="bg-surface-2 text-muted mb-2 flex h-10 w-10 items-center justify-center rounded-none">
                   <MessageSquare className="h-5 w-5" />
                 </div>
                 <p className="text-text text-xs font-semibold">
@@ -306,11 +306,11 @@ export function SharePostDialog({
                   return (
                     <div
                       key={conv.id}
-                      className="hover:bg-surface-2 flex items-center justify-between gap-3 rounded-[var(--radius-button)] p-2 transition-colors"
+                      className="hover:bg-surface-2 flex items-center justify-between gap-3 rounded-none p-2 transition-colors"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         {isGroup ? (
-                          <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold">
+                          <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-none border text-xs font-bold">
                             <Users className="h-3.5 w-3.5" />
                           </div>
                         ) : (

@@ -118,7 +118,7 @@ export function StatusSelect({
               <OptionIcon className={cn("h-4 w-4", opt.colorClass)} />
               <span className="flex-1">{opt.label}</span>
               {isSelected && (
-                <span className="bg-primary h-1.5 w-1.5 rounded-full" />
+                <span className="bg-primary h-1.5 w-1.5 rounded-none" />
               )}
             </DropdownMenuItem>
           );

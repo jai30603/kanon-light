@@ -49,14 +49,13 @@ export const StoryExportCard = React.forwardRef<
       style={{ width: "1080px", height: "1920px" }}
       className="relative flex flex-col justify-between overflow-hidden bg-[#08090D] p-20 font-sans text-[#F5F5F5] select-none"
     >
-      {/* Background Ambience Gradient */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(255,106,26,0.15),transparent_70%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_80%,rgba(139,92,246,0.1),transparent_70%)]" />
+      {/* Flat Subtle Ambient Accents */}
+      <div className="pointer-events-none absolute inset-0 bg-[#08090D]" />
 
       {/* Top Header Wordmark */}
       <div className="relative z-10 flex items-center justify-between border-b border-[#292D36] pb-8">
         <BrandLogo size="lg" />
-        <div className="rounded-full border border-[#292D36] bg-[#101217] px-6 py-2.5 font-mono text-xl font-bold tracking-wider text-[#FF6A1A] uppercase">
+        <div className="rounded-none border border-[#292D36] bg-[#101217] px-6 py-2.5 font-mono text-xl font-bold tracking-wider text-[#D2541F] uppercase">
           Verdict Consensus
         </div>
       </div>
@@ -64,7 +63,7 @@ export const StoryExportCard = React.forwardRef<
       {/* Center Main Hero & Details */}
       <div className="relative z-10 my-auto flex flex-col items-center space-y-12 text-center">
         {/* Generated Poster Artwork (NEVER remote cover) */}
-        <div className="relative h-[680px] w-[460px] overflow-hidden rounded-[20px] shadow-2xl ring-1 ring-white/10">
+        <div className="relative h-[680px] w-[460px] overflow-hidden rounded-none shadow-2xl ring-1 ring-white/10">
           <GeneratedCover
             id={title.id}
             title={title.title}
@@ -82,14 +81,14 @@ export const StoryExportCard = React.forwardRef<
         {/* Title Information */}
         <div className="max-w-[900px] space-y-4">
           <div className="flex items-center justify-center gap-4">
-            <span className="rounded-md border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA] uppercase">
+            <span className="rounded-none border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA] uppercase">
               {title.type}
             </span>
-            <span className="rounded-md border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA]">
+            <span className="rounded-none border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA]">
               {title.year}
             </span>
             {title.format && (
-              <span className="rounded-md border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA]">
+              <span className="rounded-none border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA]">
                 {title.format}
               </span>
             )}
@@ -106,7 +105,7 @@ export const StoryExportCard = React.forwardRef<
         </div>
 
         {/* Big Verdict Score Display */}
-        <div className="w-full max-w-[840px] rounded-[24px] border border-[#292D36] bg-[#101217]/90 p-8 shadow-2xl backdrop-blur-md">
+        <div className="w-full max-w-[840px] rounded-none border border-[#292D36] bg-[#101217] p-8 shadow-2xl">
           <div className="flex items-center justify-between border-b border-[#292D36]/60 pb-6">
             <div className="text-left">
               <span className="block font-mono text-lg font-semibold tracking-widest text-[#9CA3AF] uppercase">
@@ -134,11 +133,11 @@ export const StoryExportCard = React.forwardRef<
               return (
                 <div
                   key={lvl}
-                  className="flex flex-col items-center rounded-xl border border-[#292D36] bg-[#15171D] p-4 text-center"
+                  className="flex flex-col items-center rounded-none border border-[#292D36] bg-[#15171D] p-4 text-center"
                 >
                   <div className="flex items-center gap-2">
                     <div
-                      className="h-3.5 w-3.5 rounded-full"
+                      className="h-3.5 w-3.5 rounded-none"
                       style={{ backgroundColor: opt.colorVar }}
                     />
                     <span className="text-lg font-semibold text-[#A1A1AA]">
@@ -202,14 +201,13 @@ export const PostExportCard = React.forwardRef<
       style={{ width: "1080px", height: "1350px" }}
       className="relative flex flex-col justify-between overflow-hidden bg-[#08090D] p-16 font-sans text-[#F5F5F5] select-none"
     >
-      {/* Background Ambience Gradient */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(255,106,26,0.12),transparent_60%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_80%,rgba(139,92,246,0.1),transparent_60%)]" />
+      {/* Flat Subtle Ambient Accents */}
+      <div className="pointer-events-none absolute inset-0 bg-[#08090D]" />
 
       {/* Top Header Wordmark */}
       <div className="relative z-10 flex items-center justify-between border-b border-[#292D36] pb-6">
         <BrandLogo size="lg" />
-        <div className="rounded-full border border-[#292D36] bg-[#101217] px-5 py-2 font-mono text-lg font-bold tracking-wider text-[#FF6A1A] uppercase">
+        <div className="rounded-none border border-[#292D36] bg-[#101217] px-5 py-2 font-mono text-lg font-bold tracking-wider text-[#D2541F] uppercase">
           Community Verdict
         </div>
       </div>
@@ -218,7 +216,7 @@ export const PostExportCard = React.forwardRef<
       <div className="relative z-10 my-auto grid grid-cols-12 items-center gap-10">
         {/* Left: Generated Poster Cover */}
         <div className="col-span-5 flex justify-center">
-          <div className="relative h-[600px] w-[400px] overflow-hidden rounded-[18px] shadow-2xl ring-1 ring-white/10">
+          <div className="relative h-[600px] w-[400px] overflow-hidden rounded-none shadow-2xl ring-1 ring-white/10">
             <GeneratedCover
               id={title.id}
               title={title.title}
@@ -238,14 +236,14 @@ export const PostExportCard = React.forwardRef<
         <div className="col-span-7 space-y-8">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="rounded border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA] uppercase">
+              <span className="rounded-none border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA] uppercase">
                 {title.type}
               </span>
-              <span className="rounded border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA]">
+              <span className="rounded-none border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA]">
                 {title.year}
               </span>
               {title.format && (
-                <span className="rounded border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA]">
+                <span className="rounded-none border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA]">
                   {title.format}
                 </span>
               )}
@@ -262,7 +260,7 @@ export const PostExportCard = React.forwardRef<
           </div>
 
           {/* Verdict Score Card */}
-          <div className="space-y-6 rounded-2xl border border-[#292D36] bg-[#101217]/90 p-6 shadow-xl backdrop-blur-md">
+          <div className="space-y-6 rounded-none border border-[#292D36] bg-[#101217] p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-[#292D36]/60 pb-4">
               <div>
                 <span className="block font-mono text-xs font-semibold tracking-widest text-[#9CA3AF] uppercase">
@@ -289,11 +287,11 @@ export const PostExportCard = React.forwardRef<
                 return (
                   <div
                     key={lvl}
-                    className="flex items-center justify-between rounded-lg border border-[#292D36] bg-[#15171D] px-3.5 py-2.5"
+                    className="flex items-center justify-between rounded-none border border-[#292D36] bg-[#15171D] px-3.5 py-2.5"
                   >
                     <div className="flex items-center gap-2">
                       <div
-                        className="h-2.5 w-2.5 rounded-full"
+                        className="h-2.5 w-2.5 rounded-none"
                         style={{ backgroundColor: opt.colorVar }}
                       />
                       <span className="text-xs font-semibold text-[#A1A1AA]">

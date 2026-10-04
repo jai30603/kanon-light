@@ -420,8 +420,8 @@ export function ChatHub({
 
   if (!currentUserId) {
     return (
-      <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-panel)] border border-dashed p-12 text-center">
-        <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-full">
+      <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border border-dashed p-12 text-center">
+        <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-none">
           <MessageSquare className="h-6 w-6" />
         </div>
         <h3 className="font-heading text-text text-base font-bold">
@@ -439,7 +439,7 @@ export function ChatHub({
   }
 
   return (
-    <div className="border-border bg-surface grid h-[680px] grid-cols-1 overflow-hidden rounded-[var(--radius-panel)] border shadow-xs md:grid-cols-[300px_1fr] lg:grid-cols-[340px_1fr]">
+    <div className="border-border bg-surface grid h-[680px] grid-cols-1 overflow-hidden rounded-none border shadow-xs md:grid-cols-[300px_1fr] lg:grid-cols-[340px_1fr]">
       {/* 1. LEFT COLUMN: CONVERSATION LIST */}
       <div
         className={cn(
@@ -454,7 +454,7 @@ export function ChatHub({
               Messages
             </h2>
             {requests.length > 0 && (
-              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded px-1.5 font-mono text-[10px] font-bold">
+              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded-none px-1.5 font-mono text-[10px] font-bold">
                 {requests.length} req
               </span>
             )}
@@ -473,12 +473,12 @@ export function ChatHub({
 
         {/* Tab Switcher: Chats vs Requests */}
         <div className="border-border/70 border-b p-2">
-          <div className="bg-surface-2 border-border/70 grid grid-cols-2 gap-1 rounded-[var(--radius-button)] border p-0.5">
+          <div className="bg-surface-2 border-border/70 grid grid-cols-2 gap-1 rounded-none border p-0.5">
             <button
               type="button"
               onClick={() => setActiveTab("chats")}
               className={cn(
-                "flex cursor-pointer items-center justify-center gap-1.5 rounded py-1 text-xs font-semibold transition-colors",
+                "flex cursor-pointer items-center justify-center gap-1.5 rounded-none py-1 text-xs font-semibold transition-colors",
                 activeTab === "chats"
                   ? "bg-surface text-text shadow-xs"
                   : "text-muted hover:text-text"
@@ -486,14 +486,14 @@ export function ChatHub({
             >
               <span>Chats</span>
               {conversations.some((c) => c.isUnread) && (
-                <span className="bg-primary h-1.5 w-1.5 rounded-full" />
+                <span className="bg-primary h-1.5 w-1.5 rounded-none" />
               )}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("requests")}
               className={cn(
-                "flex cursor-pointer items-center justify-center gap-1.5 rounded py-1 text-xs font-semibold transition-colors",
+                "flex cursor-pointer items-center justify-center gap-1.5 rounded-none py-1 text-xs font-semibold transition-colors",
                 activeTab === "requests"
                   ? "bg-surface text-text shadow-xs"
                   : "text-muted hover:text-text"
@@ -501,7 +501,7 @@ export function ChatHub({
             >
               <span>Requests</span>
               {requests.length > 0 && (
-                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded px-1 font-mono text-[9px] font-bold">
+                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded-none px-1 font-mono text-[9px] font-bold">
                   {requests.length}
                 </span>
               )}
@@ -518,7 +518,7 @@ export function ChatHub({
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
               placeholder="Search conversations..."
-              className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary w-full rounded-[var(--radius-input)] border py-1.5 pr-3 pl-8 text-xs focus:outline-none"
+              className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary w-full rounded-none border py-1.5 pr-3 pl-8 text-xs focus:outline-none"
             />
           </div>
         </div>
@@ -553,7 +553,7 @@ export function ChatHub({
                     hoverScale={1.01}
                     tapScale={0.98}
                     elevation={isSelected ? "sm" : "none"}
-                    className="w-full rounded-[var(--radius-card)]"
+                    className="w-full rounded-none"
                   >
                     <button
                       type="button"
@@ -561,15 +561,15 @@ export function ChatHub({
                         setActiveConvId(conv.id);
                       }}
                       className={cn(
-                        "flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-card)] p-2.5 text-left transition-colors",
+                        "flex w-full cursor-pointer items-center justify-between rounded-none p-2.5 text-left transition-colors",
                         isSelected
-                          ? "border-border bg-surface-2 border shadow-xs"
+                          ? "border-border border-l-brand-orange bg-surface-2 border border-l-[3px] shadow-xs"
                           : "hover:bg-surface-2/60 border border-transparent"
                       )}
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         {isGroup ? (
-                          <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-bold">
+                          <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-none border font-bold">
                             <Users className="h-4 w-4" />
                           </div>
                         ) : (
@@ -607,7 +607,7 @@ export function ChatHub({
                                 : subtitle}
                             </p>
                             {conv.isUnread && (
-                              <span className="bg-primary h-2 w-2 shrink-0 rounded-full" />
+                              <span className="bg-primary h-2 w-2 shrink-0 rounded-none" />
                             )}
                           </div>
                         </div>
@@ -645,7 +645,7 @@ export function ChatHub({
                 </Button>
 
                 {activeConv.type === "group" ? (
-                  <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 items-center justify-center rounded-full border font-bold">
+                  <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 items-center justify-center rounded-none border font-bold">
                     <Users className="h-4 w-4" />
                   </div>
                 ) : (
@@ -667,7 +667,7 @@ export function ChatHub({
                           activeConv.otherParticipant?.username}
                     </span>
                     {activeConv.isBlocked && (
-                      <span className="border-danger/40 bg-danger/15 text-danger py-0.2 rounded px-1.5 font-mono text-[9px] font-bold">
+                      <span className="border-danger/40 bg-danger/15 text-danger py-0.2 rounded-none px-1.5 font-mono text-[9px] font-bold">
                         Blocked
                       </span>
                     )}
@@ -819,7 +819,7 @@ export function ChatHub({
                 </div>
               ) : messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
-                  <div className="bg-surface text-muted mb-2 flex h-10 w-10 items-center justify-center rounded-full shadow-xs">
+                  <div className="bg-surface text-muted mb-2 flex h-10 w-10 items-center justify-center rounded-none shadow-xs">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <p className="text-muted text-xs">
@@ -875,10 +875,10 @@ export function ChatHub({
 
                       <div
                         className={cn(
-                          "max-w-[85%] rounded-2xl p-2.5 text-xs break-words shadow-xs sm:max-w-[70%]",
+                          "max-w-[85%] rounded-none p-2.5 text-xs break-words shadow-xs sm:max-w-[70%]",
                           isMe
-                            ? "bg-primary rounded-br-xs text-white"
-                            : "border-border bg-surface text-text rounded-bl-xs border"
+                            ? "bg-primary border-primary text-primary-foreground border font-medium"
+                            : "border-border bg-surface text-text border"
                         )}
                       >
                         {msg.body && (
@@ -897,9 +897,9 @@ export function ChatHub({
                             {!msg.sharedPost?.isAvailable ? (
                               <div
                                 className={cn(
-                                  "flex items-center gap-1.5 rounded-[var(--radius-button)] border border-dashed px-3 py-2 text-xs italic",
+                                  "flex items-center gap-1.5 rounded-none border border-dashed px-3 py-2 text-xs italic",
                                   isMe
-                                    ? "border-white/30 bg-black/10 text-white/90"
+                                    ? "border-primary-foreground/30 text-primary-foreground/90 bg-black/10"
                                     : "border-border bg-surface-2/60 text-muted"
                                 )}
                               >
@@ -993,7 +993,7 @@ export function ChatHub({
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-            <div className="bg-surface text-muted mb-3 flex h-14 w-14 items-center justify-center rounded-full shadow-xs">
+            <div className="bg-surface text-muted mb-3 flex h-14 w-14 items-center justify-center rounded-none shadow-xs">
               <MessageSquare className="h-7 w-7" />
             </div>
             <h3 className="font-heading text-text text-base font-bold">

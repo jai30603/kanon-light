@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <div className="bg-background flex flex-1 items-center justify-center px-4 py-20 text-center">
       <div className="max-w-md space-y-4">
-        <div className="bg-primary/15 border-primary/30 text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-[var(--radius-button)] border">
+        <div className="bg-primary/15 border-primary/30 text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-none border">
           <Sparkles className="h-7 w-7" />
         </div>
 

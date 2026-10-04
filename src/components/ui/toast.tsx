@@ -68,6 +68,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   ? "text-danger"
                   : "text-primary";
 
+            const stripeColor =
+              t.type === "success"
+                ? "border-l-[3px] border-l-success"
+                : t.type === "danger"
+                  ? "border-l-[3px] border-l-danger"
+                  : "border-l-[3px] border-l-brand-orange";
+
             return (
               <motion.div
                 key={t.id}
@@ -85,7 +92,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   }
                 }}
                 className={cn(
-                  "border-border bg-elevated text-text pointer-events-auto flex items-start gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-2xl",
+                  "border-border bg-elevated text-text pointer-events-auto flex items-start gap-3 rounded-none border p-3.5 shadow-2xl",
+                  stripeColor,
                   t.onClick &&
                     "hover:border-primary/50 cursor-pointer transition-colors"
                 )}
@@ -105,7 +113,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     e.stopPropagation();
                     removeToast(t.id);
                   }}
-                  className="text-muted hover:text-text cursor-pointer rounded p-0.5"
+                  className="text-muted hover:text-text cursor-pointer rounded-none p-0.5"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

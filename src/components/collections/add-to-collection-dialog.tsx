@@ -155,16 +155,16 @@ export function AddToCollectionDialog({
                     onClick={() => handleToggleTitle(col)}
                     disabled={isLoading}
                     className={cn(
-                      "hover:bg-surface-2 group border-border/60 flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-button)] border p-3 text-left transition-colors",
+                      "hover:bg-surface-2 group border-border/60 flex w-full cursor-pointer items-center justify-between rounded-none border p-3 text-left transition-colors",
                       col.hasTitle && "border-primary/40 bg-primary/5"
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <div
                         className={cn(
-                          "border-border flex h-7 w-7 shrink-0 items-center justify-center rounded border text-xs transition-colors",
+                          "border-border flex h-7 w-7 shrink-0 items-center justify-center rounded-none border text-xs transition-colors",
                           col.hasTitle
-                            ? "border-primary bg-primary text-white"
+                            ? "border-primary bg-primary text-primary-foreground"
                             : "bg-surface-2 text-muted group-hover:border-primary/60"
                         )}
                       >

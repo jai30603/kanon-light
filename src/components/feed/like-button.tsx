@@ -54,7 +54,7 @@ export function LikeButton({
       onClick={handleClick}
       disabled={disabled}
       className={cn(
-        "relative flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] px-2.5 py-1 text-xs font-semibold transition-colors select-none",
+        "relative flex cursor-pointer items-center gap-1.5 rounded-none px-2.5 py-1 text-xs font-semibold transition-colors select-none",
         hasLiked
           ? "border-rose/30 bg-rose/15 text-rose border"
           : "hover:bg-surface-2 text-muted hover:text-text border border-transparent",
@@ -119,7 +119,7 @@ export function LikeButton({
                     duration: 0.38,
                     ease: "easeOut",
                   }}
-                  className={cn("absolute h-1 w-1 rounded-full", p.colorClass)}
+                  className={cn("absolute h-1 w-1 rounded-none", p.colorClass)}
                 />
               ))}
             </motion.span>

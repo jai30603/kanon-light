@@ -41,87 +41,75 @@ function hashString(str: string): number {
 const COVER_PALETTES = [
   {
     gradient:
-      "radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--brand-orange) 38%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1c0f0a 0%, #0c0807 50%, #150906 100%)",
+      "radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--brand-orange) 34%, transparent) 0%, transparent 65%), linear-gradient(145deg, #180e0a 0%, #0c0807 50%, #130a08 100%)",
     accentBorder: "color-mix(in srgb, var(--brand-orange) 30%, var(--border))",
-    patternColor: "rgba(255, 122, 26, 0.12)",
-    textGlow: "rgba(255, 106, 26, 0.15)",
+    patternColor: "rgba(210, 84, 31, 0.12)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 15% 85%, color-mix(in srgb, var(--purple) 35%, transparent) 0%, transparent 65%), linear-gradient(145deg, #130f24 0%, #0a0814 50%, #170d2b 100%)",
+      "radial-gradient(ellipse at 15% 85%, color-mix(in srgb, var(--purple) 30%, transparent) 0%, transparent 65%), linear-gradient(145deg, #130f20 0%, #0a0812 50%, #150e24 100%)",
     accentBorder: "color-mix(in srgb, var(--purple) 30%, var(--border))",
-    patternColor: "rgba(139, 92, 246, 0.12)",
-    textGlow: "rgba(139, 92, 246, 0.15)",
+    patternColor: "rgba(123, 94, 192, 0.12)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 85% 85%, color-mix(in srgb, var(--cyan) 32%, transparent) 0%, transparent 65%), linear-gradient(145deg, #071924 0%, #050e14 50%, #081d29 100%)",
+      "radial-gradient(ellipse at 85% 85%, color-mix(in srgb, var(--cyan) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #071720 0%, #050d12 50%, #081a24 100%)",
     accentBorder: "color-mix(in srgb, var(--cyan) 30%, var(--border))",
-    patternColor: "rgba(6, 182, 212, 0.12)",
-    textGlow: "rgba(6, 182, 212, 0.15)",
+    patternColor: "rgba(42, 140, 158, 0.12)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 15% 15%, color-mix(in srgb, var(--amber) 34%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1f1406 0%, #0f0b04 50%, #1a1106 100%)",
+      "radial-gradient(ellipse at 15% 15%, color-mix(in srgb, var(--amber) 30%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1a1207 0%, #0d0a04 50%, #171006 100%)",
     accentBorder: "color-mix(in srgb, var(--amber) 30%, var(--border))",
-    patternColor: "rgba(245, 158, 11, 0.12)",
-    textGlow: "rgba(245, 158, 11, 0.15)",
+    patternColor: "rgba(200, 122, 30, 0.12)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 75% 25%, color-mix(in srgb, var(--rose) 35%, transparent) 0%, transparent 65%), linear-gradient(145deg, #240a14 0%, #12060b 50%, #1f0912 100%)",
+      "radial-gradient(ellipse at 75% 25%, color-mix(in srgb, var(--rose) 30%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1f0b12 0%, #100609 50%, #1a0810 100%)",
     accentBorder: "color-mix(in srgb, var(--rose) 30%, var(--border))",
-    patternColor: "rgba(244, 63, 94, 0.12)",
-    textGlow: "rgba(244, 63, 94, 0.15)",
+    patternColor: "rgba(212, 68, 98, 0.12)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 25% 75%, color-mix(in srgb, var(--success) 30%, transparent) 0%, transparent 65%), linear-gradient(145deg, #071f13 0%, #04120b 50%, #082115 100%)",
+      "radial-gradient(ellipse at 25% 75%, color-mix(in srgb, var(--success) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #071c12 0%, #04100a 50%, #071e13 100%)",
     accentBorder: "color-mix(in srgb, var(--success) 30%, var(--border))",
-    patternColor: "rgba(34, 197, 94, 0.12)",
-    textGlow: "rgba(34, 197, 94, 0.15)",
+    patternColor: "rgba(40, 168, 86, 0.12)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 50% 10%, color-mix(in srgb, var(--purple) 28%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 80% 90%, color-mix(in srgb, var(--cyan) 25%, transparent) 0%, transparent 60%), linear-gradient(145deg, #110d22 0%, #070a14 100%)",
+      "radial-gradient(ellipse at 50% 10%, color-mix(in srgb, var(--purple) 25%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 80% 90%, color-mix(in srgb, var(--cyan) 22%, transparent) 0%, transparent 60%), linear-gradient(145deg, #100d1e 0%, #060912 100%)",
     accentBorder: "color-mix(in srgb, var(--purple) 28%, var(--border))",
-    patternColor: "rgba(139, 92, 246, 0.10)",
-    textGlow: "rgba(139, 92, 246, 0.15)",
+    patternColor: "rgba(123, 94, 192, 0.10)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 20% 20%, color-mix(in srgb, var(--brand-red) 32%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 90% 80%, color-mix(in srgb, var(--brand-orange) 28%, transparent) 0%, transparent 60%), linear-gradient(145deg, #1c0809 0%, #0d0607 100%)",
-    accentBorder: "color-mix(in srgb, var(--brand-red) 30%, var(--border))",
-    patternColor: "rgba(255, 61, 46, 0.12)",
-    textGlow: "rgba(255, 61, 46, 0.15)",
+      "radial-gradient(ellipse at 20% 20%, color-mix(in srgb, var(--danger) 28%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 90% 80%, color-mix(in srgb, var(--brand-orange) 24%, transparent) 0%, transparent 60%), linear-gradient(145deg, #180808 0%, #0c0505 100%)",
+    accentBorder: "color-mix(in srgb, var(--danger) 30%, var(--border))",
+    patternColor: "rgba(197, 70, 70, 0.12)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 80% 20%, color-mix(in srgb, var(--cyan) 30%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 20% 80%, color-mix(in srgb, var(--amber) 25%, transparent) 0%, transparent 60%), linear-gradient(145deg, #091a1e 0%, #070f14 100%)",
+      "radial-gradient(ellipse at 80% 20%, color-mix(in srgb, var(--cyan) 26%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 20% 80%, color-mix(in srgb, var(--amber) 22%, transparent) 0%, transparent 60%), linear-gradient(145deg, #08171b 0%, #060d11 100%)",
     accentBorder: "color-mix(in srgb, var(--cyan) 28%, var(--border))",
-    patternColor: "rgba(6, 182, 212, 0.10)",
-    textGlow: "rgba(6, 182, 212, 0.15)",
+    patternColor: "rgba(42, 140, 158, 0.10)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 70% 70%, color-mix(in srgb, var(--rose) 30%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--purple) 25%, transparent) 0%, transparent 60%), linear-gradient(145deg, #1c0b1e 0%, #0c0712 100%)",
+      "radial-gradient(ellipse at 70% 70%, color-mix(in srgb, var(--rose) 26%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--purple) 22%, transparent) 0%, transparent 60%), linear-gradient(145deg, #180a1a 0%, #0a060f 100%)",
     accentBorder: "color-mix(in srgb, var(--rose) 28%, var(--border))",
-    patternColor: "rgba(244, 63, 94, 0.10)",
-    textGlow: "rgba(244, 63, 94, 0.15)",
+    patternColor: "rgba(212, 68, 98, 0.10)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--brand-orange) 32%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1f1008 0%, #0f0704 60%, #140b07 100%)",
+      "radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--brand-orange) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1b0f08 0%, #0e0704 60%, #130a07 100%)",
     accentBorder: "color-mix(in srgb, var(--brand-orange) 28%, var(--border))",
-    patternColor: "rgba(255, 106, 26, 0.12)",
-    textGlow: "rgba(255, 106, 26, 0.15)",
+    patternColor: "rgba(210, 84, 31, 0.12)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 85% 30%, color-mix(in srgb, var(--purple) 32%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 15% 80%, color-mix(in srgb, var(--cyan) 25%, transparent) 0%, transparent 60%), linear-gradient(145deg, #130c24 0%, #070d17 100%)",
+      "radial-gradient(ellipse at 85% 30%, color-mix(in srgb, var(--purple) 28%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 15% 80%, color-mix(in srgb, var(--cyan) 22%, transparent) 0%, transparent 60%), linear-gradient(145deg, #110b1f 0%, #060b14 100%)",
     accentBorder: "color-mix(in srgb, var(--cyan) 28%, var(--border))",
-    patternColor: "rgba(6, 182, 212, 0.10)",
-    textGlow: "rgba(139, 92, 246, 0.15)",
+    patternColor: "rgba(42, 140, 158, 0.10)",
   },
 ];
 
@@ -287,7 +275,7 @@ export function GeneratedCover({
   return (
     <div
       className={cn(
-        "bg-surface-2 relative flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border text-white transition-all duration-300 select-none",
+        "bg-surface-2 relative flex flex-col justify-between overflow-hidden rounded-none border text-white transition-all duration-300 select-none",
         aspectClass,
         className
       )}
@@ -344,7 +332,7 @@ export function GeneratedCover({
           <div className="relative z-10 flex flex-1 flex-col justify-end p-3 sm:p-3.5">
             {/* Subtle Decorative Category Accent Line */}
             <div
-              className="mb-1.5 h-0.5 w-6 rounded-full"
+              className="mb-1.5 h-0.5 w-6 rounded-none"
               style={{
                 backgroundColor: palette.patternColor.replace("0.1", "0.8"),
               }}

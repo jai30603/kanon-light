@@ -266,9 +266,9 @@ export function ShareVerdictDialog({
                 <button
                   type="button"
                   onClick={() => setActiveTab("story")}
-                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-brand-orange/40 group flex flex-col items-start rounded-[var(--radius-button)] border p-4 text-left transition-all"
+                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-brand-orange/40 group flex flex-col items-start rounded-none border p-4 text-left transition-all"
                 >
-                  <div className="bg-brand-orange/15 text-brand-orange mb-2 flex h-9 w-9 items-center justify-center rounded-[var(--radius-button)]">
+                  <div className="bg-brand-orange/15 text-brand-orange mb-2 flex h-9 w-9 items-center justify-center rounded-none">
                     <Smartphone className="h-5 w-5" />
                   </div>
                   <span className="text-text group-hover:text-brand-orange font-heading text-sm font-bold transition-colors">
@@ -283,9 +283,9 @@ export function ShareVerdictDialog({
                 <button
                   type="button"
                   onClick={() => setActiveTab("post")}
-                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-brand-orange/40 group flex flex-col items-start rounded-[var(--radius-button)] border p-4 text-left transition-all"
+                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-brand-orange/40 group flex flex-col items-start rounded-none border p-4 text-left transition-all"
                 >
-                  <div className="bg-brand-orange/15 text-brand-orange mb-2 flex h-9 w-9 items-center justify-center rounded-[var(--radius-button)]">
+                  <div className="bg-brand-orange/15 text-brand-orange mb-2 flex h-9 w-9 items-center justify-center rounded-none">
                     <LayoutTemplate className="h-5 w-5" />
                   </div>
                   <span className="text-text group-hover:text-brand-orange font-heading text-sm font-bold transition-colors">
@@ -303,10 +303,10 @@ export function ShareVerdictDialog({
                   type="button"
                   onClick={handleShareToFeed}
                   disabled={isSharingToFeed}
-                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-primary/40 group flex w-full items-center justify-between rounded-[var(--radius-button)] border p-3.5 text-left transition-all"
+                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-primary/40 group flex w-full items-center justify-between rounded-none border p-3.5 text-left transition-all"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="bg-primary/15 text-primary flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)]">
+                    <div className="bg-primary/15 text-primary flex h-8 w-8 items-center justify-center rounded-none">
                       <Rss className="h-4 w-4" />
                     </div>
                     <div>
@@ -329,10 +329,10 @@ export function ShareVerdictDialog({
                 <button
                   type="button"
                   onClick={handleNativeShare}
-                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-text/40 group flex w-full items-center justify-between rounded-[var(--radius-button)] border p-3.5 text-left transition-all"
+                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-text/40 group flex w-full items-center justify-between rounded-none border p-3.5 text-left transition-all"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="bg-surface text-text-secondary border-border flex h-8 w-8 items-center justify-center rounded-[var(--radius-button)] border">
+                    <div className="bg-surface text-text-secondary border-border flex h-8 w-8 items-center justify-center rounded-none border">
                       <Share2 className="h-4 w-4" />
                     </div>
                     <div>
@@ -357,7 +357,7 @@ export function ShareVerdictDialog({
           {/* Story Preview & Download */}
           {activeTab === "story" && (
             <div className="space-y-4 pt-2">
-              <div className="border-border relative mx-auto flex h-[360px] w-[202px] flex-col items-center justify-center overflow-hidden rounded-[14px] border bg-[#08090D] shadow-xl">
+              <div className="border-border relative mx-auto flex h-[360px] w-[202px] flex-col items-center justify-center overflow-hidden rounded-none border bg-[#08090D] shadow-xl">
                 <div className="pointer-events-none absolute origin-center scale-[0.1875] transform-gpu select-none">
                   <StoryExportCard title={title} distribution={distribution} />
                 </div>
@@ -398,7 +398,7 @@ export function ShareVerdictDialog({
           {/* Post Preview & Download */}
           {activeTab === "post" && (
             <div className="space-y-4 pt-2">
-              <div className="border-border relative mx-auto flex h-[337px] w-[270px] flex-col items-center justify-center overflow-hidden rounded-[14px] border bg-[#08090D] shadow-xl">
+              <div className="border-border relative mx-auto flex h-[337px] w-[270px] flex-col items-center justify-center overflow-hidden rounded-none border bg-[#08090D] shadow-xl">
                 <div className="pointer-events-none absolute origin-center scale-[0.25] transform-gpu select-none">
                   <PostExportCard title={title} distribution={distribution} />
                 </div>

@@ -69,7 +69,7 @@ export function TitleRow({
               onClick={() => scroll("left")}
               disabled={!canScrollLeft}
               aria-label={`Scroll ${title} left`}
-              className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors disabled:pointer-events-none disabled:opacity-30"
+              className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text flex h-7 w-7 cursor-pointer items-center justify-center rounded-none border transition-colors disabled:pointer-events-none disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -78,7 +78,7 @@ export function TitleRow({
               onClick={() => scroll("right")}
               disabled={!canScrollRight}
               aria-label={`Scroll ${title} right`}
-              className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-button)] border transition-colors disabled:pointer-events-none disabled:opacity-30"
+              className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text flex h-7 w-7 cursor-pointer items-center justify-center rounded-none border transition-colors disabled:pointer-events-none disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" />
             </button>

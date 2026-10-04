@@ -42,7 +42,7 @@ export function TextPostCard({
     return (
       <Link
         href={`/u/${post.author.username}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm flex-col gap-1.5 rounded-[var(--radius-button)] border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm flex-col gap-1.5 rounded-none border p-2.5 text-left shadow-xs transition-all"
       >
         <div className="flex items-center gap-2">
           <UserAvatar
@@ -163,7 +163,7 @@ export function TextPostCard({
           type="button"
           onClick={handleDelete}
           disabled={isDeleting}
-          className="text-muted hover:text-danger hover:bg-danger/10 flex cursor-pointer items-center gap-1 rounded-[var(--radius-button)] px-2 py-1 text-xs font-medium transition-colors"
+          className="text-muted hover:text-danger hover:bg-danger/10 flex cursor-pointer items-center gap-1 rounded-none px-2 py-1 text-xs font-medium transition-colors"
           aria-label="Delete post"
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -182,7 +182,7 @@ export function TextPostCard({
       postType="text_post"
       footerExtra={footerExtra}
     >
-      <div className="border-border/40 bg-surface-2/30 rounded-[var(--radius-button)] border p-3.5 sm:p-4">
+      <div className="border-border/40 bg-surface-2/30 rounded-none border p-3.5 sm:p-4">
         <p className="text-text text-sm leading-relaxed whitespace-pre-wrap sm:text-base">
           {textPost?.body}
         </p>
