@@ -36,6 +36,11 @@ export const metadata: Metadata = {
   title: "Kanon Light — Social Media for Anime, Manga & Manhwa Fans",
   description:
     "Track your anime, manga, and manhwa library, share ratings and reviews, and connect with fellow fans.",
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/favicon.ico",
+    apple: "/icon.png",
+  },
 };
 
 export default async function RootLayout({

@@ -1,5 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export interface BrandLogoProps {
@@ -43,46 +44,22 @@ export function BrandLogo({
       )}
     >
       <div className="flex items-center gap-2.5">
-        {/* Geometric Mark (Sharp faceted polygon with solid matte accent) */}
+        {/* Official Brand Emblem */}
         <div
           className={cn(
             "relative flex shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-105",
             markDimensions
           )}
         >
-          <svg
-            viewBox="0 0 32 32"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-full w-full"
-          >
-            {/* Background sharp faceted polygon */}
-            <rect
-              x="3"
-              y="3"
-              width="26"
-              height="26"
-              rx="0"
-              className="fill-surface stroke-border"
-              strokeWidth="1.5"
-            />
-
-            {/* Geometric Stylized K-Facet Rays */}
-            <path
-              d="M10 8V24L15 24V17.5L20.5 24H24.5L18 16L24 8H20L15 14.5V8H10Z"
-              fill="var(--brand-orange)"
-            />
-
-            {/* Upper Right Corner Geometric Square Flare Accent */}
-            <rect
-              x="20.5"
-              y="8.5"
-              width="3.5"
-              height="3.5"
-              fill="var(--brand-orange)"
-              opacity="0.9"
-            />
-          </svg>
+          <Image
+            src="/logo.png"
+            alt="Kanon Light Emblem"
+            width={48}
+            height={48}
+            unoptimized
+            priority
+            className="h-full w-full object-contain"
+          />
         </div>
 
         {/* Wordmark Treatment: KANON + LIGHT in solid flat matte */}
