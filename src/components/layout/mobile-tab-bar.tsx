@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, Grid, Bookmark, User, LogIn, Rss } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "@/lib/types";
 
@@ -21,7 +22,12 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
   const tabs = [
     { label: "Explore", href: "/", icon: Compass, exact: true },
     { label: "Browse", href: "/browse", icon: Grid },
-    { label: "Kanongram", href: "/kanongram", icon: Rss },
+    {
+      label: "Kanongram",
+      href: "/kanongram",
+      icon: Rss,
+      imageIcon: "/kanongram-icon.png",
+    },
     { label: "Library", href: "/library", icon: Bookmark },
     { label: profileLabel, href: profileHref, icon: ProfileIcon },
   ];
@@ -50,7 +56,23 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
                   : "text-muted hover:text-text"
               )}
             >
-              <Icon className="h-4 w-4" />
+              {tab.imageIcon ? (
+                <div className="relative h-4 w-4 shrink-0">
+                  <Image
+                    src={tab.imageIcon}
+                    alt={tab.label}
+                    width={16}
+                    height={16}
+                    unoptimized
+                    className={cn(
+                      "h-full w-full object-contain transition-opacity",
+                      isActive ? "opacity-100" : "opacity-60"
+                    )}
+                  />
+                </div>
+              ) : (
+                <Icon className="h-4 w-4" />
+              )}
               <span className="mt-1 text-[10px]">{tab.label}</span>
             </Link>
           );

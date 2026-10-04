@@ -23,9 +23,7 @@ const connectionString =
   "postgresql://localhost:5432/postgres";
 
 declare global {
-  // eslint-disable-next-line no-var
   var __postgresClient: ReturnType<typeof postgres> | undefined;
-  // eslint-disable-next-line no-var
   var __drizzleDb: ReturnType<typeof drizzle<typeof schema>> | undefined;
 }
 
@@ -43,9 +41,7 @@ if (process.env.NODE_ENV !== "production") {
   globalThis.__postgresClient = client;
 }
 
-export const db =
-  globalThis.__drizzleDb ??
-  drizzle(client, { schema });
+export const db = globalThis.__drizzleDb ?? drizzle(client, { schema });
 
 if (process.env.NODE_ENV !== "production") {
   globalThis.__drizzleDb = db;

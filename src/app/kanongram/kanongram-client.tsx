@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { FeedPost, FeedResult } from "@/features/feed/queries";
 import { loadMoreFeedAction } from "@/features/feed/actions";
 import { ReviewPostCard } from "@/components/feed/review-post-card";
@@ -28,7 +29,6 @@ import {
   Lock,
   MessageCircle,
   UsersRound,
-  Sparkles,
   Plus,
   Tv,
   Newspaper,
@@ -355,8 +355,16 @@ export function KanongramClient({
         <div className="border-border bg-surface rounded-none border p-4 shadow-xs">
           {/* Brand & Section Header */}
           <div className="border-border/70 mb-4 flex items-center gap-3 border-b pb-3.5">
-            <div className="bg-primary/15 border-primary/30 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-none border shadow-xs">
-              <Sparkles className="h-4 w-4" />
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center transition-transform duration-200 hover:scale-105">
+              <Image
+                src="/kanongram-logo.png"
+                alt="Kanongram Logo"
+                width={40}
+                height={40}
+                unoptimized
+                priority
+                className="h-full w-full object-contain"
+              />
             </div>
             <div>
               <h2 className="font-heading text-text text-sm font-bold tracking-tight">
@@ -582,6 +590,25 @@ export function KanongramClient({
 
       {/* 2. MOBILE TOP NAVIGATION ROW (< lg) */}
       <div className="border-border bg-surface block rounded-none border p-2.5 shadow-xs lg:hidden">
+        <div className="border-border/60 mb-2.5 flex items-center gap-2.5 border-b pb-2">
+          <div className="relative flex h-7 w-7 shrink-0 items-center justify-center">
+            <Image
+              src="/kanongram-icon.png"
+              alt="Kanongram Logo"
+              width={28}
+              height={28}
+              unoptimized
+              priority
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <div>
+            <h2 className="font-heading text-text text-xs font-bold tracking-tight">
+              Kanongram
+            </h2>
+            <p className="text-text-secondary text-[10px]">Social Hub</p>
+          </div>
+        </div>
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {/* Community */}
           <button
