@@ -43,9 +43,9 @@ export function VerdictSharePostCard({
     return (
       <Link
         href={`/title/${verdictShare.titleSlug}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-none border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/60 bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 group flex w-full items-start gap-3 rounded-none border p-2.5 text-left transition-all"
       >
-        <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none shadow-xs">
+        <div className="border-border/40 aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none border shadow-2xs">
           <GeneratedCover
             id={verdictShare.titleId}
             title={verdictShare.titleName}
@@ -170,12 +170,12 @@ export function VerdictSharePostCard({
         href: `/title/${verdictShare.titleSlug}`,
       }}
     >
-      <div className="space-y-4">
-        {/* Visual Content: Generated Cover + Title Lockup + Verdict Gauge */}
-        <div className="flex flex-col items-center">
+      <div className="space-y-3.5">
+        {/* Left-Aligned Thumbnail + Title & Score Lockup */}
+        <div className="flex items-start gap-3.5">
           <Link
             href={`/title/${verdictShare.titleSlug}`}
-            className="group border-border relative block aspect-[2/3] w-36 overflow-hidden rounded-none border shadow-md transition-transform duration-200 hover:scale-[1.03] sm:w-44"
+            className="group border-border/80 relative block aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-none border shadow-xs transition-transform duration-200 hover:scale-[1.03] sm:w-16"
           >
             {/* STRICT RULE: Always render GeneratedCover without coverUrl */}
             <GeneratedCover
@@ -183,7 +183,7 @@ export function VerdictSharePostCard({
               title={verdictShare.titleName}
               type={verdictShare.titleType}
               year={verdictShare.titleYear}
-              size="md"
+              size="sm"
               aspectRatio="poster"
               showTypeBadge={false}
               showDetails={false}
@@ -191,75 +191,65 @@ export function VerdictSharePostCard({
             />
           </Link>
 
-          {/* Title Lockup */}
-          <div className="mt-3 max-w-md space-y-1 text-center">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <Link
               href={`/title/${verdictShare.titleSlug}`}
-              className="text-text hover:text-primary font-heading block truncate text-base font-bold transition-colors sm:text-lg"
+              className="text-text hover:text-primary font-heading block truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
             >
               {verdictShare.titleName}
             </Link>
 
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <TypeBadge type={verdictShare.titleType} size="sm" />
-              <span className="text-muted font-mono text-xs">
-                {verdictShare.titleYear || "—"}
+              {verdictShare.titleYear && (
+                <span className="text-muted font-mono text-xs">
+                  {verdictShare.titleYear}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-baseline gap-1.5 pt-0.5">
+              <span className="text-muted font-mono text-[10px] tracking-wider uppercase">
+                Community:
+              </span>
+              <span className="font-heading text-text font-mono text-sm font-black tabular-nums sm:text-base">
+                {scoreFormatted}
+              </span>
+              <span className="text-muted font-mono text-xs font-semibold">
+                /10
+              </span>
+              <span className="text-muted font-mono text-[11px]">
+                • {total.toLocaleString()} {total === 1 ? "vote" : "votes"}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Compact Verdict Score & Breakdown Card */}
-        <div className="border-border/50 bg-surface-2/40 space-y-3 rounded-none border p-3.5">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-muted block font-mono text-[10px] tracking-wider uppercase">
-                Community Score
-              </span>
-              <div className="flex items-baseline gap-1">
-                <span className="font-heading text-text font-mono text-2xl font-black tabular-nums">
-                  {scoreFormatted}
-                </span>
-                <span className="text-muted font-mono text-xs font-semibold">
-                  /10
-                </span>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <span className="text-text-secondary font-mono text-xs font-medium tabular-nums">
-                {total.toLocaleString()}{" "}
-                {total === 1 ? "total vote" : "total votes"}
-              </span>
-            </div>
-          </div>
-
-          {/* Breakdown Mini-Bars */}
-          <div className="space-y-1.5 pt-1">
-            <div className="grid grid-cols-4 gap-1.5 text-xs">
-              {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
-                const opt = VERDICT_CONFIG[lvl];
-                return (
-                  <div
-                    key={lvl}
-                    className="bg-surface border-border/40 flex flex-col items-center rounded-none border p-1 text-center"
-                  >
-                    <div className="flex items-center gap-1">
-                      <div
-                        className="h-1.5 w-1.5 shrink-0 rounded-none"
-                        style={{ backgroundColor: opt.colorVar }}
-                      />
-                      <span className="text-muted max-w-[50px] truncate text-[10px]">
-                        {opt.label}
-                      </span>
-                    </div>
-                    <span className="text-text font-mono text-[11px] font-bold tabular-nums">
-                      {percentages[lvl]}%
+        {/* Breakdown Mini-Bars directly in content area — NO double-nested border */}
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-4 gap-1.5 text-xs sm:gap-2">
+            {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
+              const opt = VERDICT_CONFIG[lvl];
+              return (
+                <div
+                  key={lvl}
+                  className="border-border/50 bg-surface-2/40 flex flex-col items-center rounded-none border p-1.5 text-center"
+                >
+                  <div className="flex items-center gap-1">
+                    <div
+                      className="h-1.5 w-1.5 shrink-0 rounded-none"
+                      style={{ backgroundColor: opt.colorVar }}
+                    />
+                    <span className="text-muted max-w-[50px] truncate text-[10px]">
+                      {opt.label}
                     </span>
                   </div>
-                );
-              })}
-            </div>
+                  <span className="text-text font-mono text-xs font-bold tabular-nums">
+                    {percentages[lvl]}%
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

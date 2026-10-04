@@ -809,10 +809,7 @@ export function ChatHub({
             )}
 
             {/* Scrollable Message List */}
-            <div
-              ref={chatContainerRef}
-              className="flex-1 space-y-3.5 overflow-y-auto p-4"
-            >
+            <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4">
               {isLoadingMessages ? (
                 <div className="flex h-full items-center justify-center">
                   <Loader2 className="text-muted h-6 w-6 animate-spin" />
@@ -827,134 +824,151 @@ export function ChatHub({
                   </p>
                 </div>
               ) : (
-                messages.map((msg) => {
-                  const isMe = msg.senderId === currentUserId;
-                  const time = new Date(msg.createdAt).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
-
-                  return (
-                    <motion.div
-                      key={msg.id}
-                      initial={
-                        prefersReducedMotion
-                          ? false
-                          : {
-                              opacity: 0,
-                              y: 12,
-                              x: isMe ? 8 : -8,
-                            }
+                <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-end space-y-3">
+                  {messages.map((msg) => {
+                    const isMe = msg.senderId === currentUserId;
+                    const time = new Date(msg.createdAt).toLocaleTimeString(
+                      [],
+                      {
+                        hour: "2-digit",
+                        minute: "2-digit",
                       }
-                      animate={{
-                        opacity: 1,
-                        y: 0,
-                        x: 0,
-                      }}
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0 }
-                          : {
-                              type: "spring",
-                              stiffness: 420,
-                              damping: 26,
-                              mass: 0.8,
-                            }
-                      }
-                      className={cn(
-                        "flex flex-col",
-                        isMe ? "items-end" : "items-start"
-                      )}
-                    >
-                      {/* Sender username for group chats */}
-                      {!isMe && activeConv.type === "group" && (
-                        <span className="text-muted mb-1 pl-1 font-mono text-[10px]">
-                          {msg.senderDisplayName || msg.senderUsername}
-                        </span>
-                      )}
+                    );
 
-                      <div
+                    return (
+                      <motion.div
+                        key={msg.id}
+                        initial={
+                          prefersReducedMotion
+                            ? false
+                            : {
+                                opacity: 0,
+                                y: 12,
+                                x: isMe ? 8 : -8,
+                              }
+                        }
+                        animate={{
+                          opacity: 1,
+                          y: 0,
+                          x: 0,
+                        }}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : {
+                                type: "spring",
+                                stiffness: 420,
+                                damping: 26,
+                                mass: 0.8,
+                              }
+                        }
                         className={cn(
-                          "max-w-[85%] rounded-none p-2.5 text-xs break-words shadow-xs sm:max-w-[70%]",
-                          isMe
-                            ? "bg-primary border-primary text-primary-foreground border font-medium"
-                            : "border-border bg-surface text-text border"
+                          "flex w-full flex-col",
+                          isMe ? "items-end" : "items-start"
                         )}
                       >
-                        {msg.body && (
-                          <p
-                            className={cn(
-                              "px-1 whitespace-pre-wrap",
-                              msg.sharedPostId && "mb-2"
-                            )}
-                          >
-                            {msg.body}
-                          </p>
+                        {/* Sender username for group chats */}
+                        {!isMe && activeConv.type === "group" && (
+                          <span className="text-muted mb-1 px-1 font-mono text-[10px]">
+                            {msg.senderDisplayName || msg.senderUsername}
+                          </span>
                         )}
 
-                        {msg.sharedPostId && (
-                          <>
-                            {!msg.sharedPost?.isAvailable ? (
-                              <div
-                                className={cn(
-                                  "flex items-center gap-1.5 rounded-none border border-dashed px-3 py-2 text-xs italic",
-                                  isMe
-                                    ? "border-primary-foreground/30 text-primary-foreground/90 bg-black/10"
-                                    : "border-border bg-surface-2/60 text-muted"
-                                )}
-                              >
-                                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                                <span>This post isn&apos;t available</span>
-                              </div>
-                            ) : (
-                              <div className="w-full">
-                                {msg.sharedPost.post?.postType === "review" && (
-                                  <ReviewPostCard
-                                    post={msg.sharedPost.post}
-                                    variant="compact"
-                                  />
-                                )}
-                                {msg.sharedPost.post?.postType ===
-                                  "text_post" && (
-                                  <TextPostCard
-                                    post={msg.sharedPost.post}
-                                    variant="compact"
-                                  />
-                                )}
-                                {msg.sharedPost.post?.postType ===
-                                  "collection_share" && (
-                                  <CollectionPostCard
-                                    post={msg.sharedPost.post}
-                                    variant="compact"
-                                  />
-                                )}
-                                {msg.sharedPost.post?.postType ===
-                                  "verdict_share" && (
-                                  <VerdictSharePostCard
-                                    post={msg.sharedPost.post}
-                                    variant="compact"
-                                  />
-                                )}
-                                {msg.sharedPost.post?.postType === "badge" && (
-                                  <BadgePostCard
-                                    post={msg.sharedPost.post}
-                                    variant="compact"
-                                  />
-                                )}
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
+                        {/* Cohesive Message Bubble */}
+                        <div
+                          className={cn(
+                            "max-w-[80%] rounded-none text-xs break-words shadow-xs sm:max-w-[70%]",
+                            msg.sharedPostId
+                              ? "min-w-[260px] p-2 sm:min-w-[300px] sm:p-2.5"
+                              : "min-w-[64px] px-3.5 py-2.5 sm:px-4",
+                            isMe
+                              ? "bg-primary border-primary text-primary-foreground border font-medium"
+                              : "border-border bg-surface-2 text-text border"
+                          )}
+                        >
+                          {msg.body && (
+                            <p
+                              className={cn(
+                                "leading-relaxed whitespace-pre-wrap",
+                                msg.sharedPostId && "mb-2 px-1"
+                              )}
+                            >
+                              {msg.body}
+                            </p>
+                          )}
 
-                      <span className="text-muted mt-1 px-1 font-mono text-[9px]">
-                        {time}
-                      </span>
-                    </motion.div>
-                  );
-                })
+                          {msg.sharedPostId && (
+                            <>
+                              {!msg.sharedPost?.isAvailable ? (
+                                <div
+                                  className={cn(
+                                    "flex items-center gap-1.5 rounded-none border border-dashed px-3 py-2 text-xs italic",
+                                    isMe
+                                      ? "border-primary-foreground/30 text-primary-foreground/90 bg-black/10"
+                                      : "border-border bg-surface text-muted"
+                                  )}
+                                >
+                                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                                  <span>This post isn&apos;t available</span>
+                                </div>
+                              ) : (
+                                <div className="w-full">
+                                  {msg.sharedPost.post?.postType ===
+                                    "review" && (
+                                    <ReviewPostCard
+                                      post={msg.sharedPost.post}
+                                      variant="compact"
+                                    />
+                                  )}
+                                  {msg.sharedPost.post?.postType ===
+                                    "text_post" && (
+                                    <TextPostCard
+                                      post={msg.sharedPost.post}
+                                      variant="compact"
+                                    />
+                                  )}
+                                  {msg.sharedPost.post?.postType ===
+                                    "collection_share" && (
+                                    <CollectionPostCard
+                                      post={msg.sharedPost.post}
+                                      variant="compact"
+                                    />
+                                  )}
+                                  {msg.sharedPost.post?.postType ===
+                                    "verdict_share" && (
+                                    <VerdictSharePostCard
+                                      post={msg.sharedPost.post}
+                                      variant="compact"
+                                    />
+                                  )}
+                                  {msg.sharedPost.post?.postType ===
+                                    "badge" && (
+                                    <BadgePostCard
+                                      post={msg.sharedPost.post}
+                                      variant="compact"
+                                    />
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+
+                        {/* Consistent Aligned Timestamp */}
+                        <span
+                          className={cn(
+                            "text-muted mt-1 px-1 font-mono text-[9px]",
+                            isMe ? "text-right" : "text-left"
+                          )}
+                        >
+                          {time}
+                        </span>
+                      </motion.div>
+                    );
+                  })}
+                  <div ref={messagesEndRef} />
+                </div>
               )}
-              <div ref={messagesEndRef} />
             </div>
 
             {/* Bottom Composer */}
@@ -963,7 +977,7 @@ export function ChatHub({
                 onSubmit={handleSendMessage}
                 className="border-border bg-surface border-t p-3"
               >
-                <div className="flex items-end gap-2">
+                <div className="mx-auto flex max-w-2xl items-end gap-2">
                   <Textarea
                     value={messageInput}
                     onChange={(e) => setMessageInput(e.target.value)}

@@ -19,13 +19,13 @@ export function BadgePostCard({
     return (
       <Link
         href={`/u/${post.author.username}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-center gap-2.5 rounded-none border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/60 bg-surface-2/60 hover:border-purple/50 hover:bg-surface-2 group flex w-full items-center gap-2.5 rounded-none border p-2.5 text-left transition-all"
       >
-        <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-none border">
+        <div className="bg-purple/15 border-purple/30 text-purple flex h-8 w-8 shrink-0 items-center justify-center rounded-none border">
           <Award className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <span className="text-text group-hover:text-primary font-heading block truncate text-xs font-bold transition-colors">
+          <span className="text-text group-hover:text-purple font-heading block truncate text-xs font-bold transition-colors">
             Badge Unlocked
           </span>
           <span className="text-muted block truncate font-mono text-[11px]">
@@ -48,16 +48,16 @@ export function BadgePostCard({
         href: `/u/${post.author.username}`,
       }}
     >
-      <div className="bg-surface-2/60 border-border/70 flex items-center gap-3.5 rounded-none border p-3">
-        <div className="bg-primary/15 border-primary/30 text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-none border">
+      <div className="flex items-center gap-3.5">
+        <div className="bg-purple/15 border-purple/30 text-purple flex h-11 w-11 shrink-0 items-center justify-center rounded-none border shadow-2xs">
           <Award className="h-5 w-5" />
         </div>
-        <div>
-          <div className="text-text font-heading flex items-center gap-1.5 text-xs font-bold">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="text-text font-heading flex items-center gap-1.5 text-sm font-bold">
             <span>Badge Unlocked</span>
-            <Sparkles className="text-brand-orange h-3 w-3" />
+            <Sparkles className="text-purple h-3.5 w-3.5" />
           </div>
-          <p className="text-text-secondary text-[11px]">
+          <p className="text-text-secondary font-mono text-xs">
             {post.badge?.badgeKey || "Special Achievement Badge"}
           </p>
         </div>

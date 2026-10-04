@@ -40,10 +40,10 @@ export function CollectionPostCard({
     return (
       <Link
         href={`/collections/${collection.id}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-none border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/60 bg-surface-2/60 hover:border-cyan/50 hover:bg-surface-2 group flex w-full items-start gap-3 rounded-none border p-2.5 text-left transition-all"
       >
         {featuredItem ? (
-          <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none shadow-xs">
+          <div className="border-border/40 aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none border shadow-2xs">
             <GeneratedCover
               id={featuredItem.titleId}
               title={featuredItem.title}
@@ -58,16 +58,16 @@ export function CollectionPostCard({
             />
           </div>
         ) : (
-          <div className="bg-brand-orange/15 border-brand-orange/30 text-brand-orange flex h-10 w-10 shrink-0 items-center justify-center rounded-none border">
+          <div className="bg-cyan/15 border-cyan/30 text-cyan flex h-10 w-10 shrink-0 items-center justify-center rounded-none border">
             <FolderHeart className="h-5 w-5" />
           </div>
         )}
         <div className="min-w-0 flex-1 space-y-1">
-          <span className="text-text group-hover:text-primary font-heading block truncate text-xs font-bold transition-colors">
+          <span className="text-text group-hover:text-cyan font-heading block truncate text-xs font-bold transition-colors">
             {collection.name}
           </span>
           <div className="text-muted flex items-center gap-1 font-mono text-[10px]">
-            <FolderHeart className="text-brand-orange h-3 w-3" />
+            <FolderHeart className="text-cyan h-3 w-3" />
             <span>
               {collection.itemCount}{" "}
               {collection.itemCount === 1 ? "title" : "titles"}
@@ -146,7 +146,7 @@ export function CollectionPostCard({
       />
 
       <div className="text-muted flex items-center gap-1.5 text-xs">
-        <FolderHeart className="text-brand-orange h-3.5 w-3.5" />
+        <FolderHeart className="text-cyan h-3.5 w-3.5" />
         <span className="font-mono text-[11px]">
           {collection.itemCount}{" "}
           {collection.itemCount === 1 ? "title" : "titles"}

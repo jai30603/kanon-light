@@ -101,8 +101,25 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - `StatusSelect`: Library status menu (_Watching/Reading_, _Completed_, _Plan to_, _On Hold_, _Dropped_).
   - `ReviewCard`: Review card with spoiler blur toggle, like counter, and a11y screen-reader protection.
 - **Feed Components (`src/components/feed/`)**:
-  - `ReviewPostCard`: Trading-card hierarchy with large centered generated cover art visual anchor at top, title name, distinct `VerdictBadge` pill, full review text with collapsible spoiler reveal, like counter & reaction action, and compact author footer.
-  - `CollectionPostCard`: Featured first title card visual prominence with horizontal mini-strip of remaining titles and click-through navigation.
+  - `PostCardShell`: Standardized outer wrapper enforcing the unified 3-part layout (Header row with author + time + `PostTypeBadge`, Content area, and Footer row with `LikeButton`, `SharePostDialog`, and CTA). Enforces semantic 5-color accent stripes:
+    - Review: `border-l-[3px] !border-l-brand-orange`
+    - Verdict Share: `border-l-[3px] !border-l-amber`
+    - Collection Share: `border-l-[3px] !border-l-cyan`
+    - Badge: `border-l-[3px] !border-l-purple`
+    - Text Post: `border-l-[3px] !border-l-rose`
+  - `ReviewPostCard`: Unified left-aligned thumbnail lockup (poster on left with title, `TypeBadge`, year, and `VerdictBadge` on right), with review body text directly rendered in the content area with zero secondary/double-nested borders.
+  - `VerdictSharePostCard`: Unified left-aligned thumbnail lockup with title, metadata, and score lockup on the right, and 4-tier percentage distribution mini-bars directly in the content area.
+  - `CollectionPostCard`: Collection title and description directly in content area, left-aligned thumbnail for featured title with mini-strip of remaining items.
+  - `TextPostCard`: Direct typography in content area with zero double-nested container borders.
+  - `BadgePostCard`: Left-aligned purple achievement icon lockup directly in content area with zero double-nested container borders.
+- **Chat Hub & Messaging Bubble System (`src/components/chats/chat-hub.tsx`)**:
+  - Message bubble specification:
+    - Max-width: `max-w-[80%] sm:max-w-[70%]`, min-width: `min-w-[64px]` (text) or `min-w-[260px]` (shared cards), padding: `px-3.5 py-2.5 sm:px-4`.
+    - Sent messages: Aligned right (`items-end`), filled solid matte brand orange (`bg-primary border-primary text-primary-foreground`) with high-contrast dark text `#0D0D0E`.
+    - Received messages: Aligned left (`items-start`), neutral surface-2 (`border-border bg-surface-2 text-text`).
+    - Timestamps: Small, muted, positioned consistently below each bubble on its aligned side (`text-right` for sent, `text-left` for received).
+    - Shared post previews (`variant="compact"`): Reused across all 5 post types, matching bubble max-width and 1px border weight (`border-border/60`), visually belonging to the same bubble system.
+    - Centered message column: Messages and composer constrained within `max-w-2xl mx-auto w-full` to eliminate dead space and prevent disconnected floating messages across wide viewports.
 - **Layout Shell (`src/components/layout/`)**:
   - `Header`: Desktop navigation, search trigger (`⌘K`), notification icon, theme popover, avatar menu, BrandLogo lockup.
   - `MobileTabBar`: Fixed bottom navigation with safe-area insets.

@@ -42,7 +42,7 @@ export function TextPostCard({
     return (
       <Link
         href={`/u/${post.author.username}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm flex-col gap-1.5 rounded-none border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/60 bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 group flex w-full flex-col gap-1.5 rounded-none border p-2.5 text-left transition-all"
       >
         <div className="flex items-center gap-2">
           <UserAvatar
@@ -182,11 +182,9 @@ export function TextPostCard({
       postType="text_post"
       footerExtra={footerExtra}
     >
-      <div className="border-border/40 bg-surface-2/30 rounded-none border p-3.5 sm:p-4">
-        <p className="text-text text-sm leading-relaxed whitespace-pre-wrap sm:text-base">
-          {textPost?.body}
-        </p>
-      </div>
+      <p className="text-text text-sm leading-relaxed whitespace-pre-wrap sm:text-base">
+        {textPost?.body}
+      </p>
     </PostCardShell>
   );
 }

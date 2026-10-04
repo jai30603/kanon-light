@@ -56,11 +56,11 @@ export function formatRelativeTime(date: Date | string): string {
 }
 
 const postTypeStripeMap: Record<FeedPostType, string> = {
-  review: "border-l-[3px] border-l-brand-orange",
-  verdict_share: "border-l-[3px] border-l-brand-orange",
-  collection_share: "border-l-[3px] border-l-cyan",
-  badge: "border-l-[3px] border-l-purple",
-  text_post: "border-l-[3px] border-l-primary",
+  review: "border-l-[3px] !border-l-brand-orange",
+  verdict_share: "border-l-[3px] !border-l-amber",
+  collection_share: "border-l-[3px] !border-l-cyan",
+  badge: "border-l-[3px] !border-l-purple",
+  text_post: "border-l-[3px] !border-l-rose",
 };
 
 function PostTypeBadge({ type }: { type: FeedPostType }) {
@@ -74,14 +74,14 @@ function PostTypeBadge({ type }: { type: FeedPostType }) {
       );
     case "text_post":
       return (
-        <div className="border-border/80 bg-surface-2 text-text-secondary flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <div className="border-rose/30 bg-rose/10 text-rose flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <MessageSquare className="h-3 w-3" />
           <span>Post</span>
         </div>
       );
     case "verdict_share":
       return (
-        <div className="border-brand-orange/30 bg-brand-orange/10 text-brand-orange flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <div className="border-amber/30 bg-amber/10 text-amber flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <Share2 className="h-3 w-3" />
           <span>Verdict Share</span>
         </div>

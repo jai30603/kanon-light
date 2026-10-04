@@ -40,9 +40,9 @@ export function ReviewPostCard({
     return (
       <Link
         href={`/title/${review.titleSlug}`}
-        className="border-border/80 bg-surface/90 hover:border-primary/50 hover:bg-surface group flex w-full max-w-sm items-start gap-3 rounded-none border p-2.5 text-left shadow-xs transition-all"
+        className="border-border/60 bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 group flex w-full items-start gap-3 rounded-none border p-2.5 text-left transition-all"
       >
-        <div className="aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none shadow-xs">
+        <div className="border-border/40 aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none border shadow-2xs">
           <GeneratedCover
             id={review.titleId}
             title={review.titleName}
@@ -129,12 +129,12 @@ export function ReviewPostCard({
         href: `/title/${review.titleSlug}`,
       }}
     >
-      <div className="space-y-4">
-        {/* Trading Card Visual Anchor: Large Centered Cover Art */}
-        <div className="flex flex-col items-center">
+      <div className="space-y-3.5">
+        {/* Left-Aligned Thumbnail + Title & Verdict Lockup */}
+        <div className="flex items-start gap-3.5">
           <Link
             href={`/title/${review.titleSlug}`}
-            className="group border-border relative block aspect-[2/3] w-40 overflow-hidden rounded-none border shadow-md transition-transform duration-200 hover:scale-[1.03] sm:w-48"
+            className="group border-border/80 relative block aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-none border shadow-xs transition-transform duration-200 hover:scale-[1.03] sm:w-16"
           >
             <GeneratedCover
               id={review.titleId}
@@ -142,7 +142,7 @@ export function ReviewPostCard({
               type={review.titleType}
               year={review.titleYear}
               coverUrl={review.titleCoverUrl}
-              size="md"
+              size="sm"
               aspectRatio="poster"
               showTypeBadge={false}
               showDetails={false}
@@ -150,34 +150,34 @@ export function ReviewPostCard({
             />
           </Link>
 
-          {/* Title Header Lockup */}
-          <div className="mt-3 max-w-md space-y-1.5 text-center">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <Link
               href={`/title/${review.titleSlug}`}
-              className="text-text hover:text-primary font-heading block truncate text-base font-bold transition-colors sm:text-lg"
+              className="text-text hover:text-primary font-heading block truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
             >
               {review.titleName}
             </Link>
 
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <TypeBadge type={review.titleType} size="sm" />
-              <span className="text-muted font-mono text-xs">
-                {review.titleYear || "—"}
-              </span>
+              {review.titleYear && (
+                <span className="text-muted font-mono text-xs">
+                  {review.titleYear}
+                </span>
+              )}
             </div>
 
-            {/* Centered Distinct Verdict Pill */}
-            <div className="flex justify-center pt-1">
+            <div className="pt-0.5">
               <VerdictBadge verdict={review.verdict} />
             </div>
           </div>
         </div>
 
-        {/* Review Text Body with Accessible Spoiler Blur Toggle */}
-        <div className="border-border/50 bg-surface-2/40 space-y-2 rounded-none border p-3.5">
+        {/* Review Text Body directly in content area — NO double-nested border */}
+        <div className="space-y-2">
           {review.containsSpoilers && (
-            <div className="border-border/40 flex items-center justify-between border-b pb-2">
-              <span className="border-danger/40 bg-danger/15 text-danger inline-flex items-center gap-1 rounded-none px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase">
+            <div className="flex items-center justify-between pb-1">
+              <span className="border-danger/40 bg-danger/15 text-danger inline-flex items-center gap-1 rounded-none border px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase">
                 Contains Spoilers
               </span>
               <button
