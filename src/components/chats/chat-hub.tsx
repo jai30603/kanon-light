@@ -42,7 +42,9 @@ import {
   Search,
   UserCheck,
   AlertCircle,
+  Flag,
 } from "lucide-react";
+import { ReportDialog } from "@/components/reports/report-dialog";
 import { ReviewPostCard } from "@/components/feed/review-post-card";
 import { TextPostCard } from "@/components/feed/text-post-card";
 import { CollectionPostCard } from "@/components/feed/collection-post-card";
@@ -99,6 +101,8 @@ export function ChatHub({
   const [isSending, setIsSending] = React.useState(false);
   const [isNewChatOpen, setIsNewChatOpen] = React.useState(false);
   const [searchFilter, setSearchFilter] = React.useState("");
+  const [reportingMessage, setReportingMessage] =
+    React.useState<ChatMessage | null>(null);
 
   const messagesEndRef = React.useRef<HTMLDivElement | null>(null);
   const chatContainerRef = React.useRef<HTMLDivElement | null>(null);
@@ -863,7 +867,7 @@ export function ChatHub({
                               }
                         }
                         className={cn(
-                          "flex w-full flex-col",
+                          "group flex w-full flex-col",
                           isMe ? "items-end" : "items-start"
                         )}
                       >
@@ -954,15 +958,28 @@ export function ChatHub({
                           )}
                         </div>
 
-                        {/* Consistent Aligned Timestamp */}
-                        <span
+                        {/* Aligned Timestamp + Actions */}
+                        <div
                           className={cn(
-                            "text-muted mt-1 px-1 font-mono text-[9px]",
-                            isMe ? "text-right" : "text-left"
+                            "mt-1 flex items-center gap-1.5 px-1 font-mono text-[9px]",
+                            isMe
+                              ? "justify-end text-right"
+                              : "justify-start text-left"
                           )}
                         >
-                          {time}
-                        </span>
+                          <span className="text-muted">{time}</span>
+                          {!isMe && currentUserId && (
+                            <button
+                              type="button"
+                              onClick={() => setReportingMessage(msg)}
+                              title="Report message"
+                              aria-label="Report message"
+                              className="text-muted hover:text-danger rounded-none p-0.5 opacity-70 transition-opacity focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                            >
+                              <Flag className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
                       </motion.div>
                     );
                   })}
@@ -1040,6 +1057,21 @@ export function ChatHub({
           setActiveConvId(newId);
           setActiveTab("chats");
         }}
+      />
+
+      {/* Report Message Dialog */}
+      <ReportDialog
+        isOpen={Boolean(reportingMessage)}
+        onOpenChange={(open) => {
+          if (!open) setReportingMessage(null);
+        }}
+        targetType="message"
+        targetId={reportingMessage?.id || ""}
+        targetLabel={
+          reportingMessage
+            ? `Message from @${reportingMessage.senderUsername || "user"}`
+            : "Message"
+        }
       />
     </div>
   );
