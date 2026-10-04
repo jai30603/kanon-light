@@ -736,12 +736,11 @@ To enable Supabase Realtime for Chats in your Supabase project:
 ### Temporary Admin Gate Check (`isUserAdmin`)
 
 - **Context**: Kanon Light currently has no database-level RBAC role table or `role` column on `profiles`.
-- **Enforcement Layer**: Gated strictly at the application server-action layer in `src/features/news/actions.ts`:
+- **Enforcement Layer**: Gated strictly at the application server layer in `src/features/news/admin.ts`:
   1. `process.env.ADMIN_USER_ID`: Matches authenticated user ID.
   2. `process.env.ADMIN_EMAIL`: Matches authenticated user email (case-insensitive).
-  3. Username check: `username.toLowerCase() === 'admin'`.
-  4. Hardcoded developer/owner fallback emails (`admin@kanonlight.com`, `jaili@example.com`).
-- **CRITICAL MIGRATION NOTE**: This hardcoded check is a temporary development measure. Before any public launch, it must be migrated to a dedicated database roles table (`user_roles`) or Supabase Auth custom claims (`app_metadata.role = 'admin'`).
+     _(Username 'admin' and hardcoded fallback email checks have been completely removed for security; environment variables are the only supported mechanism)._
+- **CRITICAL MIGRATION NOTE**: This environment-variable gate is a temporary development measure. Before any public launch, it must be migrated to a dedicated database roles table (`user_roles`) or Supabase Auth custom claims (`app_metadata.role = 'admin'`).
 
 ---
 

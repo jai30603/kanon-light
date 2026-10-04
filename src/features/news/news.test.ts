@@ -22,19 +22,24 @@ vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
 }));
 
-const mockDb = {
-  select: vi.fn().mockReturnThis(),
-  from: vi.fn().mockReturnThis(),
-  where: vi.fn().mockReturnThis(),
-  orderBy: vi.fn().mockReturnThis(),
-  limit: vi.fn().mockResolvedValue([]),
-  leftJoin: vi.fn().mockReturnThis(),
-  insert: vi.fn().mockReturnThis(),
-  values: vi.fn().mockReturnThis(),
-  returning: vi.fn().mockResolvedValue([{ id: "news-123", status: "pending" }]),
-  update: vi.fn().mockReturnThis(),
-  set: vi.fn().mockReturnThis(),
-};
+const { mockDb } = vi.hoisted(() => {
+  const mockDb = {
+    select: vi.fn().mockReturnThis(),
+    from: vi.fn().mockReturnThis(),
+    where: vi.fn().mockReturnThis(),
+    orderBy: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockResolvedValue([]),
+    leftJoin: vi.fn().mockReturnThis(),
+    insert: vi.fn().mockReturnThis(),
+    values: vi.fn().mockReturnThis(),
+    returning: vi
+      .fn()
+      .mockResolvedValue([{ id: "news-123", status: "pending" }]),
+    update: vi.fn().mockReturnThis(),
+    set: vi.fn().mockReturnThis(),
+  };
+  return { mockDb };
+});
 
 vi.mock("@/db", () => ({ db: mockDb }));
 
@@ -146,24 +151,30 @@ describe("Phase 13: News System Tests", () => {
       ).toBe(false);
     });
 
-    it("recognizes admin by username 'admin'", () => {
-      expect(isUserAdmin({ id: "user-1", username: "admin" })).toBe(true);
-      expect(isUserAdmin({ id: "user-1", username: "ADMIN" })).toBe(true);
-      expect(isUserAdmin({ id: "user-1", username: "regular_user" })).toBe(
+    it("strictly rejects username 'admin' when env vars are unset (no username fallback)", () => {
+      delete process.env.ADMIN_USER_ID;
+      delete process.env.ADMIN_EMAIL;
+      expect(isUserAdmin({ id: "user-1", username: "admin" })).toBe(false);
+      expect(isUserAdmin({ id: "user-1", username: "ADMIN" })).toBe(false);
+    });
+
+    it("strictly rejects previous hardcoded fallback emails when env vars are unset (no email fallback list)", () => {
+      delete process.env.ADMIN_USER_ID;
+      delete process.env.ADMIN_EMAIL;
+      expect(isUserAdmin({ id: "user-1", email: "admin@kanonlight.com" })).toBe(
+        false
+      );
+      expect(isUserAdmin({ id: "user-2", email: "jaili@example.com" })).toBe(
         false
       );
     });
 
-    it("recognizes hardcoded admin fallback emails", () => {
-      expect(isUserAdmin({ id: "user-1", email: "admin@kanonlight.com" })).toBe(
-        true
-      );
-      expect(isUserAdmin({ id: "user-2", email: "jaili@example.com" })).toBe(
-        true
-      );
-      expect(isUserAdmin({ id: "user-3", email: "stranger@gmail.com" })).toBe(
-        false
-      );
+    it("returns false for any user when neither ADMIN_USER_ID nor ADMIN_EMAIL is configured", () => {
+      delete process.env.ADMIN_USER_ID;
+      delete process.env.ADMIN_EMAIL;
+      expect(
+        isUserAdmin({ id: "user-1", email: "any@example.com", username: "any" })
+      ).toBe(false);
     });
   });
 

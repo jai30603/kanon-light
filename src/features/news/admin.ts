@@ -10,7 +10,9 @@ import "server-only";
  * Priority order:
  * 1. process.env.ADMIN_USER_ID (exact auth user ID match)
  * 2. process.env.ADMIN_EMAIL (case-insensitive auth user email match)
- * 3. Hardcoded fallback checks for owner/developer account (username 'admin' or designated admin emails).
+ *
+ * NOTE: Both the username === "admin" fallback and hardcoded email list were removed for security.
+ * The environment variables above are the ONLY supported mechanisms.
  *
  * IMPORTANT: This is a temporary mechanism that should be migrated to a dedicated roles table or
  * Supabase custom claims before public release.
@@ -28,13 +30,6 @@ export function isUserAdmin(user: {
     user.email &&
     user.email.toLowerCase() === process.env.ADMIN_EMAIL.toLowerCase()
   ) {
-    return true;
-  }
-  if (user.username && user.username.toLowerCase() === "admin") {
-    return true;
-  }
-  const hardcodedAdminEmails = ["admin@kanonlight.com", "jaili@example.com"];
-  if (user.email && hardcodedAdminEmails.includes(user.email.toLowerCase())) {
     return true;
   }
   return false;
