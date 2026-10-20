@@ -28,13 +28,14 @@ export const titles = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     slug: text("slug").notNull().unique(),
-    type: text("type").notNull(), // 'anime' | 'manga' | 'manhwa'
+    type: text("type").notNull(), // 'anime' | 'manga' | 'manhwa' | 'novel'
     title: text("title").notNull(),
     titleEnglish: text("title_english"),
     titleNative: text("title_native"),
     normalizedTitle: text("normalized_title").notNull(),
     year: integer("year"),
     season: text("season"),
+    format: text("format"),
     status: text("status").notNull(), // 'finished' | 'ongoing' | 'upcoming' | 'hiatus' | 'cancelled' | 'unknown'
     episodes: integer("episodes"),
     chapters: integer("chapters"),
@@ -181,11 +182,13 @@ export const externalIds = pgTable(
       .notNull()
       .references(() => sources.id),
     externalId: text("external_id").notNull(),
+    domain: text("domain").notNull().default("screen"), // 'screen' | 'print'
   },
   (table) => [
-    uniqueIndex("external_ids_provider_ext_unique").on(
+    uniqueIndex("external_ids_provider_ext_domain_unique").on(
       table.provider,
-      table.externalId
+      table.externalId,
+      table.domain
     ),
   ]
 );

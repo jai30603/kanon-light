@@ -127,7 +127,7 @@ export function BrowseClient({
           Browse Catalog
         </h1>
         <p className="text-text-secondary text-xs sm:text-sm">
-          Discover canonical anime, manga, and manhwa releases with
+          Discover canonical anime, manga, manhwa, and novel releases with
           high-performance cursor pagination.
         </p>
       </div>
@@ -178,6 +178,7 @@ export function BrowseClient({
               { value: "anime", label: "Anime" },
               { value: "manga", label: "Manga" },
               { value: "manhwa", label: "Manhwa" },
+              { value: "novel", label: "Novel" },
             ]}
             value={currentType}
             onChange={(val) => updateFilters("type", val)}

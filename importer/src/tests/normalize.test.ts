@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   normalizeAnime,
   normalizeManga,
@@ -139,5 +139,132 @@ describe("Normalization & Adult Content Filtering", () => {
       genres: [{ mal_id: 12, name: "Hentai", type: "manga", url: "" }],
     } as unknown as JikanMangaItem;
     expect(normalizeManga(adultManga, "manga")).toBeNull();
+  });
+
+  it("maps authors roles to people.role and retains source attribution", () => {
+    const mockMangaWithRoles = {
+      mal_id: 1,
+      title: "Monster",
+      type: "Manga",
+      authors: [
+        { mal_id: 1867, name: "Urasawa, Naoki", role: "Story & Art" },
+        { mal_id: 2000, name: "Nagasaki, Takashi", role: "" },
+      ],
+      genres: [],
+    } as unknown as JikanMangaItem;
+
+    const normalizedTenrai = normalizeManga(
+      mockMangaWithRoles,
+      "manga",
+      "tenrai"
+    );
+    expect(normalizedTenrai).not.toBeNull();
+    expect(normalizedTenrai?.synopsisSource).toBe("tenrai");
+    expect(normalizedTenrai?.people).toHaveLength(2);
+    expect(normalizedTenrai?.people[0].name).toBe("Urasawa, Naoki");
+    expect(normalizedTenrai?.people[0].role).toBe("Story & Art");
+    // Empty role falls back to "author"
+    expect(normalizedTenrai?.people[1].name).toBe("Nagasaki, Takashi");
+    expect(normalizedTenrai?.people[1].role).toBe("author");
+  });
+
+  it("normalizes Novel and Light Novel to type 'novel' with format and null countryOfOrigin", () => {
+    const mockNovel = {
+      mal_id: 14893,
+      title: "Monogatari Series",
+      type: "Novel",
+      chapters: null,
+      volumes: 28,
+      status: "Publishing",
+      published: { prop: { from: { year: 2006, month: 11, day: 1 } } },
+      synopsis: "The Monogatari Series centers on Koyomi Araragi...",
+      popularity: 30,
+      genres: [{ mal_id: 37, name: "Supernatural", type: "manga", url: "" }],
+      authors: [{ mal_id: 5243, name: "NISIOISIN", type: "people", url: "" }],
+      images: {
+        jpg: { image_url: "", small_image_url: "", large_image_url: "" },
+      },
+    } as unknown as JikanMangaItem;
+
+    const normNovel = normalizeManga(mockNovel, "novel");
+    expect(normNovel).not.toBeNull();
+    expect(normNovel?.type).toBe("novel");
+    expect(normNovel?.format).toBe("Novel");
+    expect(normNovel?.countryOfOrigin).toBeNull();
+
+    const mockLightNovel = {
+      mal_id: 5834,
+      title: "Sword Art Online",
+      type: "Light Novel",
+      chapters: null,
+      volumes: null,
+      status: "Publishing",
+      published: { prop: { from: { year: 2009, month: 4, day: 10 } } },
+      synopsis: "In the year 2022, Virtual Reality has progressed...",
+      popularity: 15,
+      genres: [{ mal_id: 1, name: "Action", type: "manga", url: "" }],
+      authors: [
+        { mal_id: 3679, name: "Kawahara, Reki", type: "people", url: "" },
+      ],
+      images: {
+        jpg: { image_url: "", small_image_url: "", large_image_url: "" },
+      },
+    } as unknown as JikanMangaItem;
+
+    const normLN = normalizeManga(mockLightNovel, "manga"); // raw type is "Light Novel"
+    expect(normLN).not.toBeNull();
+    expect(normLN?.type).toBe("novel");
+    expect(normLN?.format).toBe("Light Novel");
+    expect(normLN?.countryOfOrigin).toBeNull();
+
+    const mockStandardNovel = {
+      ...mockLightNovel,
+      mal_id: 2002,
+      title: "Another",
+      type: "Novel",
+    } as unknown as JikanMangaItem;
+
+    const normStandardNovel = normalizeManga(mockStandardNovel, "manga"); // raw type is "Novel"
+    expect(normStandardNovel).not.toBeNull();
+    expect(normStandardNovel?.type).toBe("novel");
+    expect(normStandardNovel?.format).toBe("Novel");
+    expect(normStandardNovel?.countryOfOrigin).toBeNull();
+  });
+
+  it("skips Manhua, One-shot, and Doujinshi with logged reason", () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    const mockManhua = {
+      mal_id: 42001,
+      title: "Tales of Demons and Gods",
+      type: "Manhua",
+      genres: [],
+    } as unknown as JikanMangaItem;
+
+    const mockOneshot = {
+      mal_id: 42002,
+      title: "Pilot One Shot",
+      type: "One-shot",
+      genres: [],
+    } as unknown as JikanMangaItem;
+
+    const mockDoujinshi = {
+      mal_id: 42003,
+      title: "Fan Doujinshi",
+      type: "Doujinshi",
+      genres: [],
+    } as unknown as JikanMangaItem;
+
+    expect(normalizeManga(mockManhua)).toBeNull();
+    expect(normalizeManga(mockOneshot)).toBeNull();
+    expect(normalizeManga(mockDoujinshi)).toBeNull();
+
+    expect(logSpy).toHaveBeenCalledTimes(3);
+    expect(logSpy.mock.calls[0][0]).toContain("Manhua");
+    expect(logSpy.mock.calls[0][0]).toContain("out of catalog scope");
+    expect(logSpy.mock.calls[1][0]).toContain("One-shot");
+    expect(logSpy.mock.calls[2][0]).toContain("Doujinshi");
+
+    logSpy.mockRestore();
   });
 });

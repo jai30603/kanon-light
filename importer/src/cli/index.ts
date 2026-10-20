@@ -1,8 +1,13 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getImporterDb, closeImporterDb, schema } from "../db";
 import { runPipeline, type ImportType } from "../pipeline/runner";
 import { runQualityAudit } from "./quality";
 import { ingestAnnRss, parseAnnRssFeed, ANN_RSS_URL } from "../adapters/rss";
+import {
+  createSourceAdapter,
+  getImportSource,
+  type ImportSourceType,
+} from "../adapters";
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -60,15 +65,31 @@ async function listRuns() {
   await closeImporterDb();
 }
 
-async function runSample(dryRun: boolean) {
+async function runSample(dryRun: boolean, source?: ImportSourceType) {
   const db = getImporterDb();
+  const activeSource = source || getImportSource();
   console.log(
-    "▶ Running Stage A Sample Import (10 Anime, 5 Manga, 5 Manhwa)..."
+    `▶ Running Stage A Sample Import (${activeSource.toUpperCase()}) (10 Anime, 5 Manga, 5 Manhwa)...`
   );
 
-  await runPipeline(db, { type: "anime", limit: 10, dryRun });
-  await runPipeline(db, { type: "manga", limit: 5, dryRun });
-  await runPipeline(db, { type: "manhwa", limit: 5, dryRun });
+  await runPipeline(db, {
+    type: "anime",
+    limit: 10,
+    dryRun,
+    source: activeSource,
+  });
+  await runPipeline(db, {
+    type: "manga",
+    limit: 5,
+    dryRun,
+    source: activeSource,
+  });
+  await runPipeline(db, {
+    type: "manhwa",
+    limit: 5,
+    dryRun,
+    source: activeSource,
+  });
 
   await closeImporterDb();
   console.log("\n✨ Sample import finished!");
@@ -80,13 +101,32 @@ async function runSmall(flags: Record<string, string | boolean>) {
   const resume = Boolean(flags.resume);
   const dryRun = Boolean(flags.dryRun);
   const targetType = flags.type as ImportType | undefined;
+  const novelSubtype = flags.subtype as "lightnovel" | "novel" | undefined;
+  const source = flags.source
+    ? (String(flags.source).toLowerCase().trim() as ImportSourceType)
+    : getImportSource();
 
   if (targetType) {
-    await runPipeline(db, { type: targetType, limit, resume, dryRun });
+    await runPipeline(db, {
+      type: targetType,
+      limit,
+      resume,
+      dryRun,
+      source,
+      novelSubtype,
+    });
   } else {
-    await runPipeline(db, { type: "anime", limit, resume, dryRun });
-    await runPipeline(db, { type: "manga", limit, resume, dryRun });
-    await runPipeline(db, { type: "manhwa", limit, resume, dryRun });
+    await runPipeline(db, { type: "anime", limit, resume, dryRun, source });
+    await runPipeline(db, { type: "manga", limit, resume, dryRun, source });
+    await runPipeline(db, { type: "manhwa", limit, resume, dryRun, source });
+    await runPipeline(db, {
+      type: "novel",
+      limit,
+      resume,
+      dryRun,
+      source,
+      novelSubtype,
+    });
   }
 
   await closeImporterDb();
@@ -95,10 +135,13 @@ async function runSmall(flags: Record<string, string | boolean>) {
 
 async function runStreamingImport(dryRun: boolean) {
   const db = getImporterDb();
-  console.log("\n▶ Running Streaming Links Import for Catalog Anime...");
+  const activeSource = getImportSource();
+  console.log(
+    `\n▶ Running Streaming Links Import for Catalog Anime using ${activeSource.toUpperCase()}...`
+  );
 
-  // Find all anime in catalog with Jikan external_id
-  const animeTitles = await db
+  // Find all anime in catalog with Tenrai or Jikan external_id
+  const animeRows = await db
     .select({
       id: schema.titles.id,
       title: schema.titles.title,
@@ -112,14 +155,21 @@ async function runStreamingImport(dryRun: boolean) {
     .where(
       and(
         eq(schema.titles.type, "anime"),
-        eq(schema.externalIds.provider, "jikan")
+        eq(schema.externalIds.domain, "screen"),
+        inArray(schema.externalIds.provider, ["tenrai", "jikan"])
       )
     );
 
+  const seenIds = new Set<string>();
+  const animeTitles = animeRows.filter((t) => {
+    if (seenIds.has(t.id)) return false;
+    seenIds.add(t.id);
+    return true;
+  });
+
   console.log(`Found ${animeTitles.length} anime titles in catalog.`);
 
-  const { JikanAdapter } = await import("../adapters/jikan");
-  const adapter = new JikanAdapter();
+  const adapter = createSourceAdapter({ source: activeSource });
   let totalLinksSaved = 0;
   let titlesWithLinks = 0;
 
@@ -147,7 +197,7 @@ async function runStreamingImport(dryRun: boolean) {
                   titleId: t.id,
                   platformName: s.name.trim(),
                   url: s.url.trim(),
-                  sourceId: "jikan",
+                  sourceId: activeSource,
                 })
                 .onConflictDoNothing();
               totalLinksSaved++;
@@ -171,10 +221,13 @@ async function runStreamingImport(dryRun: boolean) {
 
 async function runTrailersImport(dryRun: boolean) {
   const db = getImporterDb();
-  console.log("\n▶ Running Trailers Import for Catalog Anime...");
+  const activeSource = getImportSource();
+  console.log(
+    `\n▶ Running Trailers Import for Catalog Anime using ${activeSource.toUpperCase()}...`
+  );
 
-  // Find all anime in catalog with Jikan external_id
-  const animeTitles = await db
+  // Find all anime in catalog with Tenrai or Jikan external_id
+  const animeRows = await db
     .select({
       id: schema.titles.id,
       title: schema.titles.title,
@@ -188,15 +241,22 @@ async function runTrailersImport(dryRun: boolean) {
     .where(
       and(
         eq(schema.titles.type, "anime"),
-        eq(schema.externalIds.provider, "jikan")
+        eq(schema.externalIds.domain, "screen"),
+        inArray(schema.externalIds.provider, ["tenrai", "jikan"])
       )
     );
 
+  const seenIds = new Set<string>();
+  const animeTitles = animeRows.filter((t) => {
+    if (seenIds.has(t.id)) return false;
+    seenIds.add(t.id);
+    return true;
+  });
+
   console.log(`Found ${animeTitles.length} anime titles in catalog.`);
 
-  const { JikanAdapter } = await import("../adapters/jikan");
   const { extractYoutubeId } = await import("../pipeline/normalize");
-  const adapter = new JikanAdapter();
+  const adapter = createSourceAdapter({ source: activeSource });
   let titlesWithTrailers = 0;
 
   for (const t of animeTitles) {
@@ -302,7 +362,12 @@ async function main() {
 
       case "import:sample":
       case "sample":
-        await runSample(dryRun);
+        await runSample(
+          dryRun,
+          flags.source
+            ? (String(flags.source).toLowerCase().trim() as ImportSourceType)
+            : undefined
+        );
         break;
 
       case "import:small":
@@ -337,7 +402,7 @@ Options:
   --dry-run           Preview normalization & resolution without writing to database
   --limit <number>    Limit maximum titles to import
   --resume            Resume from last saved checkpoint
-  --type <type>       Limit to 'anime', 'manga', or 'manhwa'
+  --type <type>       Limit to 'anime', 'manga', 'manhwa', or 'novel'
         `);
         break;
     }

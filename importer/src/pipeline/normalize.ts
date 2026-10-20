@@ -32,7 +32,8 @@ export interface NormalizedStreamingLink {
 
 export interface NormalizedTitle {
   slug: string;
-  type: "anime" | "manga" | "manhwa";
+  type: "anime" | "manga" | "manhwa" | "novel";
+  format?: string | null;
   title: string;
   titleEnglish: string | null;
   titleNative: string | null;
@@ -45,7 +46,7 @@ export interface NormalizedTitle {
   chapters: number | null;
   volumes: number | null;
   durationMinutes: number | null;
-  countryOfOrigin: string; // 'JP' | 'KR'
+  countryOfOrigin: string | null; // 'JP' | 'KR' | null
   ageRating: string | null;
   synopsis: string | null;
   synopsisSource: string;
@@ -254,19 +255,52 @@ export function parseDurationMinutes(
  */
 export function normalizeJikanItem(
   item: JikanAnimeItem | JikanMangaItem,
-  endpointType: "anime" | "manga" | "manhwa"
+  endpointType: "anime" | "manga" | "manhwa" | "novel",
+  source: string = "tenrai"
 ): NormalizedTitleRecord | null {
   if (isAdultContent(item)) {
     return null;
   }
 
+  const rawType = item.type?.trim();
+  const rawTypeLower = rawType?.toLowerCase();
+
+  // Scope gating: skip Manhua, One-shot, Doujinshi with logged reason
+  if (
+    rawTypeLower === "manhua" ||
+    rawTypeLower === "one-shot" ||
+    rawTypeLower === "oneshot" ||
+    rawTypeLower === "doujinshi"
+  ) {
+    console.log(
+      `  \u23ED [Skipped non-target type] MAL #${item.mal_id} (${item.title}): "${rawType}" is out of catalog scope (anime, manga, manhwa, novel only).`
+    );
+    return null;
+  }
+
   const externalId = String(item.mal_id);
-  const type: "anime" | "manga" | "manhwa" =
-    endpointType === "manhwa" || item.type?.toLowerCase() === "manhwa"
-      ? "manhwa"
-      : endpointType === "anime"
-        ? "anime"
-        : "manga";
+  const format: string | null = rawType || null;
+  let type: "anime" | "manga" | "manhwa" | "novel";
+  let countryOfOrigin: string | null = null;
+
+  if (endpointType === "anime") {
+    type = "anime";
+    countryOfOrigin = "JP";
+  } else if (
+    endpointType === "novel" ||
+    rawTypeLower === "novel" ||
+    rawTypeLower === "light novel" ||
+    rawTypeLower === "lightnovel"
+  ) {
+    type = "novel";
+    countryOfOrigin = null; // MAL does not provide country for novels; do not default to JP
+  } else if (endpointType === "manhwa" || rawTypeLower === "manhwa") {
+    type = "manhwa";
+    countryOfOrigin = "KR";
+  } else {
+    type = "manga";
+    countryOfOrigin = "JP";
+  }
 
   const mainTitle = item.title.trim();
   const englishTitle = item.title_english?.trim() || null;
@@ -276,8 +310,6 @@ export function normalizeJikanItem(
   const year = extractYear(item);
   const baseSlug = generateSlug(englishTitle || mainTitle);
   const slug = baseSlug;
-
-  const countryOfOrigin = type === "manhwa" ? "KR" : "JP";
 
   // Alt names
   const altNames: NormalizedAltName[] = [];
@@ -344,11 +376,15 @@ export function normalizeJikanItem(
   const people: NormalizedPerson[] = [];
   if ("authors" in item && Array.isArray(item.authors)) {
     for (const a of item.authors) {
+      const authorRole =
+        typeof a.role === "string" && a.role.trim().length > 0
+          ? a.role.trim()
+          : "author";
       people.push({
         malId: a.mal_id,
         name: a.name.trim(),
         slug: generateSlug(a.name),
-        role: "author",
+        role: authorRole,
       });
     }
   }
@@ -375,6 +411,7 @@ export function normalizeJikanItem(
   return {
     externalId,
     type,
+    format,
     title: mainTitle,
     titleEnglish: englishTitle,
     titleNative: nativeTitle,
@@ -391,7 +428,7 @@ export function normalizeJikanItem(
     countryOfOrigin,
     ageRating: "rating" in item ? (item.rating ?? null) : null,
     synopsis: item.synopsis?.trim() || null,
-    synopsisSource: "jikan",
+    synopsisSource: source,
     coverSourceUrl,
     trailerYoutubeId: "trailer" in item ? extractYoutubeId(item.trailer) : null,
     sourcePopularityRank: item.popularity ?? item.rank ?? null,
@@ -403,14 +440,25 @@ export function normalizeJikanItem(
   };
 }
 
-export function normalizeAnime(item: JikanAnimeItem): NormalizedTitle | null {
-  return normalizeJikanItem(item, "anime");
+export function normalizeAnime(
+  item: JikanAnimeItem,
+  source: string = "tenrai"
+): NormalizedTitle | null {
+  return normalizeJikanItem(item, "anime", source);
 }
 
 export function normalizeManga(
   item: JikanMangaItem,
-  type: "manga" | "manhwa" = "manga"
+  type: "manga" | "manhwa" = "manga",
+  source: string = "tenrai"
 ): NormalizedTitle | null {
-  return normalizeJikanItem(item, type);
+  return normalizeJikanItem(item, type, source);
+}
+
+export function normalizeNovel(
+  item: JikanMangaItem,
+  source: string = "tenrai"
+): NormalizedTitle | null {
+  return normalizeJikanItem(item, "novel", source);
 }
 export { type JikanAnimeItem, type JikanMangaItem };

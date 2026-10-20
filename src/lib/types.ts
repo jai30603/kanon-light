@@ -1,6 +1,6 @@
 import { VerdictLevel } from "@/lib/verdict-config";
 
-export type MediaType = "anime" | "manga" | "manhwa";
+export type MediaType = "anime" | "manga" | "manhwa" | "novel";
 
 export type LibraryStatus =
   "watching" | "reading" | "completed" | "plan_to" | "on_hold" | "dropped";

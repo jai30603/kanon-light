@@ -30,6 +30,7 @@ export interface AdminCatalogTitleRow {
   status: string;
   isPublishable: boolean;
   isAdminLocked: boolean;
+  primarySource: string | null;
   episodes: number | null;
   chapters: number | null;
   synopsis: string | null;
@@ -109,6 +110,7 @@ export async function listCatalogTitlesAction(
         status: schema.titles.status,
         isPublishable: schema.titles.isPublishable,
         isAdminLocked: schema.titles.isAdminLocked,
+        primarySource: schema.titles.primarySource,
         episodes: schema.titles.episodes,
         chapters: schema.titles.chapters,
         synopsis: schema.titles.synopsis,

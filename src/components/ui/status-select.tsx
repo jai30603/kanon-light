@@ -35,7 +35,8 @@ export function StatusSelect({
   className,
   size = "default",
 }: StatusSelectProps) {
-  const isReading = mediaType === "manga" || mediaType === "manhwa";
+  const isReading =
+    mediaType === "manga" || mediaType === "manhwa" || mediaType === "novel";
 
   const statusOptions: {
     value: LibraryStatus;

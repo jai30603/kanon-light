@@ -44,7 +44,9 @@ export async function generateMetadata({
       ? "Anime"
       : title.type === "manhwa"
         ? "Manhwa"
-        : "Manga";
+        : title.type === "novel"
+          ? "Novel"
+          : "Manga";
 
   const isUnpublished = !raw.isPublishable;
 

@@ -71,11 +71,15 @@ export function TypeBadge({
       label: "MANGA",
       style: "bg-[#0B0C10] text-amber border-amber/60",
     },
+    novel: {
+      label: "NOVEL",
+      style: "bg-surface-2 text-text border-border",
+    },
   };
 
   const config = typeConfig[type] || {
-    label: type.toUpperCase(),
-    style: "bg-[#0B0C10] text-text border-border",
+    label: (type as string).toUpperCase(),
+    style: "bg-surface-2 text-text border-border",
   };
 
   return (

@@ -151,16 +151,28 @@ export async function persistTitle(
 
         // Check if title is admin-locked (skip overwriting if locked)
         const [existingTitle] = await tx
-          .select({ isAdminLocked: schema.titles.isAdminLocked })
+          .select({
+            isAdminLocked: schema.titles.isAdminLocked,
+            type: schema.titles.type,
+            format: schema.titles.format,
+          })
           .from(schema.titles)
           .where(eq(schema.titles.id, targetTitleId))
           .limit(1);
 
         if (!existingTitle?.isAdminLocked) {
+          // If existing is manga and incoming is manhwa, upgrade type to 'manhwa' and country_of_origin to 'KR'
+          const shouldUpgradeToManhwa =
+            existingTitle?.type === "manga" && normalized.type === "manhwa";
+
           // Update title metadata (do not overwrite if new data is empty)
           await tx
             .update(schema.titles)
             .set({
+              ...(shouldUpgradeToManhwa
+                ? { type: "manhwa", countryOfOrigin: "KR" }
+                : {}),
+              format: normalized.format ?? existingTitle?.format ?? null,
               title: normalized.title,
               titleEnglish: normalized.titleEnglish,
               titleNative: normalized.titleNative,
@@ -172,7 +184,9 @@ export async function persistTitle(
               chapters: normalized.chapters,
               volumes: normalized.volumes,
               durationMinutes: normalized.durationMinutes,
-              countryOfOrigin: normalized.countryOfOrigin,
+              countryOfOrigin: shouldUpgradeToManhwa
+                ? "KR"
+                : normalized.countryOfOrigin,
               ageRating: normalized.ageRating,
               synopsis: normalized.synopsis,
               synopsisSource: sourceId,
@@ -198,6 +212,7 @@ export async function persistTitle(
           .values({
             slug: uniqueSlug,
             type: normalized.type,
+            format: normalized.format ?? null,
             title: normalized.title,
             titleEnglish: normalized.titleEnglish,
             titleNative: normalized.titleNative,
@@ -225,16 +240,22 @@ export async function persistTitle(
         targetTitleId = inserted.id;
       }
 
-      // 2. Upsert external_ids mapping
+      // 2. Upsert external_ids mapping with domain
+      const domain = normalized.type === "anime" ? "screen" : "print";
       await tx
         .insert(schema.externalIds)
         .values({
           titleId: targetTitleId,
           provider: sourceId,
           externalId,
+          domain,
         })
         .onConflictDoUpdate({
-          target: [schema.externalIds.provider, schema.externalIds.externalId],
+          target: [
+            schema.externalIds.provider,
+            schema.externalIds.externalId,
+            schema.externalIds.domain,
+          ],
           set: { titleId: targetTitleId },
         });
 

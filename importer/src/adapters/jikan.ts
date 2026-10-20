@@ -21,6 +21,7 @@ export interface JikanNamedEntity {
   type: string;
   name: string;
   url: string;
+  role?: string;
 }
 
 export interface JikanAnimeItem {
@@ -366,5 +367,25 @@ export class JikanAdapter {
     limit = 25
   ): Promise<JikanResponse<JikanMangaItem>> {
     return this.fetchManhwaPage(page, limit);
+  }
+
+  public async fetchNovelPage(
+    page = 1,
+    limit = 25,
+    subtype: "lightnovel" | "novel" = "lightnovel"
+  ): Promise<JikanResponse<JikanMangaItem>> {
+    const url = `${this.baseUrl}/top/manga?type=${subtype}&page=${page}&limit=${limit}&sfw=true`;
+    return fetchWithRetry<JikanResponse<JikanMangaItem>>(url, {
+      maxRetries: 1,
+      timeoutMs: 15000,
+    });
+  }
+
+  public async fetchNovel(
+    page = 1,
+    limit = 25,
+    subtype: "lightnovel" | "novel" = "lightnovel"
+  ): Promise<JikanResponse<JikanMangaItem>> {
+    return this.fetchNovelPage(page, limit, subtype);
   }
 }

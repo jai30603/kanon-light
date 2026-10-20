@@ -14,6 +14,9 @@ export default async function AdminCatalogPage() {
   const res = await listCatalogTitlesAction({ limit: 50 });
   const titles = res.data?.titles || [];
   const total = res.data?.total || 0;
+  const activeSource = (process.env.IMPORT_SOURCE || "tenrai")
+    .toLowerCase()
+    .trim();
 
   return (
     <div className="space-y-6">
@@ -27,7 +30,11 @@ export default async function AdminCatalogPage() {
         </p>
       </div>
 
-      <CatalogClient initialTitles={titles} initialTotal={total} />
+      <CatalogClient
+        initialTitles={titles}
+        initialTotal={total}
+        activeSource={activeSource}
+      />
     </div>
   );
 }

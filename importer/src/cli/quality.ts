@@ -9,11 +9,11 @@ export async function runQualityAudit() {
 
   let totalIssues = 0;
 
-  // 1. Check duplicate external_ids
+  // 1. Check duplicate external_ids (scoped by domain)
   const dupExternal = await db.execute(sql`
-    SELECT provider, external_id, count(*) as count
+    SELECT provider, external_id, domain, count(*) as count
     FROM external_ids
-    GROUP BY provider, external_id
+    GROUP BY provider, external_id, domain
     HAVING count(*) > 1;
   `);
   if (dupExternal.length > 0) {
@@ -72,14 +72,16 @@ export async function runQualityAudit() {
   const invalidTypes = await db.execute(sql`
     SELECT count(*) as count
     FROM titles
-    WHERE type NOT IN ('anime', 'manga', 'manhwa');
+    WHERE type NOT IN ('anime', 'manga', 'manhwa', 'novel');
   `);
   const invalidTypeCount = Number(invalidTypes[0]?.count ?? 0);
   if (invalidTypeCount > 0) {
     console.error(`❌ Titles with invalid type: ${invalidTypeCount}`);
     totalIssues += invalidTypeCount;
   } else {
-    console.log(`✓ Title types: All valid ('anime', 'manga', 'manhwa').`);
+    console.log(
+      `✓ Title types: All valid ('anime', 'manga', 'manhwa', 'novel').`
+    );
   }
 
   const invalidStatuses = await db.execute(sql`
@@ -136,6 +138,7 @@ export async function runQualityAudit() {
       (SELECT count(*) FROM titles WHERE type = 'anime') as anime_count,
       (SELECT count(*) FROM titles WHERE type = 'manga') as manga_count,
       (SELECT count(*) FROM titles WHERE type = 'manhwa') as manhwa_count,
+      (SELECT count(*) FROM titles WHERE type = 'novel') as novel_count,
       (SELECT count(*) FROM titles WHERE is_publishable = true) as published_count,
       (SELECT count(*) FROM titles WHERE is_publishable = false) as unpublished_count,
       (SELECT count(*) FROM genres) as genres_count,
@@ -151,6 +154,7 @@ export async function runQualityAudit() {
   console.log(`  - Anime:       ${counts[0]?.anime_count}`);
   console.log(`  - Manga:       ${counts[0]?.manga_count}`);
   console.log(`  - Manhwa:      ${counts[0]?.manhwa_count}`);
+  console.log(`  - Novel:       ${counts[0]?.novel_count}`);
   console.log(`  - Published:   ${counts[0]?.published_count}`);
   console.log(`  - Unpublished: ${counts[0]?.unpublished_count}`);
   console.log(`Genres:          ${counts[0]?.genres_count}`);
@@ -162,12 +166,38 @@ export async function runQualityAudit() {
   console.log("--------------------------------\n");
 
   const titleRows = await db.execute(sql`
-    SELECT type, title, slug, year FROM titles ORDER BY type, title;
+    SELECT t.type, t.title, t.slug, t.year, t.format, e.external_id, e.domain, e.provider
+    FROM titles t
+    LEFT JOIN external_ids e ON e.title_id = t.id
+    ORDER BY t.type, t.title;
   `);
   console.log("--- Ingested Titles (Breakdown) ---");
   for (const row of titleRows) {
     console.log(
-      `  [${row.type}] ${row.title} (${row.slug}) - ${row.year ?? "N/A"}`
+      `  [${row.type}] ${row.title} | format: ${row.format ?? "N/A"} | ID: ${row.external_id ?? "N/A"} (${row.domain ?? "N/A"}) | year: ${row.year ?? "N/A"}`
+    );
+  }
+  console.log("-----------------------------------\n");
+
+  // Check cross-domain external_id sharing
+  const crossDomainRows = await db.execute(sql`
+    SELECT provider, external_id, array_agg(DISTINCT domain) as domains, count(DISTINCT domain) as domain_count
+    FROM external_ids
+    GROUP BY provider, external_id
+    HAVING count(DISTINCT domain) > 1;
+  `);
+  if (crossDomainRows.length > 0) {
+    console.log(
+      `ℹ Notice: ${crossDomainRows.length} external IDs exist across multiple domains (screen & print coexist cleanly):`
+    );
+    for (const r of crossDomainRows) {
+      console.log(
+        `  Provider: ${r.provider}, MAL ID: ${r.external_id}, Domains: ${(r.domains as string[]).join(", ")}`
+      );
+    }
+  } else {
+    console.log(
+      "✓ Cross-Domain: No MAL ID collisions between screen and print."
     );
   }
   console.log("-----------------------------------\n");

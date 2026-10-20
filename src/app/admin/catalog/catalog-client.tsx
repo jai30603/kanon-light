@@ -34,11 +34,13 @@ import {
 export interface CatalogClientProps {
   initialTitles: AdminCatalogTitleRow[];
   initialTotal: number;
+  activeSource?: string;
 }
 
 export function CatalogClient({
   initialTitles,
   initialTotal,
+  activeSource = "tenrai",
 }: CatalogClientProps) {
   const { toast } = useToast();
   const [titles, setTitles] =
@@ -255,7 +257,7 @@ export function CatalogClient({
         <div className="flex flex-wrap items-center gap-2">
           {/* Media Type Filter */}
           <div className="border-border bg-surface flex items-center border p-1">
-            {["all", "anime", "manga", "manhwa"].map((type) => (
+            {["all", "anime", "manga", "manhwa", "novel"].map((type) => (
               <button
                 key={type}
                 type="button"
@@ -301,8 +303,19 @@ export function CatalogClient({
         </div>
       </div>
 
-      <div className="text-muted font-mono text-xs">
-        Showing {titles.length} of {total} catalog titles
+      <div className="text-muted flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+        <div>
+          Showing {titles.length} of {total} catalog titles
+        </div>
+        <div className="border-border bg-surface inline-flex items-center gap-1.5 border px-2 py-1 text-[11px]">
+          <span className="text-muted">Active Importer Source:</span>
+          <span className="text-brand-orange font-semibold uppercase">
+            {activeSource || "tenrai"}
+          </span>
+          <span className="text-muted text-[10px]">
+            ({activeSource === "jikan" ? "fallback" : "default"})
+          </span>
+        </div>
       </div>
 
       {/* Titles Table */}
@@ -312,6 +325,7 @@ export function CatalogClient({
             <tr>
               <th className="px-4 py-3">Title</th>
               <th className="px-4 py-3">Type</th>
+              <th className="px-4 py-3">Source</th>
               <th className="px-4 py-3">Year / Eps</th>
               <th className="px-4 py-3">Lock Status</th>
               <th className="px-4 py-3">Public Access</th>
@@ -321,14 +335,14 @@ export function CatalogClient({
           <tbody className="divide-border/40 divide-y">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="text-muted py-12 text-center">
+                <td colSpan={7} className="text-muted py-12 text-center">
                   <Loader2 className="mx-auto h-5 w-5 animate-spin" />
                   <span className="mt-2 block">Loading catalog...</span>
                 </td>
               </tr>
             ) : titles.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-muted py-8 text-center">
+                <td colSpan={7} className="text-muted py-8 text-center">
                   No catalog titles found matching filters.
                 </td>
               </tr>
@@ -352,6 +366,12 @@ export function CatalogClient({
                   <td className="px-4 py-3">
                     <span className="border-border text-muted inline-flex items-center rounded-none border px-1.5 py-0.5 font-mono text-[10px] uppercase">
                       {t.type}
+                    </span>
+                  </td>
+
+                  <td className="px-4 py-3">
+                    <span className="border-border text-muted inline-flex items-center rounded-none border px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                      {t.primarySource || "tenrai"}
                     </span>
                   </td>
 

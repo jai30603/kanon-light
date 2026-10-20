@@ -69,13 +69,40 @@ function formatEpisodesOrChapters(
   return "Ongoing";
 }
 
-function formatMediaFormat(row: typeof schema.titles.$inferSelect): string {
+export function getCountText(
+  row: Pick<
+    typeof schema.titles.$inferSelect,
+    "type" | "episodes" | "chapters" | "volumes"
+  >
+): string | null {
+  if (row.type === "anime") {
+    return row.episodes ? `${row.episodes} eps` : null;
+  }
+  if (row.chapters) {
+    return `${row.chapters} ch`;
+  }
+  if (row.volumes) {
+    return `${row.volumes} vols`;
+  }
+  return null;
+}
+
+export function formatMediaFormat(
+  row: typeof schema.titles.$inferSelect
+): string {
+  const count = getCountText(row);
+  if (row.format) {
+    return count ? `${row.format} (${count})` : row.format;
+  }
   const epText = formatEpisodesOrChapters(row);
   if (row.type === "anime") {
     return `TV (${epText})`;
   }
   if (row.type === "manhwa") {
     return `Webtoon (${epText})`;
+  }
+  if (row.type === "novel") {
+    return `Novel (${epText})`;
   }
   return `Manga (${epText})`;
 }
@@ -191,10 +218,7 @@ async function fetchTitleRelations(
       genreName: schema.genres.name,
     })
     .from(schema.titleGenres)
-    .innerJoin(
-      schema.genres,
-      eq(schema.titleGenres.genreId, schema.genres.id)
-    )
+    .innerJoin(schema.genres, eq(schema.titleGenres.genreId, schema.genres.id))
     .where(inArray(schema.titleGenres.titleId, titleIds));
 
   if (!includeFull) {
@@ -647,6 +671,7 @@ export async function getRelatedTitles(
         normalizedTitle: schema.titles.normalizedTitle,
         year: schema.titles.year,
         season: schema.titles.season,
+        format: schema.titles.format,
         status: schema.titles.status,
         episodes: schema.titles.episodes,
         chapters: schema.titles.chapters,

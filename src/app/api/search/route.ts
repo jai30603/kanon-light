@@ -14,7 +14,10 @@ export async function GET(request: NextRequest) {
     const limitParam = searchParams.get("limit");
 
     const mediaType =
-      typeParam === "anime" || typeParam === "manga" || typeParam === "manhwa"
+      typeParam === "anime" ||
+      typeParam === "manga" ||
+      typeParam === "manhwa" ||
+      typeParam === "novel"
         ? (typeParam as MediaType)
         : undefined;
 

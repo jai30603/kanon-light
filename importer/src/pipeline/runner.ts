@@ -2,13 +2,15 @@ import { eq, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { schema } from "../db";
 import {
-  JikanAdapter,
-  type JikanAnimeItem,
-  type JikanMangaItem,
-} from "../adapters/jikan";
+  createSourceAdapter,
+  getImportSource,
+  type ImportSourceType,
+} from "../adapters";
+import type { JikanAnimeItem, JikanMangaItem } from "../adapters/jikan";
 import {
   normalizeAnime,
   normalizeManga,
+  normalizeNovel,
   type NormalizedTitle,
 } from "./normalize";
 import { resolveTitle } from "./resolve";
@@ -19,13 +21,15 @@ import {
   type CheckpointData,
 } from "./checkpoint";
 
-export type ImportType = "anime" | "manga" | "manhwa";
+export type ImportType = "anime" | "manga" | "manhwa" | "novel";
 
 export interface RunnerOptions {
   type: ImportType;
+  source?: ImportSourceType;
   limit?: number; // total items to import (e.g. 10 or 300)
   resume?: boolean;
   dryRun?: boolean;
+  novelSubtype?: "lightnovel" | "novel" | "both";
 }
 
 export interface RunnerStats {
@@ -45,14 +49,20 @@ export async function runPipeline(
   options: RunnerOptions
 ): Promise<RunnerStats> {
   const startTime = Date.now();
-  const sourceId = "jikan";
+  const sourceId = options.source || getImportSource();
   const operation = `import_${options.type}`;
 
   console.log(`\n========================================`);
   console.log(`▶ Starting import for: ${options.type.toUpperCase()}`);
+  console.log(`  Source: ${sourceId.toUpperCase()}`);
   console.log(`  Limit: ${options.limit ?? "unlimited"}`);
   console.log(`  Resume: ${options.resume ? "yes" : "no"}`);
   console.log(`  Dry Run: ${options.dryRun ? "yes" : "no"}`);
+  if (options.type === "novel") {
+    console.log(
+      `  Novel Subtype: ${options.novelSubtype ?? "both (lightnovel + novel)"}`
+    );
+  }
   console.log(`========================================\n`);
 
   // 1. Create pipeline_run entry
@@ -63,17 +73,22 @@ export async function runPipeline(
       command: operation,
       status: "running",
       stats: {
+        source: sourceId,
         type: options.type,
         limit: options.limit,
         dryRun: options.dryRun,
         resume: options.resume,
+        novelSubtype:
+          options.novelSubtype ??
+          (options.type === "novel" ? "both" : undefined),
       },
     })
     .returning({ id: schema.pipelineRuns.id });
 
   const runId = runRecord.id;
 
-  const adapter = new JikanAdapter({
+  const adapter = createSourceAdapter({
+    source: sourceId,
     onExtractionError: async ({ externalId, mediaType, error }) => {
       await recordIngestionError(db, {
         source: sourceId,
@@ -86,8 +101,6 @@ export async function runPipeline(
     },
   });
 
-  // 2. Checkpoint handling
-  let startPage = 1;
   let totalProcessed = 0;
   let totalCreated = 0;
   let totalUpdated = 0;
@@ -95,136 +108,195 @@ export async function runPipeline(
   let totalSkipped = 0;
   let totalFailed = 0;
 
-  if (options.resume) {
-    const cp = await getCheckpoint(db, sourceId, operation);
-    if (cp) {
-      startPage = cp.page;
-      console.log(`📍 Resuming from page ${startPage}`);
+  const passes: Array<{
+    operation: string;
+    subtype?: "lightnovel" | "novel";
+    targetCount?: number;
+  }> = [];
+
+  if (options.type === "novel") {
+    if (options.novelSubtype && options.novelSubtype !== "both") {
+      passes.push({
+        operation: `import_novel_${options.novelSubtype}`,
+        subtype: options.novelSubtype,
+        targetCount: options.limit,
+      });
+    } else {
+      const half1 = options.limit ? Math.ceil(options.limit / 2) : undefined;
+      const half2 = options.limit ? Math.floor(options.limit / 2) : undefined;
+      passes.push(
+        {
+          operation: "import_novel_lightnovel",
+          subtype: "lightnovel",
+          targetCount: half1,
+        },
+        {
+          operation: "import_novel_novel",
+          subtype: "novel",
+          targetCount: half2,
+        }
+      );
     }
+  } else {
+    passes.push({
+      operation,
+      targetCount: options.limit,
+    });
   }
 
-  let currentPage = startPage;
-  let hasMore = true;
-
   try {
-    while (hasMore) {
-      // Check if we hit the user limit
-      if (options.limit && totalProcessed >= options.limit) {
-        console.log(`\n Target limit of ${options.limit} items reached.`);
-        break;
+    for (const pass of passes) {
+      let startPage = 1;
+      let passProcessed = 0;
+
+      if (options.resume) {
+        const cp = await getCheckpoint(db, sourceId, pass.operation);
+        if (cp) {
+          startPage = cp.page;
+          console.log(`📍 Resuming ${pass.operation} from page ${startPage}`);
+        }
       }
 
-      console.log(`[Page ${currentPage}] Fetching ${options.type}...`);
-      let items: Array<JikanAnimeItem | JikanMangaItem> = [];
+      let currentPage = startPage;
+      let hasMore = true;
 
-      if (options.type === "anime") {
-        const res = await adapter.fetchAnime(currentPage, 25);
-        items = res.data;
-        hasMore = res.pagination.has_next_page;
-      } else if (options.type === "manga") {
-        const res = await adapter.fetchManga(currentPage, 25);
-        items = res.data;
-        hasMore = res.pagination.has_next_page;
-      } else if (options.type === "manhwa") {
-        const res = await adapter.fetchManhwa(currentPage, 25);
-        items = res.data;
-        hasMore = res.pagination.has_next_page;
-      }
-
-      if (items.length === 0) {
-        console.log(
-          `[Page ${currentPage}] No items returned. Ending pagination.`
-        );
-        break;
-      }
-
-      for (const item of items) {
-        if (options.limit && totalProcessed >= options.limit) {
+      while (hasMore) {
+        if (pass.targetCount && passProcessed >= pass.targetCount) {
+          console.log(
+            `\n Target limit of ${pass.targetCount} items reached for ${pass.subtype || options.type}.`
+          );
           break;
         }
 
-        const externalId = String(item.mal_id);
-        totalProcessed += 1;
+        console.log(
+          `[Page ${currentPage}] Fetching ${pass.subtype || options.type}...`
+        );
+        let items: Array<JikanAnimeItem | JikanMangaItem> = [];
 
-        // 1. Normalize
-        let normalized: NormalizedTitle | null = null;
         if (options.type === "anime") {
-          normalized = normalizeAnime(item as JikanAnimeItem);
+          const res = await adapter.fetchAnime(currentPage, 25);
+          items = res.data;
+          hasMore = res.pagination.has_next_page;
         } else if (options.type === "manga") {
-          normalized = normalizeManga(item as JikanMangaItem, "manga");
+          const res = await adapter.fetchManga(currentPage, 25);
+          items = res.data;
+          hasMore = res.pagination.has_next_page;
         } else if (options.type === "manhwa") {
-          normalized = normalizeManga(item as JikanMangaItem, "manhwa");
+          const res = await adapter.fetchManhwa(currentPage, 25);
+          items = res.data;
+          hasMore = res.pagination.has_next_page;
+        } else if (options.type === "novel") {
+          const res = await adapter.fetchNovel(currentPage, 25, pass.subtype);
+          items = res.data;
+          hasMore = res.pagination.has_next_page;
         }
 
-        if (!normalized) {
+        if (items.length === 0) {
           console.log(
-            `  ⏭ [Skip Adult/Filtered] MAL #${externalId}: ${item.title}`
+            `[Page ${currentPage}] No items returned. Ending pagination for ${pass.subtype || options.type}.`
           );
-          totalSkipped += 1;
-          continue;
+          break;
         }
 
-        if (options.dryRun) {
-          console.log(
-            `  🔍 [DRY RUN] Would persist: "${normalized.title}" (${normalized.year ?? "N/A"})`
-          );
-          totalCreated += 1;
-          continue;
-        }
-
-        // 2. Resolve
-        const resolution = await resolveTitle(db, {
-          normalized,
-          provider: sourceId,
-          externalId,
-        });
-
-        // 3. Persist
-        const persistRes = await persistTitle(db, {
-          sourceId,
-          externalId,
-          rawPayload: item,
-          normalized,
-          resolution,
-          pipelineRunId: runId,
-        });
-
-        if (persistRes.success) {
-          if (persistRes.action === "created") {
-            totalCreated += 1;
-            console.log(
-              `  ✓ [Created] "${normalized.title}" (${normalized.slug})`
-            );
-          } else if (persistRes.action === "updated") {
-            totalUpdated += 1;
-            console.log(
-              `  ↻ [Updated] "${normalized.title}" (${normalized.slug})`
-            );
-          } else if (persistRes.action === "queued") {
-            totalQueued += 1;
-            console.log(`  ⚠ [Queued Review] "${normalized.title}"`);
+        for (const item of items) {
+          if (pass.targetCount && passProcessed >= pass.targetCount) {
+            break;
           }
-        } else {
-          totalFailed += 1;
-          console.error(
-            `  ✗ [Failed] "${normalized.title}": ${persistRes.error}`
-          );
+
+          const externalId = String(item.mal_id);
+          passProcessed += 1;
+          totalProcessed += 1;
+
+          // 1. Normalize
+          let normalized: NormalizedTitle | null = null;
+          if (options.type === "anime") {
+            normalized = normalizeAnime(item as JikanAnimeItem, sourceId);
+          } else if (options.type === "manga") {
+            normalized = normalizeManga(
+              item as JikanMangaItem,
+              "manga",
+              sourceId
+            );
+          } else if (options.type === "manhwa") {
+            normalized = normalizeManga(
+              item as JikanMangaItem,
+              "manhwa",
+              sourceId
+            );
+          } else if (options.type === "novel") {
+            normalized = normalizeNovel(item as JikanMangaItem, sourceId);
+          }
+
+          if (!normalized) {
+            console.log(
+              `  ⏭ [Skip Adult/Filtered] MAL #${externalId}: ${item.title}`
+            );
+            totalSkipped += 1;
+            continue;
+          }
+
+          if (options.dryRun) {
+            console.log(
+              `  🔍 [DRY RUN] Would persist: "${normalized.title}" (${normalized.year ?? "N/A"})`
+            );
+            totalCreated += 1;
+            continue;
+          }
+
+          // 2. Resolve
+          const resolution = await resolveTitle(db, {
+            normalized,
+            provider: sourceId,
+            externalId,
+          });
+
+          // 3. Persist
+          const persistRes = await persistTitle(db, {
+            sourceId,
+            externalId,
+            rawPayload: item,
+            normalized,
+            resolution,
+            pipelineRunId: runId,
+          });
+
+          if (persistRes.success) {
+            if (persistRes.action === "created") {
+              totalCreated += 1;
+              console.log(
+                `  ✓ [Created] "${normalized.title}" (${normalized.slug})`
+              );
+            } else if (persistRes.action === "updated") {
+              totalUpdated += 1;
+              console.log(
+                `  ↻ [Updated] "${normalized.title}" (${normalized.slug})`
+              );
+            } else if (persistRes.action === "queued") {
+              totalQueued += 1;
+              console.log(`  ⚠ [Queued Review] "${normalized.title}"`);
+            }
+          } else {
+            totalFailed += 1;
+            console.error(
+              `  ✗ [Failed] "${normalized.title}": ${persistRes.error}`
+            );
+          }
         }
-      }
 
-      // Save checkpoint after each page
-      if (!options.dryRun) {
-        const cpData: CheckpointData = {
-          page: currentPage + 1,
-          totalProcessed,
-          totalSucceeded: totalCreated + totalUpdated,
-          totalFailed,
-          totalSkipped,
-        };
-        await saveCheckpoint(db, sourceId, operation, cpData);
-      }
+        // Save checkpoint after each page
+        if (!options.dryRun) {
+          const cpData: CheckpointData = {
+            page: currentPage + 1,
+            totalProcessed,
+            totalSucceeded: totalCreated + totalUpdated,
+            totalFailed,
+            totalSkipped,
+          };
+          await saveCheckpoint(db, sourceId, pass.operation, cpData);
+        }
 
-      currentPage += 1;
+        currentPage += 1;
+      }
     }
 
     // Complete run

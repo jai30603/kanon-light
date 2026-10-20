@@ -164,8 +164,8 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
               My Library
             </h1>
             <p className="text-text-secondary text-xs sm:text-sm">
-              Track anime, manga, and manhwa progress, statuses, and personal
-              verdicts.
+              Track anime, manga, manhwa, and novel progress, statuses, and
+              personal verdicts.
             </p>
           </div>
 
