@@ -32,6 +32,7 @@ import {
   listMessageRequests,
 } from "@/features/chats/queries";
 import { listNews } from "@/features/news/queries";
+import { getSuggestedProfiles } from "@/features/follows/queries";
 import { isAdmin } from "@/features/admin/auth";
 
 export default async function KanongramPage({
@@ -51,6 +52,7 @@ export default async function KanongramPage({
     conversationsData,
     requestsData,
     newsData,
+    suggestedUsersData,
   ] = await Promise.all([
     getGlobalFeed({
       limit: 20,
@@ -78,6 +80,7 @@ export default async function KanongramPage({
       console.warn("Failed to load news (table may not be migrated yet):", err);
       return { items: [], nextCursor: null, hasMore: false };
     }),
+    getSuggestedProfiles(session?.user.id || null, 5),
   ]);
 
   return (
@@ -104,6 +107,7 @@ export default async function KanongramPage({
           initialConversations={conversationsData}
           initialRequests={requestsData}
           initialNewsData={newsData}
+          suggestedUsers={suggestedUsersData}
           isAdmin={isUserAnAdmin}
         />
       </div>

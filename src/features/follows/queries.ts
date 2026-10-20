@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, count, desc } from "drizzle-orm";
+import { eq, and, or, count, desc } from "drizzle-orm";
 
 export interface FollowRelationship {
   isFollowing: boolean;
@@ -204,4 +204,96 @@ export async function getFollowingList(
     .orderBy(desc(schema.follows.createdAt));
 
   return rows;
+}
+
+export interface SuggestedProfile {
+  id: string;
+  username: string;
+  displayName: string | null;
+  bio: string | null;
+  avatarColor: string;
+  followerCount: number;
+}
+
+/**
+ * Minimal read-only query to get suggested public profiles to follow.
+ * Excludes self, already-followed or pending users, blocked/blocker users, and suspended accounts.
+ */
+export async function getSuggestedProfiles(
+  viewerId?: string | null,
+  limit = 5
+): Promise<SuggestedProfile[]> {
+  try {
+    const excludeIds = new Set<string>();
+    if (viewerId) {
+      excludeIds.add(viewerId);
+
+      // Exclude already-followed or pending targets
+      const existingFollows = await db
+        .select({ followingId: schema.follows.followingId })
+        .from(schema.follows)
+        .where(eq(schema.follows.followerId, viewerId));
+      for (const row of existingFollows) {
+        excludeIds.add(row.followingId);
+      }
+
+      // Exclude blocked or blocking users
+      const blockedRows = await db
+        .select({
+          blockerId: schema.blocks.blockerId,
+          blockedId: schema.blocks.blockedId,
+        })
+        .from(schema.blocks)
+        .where(
+          or(
+            eq(schema.blocks.blockerId, viewerId),
+            eq(schema.blocks.blockedId, viewerId)
+          )
+        );
+      for (const row of blockedRows) {
+        excludeIds.add(row.blockerId);
+        excludeIds.add(row.blockedId);
+      }
+    }
+
+    // Query non-private, non-suspended profiles
+    const profilesQuery = db
+      .select({
+        id: schema.profiles.id,
+        username: schema.profiles.username,
+        displayName: schema.profiles.displayName,
+        bio: schema.profiles.bio,
+        avatarColor: schema.profiles.avatarColor,
+      })
+      .from(schema.profiles)
+      .where(
+        and(
+          eq(schema.profiles.isPrivate, false),
+          eq(schema.profiles.isSuspended, false)
+        )
+      )
+      .orderBy(desc(schema.profiles.createdAt))
+      .limit(limit + excludeIds.size);
+
+    const candidates = await profilesQuery;
+    const filtered = candidates
+      .filter((p) => !excludeIds.has(p.id))
+      .slice(0, limit);
+
+    // Fetch follower counts for the final candidates
+    const results = await Promise.all(
+      filtered.map(async (p) => {
+        const counts = await getFollowCounts(p.id);
+        return {
+          ...p,
+          followerCount: counts.followersCount,
+        };
+      })
+    );
+
+    return results;
+  } catch (err) {
+    console.error("Error fetching suggested profiles:", err);
+    return [];
+  }
 }

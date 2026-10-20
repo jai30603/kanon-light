@@ -458,7 +458,7 @@ export function ChatHub({
               Messages
             </h2>
             {requests.length > 0 && (
-              <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded-none px-1.5 font-mono text-[10px] font-bold">
+              <span className="border-primary/40 bg-primary/15 text-primary py-0.2 rounded-full px-2 font-mono text-[10px] font-bold">
                 {requests.length} req
               </span>
             )}
@@ -505,7 +505,7 @@ export function ChatHub({
             >
               <span>Requests</span>
               {requests.length > 0 && (
-                <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded-none px-1 font-mono text-[9px] font-bold">
+                <span className="border-primary/40 bg-primary/15 text-primary py-0.2 rounded-full px-1.5 font-mono text-[9px] font-bold">
                   {requests.length}
                 </span>
               )}
@@ -567,7 +567,7 @@ export function ChatHub({
                       className={cn(
                         "flex w-full cursor-pointer items-center justify-between rounded-none p-2.5 text-left transition-colors",
                         isSelected
-                          ? "border-border border-l-brand-orange bg-surface-2 border border-l-[3px] shadow-xs"
+                          ? "border-border border-l-primary bg-surface-2 border border-l-[3px] shadow-xs"
                           : "hover:bg-surface-2/60 border border-transparent"
                       )}
                     >
@@ -878,16 +878,16 @@ export function ChatHub({
                           </span>
                         )}
 
-                        {/* Cohesive Message Bubble */}
+                        {/* Cohesive Message Bubble (~18px radius) */}
                         <div
                           className={cn(
-                            "max-w-[80%] rounded-none text-xs break-words shadow-xs sm:max-w-[70%]",
+                            "max-w-[80%] text-xs break-words shadow-xs sm:max-w-[70%]",
                             msg.sharedPostId
                               ? "min-w-[260px] p-2 sm:min-w-[300px] sm:p-2.5"
                               : "min-w-[64px] px-3.5 py-2.5 sm:px-4",
                             isMe
-                              ? "bg-primary border-primary text-primary-foreground border font-medium"
-                              : "border-border bg-surface-2 text-text border"
+                              ? "bg-primary border-primary text-primary-foreground rounded-[18px] rounded-br-xs border font-medium"
+                              : "border-border bg-surface-2 text-text rounded-[18px] rounded-bl-xs border"
                           )}
                         >
                           {msg.body && (
@@ -906,7 +906,7 @@ export function ChatHub({
                               {!msg.sharedPost?.isAvailable ? (
                                 <div
                                   className={cn(
-                                    "flex items-center gap-1.5 rounded-none border border-dashed px-3 py-2 text-xs italic",
+                                    "flex items-center gap-1.5 rounded-xl border border-dashed px-3 py-2 text-xs italic",
                                     isMe
                                       ? "border-primary-foreground/30 text-primary-foreground/90 bg-black/10"
                                       : "border-border bg-surface text-muted"

@@ -43,9 +43,9 @@ export function VerdictSharePostCard({
     return (
       <Link
         href={`/title/${verdictShare.titleSlug}`}
-        className="border-border/60 bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 group flex w-full items-start gap-3 rounded-none border p-2.5 text-left transition-all"
+        className="border-border/60 bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 group flex w-full items-start gap-3 rounded-xl border p-2.5 text-left transition-all"
       >
-        <div className="border-border/40 aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-none border shadow-2xs">
+        <div className="border-border/40 aspect-[2/3] w-12 shrink-0 overflow-hidden rounded-lg border shadow-2xs">
           <GeneratedCover
             id={verdictShare.titleId}
             title={verdictShare.titleName}
@@ -175,7 +175,7 @@ export function VerdictSharePostCard({
         <div className="flex items-start gap-3.5">
           <Link
             href={`/title/${verdictShare.titleSlug}`}
-            className="group border-border/80 relative block aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-none border shadow-xs transition-transform duration-200 hover:scale-[1.03] sm:w-16"
+            className="group border-border/80 relative block aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg border shadow-xs transition-transform duration-200 hover:scale-[1.03] sm:w-16"
           >
             {/* STRICT RULE: Always render GeneratedCover without coverUrl */}
             <GeneratedCover

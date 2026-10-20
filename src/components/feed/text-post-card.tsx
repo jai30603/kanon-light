@@ -42,7 +42,7 @@ export function TextPostCard({
     return (
       <Link
         href={`/u/${post.author.username}`}
-        className="border-border/60 bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 group flex w-full flex-col gap-1.5 rounded-none border p-2.5 text-left transition-all"
+        className="border-border/60 bg-surface-2/60 hover:border-primary/50 hover:bg-surface-2 group flex w-full flex-col gap-1.5 rounded-xl border p-2.5 text-left transition-all"
       >
         <div className="flex items-center gap-2">
           <UserAvatar

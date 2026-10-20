@@ -246,6 +246,12 @@ To swap the brand accent (e.g. from Acid-Lime to another color), edit only the a
   3. Stop and request the developer to execute the migration in the Supabase SQL Editor.
   4. Never attempt to run batch importers, tests, or application queries that depend on the unapplied columns until the user confirms the migration has been applied.
 
+### Standing Security & Authentication Rules
+
+- **Never read or print .env* files or any secret values.**
+- **Never guess, brute-force or reuse credentials, and never sign in to any account the user has not given you. Never query auth.users.**
+- **If a task needs a signed-in session, say it needs the user and skip it; do not work around it.**
+
 ---
 
 ## 7. Catalog & Importer Architecture (Phase 3 & Extensions)
