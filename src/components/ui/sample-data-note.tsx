@@ -22,7 +22,7 @@ export function SampleDataNote({
     return (
       <span
         className={cn(
-          "border-amber/30 text-amber inline-flex items-center gap-1 rounded-none border bg-amber-950/20 px-2 py-0.5 font-mono text-[10px] font-medium",
+          "border-amber/30 text-amber inline-flex items-center gap-1 rounded-full border bg-amber-950/20 px-2 py-0.5 font-mono text-[10px] font-medium",
           className
         )}
       >
@@ -36,7 +36,7 @@ export function SampleDataNote({
     return (
       <div
         className={cn(
-          "border-amber/30 text-amber border-l-amber flex items-start gap-2.5 rounded-none border border-l-[3px] bg-amber-950/15 p-3 text-xs leading-relaxed",
+          "border-amber/30 text-amber flex items-start gap-2.5 rounded-xl border bg-amber-950/15 p-3 text-xs leading-relaxed",
           className
         )}
       >

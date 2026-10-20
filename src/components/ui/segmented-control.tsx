@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string = string>({
     <div
       role="radiogroup"
       className={cn(
-        "bg-surface-2 border-border inline-flex max-w-full items-center overflow-x-auto rounded-none border p-1",
+        "bg-surface-2 border-border inline-flex max-w-full items-center overflow-x-auto rounded-full border p-1",
         size === "sm" ? "h-8 text-xs" : "h-9 text-xs",
         className
       )}
@@ -48,7 +48,7 @@ export function SegmentedControl<T extends string = string>({
             aria-checked={isSelected}
             onClick={() => onChange(option.value)}
             className={cn(
-              "relative z-10 flex cursor-pointer items-center justify-center gap-1.5 rounded-none px-3 font-medium transition-colors select-none",
+              "relative z-10 flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 font-medium transition-colors select-none",
               size === "sm" ? "py-1" : "py-1.5",
               isSelected ? "text-text" : "text-text-secondary hover:text-text"
             )}
@@ -56,7 +56,7 @@ export function SegmentedControl<T extends string = string>({
             {isSelected && (
               <motion.div
                 layoutId={`segment-pill-${id}`}
-                className="bg-surface border-border absolute inset-0 z-[-1] rounded-none border shadow-sm"
+                className="bg-surface border-border absolute inset-0 z-[-1] rounded-full border shadow-sm"
                 transition={{ type: "spring", stiffness: 450, damping: 35 }}
               />
             )}
@@ -65,7 +65,7 @@ export function SegmentedControl<T extends string = string>({
             {typeof option.count === "number" && (
               <span
                 className={cn(
-                  "ml-1 rounded-none px-1 font-mono text-[10px]",
+                  "ml-1 rounded-full px-1.5 font-mono text-[10px]",
                   isSelected
                     ? "bg-surface-2 text-text"
                     : "bg-surface text-muted"

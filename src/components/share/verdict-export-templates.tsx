@@ -47,15 +47,12 @@ export const StoryExportCard = React.forwardRef<
     <div
       ref={ref}
       style={{ width: "1080px", height: "1920px" }}
-      className="relative flex flex-col justify-between overflow-hidden bg-[#08090D] p-20 font-sans text-[#F5F5F5] select-none"
+      className="export-theme bg-background text-text relative flex flex-col justify-between overflow-hidden p-20 font-sans select-none"
     >
-      {/* Flat Subtle Ambient Accents */}
-      <div className="pointer-events-none absolute inset-0 bg-[#08090D]" />
-
       {/* Top Header Wordmark */}
-      <div className="relative z-10 flex items-center justify-between border-b border-[#292D36] pb-8">
+      <div className="border-border relative z-10 flex items-center justify-between border-b pb-8">
         <BrandLogo size="lg" />
-        <div className="rounded-none border border-[#292D36] bg-[#101217] px-6 py-2.5 font-mono text-xl font-bold tracking-wider text-[#D2541F] uppercase">
+        <div className="border-border bg-surface-2 export-accent rounded-full border px-6 py-2.5 font-mono text-xl font-bold tracking-wider uppercase">
           Verdict Consensus
         </div>
       </div>
@@ -63,7 +60,7 @@ export const StoryExportCard = React.forwardRef<
       {/* Center Main Hero & Details */}
       <div className="relative z-10 my-auto flex flex-col items-center space-y-12 text-center">
         {/* Generated Poster Artwork (NEVER remote cover) */}
-        <div className="relative h-[680px] w-[460px] overflow-hidden rounded-none shadow-2xl ring-1 ring-white/10">
+        <div className="relative h-[680px] w-[460px] overflow-hidden rounded-3xl shadow-2xl ring-1 ring-white/10">
           <GeneratedCover
             id={title.id}
             title={title.title}
@@ -81,46 +78,44 @@ export const StoryExportCard = React.forwardRef<
         {/* Title Information */}
         <div className="max-w-[900px] space-y-4">
           <div className="flex items-center justify-center gap-4">
-            <span className="rounded-none border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA] uppercase">
+            <span className="border-border bg-surface-2 text-text-secondary rounded-full border px-4 py-1.5 font-mono text-lg font-bold uppercase">
               {title.type}
             </span>
-            <span className="rounded-none border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA]">
+            <span className="border-border bg-surface-2 text-text-secondary rounded-full border px-4 py-1.5 font-mono text-lg font-bold">
               {title.year}
             </span>
             {title.format && (
-              <span className="rounded-none border border-[#292D36] bg-[#101217] px-4 py-1.5 font-mono text-lg font-bold text-[#A1A1AA]">
+              <span className="border-border bg-surface-2 text-text-secondary rounded-full border px-4 py-1.5 font-mono text-lg font-bold">
                 {title.format}
               </span>
             )}
           </div>
 
-          <h1 className="font-heading line-clamp-2 text-6xl font-black tracking-tight text-[#F5F5F5]">
+          <h1 className="font-heading text-text line-clamp-2 text-6xl font-black tracking-tight">
             {title.title}
           </h1>
           {title.nativeTitle && title.nativeTitle !== title.title && (
-            <p className="font-mono text-2xl text-[#9CA3AF]">
-              {title.nativeTitle}
-            </p>
+            <p className="text-muted font-mono text-2xl">{title.nativeTitle}</p>
           )}
         </div>
 
         {/* Big Verdict Score Display */}
-        <div className="w-full max-w-[840px] rounded-none border border-[#292D36] bg-[#101217] p-8 shadow-2xl">
-          <div className="flex items-center justify-between border-b border-[#292D36]/60 pb-6">
+        <div className="border-border bg-surface w-full max-w-[840px] rounded-[var(--radius-card)] border p-8 shadow-2xl">
+          <div className="border-border/60 flex items-center justify-between border-b pb-6">
             <div className="text-left">
-              <span className="block font-mono text-lg font-semibold tracking-widest text-[#9CA3AF] uppercase">
+              <span className="text-muted block font-mono text-lg font-semibold tracking-widest uppercase">
                 Community Verdict
               </span>
-              <span className="font-mono text-xl text-[#A1A1AA]">
+              <span className="text-text-secondary font-mono text-xl">
                 {total.toLocaleString()}{" "}
                 {total === 1 ? "total vote" : "total votes"}
               </span>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-7xl font-black text-[#F5F5F5] tabular-nums">
+              <span className="text-text font-mono text-7xl font-black tabular-nums">
                 {weightedAvg}
               </span>
-              <span className="font-mono text-2xl font-bold text-[#9CA3AF]">
+              <span className="text-muted font-mono text-2xl font-bold">
                 /10
               </span>
             </div>
@@ -133,18 +128,18 @@ export const StoryExportCard = React.forwardRef<
               return (
                 <div
                   key={lvl}
-                  className="flex flex-col items-center rounded-none border border-[#292D36] bg-[#15171D] p-4 text-center"
+                  className="border-border bg-surface-2 flex flex-col items-center rounded-2xl border p-4 text-center"
                 >
                   <div className="flex items-center gap-2">
                     <div
-                      className="h-3.5 w-3.5 rounded-none"
+                      className="h-3.5 w-3.5 rounded-full"
                       style={{ backgroundColor: opt.colorVar }}
                     />
-                    <span className="text-lg font-semibold text-[#A1A1AA]">
+                    <span className="text-text-secondary text-lg font-semibold">
                       {opt.label}
                     </span>
                   </div>
-                  <span className="mt-1 font-mono text-2xl font-black text-[#F5F5F5] tabular-nums">
+                  <span className="text-text mt-1 font-mono text-2xl font-black tabular-nums">
                     {percentages[lvl]}%
                   </span>
                 </div>
@@ -155,7 +150,7 @@ export const StoryExportCard = React.forwardRef<
       </div>
 
       {/* Bottom Footer Watermark */}
-      <div className="relative z-10 flex items-center justify-between border-t border-[#292D36] pt-8 text-[#9CA3AF]">
+      <div className="border-border text-muted relative z-10 flex items-center justify-between border-t pt-8">
         <span className="font-mono text-xl">kanon.app</span>
         <span className="font-mono text-xl">Discover • Rate • Track</span>
       </div>
@@ -199,15 +194,12 @@ export const PostExportCard = React.forwardRef<
     <div
       ref={ref}
       style={{ width: "1080px", height: "1350px" }}
-      className="relative flex flex-col justify-between overflow-hidden bg-[#08090D] p-16 font-sans text-[#F5F5F5] select-none"
+      className="export-theme bg-background text-text relative flex flex-col justify-between overflow-hidden p-16 font-sans select-none"
     >
-      {/* Flat Subtle Ambient Accents */}
-      <div className="pointer-events-none absolute inset-0 bg-[#08090D]" />
-
       {/* Top Header Wordmark */}
-      <div className="relative z-10 flex items-center justify-between border-b border-[#292D36] pb-6">
+      <div className="border-border relative z-10 flex items-center justify-between border-b pb-6">
         <BrandLogo size="lg" />
-        <div className="rounded-none border border-[#292D36] bg-[#101217] px-5 py-2 font-mono text-lg font-bold tracking-wider text-[#D2541F] uppercase">
+        <div className="border-border bg-surface-2 export-accent rounded-full border px-5 py-2 font-mono text-lg font-bold tracking-wider uppercase">
           Community Verdict
         </div>
       </div>
@@ -216,7 +208,7 @@ export const PostExportCard = React.forwardRef<
       <div className="relative z-10 my-auto grid grid-cols-12 items-center gap-10">
         {/* Left: Generated Poster Cover */}
         <div className="col-span-5 flex justify-center">
-          <div className="relative h-[600px] w-[400px] overflow-hidden rounded-none shadow-2xl ring-1 ring-white/10">
+          <div className="relative h-[600px] w-[400px] overflow-hidden rounded-3xl shadow-2xl ring-1 ring-white/10">
             <GeneratedCover
               id={title.id}
               title={title.title}
@@ -236,45 +228,45 @@ export const PostExportCard = React.forwardRef<
         <div className="col-span-7 space-y-8">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="rounded-none border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA] uppercase">
+              <span className="border-border bg-surface-2 text-text-secondary rounded-full border px-3 py-1 font-mono text-sm font-bold uppercase">
                 {title.type}
               </span>
-              <span className="rounded-none border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA]">
+              <span className="border-border bg-surface-2 text-text-secondary rounded-full border px-3 py-1 font-mono text-sm font-bold">
                 {title.year}
               </span>
               {title.format && (
-                <span className="rounded-none border border-[#292D36] bg-[#101217] px-3 py-1 font-mono text-sm font-bold text-[#A1A1AA]">
+                <span className="border-border bg-surface-2 text-text-secondary rounded-full border px-3 py-1 font-mono text-sm font-bold">
                   {title.format}
                 </span>
               )}
             </div>
 
-            <h1 className="font-heading line-clamp-2 text-4xl font-black tracking-tight text-[#F5F5F5]">
+            <h1 className="font-heading text-text line-clamp-2 text-4xl font-black tracking-tight">
               {title.title}
             </h1>
             {title.nativeTitle && title.nativeTitle !== title.title && (
-              <p className="truncate font-mono text-lg text-[#9CA3AF]">
+              <p className="text-muted truncate font-mono text-lg">
                 {title.nativeTitle}
               </p>
             )}
           </div>
 
           {/* Verdict Score Card */}
-          <div className="space-y-6 rounded-none border border-[#292D36] bg-[#101217] p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#292D36]/60 pb-4">
+          <div className="border-border bg-surface space-y-6 rounded-[var(--radius-card)] border p-6 shadow-xl">
+            <div className="border-border/60 flex items-center justify-between border-b pb-4">
               <div>
-                <span className="block font-mono text-xs font-semibold tracking-widest text-[#9CA3AF] uppercase">
+                <span className="text-muted block font-mono text-xs font-semibold tracking-widest uppercase">
                   Consensus Score
                 </span>
-                <span className="font-mono text-sm text-[#A1A1AA]">
+                <span className="text-text-secondary font-mono text-sm">
                   {total.toLocaleString()} {total === 1 ? "vote" : "votes"}
                 </span>
               </div>
               <div className="flex items-baseline gap-1">
-                <span className="font-mono text-5xl font-black text-[#F5F5F5] tabular-nums">
+                <span className="text-text font-mono text-5xl font-black tabular-nums">
                   {weightedAvg}
                 </span>
-                <span className="font-mono text-xl font-bold text-[#9CA3AF]">
+                <span className="text-muted font-mono text-xl font-bold">
                   /10
                 </span>
               </div>
@@ -287,18 +279,18 @@ export const PostExportCard = React.forwardRef<
                 return (
                   <div
                     key={lvl}
-                    className="flex items-center justify-between rounded-none border border-[#292D36] bg-[#15171D] px-3.5 py-2.5"
+                    className="border-border bg-surface-2 flex items-center justify-between rounded-xl border px-3.5 py-2.5"
                   >
                     <div className="flex items-center gap-2">
                       <div
-                        className="h-2.5 w-2.5 rounded-none"
+                        className="h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: opt.colorVar }}
                       />
-                      <span className="text-xs font-semibold text-[#A1A1AA]">
+                      <span className="text-text-secondary text-xs font-semibold">
                         {opt.label}
                       </span>
                     </div>
-                    <span className="font-mono text-base font-bold text-[#F5F5F5] tabular-nums">
+                    <span className="text-text font-mono text-base font-bold tabular-nums">
                       {percentages[lvl]}%
                     </span>
                   </div>
@@ -310,7 +302,7 @@ export const PostExportCard = React.forwardRef<
       </div>
 
       {/* Bottom Footer Watermark */}
-      <div className="relative z-10 flex items-center justify-between border-t border-[#292D36] pt-6 text-[#9CA3AF]">
+      <div className="border-border text-muted relative z-10 flex items-center justify-between border-t pt-6">
         <span className="font-mono text-base">kanon.app</span>
         <span className="font-mono text-base">Anime • Manga • Manhwa</span>
       </div>

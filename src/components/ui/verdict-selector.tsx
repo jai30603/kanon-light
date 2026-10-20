@@ -48,7 +48,7 @@ export function VerdictSelector({
             aria-checked={isSelected}
             onClick={() => onChange(lvl)}
             className={cn(
-              "flex cursor-pointer flex-col items-center justify-center rounded-none border p-2.5 text-center transition-all select-none",
+              "flex cursor-pointer flex-col items-center justify-center rounded-xl border p-2.5 text-center transition-all select-none",
               size === "sm" ? "p-2" : size === "lg" ? "p-3.5" : "p-2.5",
               isSelected
                 ? `${option.bgClass} ${option.borderClass} ${option.textClass} shadow-sm ring-1 ring-current ring-offset-0`

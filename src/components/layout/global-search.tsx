@@ -153,7 +153,7 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
           {/* Search Input Bar */}
           <div className="border-border bg-surface-2/50 flex items-center gap-2.5 border-b px-4 py-3">
             {isLoading ? (
-              <Loader2 className="text-primary h-4 w-4 shrink-0 animate-spin" />
+              <Loader2 className="text-accent-fg h-4 w-4 shrink-0 animate-spin" />
             ) : (
               <Search className="text-muted h-4 w-4 shrink-0" />
             )}
@@ -264,8 +264,8 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
                             className={cn(
                               "truncate text-xs font-semibold transition-colors",
                               isSelected
-                                ? "text-primary"
-                                : "text-text group-hover:text-primary"
+                                ? "text-accent-fg"
+                                : "text-text group-hover:text-accent-fg"
                             )}
                           >
                             {title.title}
@@ -290,7 +290,7 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
                           className={cn(
                             "h-3.5 w-3.5 transition-all",
                             isSelected
-                              ? "text-primary translate-x-0.5 opacity-100"
+                              ? "text-accent-fg translate-x-0.5 opacity-100"
                               : "text-muted opacity-0 group-hover:opacity-100"
                           )}
                         />

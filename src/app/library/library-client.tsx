@@ -203,7 +203,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                 </p>
                 <Link
                   href="/browse"
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground inline-flex items-center gap-1.5 rounded-none px-3 py-1.5 text-xs font-semibold"
+                  className="bg-primary hover:bg-primary-hover text-primary-foreground inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-xs"
                 >
                   Browse Catalog
                 </Link>
@@ -221,7 +221,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
               return (
                 <div
                   key={item.title.id}
-                  className="border-border bg-surface hover:border-border/80 group border-l-brand-orange flex flex-col justify-between space-y-3.5 rounded-none border border-l-[3px] p-4 transition-all"
+                  className="border-border bg-surface hover:border-border/80 group flex flex-col justify-between space-y-3.5 rounded-[var(--radius-card)] border p-4 transition-all"
                 >
                   <div className="flex items-start gap-3">
                     <Link
@@ -238,7 +238,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                         aspectRatio="poster"
                         showTypeBadge={false}
                         showDetails={false}
-                        className="h-24 w-16 shadow-sm"
+                        className="h-24 w-16 rounded-xl shadow-sm"
                       />
                     </Link>
 
@@ -263,7 +263,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                       </Link>
 
                       {/* Quick progress counter */}
-                      <div className="bg-surface-2 border-border flex items-center justify-between rounded-none border px-2 py-1">
+                      <div className="bg-surface-2 border-border flex items-center justify-between rounded-xl border px-2 py-1">
                         <span className="text-muted font-mono text-[11px]">
                           {isAnime ? "Episodes" : "Chapters"}:{" "}
                           <span className="text-text font-bold">
@@ -277,7 +277,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                             onClick={() =>
                               handleProgressChange(item.title.id, -1)
                             }
-                            className="bg-surface text-muted hover:text-text border-border rounded-none border p-0.5 transition-colors disabled:opacity-30"
+                            className="bg-surface text-muted hover:text-text border-border rounded-md border p-0.5 transition-colors disabled:opacity-30"
                             aria-label="Decrease progress"
                           >
                             <Minus className="h-3 w-3" />
@@ -288,7 +288,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                             onClick={() =>
                               handleProgressChange(item.title.id, 1)
                             }
-                            className="bg-surface text-muted hover:text-text border-border rounded-none border p-0.5 transition-colors disabled:opacity-30"
+                            className="bg-surface text-muted hover:text-text border-border rounded-md border p-0.5 transition-colors disabled:opacity-30"
                             aria-label="Increase progress"
                           >
                             <Plus className="h-3 w-3" />
@@ -313,7 +313,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                       type="button"
                       disabled={isPending}
                       onClick={() => handleRemove(item.title.id)}
-                      className="text-muted hover:text-danger rounded-none p-1.5 transition-colors"
+                      className="text-muted hover:text-danger rounded-md p-1.5 transition-colors"
                       title="Remove from library"
                       aria-label="Remove from library"
                     >

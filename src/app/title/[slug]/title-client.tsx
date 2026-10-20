@@ -474,7 +474,7 @@ export function TitleClientView({
         <div className="relative mx-auto w-full max-w-7xl px-4 pt-20 pb-8 sm:px-6 md:pt-28 md:pb-10">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:gap-8">
             {/* Poster Cover */}
-            <div className="border-border/80 mx-auto w-36 shrink-0 overflow-hidden rounded-none border shadow-2xl sm:w-44 md:mx-0 md:w-52">
+            <div className="border-border/80 mx-auto w-36 shrink-0 overflow-hidden rounded-2xl border shadow-2xl sm:w-44 md:mx-0 md:w-52">
               <GeneratedCover
                 id={title.id}
                 title={title.title}
@@ -496,27 +496,27 @@ export function TitleClientView({
               <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                 <TypeBadge type={title.type} size="default" />
                 {title.year && (
-                  <span className="text-text-secondary border-border bg-surface-2 rounded-none border px-2 py-0.5 font-mono text-xs">
+                  <span className="text-text-secondary border-border bg-surface-2 rounded-md border px-2 py-0.5 font-mono text-xs">
                     {title.year}
                   </span>
                 )}
                 {title.format && (
-                  <span className="text-text-secondary border-border bg-surface-2 rounded-none border px-2 py-0.5 font-mono text-xs">
+                  <span className="text-text-secondary border-border bg-surface-2 rounded-md border px-2 py-0.5 font-mono text-xs">
                     {title.format}
                   </span>
                 )}
                 {title.status && (
-                  <span className="text-success border-success/30 bg-success/15 rounded-none border px-2 py-0.5 font-mono text-xs capitalize">
+                  <span className="text-success border-success/30 bg-success/15 rounded-md border px-2 py-0.5 font-mono text-xs capitalize">
                     {title.status}
                   </span>
                 )}
                 {title.durationMinutes && (
-                  <span className="text-muted border-border bg-surface-2/70 rounded-none border px-2 py-0.5 font-mono text-xs">
+                  <span className="text-muted border-border bg-surface-2/70 rounded-md border px-2 py-0.5 font-mono text-xs">
                     {title.durationMinutes}m
                   </span>
                 )}
                 {title.episodes && (
-                  <span className="text-muted border-border bg-surface-2/70 rounded-none border px-2 py-0.5 font-mono text-xs">
+                  <span className="text-muted border-border bg-surface-2/70 rounded-md border px-2 py-0.5 font-mono text-xs">
                     {title.episodes} eps
                   </span>
                 )}
@@ -659,7 +659,7 @@ export function TitleClientView({
                         <span>{title.title} — Official Trailer</span>
                       </DialogTitle>
                     </DialogHeader>
-                    <div className="border-border/60 relative aspect-video w-full overflow-hidden rounded-none border bg-black">
+                    <div className="border-border/60 relative aspect-video w-full overflow-hidden rounded-xl border bg-black">
                       <iframe
                         src={`https://www.youtube-nocookie.com/embed/${title.trailerYoutubeId}?autoplay=1&rel=0&enablejsapi=1`}
                         title={`${title.title} Official Trailer`}
@@ -682,7 +682,7 @@ export function TitleClientView({
           {/* Left Column: Synopsis, Verdict Meter, Inline Review Composer, Community Reviews, Related Titles */}
           <div className="space-y-8 lg:col-span-8">
             {/* Synopsis Section */}
-            <section className="border-border bg-surface space-y-3 rounded-none border p-5">
+            <section className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
               <h2 className="font-heading text-text text-base font-bold">
                 Synopsis & Background
               </h2>
@@ -699,7 +699,7 @@ export function TitleClientView({
                   <button
                     type="button"
                     onClick={() => setIsSynopsisExpanded(!isSynopsisExpanded)}
-                    className="text-brand-orange hover:text-brand-orange/80 flex cursor-pointer items-center gap-1 pt-1 font-mono text-xs font-semibold transition-colors"
+                    className="text-accent-fg flex cursor-pointer items-center gap-1 pt-1 font-mono text-xs font-semibold transition-colors hover:opacity-80"
                   >
                     <span>
                       {isSynopsisExpanded ? "Show less" : "Show more"}
@@ -724,7 +724,7 @@ export function TitleClientView({
                 <button
                   type="button"
                   onClick={() => setIsShareOpen(true)}
-                  className="border-border bg-surface-2/70 text-text-secondary hover:text-text hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-none border px-2.5 py-1 text-xs font-medium transition-colors"
+                  className="border-border bg-surface-2/70 text-text-secondary hover:text-text hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
                   title="Share or Export Community Verdict"
                 >
                   <Share2 className="h-3.5 w-3.5" />
@@ -737,11 +737,11 @@ export function TitleClientView({
             {/* Inline Review Composer (Directly below VerdictMeter) */}
             <section
               id="review-composer"
-              className="border-border bg-surface space-y-4 rounded-none border p-5 shadow-sm"
+              className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-5 shadow-sm"
             >
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="text-brand-orange h-4 w-4 shrink-0" />
+                  <Sparkles className="text-accent-fg h-4 w-4 shrink-0" />
                   <h3 className="font-heading text-text text-sm font-bold">
                     {existingUserReview ? "Edit Your Review" : "Write a Review"}
                   </h3>
@@ -812,7 +812,7 @@ export function TitleClientView({
                         id="inline-spoiler-check"
                         checked={reviewSpoiler}
                         onChange={(e) => setReviewSpoiler(e.target.checked)}
-                        className="border-border accent-primary h-4 w-4 cursor-pointer rounded-none"
+                        className="border-border accent-primary h-4 w-4 cursor-pointer rounded-md"
                       />
                       <label
                         htmlFor="inline-spoiler-check"
@@ -828,7 +828,7 @@ export function TitleClientView({
                         id="inline-share-feed-check"
                         checked={reviewShareToFeed}
                         onChange={(e) => setReviewShareToFeed(e.target.checked)}
-                        className="border-border accent-primary h-4 w-4 cursor-pointer rounded-none"
+                        className="border-border accent-primary h-4 w-4 cursor-pointer rounded-md"
                       />
                       <label
                         htmlFor="inline-share-feed-check"
@@ -887,7 +887,7 @@ export function TitleClientView({
               </div>
 
               {reviews.length === 0 ? (
-                <div className="border-border bg-surface text-muted rounded-none border border-dashed p-8 text-center text-xs">
+                <div className="border-border bg-surface text-muted rounded-2xl border border-dashed p-8 text-center text-xs">
                   No community reviews logged yet. Be the first to share your
                   verdict above!
                 </div>
@@ -922,9 +922,9 @@ export function TitleClientView({
           {/* Right Column: Sidebar (Where to Watch/Read, Featured Collections, Production Details) */}
           <aside className="space-y-6 lg:col-span-4">
             {/* Where to Watch / Where to Read Module */}
-            <div className="border-border bg-surface space-y-3 rounded-none border p-5">
+            <div className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
               <div className="flex items-center gap-2">
-                <ExternalLink className="text-brand-orange h-4 w-4 shrink-0" />
+                <ExternalLink className="text-accent-fg h-4 w-4 shrink-0" />
                 <h3 className="font-heading text-text text-sm font-bold">
                   {whereToWatchOrReadTitle}
                 </h3>
@@ -946,7 +946,7 @@ export function TitleClientView({
                         href={stream.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="bg-surface-2/80 hover:bg-surface-2 border-border/80 group flex items-center justify-between gap-3 rounded-none border p-2.5 transition-colors"
+                        className="bg-surface-2/80 hover:bg-surface-2 border-border/80 group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <PlatformFavicon
@@ -955,7 +955,7 @@ export function TitleClientView({
                             fallbackType={isAnime ? "anime" : "manga"}
                           />
                           <div className="min-w-0">
-                            <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                            <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold">
                               {stream.platformName}
                             </span>
                             <span className="text-muted block truncate font-mono text-[10px]">
@@ -963,7 +963,7 @@ export function TitleClientView({
                             </span>
                           </div>
                         </div>
-                        <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
+                        <ExternalLink className="text-muted group-hover:text-accent-fg h-3.5 w-3.5 shrink-0 transition-colors" />
                       </a>
                     ))}
                     <div className="border-border/40 border-t pt-1" />
@@ -976,7 +976,7 @@ export function TitleClientView({
                     href={`https://www.crunchyroll.com/search?q=${encodedTitle}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-none border p-2.5 transition-colors"
+                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <PlatformFavicon
@@ -985,7 +985,7 @@ export function TitleClientView({
                         fallbackType="anime"
                       />
                       <div className="min-w-0">
-                        <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                        <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold">
                           Search on Crunchyroll
                         </span>
                         <span className="text-muted block truncate font-mono text-[10px]">
@@ -993,14 +993,14 @@ export function TitleClientView({
                         </span>
                       </div>
                     </div>
-                    <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
+                    <ExternalLink className="text-muted group-hover:text-accent-fg h-3.5 w-3.5 shrink-0 transition-colors" />
                   </a>
                 ) : (
                   <a
                     href={`https://mangadex.org/search?q=${encodedTitle}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-none border p-2.5 transition-colors"
+                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <PlatformFavicon
@@ -1009,7 +1009,7 @@ export function TitleClientView({
                         fallbackType="manga"
                       />
                       <div className="min-w-0">
-                        <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                        <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold">
                           Search on MangaDex
                         </span>
                         <span className="text-muted block truncate font-mono text-[10px]">
@@ -1017,7 +1017,7 @@ export function TitleClientView({
                         </span>
                       </div>
                     </div>
-                    <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
+                    <ExternalLink className="text-muted group-hover:text-accent-fg h-3.5 w-3.5 shrink-0 transition-colors" />
                   </a>
                 )}
 
@@ -1031,7 +1031,7 @@ export function TitleClientView({
                     }
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-none border p-2.5 transition-colors"
+                    className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <PlatformFavicon
@@ -1040,7 +1040,7 @@ export function TitleClientView({
                         fallbackType={isAnime ? "anime" : "manga"}
                       />
                       <div className="min-w-0">
-                        <span className="text-text group-hover:text-brand-orange block truncate text-xs font-semibold">
+                        <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold">
                           View on MyAnimeList
                         </span>
                         <span className="text-muted block truncate font-mono text-[10px]">
@@ -1048,7 +1048,7 @@ export function TitleClientView({
                         </span>
                       </div>
                     </div>
-                    <ExternalLink className="text-muted group-hover:text-brand-orange h-3.5 w-3.5 shrink-0 transition-colors" />
+                    <ExternalLink className="text-muted group-hover:text-accent-fg h-3.5 w-3.5 shrink-0 transition-colors" />
                   </a>
                 )}
               </div>
@@ -1056,9 +1056,9 @@ export function TitleClientView({
 
             {/* Featured in Collections Widget */}
             {featuredInCollections && featuredInCollections.length > 0 && (
-              <div className="border-border bg-surface space-y-3 rounded-none border p-5">
+              <div className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
                 <div className="flex items-center gap-2">
-                  <FolderHeart className="text-brand-orange h-4 w-4 shrink-0" />
+                  <FolderHeart className="text-accent-fg h-4 w-4 shrink-0" />
                   <h3 className="font-heading text-text text-sm font-bold">
                     Featured in Collections
                   </h3>
@@ -1068,10 +1068,10 @@ export function TitleClientView({
                     <Link
                       key={col.id}
                       href={`/collections/${col.id}`}
-                      className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-none border p-2.5 transition-colors"
+                      className="bg-surface-2/60 hover:bg-surface-2 border-border/70 group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors"
                     >
                       <div className="min-w-0 flex-1">
-                        <span className="text-text group-hover:text-primary block truncate text-xs font-semibold">
+                        <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold">
                           {col.name}
                         </span>
                         <span className="text-muted block truncate font-mono text-[10px]">
@@ -1079,7 +1079,7 @@ export function TitleClientView({
                           {col.itemCount === 1 ? "title" : "titles"}
                         </span>
                       </div>
-                      <ArrowRight className="text-muted group-hover:text-primary h-3.5 w-3.5 shrink-0 transition-colors" />
+                      <ArrowRight className="text-muted group-hover:text-accent-fg h-3.5 w-3.5 shrink-0 transition-colors" />
                     </Link>
                   ))}
                 </div>
@@ -1087,7 +1087,7 @@ export function TitleClientView({
             )}
 
             {/* Production / Publication Info Panel */}
-            <div className="border-border bg-surface space-y-3 rounded-none border p-5">
+            <div className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
               <h3 className="font-heading text-muted text-xs font-semibold tracking-wider uppercase">
                 Production Details
               </h3>
@@ -1124,7 +1124,7 @@ export function TitleClientView({
                       <Clock className="h-3.5 w-3.5" />
                       Status
                     </span>
-                    <span className="text-success border-success/30 bg-success/15 py-0.2 rounded-none border px-1.5 font-mono text-[11px] capitalize">
+                    <span className="text-success border-success/30 bg-success/15 py-0.2 rounded-md border px-1.5 font-mono text-[11px] capitalize">
                       {title.rawStatus || title.status}
                     </span>
                   </div>

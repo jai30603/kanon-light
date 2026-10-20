@@ -16,17 +16,17 @@ export default function ProfileLoading() {
 
           <div className="border-border mt-6 grid grid-cols-2 gap-2.5 border-t pt-6 sm:grid-cols-5">
             {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} className="h-16 rounded-none" />
+              <Skeleton key={i} className="h-16 rounded-2xl" />
             ))}
           </div>
         </div>
       </section>
 
       <div className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6">
-        <Skeleton className="h-10 w-64 rounded-none" />
+        <Skeleton className="h-10 w-64 rounded-full" />
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-28 rounded-none" />
+            <Skeleton key={i} className="h-28 rounded-[var(--radius-card)]" />
           ))}
         </div>
       </div>

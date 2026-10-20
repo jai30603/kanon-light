@@ -5,7 +5,7 @@ export default function Loading() {
     <div className="bg-background w-full flex-1 px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-7xl space-y-10">
         {/* Hero Banner Skeleton */}
-        <div className="border-border bg-surface border-l-brand-orange space-y-4 rounded-none border border-l-[3px] p-6 sm:p-10">
+        <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-6 sm:p-10">
           <div className="flex gap-2">
             <Skeleton className="h-6 w-24" />
             <Skeleton className="h-6 w-16" />

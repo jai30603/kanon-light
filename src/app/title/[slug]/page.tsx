@@ -90,6 +90,7 @@ export default async function TitlePage({ params }: PageProps) {
           .toUpperCase(),
         avatarColor: session.profile.avatarColor,
         isPrivate: session.profile.isPrivate,
+        role: session.profile.role,
       }
     : null;
 

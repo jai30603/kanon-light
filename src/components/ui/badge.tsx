@@ -5,13 +5,13 @@ import { Star } from "lucide-react";
 import { MediaType } from "@/lib/types";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide transition-colors focus:outline-none focus:ring-2 focus:ring-primary select-none",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide transition-colors focus:outline-none focus:ring-2 focus:ring-ring select-none",
   {
     variants: {
       variant: {
         default: "border-border bg-surface-2 text-text",
-        primary: "border-primary/30 bg-primary/15 text-primary",
-        orange: "border-primary/30 bg-primary/15 text-primary",
+        primary: "border-primary/30 bg-accent-soft text-accent-fg",
+        orange: "border-primary/30 bg-accent-soft text-accent-fg",
         success: "border-success/30 bg-success-subtle text-success",
         danger: "border-danger/30 bg-danger-subtle text-danger",
         muted: "border-border bg-surface text-muted",

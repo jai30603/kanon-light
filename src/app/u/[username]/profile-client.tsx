@@ -387,8 +387,8 @@ export function ProfileClientView({
           {/* Stats Bar (Shown only if not restricted) */}
           {!isPrivateRestricted && !isBlockedRestricted && (
             <div className="border-border mt-6 grid grid-cols-2 gap-2.5 border-t pt-6 sm:grid-cols-5">
-              <div className="border-border bg-surface border-l-brand-orange flex items-center gap-3 rounded-none border border-l-[3px] p-3">
-                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-none border">
+              <div className="border-border bg-surface flex items-center gap-3 rounded-2xl border p-3.5 shadow-xs">
+                <div className="bg-accent-soft border-border text-accent-fg flex h-8 w-8 items-center justify-center rounded-xl border">
                   <Tv className="h-4 w-4" />
                 </div>
                 <div>
@@ -401,8 +401,8 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              <div className="border-border bg-surface border-l-cyan flex items-center gap-3 rounded-none border border-l-[3px] p-3">
-                <div className="bg-cyan/15 border-cyan/30 text-cyan flex h-8 w-8 items-center justify-center rounded-none border">
+              <div className="border-border bg-surface flex items-center gap-3 rounded-2xl border p-3.5 shadow-xs">
+                <div className="bg-surface-2 border-border text-text-secondary flex h-8 w-8 items-center justify-center rounded-xl border">
                   <BookOpen className="h-4 w-4" />
                 </div>
                 <div>
@@ -415,8 +415,8 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              <div className="border-border bg-surface border-l-amber flex items-center gap-3 rounded-none border border-l-[3px] p-3">
-                <div className="bg-amber/15 border-amber/30 text-amber flex h-8 w-8 items-center justify-center rounded-none border">
+              <div className="border-border bg-surface flex items-center gap-3 rounded-2xl border p-3.5 shadow-xs">
+                <div className="bg-surface-2 border-border text-text-secondary flex h-8 w-8 items-center justify-center rounded-xl border">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
@@ -429,8 +429,8 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              <div className="border-border bg-surface border-l-border flex items-center gap-3 rounded-none border border-l-[3px] p-3">
-                <div className="bg-surface-2 border-border text-text flex h-8 w-8 items-center justify-center rounded-none border">
+              <div className="border-border bg-surface flex items-center gap-3 rounded-2xl border p-3.5 shadow-xs">
+                <div className="bg-surface-2 border-border text-text-secondary flex h-8 w-8 items-center justify-center rounded-xl border">
                   <MessageSquare className="h-4 w-4" />
                 </div>
                 <div>
@@ -443,12 +443,12 @@ export function ProfileClientView({
                 </div>
               </div>
 
-              <div className="border-border bg-surface border-l-brand-orange col-span-2 flex items-center gap-3 rounded-none border border-l-[3px] p-3 sm:col-span-1">
-                <div className="bg-primary/15 border-primary/30 text-primary flex h-8 w-8 items-center justify-center rounded-none border">
+              <div className="border-border bg-surface col-span-2 flex items-center gap-3 rounded-2xl border p-3.5 shadow-xs sm:col-span-1">
+                <div className="bg-accent-soft border-border text-accent-fg flex h-8 w-8 items-center justify-center rounded-xl border">
                   <span className="font-mono text-xs font-extrabold">★</span>
                 </div>
                 <div>
-                  <div className="text-primary font-mono text-base font-bold">
+                  <div className="text-accent-fg font-mono text-base font-bold">
                     {profile.stats.meanScore}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
@@ -464,7 +464,7 @@ export function ProfileClientView({
       {/* Blocked or Private Profile Gate */}
       {isBlockedRestricted ? (
         <div className="mx-auto max-w-md px-4 py-16 text-center">
-          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-none border">
+          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border">
             <Lock className="text-muted h-6 w-6" />
           </div>
           <h2 className="font-heading text-text mt-4 text-lg font-bold">
@@ -476,7 +476,7 @@ export function ProfileClientView({
         </div>
       ) : isPrivateRestricted ? (
         <div className="mx-auto max-w-md px-4 py-16 text-center">
-          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-none border">
+          <div className="bg-surface-2 border-border mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border">
             <Lock className="text-muted h-6 w-6" />
           </div>
           <h2 className="font-heading text-text mt-4 text-lg font-bold">
@@ -535,7 +535,7 @@ export function ProfileClientView({
             {/* Library Tab Content */}
             <TabsContent value="library" className="space-y-4">
               {filteredLibrary.length === 0 ? (
-                <div className="border-border bg-surface text-muted rounded-none border border-dashed p-12 text-center text-xs">
+                <div className="border-border bg-surface text-muted rounded-2xl border border-dashed p-12 text-center text-xs">
                   No titles in library match this verdict filter.
                 </div>
               ) : (
@@ -543,7 +543,7 @@ export function ProfileClientView({
                   {filteredLibrary.map((item) => (
                     <div
                       key={item.title.id}
-                      className="border-border bg-surface hover:border-primary/40 group border-l-brand-orange flex items-start gap-3.5 rounded-none border border-l-[3px] p-3.5 transition-colors"
+                      className="border-border bg-surface hover:border-border/80 group flex items-start gap-3.5 rounded-[var(--radius-card)] border p-3.5 transition-colors"
                     >
                       <Link
                         href={`/title/${item.title.slug}`}
@@ -559,7 +559,7 @@ export function ProfileClientView({
                           aspectRatio="poster"
                           showTypeBadge={false}
                           showDetails={false}
-                          className="h-20 w-14 shadow-xs"
+                          className="h-20 w-14 rounded-xl shadow-xs"
                         />
                       </Link>
 
@@ -598,7 +598,7 @@ export function ProfileClientView({
             {/* Reviews Tab Content */}
             <TabsContent value="reviews" className="space-y-4">
               {filteredReviews.length === 0 ? (
-                <div className="border-border bg-surface text-muted rounded-none border border-dashed p-12 text-center text-xs">
+                <div className="border-border bg-surface text-muted rounded-2xl border border-dashed p-12 text-center text-xs">
                   No reviews match this verdict filter.
                 </div>
               ) : (
@@ -665,13 +665,13 @@ export function ProfileClientView({
                     <Link
                       key={col.id}
                       href={`/collections/${col.id}`}
-                      className="border-border bg-surface hover:border-primary/50 group border-l-cyan flex flex-col justify-between rounded-none border border-l-[3px] p-4 transition-colors"
+                      className="border-border bg-surface hover:border-border/80 group flex flex-col justify-between rounded-[var(--radius-card)] border p-4 shadow-xs transition-colors"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
-                            <FolderHeart className="text-primary h-4 w-4 shrink-0" />
-                            <h4 className="text-text group-hover:text-primary truncate text-sm font-bold">
+                            <FolderHeart className="text-accent-fg h-4 w-4 shrink-0" />
+                            <h4 className="text-text group-hover:text-accent-fg truncate text-sm font-bold transition-colors">
                               {col.name}
                             </h4>
                           </div>
@@ -694,7 +694,7 @@ export function ProfileClientView({
                           {col.itemCount}{" "}
                           {col.itemCount === 1 ? "title" : "titles"}
                         </span>
-                        <span className="text-primary group-hover:underline">
+                        <span className="text-accent-fg group-hover:underline">
                           View →
                         </span>
                       </div>

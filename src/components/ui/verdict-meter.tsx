@@ -37,7 +37,7 @@ export function VerdictMeter({
     return (
       <div
         className={cn(
-          "border-border bg-surface border-l-brand-orange flex flex-col space-y-4 rounded-none border border-l-[3px] p-5 select-none",
+          "border-border bg-surface flex flex-col space-y-4 rounded-[var(--radius-card)] border p-5 select-none",
           className
         )}
       >
@@ -58,7 +58,7 @@ export function VerdictMeter({
         </div>
 
         <div className="flex flex-col items-center justify-center space-y-3 py-6 text-center">
-          <div className="bg-surface-2 text-text-secondary border-border flex h-12 w-12 items-center justify-center rounded-none border shadow-xs">
+          <div className="bg-surface-2 text-text-secondary border-border flex h-12 w-12 items-center justify-center rounded-xl border shadow-xs">
             <Gauge className="text-muted h-6 w-6" />
           </div>
           <div className="space-y-1">
@@ -105,7 +105,7 @@ export function VerdictMeter({
   return (
     <div
       className={cn(
-        "border-border bg-surface border-l-brand-orange flex flex-col space-y-4 rounded-none border border-l-[3px] p-5 select-none",
+        "border-border bg-surface flex flex-col space-y-4 rounded-[var(--radius-card)] border p-5 select-none",
         className
       )}
     >
@@ -120,13 +120,13 @@ export function VerdictMeter({
           </p>
         </div>
         <div className="text-right">
-          <span className="text-brand-orange font-mono text-xs font-semibold tracking-wider uppercase">
+          <span className="text-accent-fg font-mono text-xs font-semibold tracking-wider uppercase">
             Aggregated
           </span>
         </div>
       </div>
 
-      {/* Semicircle Gauge (Solid Flat Matte Orange Track) */}
+      {/* Semicircle Gauge (Solid Flat Matte Arc Track) */}
       <div className="relative mx-auto flex w-full max-w-[240px] flex-col items-center justify-center pt-2 pb-1">
         <svg
           viewBox="0 0 200 115"
@@ -138,16 +138,16 @@ export function VerdictMeter({
             fill="none"
             stroke="var(--surface-2)"
             strokeWidth="14"
-            strokeLinecap="butt"
+            strokeLinecap="round"
           />
 
-          {/* Smooth Filled Solid Matte Orange Arc Track */}
+          {/* Smooth Filled Solid Matte Arc Track */}
           <motion.path
             d="M 26 105 A 74 74 0 0 1 174 105"
             fill="none"
-            stroke="var(--brand-orange)"
+            stroke="var(--accent-fg)"
             strokeWidth="14"
-            strokeLinecap="butt"
+            strokeLinecap="round"
             strokeDasharray={arcLength}
             initial={{ strokeDashoffset: arcLength }}
             animate={{ strokeDashoffset }}
@@ -177,7 +177,7 @@ export function VerdictMeter({
         </div>
       </div>
 
-      {/* Breakdown Legend: Vertical line-by-line list to prevent any truncation */}
+      {/* Breakdown Legend: Vertical line-by-line list */}
       {showLegend && (
         <div className="border-border/40 flex flex-col space-y-1.5 border-t pt-3">
           {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
@@ -185,11 +185,11 @@ export function VerdictMeter({
             return (
               <div
                 key={lvl}
-                className="bg-surface-2/60 border-border/50 flex items-center justify-between gap-3 rounded-none border px-3 py-1.5 text-xs"
+                className="bg-surface-2/60 border-border/50 flex items-center justify-between gap-3 rounded-xl border px-3 py-1.5 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div
-                    className="h-2 w-2 shrink-0 rounded-none shadow-xs"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full shadow-xs"
                     style={{ backgroundColor: option.colorVar }}
                   />
                   <span className="text-text font-medium whitespace-nowrap">

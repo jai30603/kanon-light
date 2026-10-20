@@ -32,9 +32,9 @@ export function TitleCard({
     >
       <Link
         href={`/title/${title.slug}`}
-        className="focus-visible:ring-primary block rounded-none focus:outline-none focus-visible:ring-2"
+        className="focus-visible:ring-primary block rounded-2xl focus:outline-none focus-visible:ring-2"
       >
-        <div className="border-border group-hover:border-primary/50 relative overflow-hidden rounded-none border transition-all duration-200 group-hover:shadow-lg">
+        <div className="border-border group-hover:border-primary/50 relative overflow-hidden rounded-2xl border transition-all duration-200 group-hover:shadow-lg">
           {/* Deterministic Generated Cover Art with Poster image support */}
           <GeneratedCover
             id={title.id}
@@ -62,7 +62,7 @@ export function TitleCard({
       <div className="mt-2.5 space-y-1 px-1">
         <Link
           href={`/title/${title.slug}`}
-          className="text-text group-hover:text-primary font-heading block truncate text-xs font-bold transition-colors focus:outline-none"
+          className="text-text group-hover:text-accent-fg font-heading block truncate text-xs font-bold transition-colors focus:outline-none"
           title={title.title}
         >
           {title.title}

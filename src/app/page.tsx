@@ -162,10 +162,10 @@ export default async function ExplorePage() {
 
               {/* Desktop Sidebar: Ranked "Most Interested This Week" */}
               <aside className="space-y-6 lg:col-span-4 xl:col-span-3">
-                <div className="border-border bg-surface border-l-brand-orange space-y-4 rounded-none border border-l-[3px] p-5">
+                <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-5 shadow-xs">
                   <div className="border-border flex items-center justify-between border-b pb-3">
                     <div className="flex items-center gap-2">
-                      <TrendingUp className="text-primary h-4 w-4" />
+                      <TrendingUp className="text-accent-fg h-4 w-4" />
                       <h2 className="font-heading text-text text-sm font-bold">
                         Top Ranked
                       </h2>
@@ -175,23 +175,19 @@ export default async function ExplorePage() {
                     </span>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-2">
                     {trending.slice(0, 5).map((item, idx) => (
                       <Link
                         key={item.id}
                         href={`/title/${item.slug}`}
-                        className="hover:bg-surface-2 group flex items-center gap-3 rounded-none p-1.5 transition-colors focus:outline-none"
+                        className="hover:bg-surface-2 group flex items-center gap-3 rounded-xl p-2 transition-colors focus:outline-none"
                       >
                         <span
                           className={cn(
                             "w-5 text-center font-mono text-xs font-bold",
                             idx === 0
-                              ? "text-primary"
-                              : idx === 1
-                                ? "text-cyan"
-                                : idx === 2
-                                  ? "text-amber"
-                                  : "text-muted"
+                              ? "text-accent-fg font-black"
+                              : "text-muted"
                           )}
                         >
                           {idx + 1}
@@ -207,7 +203,7 @@ export default async function ExplorePage() {
                           aspectRatio="poster"
                           showTypeBadge={false}
                           showDetails={false}
-                          className="h-12 w-9 shrink-0 shadow-xs"
+                          className="h-12 w-9 shrink-0 rounded-lg shadow-xs"
                         />
 
                         <div className="min-w-0 flex-1">
@@ -239,7 +235,7 @@ export default async function ExplorePage() {
                 </div>
 
                 {/* Quick Community Stats Card */}
-                <div className="border-border bg-surface-2/60 border-l-cyan space-y-2 rounded-none border border-l-[3px] p-4">
+                <div className="border-border bg-surface-2/60 space-y-2 rounded-2xl border p-4 shadow-xs">
                   <h3 className="text-text text-xs font-semibold">
                     Kanon Canonical Catalog
                   </h3>

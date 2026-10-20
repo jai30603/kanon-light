@@ -133,22 +133,22 @@ export function BrowseClient({
       </div>
 
       {/* Filter Toolbar */}
-      <div className="border-border bg-surface border-l-brand-orange space-y-4 rounded-none border border-l-[3px] p-4">
+      <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-5">
         {/* Search Input Bar in Browse Toolbar */}
         <form
           onSubmit={handleSearchSubmit}
           className="relative flex items-center"
         >
-          <Search className="text-muted pointer-events-none absolute left-3 h-4 w-4" />
+          <Search className="text-muted pointer-events-none absolute left-3.5 h-4 w-4" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search titles within catalog..."
             aria-label="Search titles in browse catalog"
-            className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus-visible:ring-primary w-full rounded-none border py-2 pr-20 pl-9 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus-visible:ring-primary w-full rounded-xl border py-2.5 pr-20 pl-10 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
           />
-          <div className="absolute right-1.5 flex items-center gap-1">
+          <div className="absolute right-2 flex items-center gap-1">
             {searchInput && (
               <button
                 type="button"
@@ -163,7 +163,7 @@ export function BrowseClient({
               type="submit"
               size="sm"
               variant="default"
-              className="h-7 px-2.5 text-xs"
+              className="h-7 px-3 text-xs"
             >
               Search
             </Button>
@@ -190,7 +190,7 @@ export function BrowseClient({
             <select
               value={currentSort}
               onChange={(e) => updateFilters("sort", e.target.value)}
-              className="bg-surface-2 border-border text-text focus:border-primary cursor-pointer rounded-none border px-3 py-1.5 text-xs focus:outline-none"
+              className="bg-surface-2 border-border text-text focus:border-primary cursor-pointer rounded-xl border px-3 py-1.5 text-xs focus:outline-none"
             >
               <option value="latest">Recently Added</option>
               <option value="title">Alphabetical (A-Z)</option>
@@ -226,7 +226,7 @@ export function BrowseClient({
             Showing <strong className="text-text">{items.length}</strong> of{" "}
             <strong className="text-text">{totalCount}</strong> titles
             {currentQuery && (
-              <span className="text-primary ml-1.5 font-sans font-medium">
+              <span className="text-accent-fg ml-1.5 font-sans font-medium">
                 matching &ldquo;{currentQuery}&rdquo;
               </span>
             )}
@@ -236,7 +236,7 @@ export function BrowseClient({
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="text-primary text-[11px] hover:underline"
+                className="text-accent-fg text-[11px] hover:underline"
               >
                 Clear Search
               </button>
@@ -245,7 +245,7 @@ export function BrowseClient({
               <button
                 type="button"
                 onClick={() => updateFilters("genre", "all")}
-                className="text-primary text-[11px] hover:underline"
+                className="text-accent-fg text-[11px] hover:underline"
               >
                 Clear Genre Filter ({selectedGenres.length})
               </button>

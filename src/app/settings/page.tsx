@@ -26,6 +26,7 @@ export default async function SettingsPage() {
       .toUpperCase(),
     avatarColor: session.profile.avatarColor,
     isPrivate: session.profile.isPrivate,
+    role: session.profile.role,
   };
 
   return <SettingsClient user={user} email={session.user.email || ""} />;

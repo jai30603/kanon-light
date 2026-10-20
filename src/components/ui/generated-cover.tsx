@@ -275,7 +275,7 @@ export function GeneratedCover({
   return (
     <div
       className={cn(
-        "bg-surface-2 relative flex flex-col justify-between overflow-hidden rounded-none border text-white transition-all duration-300 select-none",
+        "bg-surface-2 relative flex flex-col justify-between overflow-hidden rounded-xl border text-white transition-all duration-300 select-none",
         aspectClass,
         className
       )}

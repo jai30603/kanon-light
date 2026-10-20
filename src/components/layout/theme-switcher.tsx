@@ -41,7 +41,7 @@ export function ThemeSwitcher() {
           {isDark ? (
             <Moon className="h-4 w-4" />
           ) : (
-            <Sun className="text-primary h-4 w-4" />
+            <Sun className="text-accent-fg h-4 w-4" />
           )}
         </button>
       </PopoverTrigger>

@@ -242,3 +242,43 @@ html:not(.dark) {
   --accent-foreground: var(--text);
   --input: var(--border);
 }
+
+/* ==========================================================================
+   Export / Share Card Scoped Dark Tokens (Theme-Independent Export Container)
+   Ensures html-to-image exports render identical dark presentation regardless
+   of active light or dark application theme.
+   ========================================================================== */
+.export-theme {
+  --background: #0b0b0d !important;
+  --surface: #121214 !important;
+  --surface-2: #17171a !important;
+  --elevated: #1e1e23 !important;
+  --border: #26262b !important;
+
+  --primary: #d8f500 !important;
+  --primary-hover: #c6e200 !important;
+  --primary-foreground: #0d0d0e !important;
+  --primary-subtle: rgba(216, 245, 0, 0.12) !important;
+  --accent-soft: rgba(216, 245, 0, 0.12) !important;
+  --accent-fg: #d8f500 !important;
+  --ring: #d8f500 !important;
+
+  --text: #f2f2f3 !important;
+  --text-secondary: #a1a1a8 !important;
+  --muted: #8c8c94 !important;
+
+  --shadow-sm:
+    0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03) !important;
+  --shadow-md:
+    0 4px 16px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  --shadow-lg:
+    0 10px 24px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+
+  color: #f2f2f3 !important;
+  background-color: #0b0b0d !important;
+}
+
+.export-theme .export-accent,
+.export-theme .text-accent-fg {
+  color: #d8f500 !important;
+}
