@@ -5,26 +5,26 @@ import { Star } from "lucide-react";
 import { MediaType } from "@/lib/types";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-none border px-2 py-0.5 text-xs font-semibold tracking-wide transition-colors focus:outline-none focus:ring-1 focus:ring-primary select-none",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide transition-colors focus:outline-none focus:ring-2 focus:ring-primary select-none",
   {
     variants: {
       variant: {
         default: "border-border bg-surface-2 text-text",
-        primary: "border-primary/40 bg-primary/15 text-primary",
-        orange: "border-brand-orange/40 bg-brand-orange/15 text-brand-orange",
-        purple: "border-purple/40 bg-purple/15 text-purple",
-        cyan: "border-cyan/40 bg-cyan/15 text-cyan",
-        amber: "border-amber/40 bg-amber/15 text-amber",
-        rose: "border-rose/40 bg-rose/15 text-rose",
-        success: "border-success/40 bg-success/15 text-success",
-        danger: "border-danger/40 bg-danger/15 text-danger",
+        primary: "border-primary/30 bg-primary/15 text-primary",
+        orange: "border-primary/30 bg-primary/15 text-primary",
+        success: "border-success/30 bg-success-subtle text-success",
+        danger: "border-danger/30 bg-danger-subtle text-danger",
         muted: "border-border bg-surface text-muted",
         outline: "border-border text-text-secondary bg-transparent",
+        purple: "border-purple/30 bg-purple/15 text-purple",
+        cyan: "border-cyan/30 bg-cyan/15 text-cyan",
+        amber: "border-amber/30 bg-amber/15 text-amber",
+        rose: "border-rose/30 bg-rose/15 text-rose",
       },
       size: {
-        sm: "text-[10px] px-1.5 py-0.2",
-        default: "text-xs px-2 py-0.5",
-        lg: "text-xs px-2.5 py-1 font-medium",
+        sm: "text-[10px] px-2 py-0.5",
+        default: "text-xs px-2.5 py-0.5",
+        lg: "text-xs px-3 py-1 font-medium",
       },
     },
     defaultVariants: {
@@ -48,7 +48,7 @@ function Badge({ className, variant, size, ...props }: BadgeProps) {
   );
 }
 
-// Specialized TypeBadge (Anime, Manga, Manhwa) — Solid background with maximum contrast over any cover art, sharp edges
+// Specialized TypeBadge (Anime, Manga, Manhwa, Novel) — Neutral token styling clearly distinct from verdict colors
 export function TypeBadge({
   type,
   className,
@@ -58,47 +58,31 @@ export function TypeBadge({
   className?: string;
   size?: "sm" | "default";
 }) {
-  const typeConfig: Record<MediaType, { label: string; style: string }> = {
-    anime: {
-      label: "ANIME",
-      style: "bg-[#0B0C10] text-brand-orange border-brand-orange/60",
-    },
-    manhwa: {
-      label: "MANHWA",
-      style: "bg-[#0B0C10] text-cyan border-cyan/60",
-    },
-    manga: {
-      label: "MANGA",
-      style: "bg-[#0B0C10] text-amber border-amber/60",
-    },
-    novel: {
-      label: "NOVEL",
-      style: "bg-surface-2 text-text border-border",
-    },
+  const typeLabels: Record<MediaType, string> = {
+    anime: "ANIME",
+    manga: "MANGA",
+    manhwa: "MANHWA",
+    novel: "NOVEL",
   };
 
-  const config = typeConfig[type] || {
-    label: (type as string).toUpperCase(),
-    style: "bg-surface-2 text-text border-border",
-  };
+  const label = typeLabels[type] || (type as string).toUpperCase();
 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-none border font-mono font-extrabold tracking-widest uppercase select-none",
+        "border-border/80 bg-surface/90 text-text inline-flex items-center rounded-md border font-mono font-bold tracking-wider uppercase shadow-xs backdrop-blur-sm select-none",
         size === "sm"
           ? "px-1.5 py-0.5 text-[9px] leading-tight"
           : "px-2 py-0.5 text-[11px] leading-tight",
-        config.style,
         className
       )}
     >
-      {config.label}
+      {label}
     </span>
   );
 }
 
-// Specialized VerdictBadge (Skip, Decent, Recommended, Masterpiece) — Distinct sharp pill with flat indicator square
+// Specialized VerdictBadge (Skip, Decent, Recommended, Masterpiece) — Fixed verdict colors with rounded pill styling
 export function VerdictBadge({
   verdict,
   short = false,
@@ -124,7 +108,7 @@ export function VerdictBadge({
       label: "Skip",
       shortLabel: "Skip",
       bgClass: "bg-danger/15",
-      borderClass: "border-danger/40",
+      borderClass: "border-danger/30",
       textClass: "text-danger",
       dotClass: "bg-danger",
     },
@@ -132,7 +116,7 @@ export function VerdictBadge({
       label: "Decent",
       shortLabel: "Decent",
       bgClass: "bg-amber/15",
-      borderClass: "border-amber/40",
+      borderClass: "border-amber/30",
       textClass: "text-amber",
       dotClass: "bg-amber",
     },
@@ -140,7 +124,7 @@ export function VerdictBadge({
       label: "Recommended",
       shortLabel: "Rec",
       bgClass: "bg-cyan/15",
-      borderClass: "border-cyan/40",
+      borderClass: "border-cyan/30",
       textClass: "text-cyan",
       dotClass: "bg-cyan",
     },
@@ -148,7 +132,7 @@ export function VerdictBadge({
       label: "Masterpiece",
       shortLabel: "Peak",
       bgClass: "bg-purple/15",
-      borderClass: "border-purple/40",
+      borderClass: "border-purple/30",
       textClass: "text-purple",
       dotClass: "bg-purple",
     },
@@ -159,20 +143,20 @@ export function VerdictBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-none border px-2 py-0.5 text-xs font-semibold tracking-wide select-none",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide select-none",
         cfg.bgClass,
         cfg.borderClass,
         cfg.textClass,
         className
       )}
     >
-      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-none", cfg.dotClass)} />
+      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", cfg.dotClass)} />
       <span>{short ? cfg.shortLabel : cfg.label}</span>
     </span>
   );
 }
 
-// Specialized RatingBadge — Sharp geometric badge
+// Specialized RatingBadge — Rounded pill badge with star
 export function RatingBadge({
   score,
   className,
@@ -183,7 +167,7 @@ export function RatingBadge({
   return (
     <div
       className={cn(
-        "border-border bg-surface text-text inline-flex items-center gap-1 rounded-none border px-1.5 py-0.5 font-mono text-xs font-semibold shadow-xs",
+        "border-border bg-surface-2 text-text inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs font-semibold shadow-xs",
         className
       )}
     >
@@ -193,7 +177,7 @@ export function RatingBadge({
   );
 }
 
-// Specialized GenreChip — Sharp geometric filter chip
+// Specialized GenreChip — Filter chip with pill radius
 export function GenreChip({
   genre,
   selected = false,
@@ -211,11 +195,11 @@ export function GenreChip({
       onClick={onClick}
       disabled={!onClick}
       className={cn(
-        "inline-flex items-center rounded-none border px-2.5 py-0.5 text-xs font-medium transition-all",
+        "inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-all",
         selected
           ? "border-primary bg-primary text-primary-foreground font-semibold shadow-xs"
           : "border-border bg-surface-2 text-text-secondary hover:border-text-secondary/40 hover:text-text",
-        onClick ? "cursor-pointer" : "cursor-default",
+        onClick ? "cursor-pointer active:scale-95" : "cursor-default",
         className
       )}
     >

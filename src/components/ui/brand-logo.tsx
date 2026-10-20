@@ -52,7 +52,7 @@ export function BrandLogo({
           )}
         >
           <Image
-            src="/logo.png"
+            src="/kanongram-logo.png"
             alt="Kanon Light Emblem"
             width={48}
             height={48}
@@ -66,10 +66,7 @@ export function BrandLogo({
         <div className="font-heading flex items-baseline select-none">
           <span className={cn("text-text", kanonTextClasses)}>KANON</span>
           <span
-            className={cn(
-              "text-brand-orange ml-1 font-black",
-              lightTextClasses
-            )}
+            className={cn("text-accent-fg ml-1 font-black", lightTextClasses)}
           >
             LIGHT
           </span>
@@ -89,7 +86,7 @@ export function BrandLogo({
     return (
       <Link
         href={href}
-        className="group focus-visible:ring-primary inline-flex rounded-none focus:outline-none focus-visible:ring-1"
+        className="group focus-visible:ring-primary inline-flex rounded-xl focus:outline-none focus-visible:ring-2"
         aria-label="Kanon Light Home"
       >
         {logoContent}

@@ -58,46 +58,46 @@ export function formatRelativeTime(date: Date | string): string {
 }
 
 const postTypeStripeMap: Record<FeedPostType, string> = {
-  review: "border-l-[3px] !border-l-brand-orange",
-  verdict_share: "border-l-[3px] !border-l-amber",
-  collection_share: "border-l-[3px] !border-l-cyan",
-  badge: "border-l-[3px] !border-l-purple",
-  text_post: "border-l-[3px] !border-l-rose",
+  review: "",
+  verdict_share: "",
+  collection_share: "",
+  badge: "",
+  text_post: "",
 };
 
 function PostTypeBadge({ type }: { type: FeedPostType }) {
   switch (type) {
     case "review":
       return (
-        <div className="border-brand-orange/30 bg-brand-orange/10 text-brand-orange flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <div className="border-primary/30 bg-primary/10 text-accent-fg dark:text-primary flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <MessageSquare className="h-3 w-3" />
           <span>Review</span>
         </div>
       );
     case "text_post":
       return (
-        <div className="border-rose/30 bg-rose/10 text-rose flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <div className="border-post-text/30 bg-post-text/10 text-post-text flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <MessageSquare className="h-3 w-3" />
           <span>Post</span>
         </div>
       );
     case "verdict_share":
       return (
-        <div className="border-amber/30 bg-amber/10 text-amber flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <div className="border-post-verdict/30 bg-post-verdict/10 text-post-verdict flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <Share2 className="h-3 w-3" />
           <span>Verdict Share</span>
         </div>
       );
     case "collection_share":
       return (
-        <div className="border-cyan/30 bg-cyan/10 text-cyan flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <div className="border-post-collection/30 bg-post-collection/10 text-post-collection flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <FolderHeart className="h-3 w-3" />
           <span>Collection</span>
         </div>
       );
     case "badge":
       return (
-        <div className="border-purple/30 bg-purple/10 text-purple flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <div className="border-post-badge/30 bg-post-badge/10 text-post-badge flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
           <Award className="h-3 w-3" />
           <span>Badge</span>
         </div>
@@ -124,7 +124,7 @@ export function PostCardShell({
   return (
     <Card
       className={cn(
-        "border-border bg-surface hover:border-border/80 rounded-none shadow-xs transition-all",
+        "border-border bg-surface hover:border-border/80 rounded-[var(--radius-card)] shadow-xs transition-all",
         postTypeStripeMap[postType],
         className
       )}

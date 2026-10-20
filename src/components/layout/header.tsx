@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useGlobalSearch } from "@/components/layout/global-search";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -16,7 +16,6 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Search, User, Bookmark, Settings, LogOut } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { SessionUser, UserProfile } from "@/lib/types";
 import { logoutAction } from "@/features/auth/actions";
 
@@ -28,17 +27,9 @@ export interface HeaderProps {
 }
 
 export function Header({ currentUser }: HeaderProps) {
-  const pathname = usePathname();
   const router = useRouter();
   const { openSearch } = useGlobalSearch();
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
-
-  const navLinks = [
-    { label: "Explore", href: "/", exact: true },
-    { label: "Browse", href: "/browse" },
-    { label: "Kanongram", href: "/kanongram" },
-    { label: "Library", href: "/library" },
-  ];
 
   async function handleLogout() {
     setIsLoggingOut(true);
@@ -50,34 +41,14 @@ export function Header({ currentUser }: HeaderProps) {
   }
 
   return (
-    <header className="border-border bg-surface/90 sticky top-0 z-40 w-full border-b backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
-        {/* Left: Logo & Desktop Navigation */}
-        <div className="flex items-center gap-6 md:gap-8">
-          <BrandLogo size="md" href="/" />
-
-          {/* Desktop Navigation Links */}
-          <nav className="hidden items-center gap-1 md:flex">
-            {navLinks.map((link) => {
-              const isActive = link.exact
-                ? pathname === link.href
-                : pathname.startsWith(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={cn(
-                    "focus-visible:ring-primary rounded-none px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-1",
-                    isActive
-                      ? "bg-surface-2 text-text border-border border font-semibold"
-                      : "text-text-secondary hover:text-text hover:bg-surface-2/60"
-                  )}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
+    <header className="border-border bg-surface sticky top-0 z-40 w-full border-b">
+      <div className="mx-auto flex h-16 w-full items-center justify-between px-4 sm:px-6">
+        {/* Left: Mobile-only Logo or Desktop Page Context */}
+        <div className="flex items-center gap-3">
+          {/* Logo on mobile only, since sidebar has it on tablet/desktop */}
+          <div className="md:hidden">
+            <BrandLogo size="sm" href="/" />
+          </div>
         </div>
 
         {/* Right: Search, Notification, Theme Switcher, Avatar / Auth Buttons */}
@@ -87,13 +58,13 @@ export function Header({ currentUser }: HeaderProps) {
             type="button"
             onClick={openSearch}
             aria-label="Open search dialog"
-            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-primary flex min-h-[36px] cursor-pointer items-center gap-2 rounded-none border px-2.5 py-1.5 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-primary flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition-all focus-visible:ring-2 focus-visible:outline-none"
           >
             <Search className="text-muted h-3.5 w-3.5" />
             <span className="hidden text-[11px] sm:inline">
               Search titles...
             </span>
-            <kbd className="border-border bg-surface py-0.2 text-muted hidden items-center rounded-none border px-1 font-mono text-[9px] lg:inline-flex">
+            <kbd className="border-border bg-surface text-muted hidden items-center rounded-md border px-1.5 py-0.5 font-mono text-[9px] lg:inline-flex">
               ⌘K
             </kbd>
           </button>
@@ -113,7 +84,7 @@ export function Header({ currentUser }: HeaderProps) {
                 <button
                   type="button"
                   aria-label="User profile menu"
-                  className="focus-visible:ring-primary cursor-pointer rounded-none p-0.5 focus:outline-none focus-visible:ring-2"
+                  className="focus-visible:ring-primary cursor-pointer rounded-full p-0.5 focus:outline-none focus-visible:ring-2"
                 >
                   <UserAvatar
                     name={currentUser.displayName || currentUser.username}

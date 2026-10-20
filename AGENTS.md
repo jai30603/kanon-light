@@ -27,66 +27,94 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ## 3. Design Tokens & Styling Rules
 
-**Aesthetic Core**: Sharp, dense, cinematic, structured, bold flat matte. Zero-radius edges throughout with crisp borders over shadows, solid matte accent blocks, dark text on orange, flat left accent stripes on cards, no gradients, no glow, content first.
+**Aesthetic Core**: Rounded modern dashboard UI with deep charcoal-black background, 20px rounded cards, acid-lime primary accent, left sidebar navigation, top bar, main column, and right rail slot. No glow, no neon shadows, matte and flat with subtle elevation drop shadows. Text on lime is near-black `#0D0D0E` and strictly WCAG AA/AAA compliant.
 
 ### Brand Identity & Colors (CSS Variables in `src/styles/tokens.css`)
 
-- **Brand Orange**: `#D2541F` (`--brand-orange` / fixed `--primary` across light and dark modes — single solid matte orange)
-- **Brand Primary Foreground**: `#0D0D0E` (`--primary-foreground` — high-contrast dark text on orange for primary buttons, active tags, and user chat bubbles)
+- **Acid-Lime Accent**: `#D8F500` (`--primary` / `--brand-orange` backward compatibility)
+- **Primary Hover**: `#C6E200` (`--primary-hover`)
+- **Brand Primary Foreground**: `#0D0D0E` (`--primary-foreground` — high-contrast near-black text on lime for primary buttons, active pills, and tags, contrast > 15:1)
+- **Accent Soft**: `rgba(216, 245, 0, 0.12)` (`--accent-soft` / `--primary-subtle` — subtle lime tint for hover and selections)
+- **Focus Ring**: `#D8F500` (`--ring`)
 - **Brand Red**: `#C54646` (`--brand-red`)
-- **Brand Accent**: Solid matte `#D2541F` (gradients and glowing ambient blooms removed project-wide; `--brand-gradient` maps directly to solid `#D2541F`)
-- **Verdict Tier Colors (Desaturated Matte & Fixed)**: Tier 1 Skip: Danger (`#C54646`), Tier 2 Decent: Amber (`#C87A1E`), Tier 3 Recommended: Cyan (`#2A8C9E`), Tier 4 Masterpiece: Purple (`#7B5EC0`).
-- **Single Brand Accent Theme**: User-selectable accents are removed; the app strictly uses the Kanon brand solid matte orange color scheme with Dark / Light / System modes.
+- **Brand Accent**: Solid matte `#D8F500` (zero neon bloom or gradient glows; flat matte aesthetic)
+- **Verdict Tier Colors (FIXED & INDEPENDENT OF ACCENT)**:
+  - Tier 1 Skip: Danger (`#C54646` / `--verdict-skip`)
+  - Tier 2 Decent: Amber (`#C87A1E` / `--verdict-decent`)
+  - Tier 3 Recommended: Cyan (`#2A8C9E` / `--verdict-recommended`)
+  - Tier 4 Masterpiece: Purple (`#7B5EC0` / `--verdict-masterpiece`)
+  - **CRITICAL RULE**: The four verdict colors stay strictly fixed and independent. They must NEVER be reused for media types, post pills, avatars, or any other non-verdict meaning.
+- **Distinct Post Type Badge Colors (Non-Verdict)**:
+  - Review: Lime (`--post-review: #d8f500`)
+  - Verdict Share: Blue (`--post-verdict: #3b82f6`)
+  - Collection: Emerald (`--post-collection: #10b981`)
+  - Badge: Violet (`--post-badge: #a855f7`)
+  - Text Post: Slate Neutral (`--post-text: #94a3b8`)
+- **Media Type Badges**: Anime, manga, manhwa, and novel use neutral token styling (`bg-surface/90 text-text border-border/80 rounded-md font-mono font-bold tracking-wider`) clearly distinct from verdict colors.
 
 ### Dark Mode Tokens (Default)
 
-- **Background**: `#08090D` (`--background` / `bg-background`)
-- **Surface**: `#101217` (`--surface` / `bg-surface`)
-- **Surface-2**: `#15171D` (`--surface-2` / `bg-surface-2`)
-- **Elevated**: `#1A1D24` (`--elevated` / `bg-elevated`)
-- **Border**: `#292D36` (`--border` / `border-border`)
-- **Text (Primary)**: `#F5F5F5` (`--text` / `text-text`)
-- **Text (Secondary)**: `#A1A1AA` (`--text-secondary` / `text-text-secondary`)
-- **Muted**: `#9CA3AF` (`--muted` / `text-muted` - WCAG AA compliant)
+- **Background**: `#0B0B0D` (`--background` / `bg-background` — page background)
+- **Surface**: `#121214` (`--surface` / `bg-surface` — sidebar / surface-1)
+- **Surface-2**: `#17171A` (`--surface-2` / `bg-surface-2` — card surface)
+- **Elevated**: `#1E1E23` (`--elevated` / `bg-elevated` — popovers, dialogs, dropdowns)
+- **Border**: `#26262B` (`--border` / `border-border`)
+- **Text (Primary)**: `#F2F2F3` (`--text` / `text-text` — > 16:1 contrast against surface-2)
+- **Text (Secondary)**: `#A1A1A8` (`--text-secondary` / `text-text-secondary` — > 6.9:1 contrast)
+- **Muted**: `#8C8C94` (`--muted` / `text-muted` — > 5.4:1 contrast, WCAG AA compliant)
 
-### Light Mode Tokens (Rebuilt)
+### Light Mode Tokens
 
-- **Background**: `#FAFAF9` (warm off-white)
+- **Background**: `#F8F8F7`
 - **Surface**: `#FFFFFF`
-- **Surface-2**: `#F5F4F2`
-- **Elevated**: `#FFFFFF` (with visible border)
-- **Border**: `#E5E3DF`
-- **Text (Primary)**: `#14140F` (near-black)
-- **Text (Secondary)**: `#5A5850` (verified > 4.5:1 contrast against all light surfaces)
-- **Muted**: `#86847A`
+- **Surface-2**: `#F0F0EE`
+- **Elevated**: `#FFFFFF`
+- **Border**: `#E2E2DF`
+- **Text (Primary)**: `#0D0D0E` (near-black, > 19:1 contrast)
+- **Text (Secondary)**: `#55555C` (> 7.1:1 contrast)
+- **Muted**: `#707079` (> 4.8:1 contrast, WCAG AA compliant)
+- **Primary on Light**: Button background is `#D8F500` with dark `#0D0D0E` text. Never use raw lime text on white surfaces.
 
 ### Elevation & Depth Tokens (CSS Variables in `src/styles/tokens.css`)
 
-- **Dark Mode Shadows** (clean neutral elevation drop shadows without orange glow):
-  - `--shadow-sm`: `0 1px 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04)`
-  - `--shadow-md`: `0 6px 16px -2px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07)`
-  - `--shadow-lg`: `0 14px 32px -4px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1)`
-- **Light Mode Shadows** (clean, soft dimensional drop shadows):
-  - `--shadow-sm`: `0 1px 3px 0 rgba(20, 20, 15, 0.06), 0 1px 2px -1px rgba(20, 20, 15, 0.04)`
-  - `--shadow-md`: `0 4px 16px -2px rgba(20, 20, 15, 0.1), 0 2px 6px -1px rgba(20, 20, 15, 0.05)`
-  - `--shadow-lg`: `0 16px 32px -4px rgba(20, 20, 15, 0.13), 0 6px 14px -2px rgba(20, 20, 15, 0.06)`
+- **Dark Mode Shadows** (clean neutral elevation drop shadows without color glow):
+  - `--shadow-sm`: `0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03)`
+  - `--shadow-md`: `0 4px 16px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05)`
+  - `--shadow-lg`: `0 10px 24px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)`
+- **Light Mode Shadows**:
+  - `--shadow-sm`: `0 1px 3px 0 rgba(13, 13, 14, 0.05), 0 1px 2px -1px rgba(13, 13, 14, 0.03)`
+  - `--shadow-md`: `0 4px 12px -2px rgba(13, 13, 14, 0.08), 0 2px 6px -1px rgba(13, 13, 14, 0.04)`
+  - `--shadow-lg`: `0 12px 28px -4px rgba(13, 13, 14, 0.1), 0 4px 10px -2px rgba(13, 13, 14, 0.05)`
 
-### Radii Tokens (Sharp Edges)
+### Radii Tokens (Rounded Modern Scale)
 
-- **Buttons / Inputs**: `0px` (`--radius-button`, `--radius-input`)
-- **Cards**: `0px` (`--radius-card`)
-- **Panels**: `0px` (`--radius-panel`)
-- **Shadcn Base**: `0px` (`--radius`)
-- **All Rectilinear Elements**: Explicit `rounded-none`.
-- **Non-Rectilinear Exceptions**: Circular avatars (`rounded-full` on `Avatar`, `UserAvatar`) and the `VerdictMeter` semicircle arc gauge are inherently non-rectilinear exceptions.
+- **Cards**: `20px` (`--radius-card`, `rounded-[var(--radius-card)]`)
+- **Panels / Menus**: `12px` (`--radius-panel`, `rounded-xl`)
+- **Inputs / Textareas**: `12px` (`--radius-input`, `rounded-xl`)
+- **Chips**: `8px` (`--radius-chip`, `rounded-lg`)
+- **Buttons / Pills**: `9999px` (`--radius-button`, `--radius-pill`, `rounded-full`)
+- **Shadcn Base**: `12px` (`--radius`)
+- **Avatars**: Circular (`rounded-full`)
 
 ### Mandatory Token & Styling Rules
 
-1. **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface`, `text-primary`, `border-border`, `text-primary-foreground`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes inside JSX / TSX or CSS classes.
+1. **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface-2`, `text-primary`, `border-border`, `text-primary-foreground`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes inside JSX / TSX or CSS classes.
 2. **TWO-FONT SYSTEM**: Inter (UI / body / numbers with `tabular-nums`) and Sora (Headings / Wordmark) via `next/font`.
 3. **MOCK DATA HYGIENE**: Mock data lives exclusively in `src/lib/mock`. Components receive data strictly via props; components never import from `src/lib/mock`.
 4. **NO EXTERNAL IMAGES/ASSETS**: All covers and placeholders are rendered via pure CSS/SVG gradients.
-5. **SHARP EDGES & FLAT ACCENT STRIPES**: All cards, inputs, buttons, dialogs, badges, and modals have 0 radius. Cards incorporate flat semantic left accent stripes (`border-l-[3px]`). Solid matte orange `#D2541F` with dark `#0D0D0E` text is used for primary CTAs and active states. No radial gradients or neon glows.
+5. **ROUNDED CARDS & TYPE PILLS**: Cards use 20px rounded radius with 1px border. Card left-border stripes are replaced by small colored type pills/icon chips per post type, keeping the 5-way distinction while avoiding verdict colors.
+6. **ACCESSIBILITY CONTRAST**: Near-black `#0D0D0E` text on lime meets WCAG AAA (> 15:1). All text/surface pairs in both dark and light modes must maintain >= 4.5:1 (WCAG AA).
+
+### How to Change the Accent Color
+
+To swap the brand accent (e.g. from Acid-Lime to another color), edit only the accent token group in `src/styles/tokens.css`:
+
+- `--primary`: The base accent color (e.g. `#D8F500`)
+- `--primary-hover`: The hover state color (e.g. `#C6E200`)
+- `--primary-foreground`: Text color on accent (`#0D0D0E` for light/bright accents, `#FFFFFF` for dark accents, maintaining >= 4.5:1 WCAG AA)
+- `--primary-subtle` & `--accent-soft`: Accent at ~12-18% alpha (e.g. `rgba(216, 245, 0, 0.12)`)
+- `--ring`: Focus ring indicator color (e.g. `#D8F500`)
+  Do NOT edit verdict colors (`--verdict-skip`, `--verdict-decent`, `--verdict-recommended`, `--verdict-masterpiece`), which stay strictly independent.
 
 ---
 

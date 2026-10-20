@@ -44,11 +44,27 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-success-subtle: var(--success-subtle);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-verdict-skip: var(--verdict-skip);
+  --color-verdict-decent: var(--verdict-decent);
+  --color-verdict-recommended: var(--verdict-recommended);
+  --color-verdict-masterpiece: var(--verdict-masterpiece);
+  --color-post-review: var(--post-review);
+  --color-post-verdict: var(--post-verdict);
+  --color-post-collection: var(--post-collection);
+  --color-post-badge: var(--post-badge);
+  --color-post-text: var(--post-text);
+
   --radius-btn: var(--radius-button);
   --radius-button: var(--radius-button);
   --radius-input: var(--radius-input);
   --radius-card: var(--radius-card);
   --radius-panel: var(--radius-panel);
+  --radius-chip: var(--radius-chip);
+  --radius-pill: var(--radius-pill);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
@@ -88,7 +104,7 @@
   }
   ::-webkit-scrollbar-thumb {
     background: var(--border);
-    border-radius: var(--radius-button);
+    border-radius: var(--radius-pill);
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--text-secondary);

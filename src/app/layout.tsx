@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { NotificationsProvider } from "@/features/notifications/notifications-context";
 import { Header } from "@/components/layout/header";
+import { Sidebar } from "@/components/layout/sidebar";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { Footer } from "@/components/layout/footer";
 import { GlobalSearch } from "@/components/layout/global-search";
@@ -29,7 +30,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#08090D",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F8F8F7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0B0D" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -60,13 +64,14 @@ export default async function RootLayout({
           .toUpperCase(),
         avatarColor: session.profile.avatarColor,
         isPrivate: session.profile.isPrivate,
+        role: session.profile.role,
       }
     : null;
 
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${sora.variable} bg-background text-text flex min-h-screen flex-col font-sans antialiased`}
+        className={`${inter.variable} ${sora.variable} bg-background text-text flex min-h-screen font-sans antialiased`}
       >
         <ThemeProvider
           attribute="class"
@@ -77,11 +82,17 @@ export default async function RootLayout({
           <ToastProvider>
             <NotificationsProvider currentUser={currentUser}>
               <GlobalSearch>
-                <Header currentUser={currentUser} />
-                <main className="flex flex-1 flex-col pb-20 md:pb-0">
-                  {children}
-                </main>
-                <Footer />
+                <div className="flex min-h-screen w-full">
+                  {/* Left Sidebar (Desktop full + Tablet icon-only, hidden on mobile) */}
+                  <Sidebar currentUser={currentUser} />
+
+                  {/* Main Column & Content Shell */}
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <Header currentUser={currentUser} />
+                    <main className="flex-1 pb-20 md:pb-6">{children}</main>
+                    <Footer />
+                  </div>
+                </div>
                 <MobileTabBar currentUser={currentUser} />
               </GlobalSearch>
             </NotificationsProvider>

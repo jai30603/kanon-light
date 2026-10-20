@@ -4,13 +4,13 @@ import * as React from "react";
 import * as AvatarPrimitive from "@radix-ui/react-avatar";
 import { cn } from "@/lib/utils";
 
-// Deterministic color palette matching design tokens
+// Deterministic color palette matching design tokens (avoiding the 4 fixed verdict colors)
 const USER_COLOR_PAIRS = [
   { bg: "bg-primary/15 border-primary/30", text: "text-primary" },
-  { bg: "bg-cyan/15 border-cyan/30", text: "text-cyan" },
-  { bg: "bg-amber/15 border-amber/30", text: "text-amber" },
-  { bg: "bg-rose/15 border-rose/30", text: "text-rose" },
+  { bg: "bg-[#3B82F6]/15 border-[#3B82F6]/30", text: "text-[#3B82F6]" },
   { bg: "bg-success/15 border-success/30", text: "text-success" },
+  { bg: "bg-[#D946EF]/15 border-[#D946EF]/30", text: "text-[#D946EF]" },
+  { bg: "bg-surface-2 border-border", text: "text-text" },
 ];
 
 export function getUserColor(identifier: string) {

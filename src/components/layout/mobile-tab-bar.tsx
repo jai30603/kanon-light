@@ -35,7 +35,7 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="border-border bg-surface/95 pb-safe fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-md md:hidden"
+      className="border-border bg-surface pb-safe fixed inset-x-0 bottom-0 z-40 border-t md:hidden"
     >
       <div className="flex h-14 items-center justify-around px-2">
         {tabs.map((tab) => {
@@ -50,9 +50,9 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
               href={tab.href}
               aria-label={tab.label}
               className={cn(
-                "focus-visible:ring-primary flex min-h-[44px] flex-1 flex-col items-center justify-center rounded-none py-1 transition-colors focus:outline-none focus-visible:ring-1",
+                "focus-visible:ring-primary flex min-h-[44px] flex-1 flex-col items-center justify-center rounded-xl py-1 transition-all focus:outline-none focus-visible:ring-2",
                 isActive
-                  ? "text-primary font-semibold"
+                  ? "text-accent-fg font-semibold"
                   : "text-muted hover:text-text"
               )}
             >

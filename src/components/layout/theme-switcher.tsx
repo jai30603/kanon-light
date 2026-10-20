@@ -24,7 +24,7 @@ export function ThemeSwitcher() {
 
   if (!isMounted) {
     return (
-      <div className="border-border bg-surface-2 h-9 w-9 rounded-none border" />
+      <div className="border-border bg-surface-2 h-9 w-9 rounded-full border" />
     );
   }
 
@@ -36,18 +36,18 @@ export function ThemeSwitcher() {
         <button
           type="button"
           aria-label="Toggle color theme (Dark / Light)"
-          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary flex h-9 w-9 cursor-pointer items-center justify-center rounded-none border transition-colors focus-visible:ring-1 focus-visible:outline-none"
+          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none"
         >
           {isDark ? (
             <Moon className="h-4 w-4" />
           ) : (
-            <Sun className="text-brand-orange h-4 w-4" />
+            <Sun className="text-primary h-4 w-4" />
           )}
         </button>
       </PopoverTrigger>
 
       <PopoverContent align="end" className="w-48 space-y-2 p-2">
-        <div className="text-muted px-1.5 pt-1 font-mono text-[10px] font-semibold tracking-wider uppercase">
+        <div className="text-muted px-2 pt-1 font-mono text-[10px] font-semibold tracking-wider uppercase">
           Theme Mode
         </div>
         <div className="space-y-1">
@@ -55,9 +55,9 @@ export function ThemeSwitcher() {
             type="button"
             onClick={() => setTheme("dark")}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-2.5 rounded-none px-2.5 py-1.5 text-xs font-medium transition-colors",
+              "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
               theme === "dark"
-                ? "border-border bg-surface text-primary border font-semibold shadow-xs"
+                ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                 : "text-text-secondary hover:bg-surface-2 hover:text-text"
             )}
           >
@@ -68,22 +68,22 @@ export function ThemeSwitcher() {
             type="button"
             onClick={() => setTheme("light")}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-2.5 rounded-none px-2.5 py-1.5 text-xs font-medium transition-colors",
+              "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
               theme === "light"
-                ? "border-border bg-surface text-primary border font-semibold shadow-xs"
+                ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                 : "text-text-secondary hover:bg-surface-2 hover:text-text"
             )}
           >
-            <Sun className="text-brand-orange h-3.5 w-3.5" />
+            <Sun className="h-3.5 w-3.5" />
             <span>Light Theme</span>
           </button>
           <button
             type="button"
             onClick={() => setTheme("system")}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-2.5 rounded-none px-2.5 py-1.5 text-xs font-medium transition-colors",
+              "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
               theme === "system"
-                ? "border-border bg-surface text-primary border font-semibold shadow-xs"
+                ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                 : "text-text-secondary hover:bg-surface-2 hover:text-text"
             )}
           >

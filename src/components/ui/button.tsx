@@ -5,29 +5,29 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 rounded-none cursor-pointer select-none",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 rounded-full cursor-pointer select-none",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/40 shadow-none active:brightness-95",
+          "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover border border-primary/20 shadow-xs active:scale-[0.98]",
         primary:
-          "bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/40 shadow-none active:brightness-95",
+          "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover border border-primary/20 shadow-xs active:scale-[0.98]",
         destructive:
-          "bg-danger text-white hover:bg-danger/90 border border-danger/40",
+          "bg-danger text-white hover:bg-danger/90 border border-danger/40 active:scale-[0.98]",
         danger:
-          "bg-danger text-white hover:bg-danger/90 border border-danger/40",
+          "bg-danger text-white hover:bg-danger/90 border border-danger/40 active:scale-[0.98]",
         outline:
-          "border border-border bg-surface text-text hover:bg-surface-2 hover:border-text-secondary/40",
+          "border border-border bg-surface text-text hover:bg-surface-2 hover:border-text-secondary/40 active:scale-[0.98]",
         secondary:
-          "bg-surface-2 text-text hover:bg-elevated border border-border/80",
+          "bg-surface-2 text-text hover:bg-elevated border border-border/80 active:scale-[0.98]",
         ghost: "text-text-secondary hover:bg-surface-2 hover:text-text",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-accent-fg underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2",
-        sm: "h-8 px-3 text-xs",
-        lg: "h-10 px-6",
+        sm: "h-8 px-3.5 text-xs",
+        lg: "h-10 px-6 font-semibold",
         icon: "h-9 w-9",
       },
     },

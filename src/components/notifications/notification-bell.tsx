@@ -87,11 +87,11 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
         <button
           type="button"
           aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ""}`}
-          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-none border transition-colors focus-visible:ring-1 focus-visible:outline-none"
+          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none"
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-none px-1 font-mono text-[9px] font-extrabold shadow-sm">
+            <span className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[9px] font-extrabold shadow-sm">
               {badgeText}
             </span>
           )}
@@ -101,7 +101,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="border-border bg-surface w-[340px] max-w-[calc(100vw-32px)] p-0 shadow-2xl sm:w-[380px]"
+        className="border-border bg-elevated w-[340px] max-w-[calc(100vw-32px)] overflow-hidden rounded-2xl p-0 shadow-2xl sm:w-[380px]"
       >
         {/* Inbox Header */}
         <div className="border-border flex items-center justify-between border-b px-4 py-3">
@@ -110,7 +110,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
               Notifications
             </h3>
             {unreadCount > 0 && (
-              <span className="bg-primary/15 text-primary border-primary/30 py-0.2 rounded-none border px-1.5 font-mono text-[10px] font-bold">
+              <span className="bg-primary/15 text-primary border-primary/30 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold">
                 {unreadCount} new
               </span>
             )}
