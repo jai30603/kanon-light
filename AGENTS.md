@@ -220,31 +220,35 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ---
 
-## 7. Catalog & Importer Architecture (Phase 3)
+## 7. Catalog & Importer Architecture (Phase 3 & Extensions)
 
 ### Catalog Database Schemas
 
-- **`sources`**: Data sources & rights status (`'dev-only' | 'permitted' | 'licensed'`). Seeded with `jikan` as `'dev-only'`.
-- **`titles`**: Canonical records for anime, manga, manhwa. Features `slug`, `type`, `normalized_title` (with GIN trigram index), `year`, `format`, `status`, `cover_source_url` (stored for provenance, NEVER rendered directly in UI), `trailer_youtube_id` (official YouTube video ID for trailers, anime only), `is_publishable` boolean.
-- **`title_alt_names`**, **`genres`**, **`title_genres`**, **`studios`**, **`title_studios`**, **`people`**, **`title_people`**, **`title_streaming_links`**, **`external_ids`**, **`provenance`** (SHA-256 field tracking).
+- **`sources`**: Data sources & rights status (`'dev-only' | 'permitted' | 'licensed'`). Seeded with `tenrai` (primary pinned upstream `https://api.tenrai.org/v4`) and `jikan` (fallback) both as `'dev-only'`.
+- **`titles`**: Canonical records for anime, manga, manhwa, and novel. Features `slug`, `type` (`'anime' | 'manga' | 'manhwa' | 'novel'`), `normalized_title` (with GIN trigram index), `year`, `format` (nullable original subtype string, e.g. `"TV"`, `"Movie"`, `"Light Novel"`, `"Novel"`, `"Webtoon"`), `status`, `cover_source_url` (stored for dev preview only), `trailer_youtube_id` (official YouTube video ID for trailers, anime only), `is_publishable` boolean.
+- **`external_ids`**: External identifier mappings featuring `domain` (`'screen' | 'print'`), `provider`, and `external_id`. Governed by Migration `0015_add_novel_title_type_and_external_id_domain.sql` with unique index `(provider, external_id, domain)` to eliminate MAL ID collisions between screen (`anime`) and print (`manga`, `manhwa`, `novel`) media sharing identical IDs.
+- **`title_alt_names`**, **`genres`**, **`title_genres`**, **`studios`**, **`title_studios`**, **`people`**, **`title_people`**, **`title_streaming_links`**, **`provenance`** (SHA-256 field tracking).
 - **Importer tables**: `pipeline_runs`, `checkpoints`, `raw_records`, `ingestion_errors`, `review_queue`.
-- **Importer Commands**: `import:sample`, `import:small`, `import:streaming` (official streaming links), `import:trailers` (official YouTube trailer IDs extracted from Jikan `/anime/{id}/full` payload with `youtube-nocookie.com` embed playback on title pages).
+- **Importer Commands**: `import:sample`, `import:small`, `import:streaming` (official streaming links), `import:trailers` (official YouTube trailer IDs extracted from Tenrai/Jikan `/anime/{id}/full` payload with `youtube-nocookie.com` embed playback on title pages).
 
-### The Rights-Gate Rule
+### The Rights-Gate Rule: Unlicensed Sources are Dev-Only
 
-- Public users can ONLY select titles where `is_publishable = true`.
-- Titles ingested from `dev-only` sources (such as Jikan) automatically receive `is_publishable = false`.
+- **Strict Unlicensed Rule**: All unlicensed/unauthorized third-party scraper sources (including Tenrai and Jikan) are strictly classified as `'dev-only'`. They can NEVER be marked `'permitted'` or `'licensed'`.
+- Public users can ONLY view/select titles where `is_publishable = true`.
+- Titles ingested from `dev-only` sources (Tenrai and Jikan) automatically receive `is_publishable = false` and cannot be published or leaked into public feeds.
 - Developers can preview unpublished titles in development mode only when `DEV_SHOW_UNPUBLISHED="true"` and `process.env.NODE_ENV !== "production"`. When active, an explicit "Development Data" warning banner and source attribution are shown.
 
 ### Importer Boundaries & Rules
 
 1. **Independent Workspace**: `/importer` runs in its own package with TypeScript and `tsx`. It connects directly via `DATABASE_URL`.
 2. **NO Next.js App Imports**: The importer MUST NOT import any Next.js app or UI components.
-3. **NO Direct External API Calls in Next.js**: The Next.js web application NEVER makes direct network calls to Jikan or external anime/manga APIs. All catalog metadata enters strictly through offline batch imports.
-4. **Resilient Rate Limiting**: Token-bucket rate limiter (~1 req/1.5s, max 3 burst, max 60/min) with exponential backoff and jitter on 429/5xx responses.
-5. **Atomic Transactions & Provenance**: One transaction per title with rollback & error logging in `ingestion_errors`. SHA-256 field hashing in `provenance`.
-6. **Adult Content Filtering**: Adult/explicit content (`Hentai`, `Rx`, `Erotica`) is strictly rejected during normalization and never persisted.
-7. **Strict Provenance & No Hardcoded Fixture Fallbacks**: The importer must never contain hardcoded title/metadata fixtures as a fallback for failed fetches. Failed fetches are logged to `ingestion_errors` and skipped, never substituted.
+3. **NO Direct External API Calls in Next.js**: The Next.js web application NEVER makes direct network calls to Tenrai, Jikan, or external anime/manga APIs. All catalog metadata enters strictly through offline batch imports.
+4. **Resilient Rate Limiting**: Tenrai adapter defaults to max 1 req/s, 1 concurrent request, and honors `Retry-After`. Configurable via `IMPORT_RATE_LIMIT_MS`, `IMPORT_MAX_CONCURRENT`, and `IMPORT_MAX_RETRIES`. Jikan fallback rate-limits to ~1 req/1.5s.
+5. **Deduplication Strategy**: Titles are deduplicated within domain by `(provider, external_id, domain)`. Cross-source re-imports between `jikan` and `tenrai` update existing canonical titles and maintain both external ID mappings without duplicating rows.
+6. **Two-Pass Novel Ingestion**: Novel import covers both MAL subtypes (`"lightnovel"` and `"novel"`) across two distinct checkpointed passes, mapping both to `type: "novel"` with appropriate `format`.
+7. **Atomic Transactions & Provenance**: One transaction per title with rollback & error logging in `ingestion_errors`. SHA-256 field hashing in `provenance`.
+8. **Adult Content Filtering**: Adult/explicit content (`Hentai`, `Rx`, `Erotica`) is strictly rejected during normalization and never persisted.
+9. **Strict Provenance & No Hardcoded Fixture Fallbacks**: The importer must never contain hardcoded title/metadata fixtures as a fallback for failed fetches. Failed fetches are logged to `ingestion_errors` and skipped, never substituted.
 
 ---
 
@@ -677,7 +681,7 @@ To enable Supabase Realtime for Chats in your Supabase project:
 - **Palette Generation**: 12 curated dark/cinematic multi-layer radial and linear gradients built strictly from token CSS variables (`--brand-orange`, `--brand-red`, `--purple`, `--cyan`, `--amber`, `--rose`, `--success`, `--border`).
 - **Geometric Texture Patterns**: 4 lightweight inline SVG motifs (diagonal architectural bands, concentric radiance arcs, dot matrix grid, isometric diamond wireframe) rendered at low opacity (`50-70%`) below typographic layers.
 - **Decoupled Informational Badges**: Media type badges (`Anime`, `Manga`, `Manhwa`) use fixed semantic token palettes (`orange`, `amber`, `cyan`) decoupled from the user's active theme accent.
-- **Hybrid Real Poster & Pure CSS/SVG Fallback**: Renders real poster images (`cover_source_url` from catalog) with zero-layout-shift deterministic geometric art and typography fallback if remote images are unavailable or fail to load.
+- **Dev-Preview Only Poster Images & Pure CSS/SVG Production Standard**: Poster images (`cover_source_url` from catalog) are rendered strictly for local development visual preview purposes only. In production and public releases, all catalog items are protected by the rights gate (`is_publishable = false`) and standard pure CSS/SVG generated art is used unless replaced by explicitly licensed commercial media.
 
 ---
 
@@ -686,11 +690,11 @@ To enable Supabase Realtime for Chats in your Supabase project:
 - **[RESOLVED] Full Light Mode QA**: Completed full audit across all 9 routes and all accent palettes. Fixed primary button foreground contrast (`text-primary-foreground`), notification badge contrast, decoupled type badges, and card borders.
 - **[RESOLVED] Card Redesigns**: Redesigned `TitleCard`, `ReviewPostCard`, and `CollectionPostCard` with `GeneratedCover`, refined typography hierarchy, and smooth spoiler blur reveals.
 - **[RESOLVED] Placeholder Logo Treatment**: Refined `BrandLogo` with a custom abstract geometric prism mark and sharp letter-spaced typography, ready for drop-in asset replacement.
-- **[RESOLVED] Poster Images Enabled**: Enabled poster image rendering across all anime, manga, and manhwa catalog cards with CSP configuration and deterministic fallback.
+- **[RESOLVED] Poster Images for Dev-Preview Only**: Remote poster image rendering is enabled strictly for local development preview via Next.js remotePatterns and CSP configuration. Public launch strictly requires licensed assets or pure CSS/SVG generated covers.
 - **Real Logo Integration**: Awaiting final SVG/PNG brand vector assets from design (single component swap in `BrandLogo`).
 - **Realtime Push Notifications**: Realtime push for notifications (toast + live badge update while user is online) is not yet working — notifications ARE correctly created and visible in the inbox on refresh/reopen, but live delivery without a refresh is unconfirmed/broken. Diagnostic logging already exists in `notifications-context.tsx` (channel status + INSERT payload logs) to resume debugging later. Not a blocker for other phases.
 - **Realtime Push for Chats**: Verified via live script testing that Supabase WebSocket channels connect and reach `SUBSCRIBED` status, and both `messages` and `conversation_participants` are verified in `pg_publication_tables`. However, direct PostgreSQL row change broadcasts from Supabase Realtime do not arrive at the client (matching the notifications behavior). Live message updates in the UI are reliably delivered via the mandatory 4-second polling fallback in `src/features/chats/realtime.ts`.
-- **Cover Images Production Gating**: Cover images (`cover_source_url`) are currently rendered in dev for visual preview purposes only. Before any production/public deployment, confirm images are disabled again (`is_publishable` gate and/or the rendering itself) unless a licensed image source has replaced Jikan by then.
+- **Cover Images Dev-Preview Only Constraint**: All cover images (`cover_source_url`) ingested from Tenrai or Jikan are dev-preview only. Any production release strictly requires licensed assets or pure CSS/SVG generated covers.
 
 ---
 

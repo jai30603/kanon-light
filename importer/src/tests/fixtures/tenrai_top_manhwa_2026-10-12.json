@@ -1,0 +1,564 @@
+{
+  "pagination": {
+    "last_visible_page": 1113,
+    "has_next_page": true,
+    "current_page": 1,
+    "items": {
+      "count": 5,
+      "total": 5562,
+      "per_page": 5
+    }
+  },
+  "data": [
+    {
+      "mal_id": 147272,
+      "url": "https://myanimelist.net/manga/147272/The_Greatest_Estate_Developer",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/1/290131.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/1/290131t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/1/290131l.jpg"
+        },
+        "webp": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/1/290131.webp",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/1/290131t.webp",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/1/290131l.webp"
+        }
+      },
+      "approved": true,
+      "titles": [
+        {
+          "type": "Default",
+          "title": "The Greatest Estate Developer"
+        },
+        {
+          "type": "Japanese",
+          "title": "역대급 영지 설계사"
+        },
+        {
+          "type": "English",
+          "title": "The Greatest Estate Developer"
+        },
+        {
+          "type": "Synonym",
+          "title": "The World's Best Engineer"
+        },
+        {
+          "type": "Synonym",
+          "title": "The Greatest Estate Designer"
+        },
+        {
+          "type": "Synonym",
+          "title": "Yeokdaegeup Yeongji Seolgyesa"
+        }
+      ],
+      "title": "The Greatest Estate Developer",
+      "title_english": "The Greatest Estate Developer",
+      "title_japanese": "역대급 영지 설계사",
+      "title_synonyms": [
+        "The World's Best Engineer",
+        "The Greatest Estate Designer",
+        "Yeokdaegeup Yeongji Seolgyesa"
+      ],
+      "type": "Manhwa",
+      "chapters": 222,
+      "volumes": null,
+      "status": "Finished",
+      "publishing": false,
+      "published": {
+        "from": "2021-07-30T00:00:00+00:00",
+        "to": "2026-01-01T00:00:00+00:00",
+        "prop": {
+          "from": {
+            "day": 30,
+            "month": 7,
+            "year": 2021
+          },
+          "to": {
+            "day": 1,
+            "month": 1,
+            "year": 2026
+          }
+        },
+        "string": "Jul 30, 2021 to Jan 1, 2026"
+      },
+      "score": 9.11,
+      "scored_by": 47969,
+      "rank": 7,
+      "popularity": 181,
+      "members": 97348,
+      "favorites": 6272,
+      "synopsis": "There is no bigger scum of the earth than Lloyd Frontera. He is the eldest son, yet all he does is drink and intimidate others, depleting what little is left of his family's wealth. The Fronteras' knight, Javier Asrahan, is destined to become a renowned swordmaster, and Lloyd's family will face pitiful deaths as their entire land falls to ruin under insurmountable debt.\n\nThough at some point Kim Suho was an average civil engineering student in Korea, he suddenly wakes up on a dirt road as none other than Lloyd, an ungrateful hooligan from the beginning of a book following Javier, the protagonist. While a sassy status window offers some clarity about his new identity, Suho is rather worried about his imminent downfall.\n\nTo avoid becoming a beggar—and ultimately lead a sweet and comfortable life—Suho decides to fix Lloyd's scumbag image. With his engineering expertise and magical construction skills boost, Suho introduces modern innovations and city developments to this medieval-like world, drastically improving the people's quality of life—all for a nice sum of money.\n\n[Written by MAL Rewrite]",
+      "background": "The Greatest Estate Developer is originally a webtoon series that has been published in book format by Moon Phase (문페이스) since November 21, 2023. It has been published digitally in English by Webtoon Entertainment since November 20, 2021.",
+      "authors": [
+        {
+          "mal_id": 59186,
+          "type": "people",
+          "name": "Moon, Back-kyung",
+          "url": "https://myanimelist.net/people/59186/Back-kyung_Moon",
+          "role": "Story"
+        },
+        {
+          "mal_id": 59187,
+          "type": "people",
+          "name": "Kim, Hyunsoo",
+          "url": "https://myanimelist.net/people/59187/Hyunsoo_Kim",
+          "role": "Art"
+        }
+      ],
+      "serializations": [
+        {
+          "mal_id": 673,
+          "type": "manga",
+          "name": "Naver Webtoon",
+          "url": "https://myanimelist.net/manga/magazine/673/Naver_Webtoon"
+        }
+      ],
+      "genres": [
+        {
+          "mal_id": 2,
+          "type": "manga",
+          "name": "Adventure",
+          "url": "https://myanimelist.net/manga/genre/2/Adventure"
+        },
+        {
+          "mal_id": 4,
+          "type": "manga",
+          "name": "Comedy",
+          "url": "https://myanimelist.net/manga/genre/4/Comedy"
+        },
+        {
+          "mal_id": 10,
+          "type": "manga",
+          "name": "Fantasy",
+          "url": "https://myanimelist.net/manga/genre/10/Fantasy"
+        }
+      ],
+      "explicit_genres": [],
+      "themes": [
+        {
+          "mal_id": 62,
+          "type": "manga",
+          "name": "Isekai",
+          "url": "https://myanimelist.net/manga/genre/62/Isekai"
+        },
+        {
+          "mal_id": 73,
+          "type": "manga",
+          "name": "Reincarnation",
+          "url": "https://myanimelist.net/manga/genre/73/Reincarnation"
+        }
+      ],
+      "demographics": []
+    },
+    {
+      "mal_id": 178182,
+      "url": "https://myanimelist.net/manga/178182/On_the_Way_to_Meet_Mom",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/1/328009.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/1/328009t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/1/328009l.jpg"
+        },
+        "webp": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/1/328009.webp",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/1/328009t.webp",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/1/328009l.webp"
+        }
+      },
+      "approved": true,
+      "titles": [
+        {
+          "type": "Default",
+          "title": "On the Way to Meet Mom"
+        },
+        {
+          "type": "Japanese",
+          "title": "엄마를 만나러 가는 길"
+        },
+        {
+          "type": "English",
+          "title": "On the Way to Meet Mom"
+        },
+        {
+          "type": "Synonym",
+          "title": "On the Way to See My Mom"
+        }
+      ],
+      "title": "On the Way to Meet Mom",
+      "title_english": "On the Way to Meet Mom",
+      "title_japanese": "엄마를 만나러 가는 길",
+      "title_synonyms": ["On the Way to See My Mom"],
+      "type": "Manhwa",
+      "chapters": 53,
+      "volumes": null,
+      "status": "Finished",
+      "publishing": false,
+      "published": {
+        "from": "2024-11-25T00:00:00+00:00",
+        "to": "2026-07-07T00:00:00+00:00",
+        "prop": {
+          "from": {
+            "day": 25,
+            "month": 11,
+            "year": 2024
+          },
+          "to": {
+            "day": 7,
+            "month": 7,
+            "year": 2026
+          }
+        },
+        "string": "Nov 25, 2024 to Jul 7, 2026"
+      },
+      "score": 8.86,
+      "scored_by": 6571,
+      "rank": 34,
+      "popularity": 1545,
+      "members": 16088,
+      "favorites": 503,
+      "synopsis": "Only some children in the orphanage are lucky enough to have a patron—and a small, curious child named Mori starts receiving gifts one day. Mori does not speak, but he listens and enjoys the company of his friend, Rowena, who tells him everything he needs to know. But once Rowena disappears in the warm embrace of her mother, Mori realizes one thing: if every child has a mother, then his own must be out there somewhere.\n\nHaving packed his little bag, put on his boots, and donned a red cape—undoubtedly a gift from his mother—Mori sets foot outside of the orphanage and begins his journey. The outside world is dangerous; ever since aliens took over Earth, humans have dwindled in numbers, and various creatures roam the vast lands and build their settlements. Ryder, a scarlet-skinned alien with horns and five eyes, encounters Mori and, realizing his origins and the dangers that await him, decides to help Mori's quest and protect him until he meets his mom.\n\n[Written by MAL Rewrite]",
+      "background": "On the Way to Meet Mom is originally a webtoon series that was published in book format by Naver Webtoon (네이버웹툰) on August 1, 2025. It has been published digitally in English by Webtoon Entertainment since March 23, 2025.",
+      "authors": [
+        {
+          "mal_id": 81998,
+          "type": "people",
+          "name": "Gomyang",
+          "url": "https://myanimelist.net/people/81998/Gomyang",
+          "role": "Story & Art"
+        }
+      ],
+      "serializations": [
+        {
+          "mal_id": 673,
+          "type": "manga",
+          "name": "Naver Webtoon",
+          "url": "https://myanimelist.net/manga/magazine/673/Naver_Webtoon"
+        }
+      ],
+      "genres": [
+        {
+          "mal_id": 2,
+          "type": "manga",
+          "name": "Adventure",
+          "url": "https://myanimelist.net/manga/genre/2/Adventure"
+        },
+        {
+          "mal_id": 10,
+          "type": "manga",
+          "name": "Fantasy",
+          "url": "https://myanimelist.net/manga/genre/10/Fantasy"
+        }
+      ],
+      "explicit_genres": [],
+      "themes": [
+        {
+          "mal_id": 53,
+          "type": "manga",
+          "name": "Childcare",
+          "url": "https://myanimelist.net/manga/genre/53/Childcare"
+        }
+      ],
+      "demographics": []
+    },
+    {
+      "mal_id": 147769,
+      "url": "https://myanimelist.net/manga/147769/No_Home",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/3/264873.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/3/264873t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/3/264873l.jpg"
+        },
+        "webp": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/3/264873.webp",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/3/264873t.webp",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/3/264873l.webp"
+        }
+      },
+      "approved": true,
+      "titles": [
+        {
+          "type": "Default",
+          "title": "No Home"
+        },
+        {
+          "type": "Japanese",
+          "title": "집이 없어"
+        },
+        {
+          "type": "Synonym",
+          "title": "Jib-i Eopseo"
+        }
+      ],
+      "title": "No Home",
+      "title_english": null,
+      "title_japanese": "집이 없어",
+      "title_synonyms": ["Jib-i Eopseo"],
+      "type": "Manhwa",
+      "chapters": 269,
+      "volumes": null,
+      "status": "Finished",
+      "publishing": false,
+      "published": {
+        "from": "2018-12-31T00:00:00+00:00",
+        "to": "2024-08-05T00:00:00+00:00",
+        "prop": {
+          "from": {
+            "day": 31,
+            "month": 12,
+            "year": 2018
+          },
+          "to": {
+            "day": 5,
+            "month": 8,
+            "year": 2024
+          }
+        },
+        "string": "Dec 31, 2018 to Aug 5, 2024"
+      },
+      "score": 8.82,
+      "scored_by": 4307,
+      "rank": 42,
+      "popularity": 1821,
+      "members": 13957,
+      "favorites": 833,
+      "synopsis": "The abandoned dormitory on the school's outskirts is haunted: the floors creak, creepy sounds fill the night's air, and only the bravest souls dare venture into this den of real-life ghosts. For Go Haejun, a second-year high school student who can see ghosts, it is the sole housing option after he misses the deadline to apply for a newer, safer dormitory. Things would not be so terrible if his only cohabitant were not a brazen and cheeky first-year student, Baek Eunyeong.\n\nEunyeong also happens to be the one responsible for destroying Haejun's plans by shamelessly stealing and wasting all of Haejun's savings. On top of that, he is sloppy, parties constantly, and lies as easily as he breathes. Haejun wrestles with unresolved guilt after fighting with his mother and running away, but he lacks patience for Eunyeong's childish acting out. No matter their vast differences and how much they hate each other, Haejun and Eunyeong are forced to coexist, as neither has another place to call home.\n\n[Written by MAL Rewrite]",
+      "background": null,
+      "authors": [
+        {
+          "mal_id": 18787,
+          "type": "people",
+          "name": "Wanan",
+          "url": "https://myanimelist.net/people/18787/Wanan",
+          "role": "Story & Art"
+        }
+      ],
+      "serializations": [
+        {
+          "mal_id": 673,
+          "type": "manga",
+          "name": "Naver Webtoon",
+          "url": "https://myanimelist.net/manga/magazine/673/Naver_Webtoon"
+        }
+      ],
+      "genres": [
+        {
+          "mal_id": 36,
+          "type": "manga",
+          "name": "Slice of Life",
+          "url": "https://myanimelist.net/manga/genre/36/Slice_of_Life"
+        }
+      ],
+      "explicit_genres": [],
+      "themes": [
+        {
+          "mal_id": 23,
+          "type": "manga",
+          "name": "School",
+          "url": "https://myanimelist.net/manga/genre/23/School"
+        }
+      ],
+      "demographics": []
+    },
+    {
+      "mal_id": 125036,
+      "url": "https://myanimelist.net/manga/125036/The_Horizon",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/1/229331.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/1/229331t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/1/229331l.jpg"
+        },
+        "webp": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/1/229331.webp",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/1/229331t.webp",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/1/229331l.webp"
+        }
+      },
+      "approved": true,
+      "titles": [
+        {
+          "type": "Default",
+          "title": "The Horizon"
+        },
+        {
+          "type": "Japanese",
+          "title": "수평선"
+        },
+        {
+          "type": "English",
+          "title": "The Horizon"
+        }
+      ],
+      "title": "The Horizon",
+      "title_english": "The Horizon",
+      "title_japanese": "수평선",
+      "title_synonyms": [],
+      "type": "Manhwa",
+      "chapters": 21,
+      "volumes": 3,
+      "status": "Finished",
+      "publishing": false,
+      "published": {
+        "from": "2016-03-30T00:00:00+00:00",
+        "to": "2016-07-21T00:00:00+00:00",
+        "prop": {
+          "from": {
+            "day": 30,
+            "month": 3,
+            "year": 2016
+          },
+          "to": {
+            "day": 21,
+            "month": 7,
+            "year": 2016
+          }
+        },
+        "string": "Mar 30, 2016 to Jul 21, 2016"
+      },
+      "score": 8.68,
+      "scored_by": 54598,
+      "rank": 75,
+      "popularity": 132,
+      "members": 119406,
+      "favorites": 5510,
+      "synopsis": "In a world ravaged by war, a young boy walks down a lonely road in the aftermath of his mother's death. Along his journey, he witnesses military tanks, dead bodies, and his beloved city in ruins. With eyes clouded by anguish, he pushes himself to keep moving forward.\n\nOne morning, he meets a girl in an abandoned bus where he spent the night. Moments after their encounter, the area turns into a battlefield, and the pair escapes into a long abandoned lane. The two strangers decide to walk together to the end of the road, thus beginning a companionship that will ignite new hope inside their shriveled hearts.\n\n[Written by MAL Rewrite]",
+      "background": "The Horizon is originally a webtoon series that was published in print by Jaedam Books on December 1, 2016. The series was published digitally in English by SpotToon in 2017 in horizontal-reading format. It was later published in vertical-reading format by Tapas, and by Lezhin from September 3, 2020, to October 20, 2020. Webtoon Entertainment currently holds the license and published the vertical-reading format version on August 28, 2021. The volumes were published by Yen Press under the Ize Press imprint from June 20, 2023, to December 12, 2023. The series was also released in Spanish by Kibook Ediciones from August 11, 2023, to December 7, 2023.",
+      "authors": [
+        {
+          "mal_id": 51162,
+          "type": "people",
+          "name": "Jeong, Ji-Hoon",
+          "url": "https://myanimelist.net/people/51162/Ji-Hoon_Jeong",
+          "role": "Story & Art"
+        }
+      ],
+      "serializations": [
+        {
+          "mal_id": 1515,
+          "type": "manga",
+          "name": "Comica",
+          "url": "https://myanimelist.net/manga/magazine/1515/Comica"
+        }
+      ],
+      "genres": [
+        {
+          "mal_id": 2,
+          "type": "manga",
+          "name": "Adventure",
+          "url": "https://myanimelist.net/manga/genre/2/Adventure"
+        },
+        {
+          "mal_id": 8,
+          "type": "manga",
+          "name": "Drama",
+          "url": "https://myanimelist.net/manga/genre/8/Drama"
+        }
+      ],
+      "explicit_genres": [],
+      "themes": [
+        {
+          "mal_id": 40,
+          "type": "manga",
+          "name": "Psychological",
+          "url": "https://myanimelist.net/manga/genre/40/Psychological"
+        }
+      ],
+      "demographics": []
+    },
+    {
+      "mal_id": 178671,
+      "url": "https://myanimelist.net/manga/178671/My_Bias_Gets_on_the_Last_Train",
+      "images": {
+        "jpg": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/3/343506.jpg",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/3/343506t.jpg",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/3/343506l.jpg"
+        },
+        "webp": {
+          "image_url": "https://cdn.myanimelist.net/images/manga/3/343506.webp",
+          "small_image_url": "https://cdn.myanimelist.net/images/manga/3/343506t.webp",
+          "large_image_url": "https://cdn.myanimelist.net/images/manga/3/343506l.webp"
+        }
+      },
+      "approved": true,
+      "titles": [
+        {
+          "type": "Default",
+          "title": "My Bias Gets on the Last Train"
+        },
+        {
+          "type": "Japanese",
+          "title": "내 최애는 막차를 탄다"
+        },
+        {
+          "type": "English",
+          "title": "My Bias Gets on the Last Train"
+        }
+      ],
+      "title": "My Bias Gets on the Last Train",
+      "title_english": "My Bias Gets on the Last Train",
+      "title_japanese": "내 최애는 막차를 탄다",
+      "title_synonyms": [],
+      "type": "Manhwa",
+      "chapters": null,
+      "volumes": null,
+      "status": "Publishing",
+      "publishing": true,
+      "published": {
+        "from": "2024-12-14T00:00:00+00:00",
+        "to": null,
+        "prop": {
+          "from": {
+            "day": 14,
+            "month": 12,
+            "year": 2024
+          },
+          "to": {
+            "day": null,
+            "month": null,
+            "year": null
+          }
+        },
+        "string": "Dec 14, 2024 to ?"
+      },
+      "score": 8.67,
+      "scored_by": 8558,
+      "rank": 84,
+      "popularity": 960,
+      "members": 23671,
+      "favorites": 957,
+      "synopsis": "Every night, Yeo-un takes the last train home—same route, same time, same routine. But one thing keeps catching his eye: a girl with a guitar and a presence that lingers in his mind. When a shared love for the indie band Long Afternoon sparks a conversation, their late-night encounters begin to turn into something more. But Hae-in isn't just another fan—she's the voice behind the band, a secret she can't afford to reveal. As music draws them closer, the truth may threaten to pull them apart. When the final note plays, will their story end in harmony... or heartbreak?\n\n(Source: Webtoon Entertainment)",
+      "background": "My Bias Gets on the Last Train is originally a webtoon series that has been published in book format by Naver Webtoon (네이버웹툰) since April 15, 2026. It has been published digitally in English by Webtoon Entertainment since May 12, 2025.",
+      "authors": [
+        {
+          "mal_id": 59331,
+          "type": "people",
+          "name": "Jixksee",
+          "url": "https://myanimelist.net/people/59331/Jixksee",
+          "role": "Story & Art"
+        }
+      ],
+      "serializations": [
+        {
+          "mal_id": 673,
+          "type": "manga",
+          "name": "Naver Webtoon",
+          "url": "https://myanimelist.net/manga/magazine/673/Naver_Webtoon"
+        }
+      ],
+      "genres": [
+        {
+          "mal_id": 22,
+          "type": "manga",
+          "name": "Romance",
+          "url": "https://myanimelist.net/manga/genre/22/Romance"
+        }
+      ],
+      "explicit_genres": [],
+      "themes": [],
+      "demographics": []
+    }
+  ]
+}
