@@ -75,14 +75,14 @@ export function CreateCollectionDialog({
       <DialogContent className="border-border bg-surface max-w-md p-5">
         <DialogHeader className="border-border border-b pb-3 text-left">
           <DialogTitle className="font-heading text-text flex items-center gap-2 text-base font-bold">
-            <FolderPlus className="text-primary h-4 w-4" />
+            <FolderPlus className="text-accent-fg h-4 w-4" />
             <span>Create New Collection</span>
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {error && (
-            <div className="border-danger/30 bg-danger/10 text-danger rounded-none border p-2.5 text-xs">
+            <div className="border-danger/30 bg-danger/10 text-danger rounded-xl border p-2.5 text-xs">
               {error}
             </div>
           )}
@@ -131,10 +131,10 @@ export function CreateCollectionDialog({
           </div>
 
           {/* Visibility Toggle */}
-          <div className="border-border/60 bg-surface-2/40 flex items-center justify-between rounded-none border p-3">
+          <div className="border-border/60 bg-surface-2/40 flex items-center justify-between rounded-xl border p-3">
             <div className="flex items-center gap-2.5">
               {isPublic ? (
-                <Globe className="text-primary h-4 w-4 shrink-0" />
+                <Globe className="text-accent-fg h-4 w-4 shrink-0" />
               ) : (
                 <Lock className="text-muted h-4 w-4 shrink-0" />
               )}
@@ -153,7 +153,7 @@ export function CreateCollectionDialog({
             <button
               type="button"
               onClick={() => setIsPublic(!isPublic)}
-              className="text-primary hover:text-primary-hover cursor-pointer font-mono text-xs font-semibold"
+              className="text-accent-fg cursor-pointer font-mono text-xs font-semibold hover:underline"
             >
               {isPublic ? "Make Private" : "Make Public"}
             </button>

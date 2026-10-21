@@ -70,7 +70,7 @@ export function FollowRequestsDialog({
               return (
                 <div
                   key={req.id}
-                  className="border-border/60 bg-surface-2/40 flex items-center justify-between gap-3 rounded-none border p-2.5"
+                  className="border-border/60 bg-surface-2/40 flex items-center justify-between gap-3 rounded-xl border p-2.5"
                 >
                   <Link
                     href={`/u/${req.username}`}
@@ -83,7 +83,7 @@ export function FollowRequestsDialog({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <span className="text-text hover:text-primary block truncate text-xs font-semibold">
+                      <span className="text-text hover:text-accent-fg block truncate text-xs font-semibold">
                         {req.displayName || req.username}
                       </span>
                       <span className="text-muted block truncate font-mono text-[11px]">

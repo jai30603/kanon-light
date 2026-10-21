@@ -48,7 +48,33 @@ function Badge({ className, variant, size, ...props }: BadgeProps) {
   );
 }
 
-// Specialized TypeBadge (Anime, Manga, Manhwa, Novel) — Neutral token styling clearly distinct from verdict colors
+// Specialized TypeBadge Configuration (Anime, Manga, Manhwa, Novel) — Neutral token styling clearly distinct from verdict colors
+export const TYPE_BADGE_CONFIG: Record<
+  MediaType,
+  { label: string; style: string }
+> = {
+  anime: {
+    label: "ANIME",
+    style:
+      "border-border/80 bg-surface/90 text-text inline-flex items-center rounded-md border font-mono font-bold tracking-wider uppercase shadow-xs backdrop-blur-sm select-none",
+  },
+  manga: {
+    label: "MANGA",
+    style:
+      "border-border/80 bg-surface/90 text-text inline-flex items-center rounded-md border font-mono font-bold tracking-wider uppercase shadow-xs backdrop-blur-sm select-none",
+  },
+  manhwa: {
+    label: "MANHWA",
+    style:
+      "border-border/80 bg-surface/90 text-text inline-flex items-center rounded-md border font-mono font-bold tracking-wider uppercase shadow-xs backdrop-blur-sm select-none",
+  },
+  novel: {
+    label: "NOVEL",
+    style:
+      "border-border/80 bg-surface/90 text-text inline-flex items-center rounded-md border font-mono font-bold tracking-wider uppercase shadow-xs backdrop-blur-sm select-none",
+  },
+};
+
 export function TypeBadge({
   type,
   className,
@@ -58,26 +84,23 @@ export function TypeBadge({
   className?: string;
   size?: "sm" | "default";
 }) {
-  const typeLabels: Record<MediaType, string> = {
-    anime: "ANIME",
-    manga: "MANGA",
-    manhwa: "MANHWA",
-    novel: "NOVEL",
+  const cfg = TYPE_BADGE_CONFIG[type] || {
+    label: (type as string).toUpperCase(),
+    style:
+      "border-border/80 bg-surface/90 text-text inline-flex items-center rounded-md border font-mono font-bold tracking-wider uppercase shadow-xs backdrop-blur-sm select-none",
   };
-
-  const label = typeLabels[type] || (type as string).toUpperCase();
 
   return (
     <span
       className={cn(
-        "border-border/80 bg-surface/90 text-text inline-flex items-center rounded-md border font-mono font-bold tracking-wider uppercase shadow-xs backdrop-blur-sm select-none",
+        cfg.style,
         size === "sm"
           ? "px-1.5 py-0.5 text-[9px] leading-tight"
           : "px-2 py-0.5 text-[11px] leading-tight",
         className
       )}
     >
-      {label}
+      {cfg.label}
     </span>
   );
 }
@@ -107,34 +130,34 @@ export function VerdictBadge({
     1: {
       label: "Skip",
       shortLabel: "Skip",
-      bgClass: "bg-danger/15",
-      borderClass: "border-danger/30",
-      textClass: "text-danger",
-      dotClass: "bg-danger",
+      bgClass: "bg-verdict-skip/15",
+      borderClass: "border-verdict-skip/30",
+      textClass: "text-verdict-skip",
+      dotClass: "bg-verdict-skip",
     },
     2: {
       label: "Decent",
       shortLabel: "Decent",
-      bgClass: "bg-amber/15",
-      borderClass: "border-amber/30",
-      textClass: "text-amber",
-      dotClass: "bg-amber",
+      bgClass: "bg-verdict-decent/15",
+      borderClass: "border-verdict-decent/30",
+      textClass: "text-verdict-decent",
+      dotClass: "bg-verdict-decent",
     },
     3: {
       label: "Recommended",
       shortLabel: "Rec",
-      bgClass: "bg-cyan/15",
-      borderClass: "border-cyan/30",
-      textClass: "text-cyan",
-      dotClass: "bg-cyan",
+      bgClass: "bg-verdict-recommended/15",
+      borderClass: "border-verdict-recommended/30",
+      textClass: "text-verdict-recommended",
+      dotClass: "bg-verdict-recommended",
     },
     4: {
       label: "Masterpiece",
       shortLabel: "Peak",
-      bgClass: "bg-purple/15",
-      borderClass: "border-purple/30",
-      textClass: "text-purple",
-      dotClass: "bg-purple",
+      bgClass: "bg-verdict-masterpiece/15",
+      borderClass: "border-verdict-masterpiece/30",
+      textClass: "text-verdict-masterpiece",
+      dotClass: "bg-verdict-masterpiece",
     },
   };
 

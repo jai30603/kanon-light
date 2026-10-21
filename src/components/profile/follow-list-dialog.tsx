@@ -32,7 +32,7 @@ export function FollowListDialog({
       <DialogContent className="border-border bg-surface max-w-sm p-5 sm:max-w-md">
         <DialogHeader className="border-border border-b pb-3 text-left">
           <DialogTitle className="font-heading text-text flex items-center gap-2 text-base font-bold">
-            <Users className="text-primary h-4 w-4" />
+            <Users className="text-accent-fg h-4 w-4" />
             <span>{title}</span>
             <span className="text-muted font-mono text-xs">
               ({users.length})
@@ -51,7 +51,7 @@ export function FollowListDialog({
                 key={user.userId}
                 href={`/u/${user.username}`}
                 onClick={() => onOpenChange(false)}
-                className="hover:bg-surface-2 group border-border/50 flex items-center justify-between rounded-none border p-2.5 transition-colors"
+                className="hover:bg-surface-2 group border-border/50 flex items-center justify-between rounded-xl border p-2.5 transition-colors"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <UserAvatar
@@ -61,7 +61,7 @@ export function FollowListDialog({
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-text group-hover:text-primary truncate text-xs font-semibold">
+                      <span className="text-text group-hover:text-accent-fg truncate text-xs font-semibold">
                         {user.displayName || user.username}
                       </span>
                       {user.isPrivate && (

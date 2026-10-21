@@ -51,7 +51,7 @@ export function TextPostCard({
             size="xs"
           />
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className="text-text group-hover:text-primary truncate text-xs font-semibold">
+            <span className="text-text group-hover:text-accent-fg truncate text-xs font-semibold">
               {post.author.displayName || post.author.username}
             </span>
             <span className="text-muted font-mono text-[10px]">
@@ -163,7 +163,7 @@ export function TextPostCard({
           type="button"
           onClick={handleDelete}
           disabled={isDeleting}
-          className="text-muted hover:text-danger hover:bg-danger/10 flex cursor-pointer items-center gap-1 rounded-none px-2 py-1 text-xs font-medium transition-colors"
+          className="text-muted hover:text-danger hover:bg-danger/10 flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
           aria-label="Delete post"
         >
           <Trash2 className="h-3.5 w-3.5" />

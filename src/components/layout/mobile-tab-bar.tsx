@@ -50,7 +50,7 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
               href={tab.href}
               aria-label={tab.label}
               className={cn(
-                "focus-visible:ring-primary flex min-h-[44px] flex-1 flex-col items-center justify-center rounded-xl py-1 transition-all focus:outline-none focus-visible:ring-2",
+                "focus-visible:ring-ring flex min-h-[44px] flex-1 flex-col items-center justify-center rounded-xl py-1 transition-all focus:outline-none focus-visible:ring-2",
                 isActive
                   ? "text-accent-fg font-semibold"
                   : "text-muted hover:text-text"

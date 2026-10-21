@@ -91,7 +91,7 @@ function SidebarInner({
             {/* Tablet Compact Squircle Mark */}
             <Link
               href="/"
-              className="focus-visible:ring-primary flex h-10 w-10 items-center justify-center rounded-xl transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 lg:hidden"
+              className="focus-visible:ring-ring flex h-10 w-10 items-center justify-center rounded-xl transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 lg:hidden"
               aria-label="Kanon Light Home"
             >
               <Image
@@ -120,7 +120,7 @@ function SidebarInner({
                 <Link
                   href={link.href}
                   className={cn(
-                    "focus-visible:ring-primary flex items-center transition-all select-none focus:outline-none focus-visible:ring-2",
+                    "focus-visible:ring-ring flex items-center transition-all select-none focus:outline-none focus-visible:ring-2",
                     // Tablet icon-only sizing
                     "md:h-10 md:w-10 md:justify-center md:rounded-full",
                     // Desktop full pill sizing
@@ -171,7 +171,7 @@ function SidebarInner({
                   <div className="hidden lg:block">
                     <div
                       className={cn(
-                        "focus-visible:ring-primary flex h-11 w-full items-center justify-between rounded-full px-4 transition-all select-none focus:outline-none focus-visible:ring-2",
+                        "focus-visible:ring-ring flex h-11 w-full items-center justify-between rounded-full px-4 transition-all select-none focus:outline-none focus-visible:ring-2",
                         isActive && !isKanongramOpen
                           ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                           : isActive
@@ -243,7 +243,7 @@ function SidebarInner({
           <Link
             href="/settings"
             className={cn(
-              "focus-visible:ring-primary flex items-center transition-all focus:outline-none focus-visible:ring-2",
+              "focus-visible:ring-ring flex items-center transition-all focus:outline-none focus-visible:ring-2",
               "md:h-10 md:w-10 md:justify-center md:rounded-full",
               "lg:h-10 lg:w-full lg:justify-start lg:gap-3.5 lg:px-4",
               pathname.startsWith("/settings")

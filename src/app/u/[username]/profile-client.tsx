@@ -185,13 +185,13 @@ export function ProfileClientView({
                       {profile.displayName}
                     </h1>
                     {profile.isPrivate && (
-                      <span className="bg-surface-2 border-border text-muted flex items-center gap-1 rounded-none border px-1.5 py-0.5 font-mono text-[10px]">
+                      <span className="bg-surface-2 border-border text-muted flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px]">
                         <Lock className="h-2.5 w-2.5" />
                         <span>Private</span>
                       </span>
                     )}
                     {profile.isSuspended && (
-                      <span className="border-danger/40 bg-danger/10 text-danger flex items-center gap-1 rounded-none border px-2 py-0.5 font-mono text-[10px] font-semibold">
+                      <span className="border-danger/40 bg-danger/10 text-danger flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold">
                         <AlertOctagon className="h-3 w-3" />
                         <span>Account suspended</span>
                       </span>
@@ -353,7 +353,7 @@ export function ProfileClientView({
                       onClick={() => setShowFollowers(true)}
                       className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
                     >
-                      <span className="text-text group-hover:text-primary font-mono font-bold">
+                      <span className="text-text group-hover:text-accent-fg font-mono font-bold">
                         {followCounts.followersCount}
                       </span>
                       <span className="text-muted group-hover:text-text">
@@ -366,7 +366,7 @@ export function ProfileClientView({
                       onClick={() => setShowFollowing(true)}
                       className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
                     >
-                      <span className="text-text group-hover:text-primary font-mono font-bold">
+                      <span className="text-text group-hover:text-accent-fg font-mono font-bold">
                         {followCounts.followingCount}
                       </span>
                       <span className="text-muted group-hover:text-text">
@@ -577,7 +577,7 @@ export function ProfileClientView({
 
                         <Link
                           href={`/title/${item.title.slug}`}
-                          className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors"
+                          className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors"
                         >
                           {item.title.title}
                         </Link>

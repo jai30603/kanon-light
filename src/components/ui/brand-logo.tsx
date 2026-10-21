@@ -86,7 +86,7 @@ export function BrandLogo({
     return (
       <Link
         href={href}
-        className="group focus-visible:ring-primary inline-flex rounded-xl focus:outline-none focus-visible:ring-2"
+        className="group focus-visible:ring-ring inline-flex rounded-xl focus:outline-none focus-visible:ring-2"
         aria-label="Kanon Light Home"
       >
         {logoContent}

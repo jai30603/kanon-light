@@ -85,7 +85,7 @@ export function AdminNewsClient({ initialNews }: NewsClientProps) {
 
       <div className="space-y-3">
         {items.length === 0 ? (
-          <div className="border-border bg-surface text-muted border py-12 text-center">
+          <div className="border-border bg-surface-2 text-muted rounded-[var(--radius-card)] border py-12 text-center">
             <CheckCircle className="mx-auto h-6 w-6 text-emerald-400" />
             <h3 className="text-text mt-2 text-sm font-semibold">
               News queue is clean
@@ -101,12 +101,12 @@ export function AdminNewsClient({ initialNews }: NewsClientProps) {
             return (
               <div
                 key={item.id}
-                className="border-border bg-surface !border-l-purple space-y-3 rounded-none border border-l-[3px] p-4"
+                className="border-border bg-surface-2 space-y-3 rounded-[var(--radius-card)] border p-5 transition-colors"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="max-w-3xl space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="border-purple/40 bg-purple/10 text-purple rounded-none border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                      <span className="border-purple/30 bg-purple/10 text-purple rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase">
                         Community Submission
                       </span>
                       <span className="text-muted flex items-center gap-1 font-mono text-[11px]">
@@ -140,7 +140,7 @@ export function AdminNewsClient({ initialNews }: NewsClientProps) {
                           href={item.sourceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary inline-flex items-center gap-1 hover:underline"
+                          className="text-accent-fg inline-flex items-center gap-1 hover:underline"
                         >
                           <ExternalLink className="h-3 w-3" />
                           <span>View Source Article</span>
@@ -155,7 +155,7 @@ export function AdminNewsClient({ initialNews }: NewsClientProps) {
                       size="sm"
                       disabled={isBusy}
                       onClick={() => handleApprove(item.id, item.headline)}
-                      className="rounded-none border-emerald-500/40 text-xs text-emerald-400 hover:bg-emerald-500/10"
+                      className="rounded-full border-emerald-500/40 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10"
                     >
                       {isBusy ? (
                         <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
@@ -170,7 +170,7 @@ export function AdminNewsClient({ initialNews }: NewsClientProps) {
                       size="sm"
                       disabled={isBusy}
                       onClick={() => handleReject(item.id, item.headline)}
-                      className="text-muted hover:text-danger hover:bg-danger/10 rounded-none text-xs"
+                      className="text-muted hover:text-danger hover:bg-danger/10 rounded-full text-xs font-semibold"
                     >
                       <XCircle className="mr-1 h-3.5 w-3.5" />
                       Reject

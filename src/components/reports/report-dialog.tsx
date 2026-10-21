@@ -82,7 +82,7 @@ export function ReportDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="border-border bg-surface max-w-md rounded-none border p-6">
+      <DialogContent className="border-border bg-surface-2 max-w-md rounded-[var(--radius-card)] border p-6 shadow-xl">
         <DialogHeader className="space-y-2">
           <div className="flex items-center gap-2">
             <AlertOctagon className="text-danger h-5 w-5" />
@@ -117,7 +117,7 @@ export function ReportDialog({
               maxLength={500}
               rows={4}
               placeholder="Explain the issue clearly..."
-              className="border-border bg-surface-2 text-text placeholder:text-muted rounded-none text-xs"
+              className="border-border bg-surface text-text placeholder:text-muted rounded-xl text-xs"
               required
             />
             <div className="text-muted text-right font-mono text-[10px]">
@@ -132,7 +132,7 @@ export function ReportDialog({
               size="sm"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
-              className="rounded-none text-xs"
+              className="rounded-full text-xs"
             >
               Cancel
             </Button>
@@ -141,7 +141,7 @@ export function ReportDialog({
               variant="primary"
               size="sm"
               disabled={isSubmitting || !reason.trim()}
-              className="bg-danger hover:bg-danger/90 rounded-none text-xs text-white"
+              className="bg-danger hover:bg-danger/90 rounded-full text-xs font-semibold text-white"
             >
               {isSubmitting ? (
                 <>

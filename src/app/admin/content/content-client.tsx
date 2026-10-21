@@ -73,7 +73,7 @@ export function ContentModerationClient() {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <Card className="border-border bg-surface space-y-4 rounded-none border p-6">
+      <Card className="border-border bg-surface-2 space-y-5 rounded-[var(--radius-card)] border p-6">
         <div>
           <h2 className="font-heading text-text flex items-center gap-2 text-base font-bold">
             <Trash2 className="text-danger h-4 w-4" />
@@ -97,10 +97,10 @@ export function ContentModerationClient() {
                     key={type}
                     type="button"
                     onClick={() => setContentType(type)}
-                    className={`cursor-pointer rounded-none border px-3 py-2 text-xs font-semibold capitalize transition-colors ${
+                    className={`cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold capitalize transition-colors ${
                       contentType === type
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-surface-2 text-muted hover:text-text"
+                        : "border-border bg-surface text-muted hover:text-text"
                     }`}
                   >
                     {type}
@@ -124,11 +124,11 @@ export function ContentModerationClient() {
               onChange={(e) => setTargetId(e.target.value)}
               placeholder="e.g. 123e4567-e89b-12d3-a456-426614174000"
               required
-              className="border-border bg-surface-2 text-text rounded-none font-mono text-xs"
+              className="border-border bg-surface text-text rounded-xl font-mono text-xs"
             />
             <p className="text-muted text-[11px]">
               Tip: Copy the target ID directly from the{" "}
-              <a href="/admin/reports" className="text-primary underline">
+              <a href="/admin/reports" className="text-accent-fg underline">
                 Reports Queue
               </a>
               .
@@ -140,7 +140,7 @@ export function ContentModerationClient() {
             variant="primary"
             size="sm"
             disabled={isDeleting || !targetId.trim()}
-            className="bg-danger hover:bg-danger/90 w-full rounded-none text-xs text-white"
+            className="bg-danger hover:bg-danger/90 w-full rounded-full text-xs font-semibold text-white"
           >
             {isDeleting ? (
               <>
@@ -154,10 +154,10 @@ export function ContentModerationClient() {
         </form>
       </Card>
 
-      <Card className="border-border bg-surface space-y-4 rounded-none border p-6">
+      <Card className="border-border bg-surface-2 space-y-5 rounded-[var(--radius-card)] border p-6">
         <div>
           <h2 className="font-heading text-text flex items-center gap-2 text-base font-bold">
-            <ShieldCheck className="text-primary h-4 w-4" />
+            <ShieldCheck className="text-accent-fg h-4 w-4" />
             Admin Deletion Architecture
           </h2>
           <p className="text-muted mt-1 text-xs">
@@ -166,7 +166,7 @@ export function ContentModerationClient() {
         </div>
 
         <div className="text-text-secondary space-y-3 text-xs">
-          <div className="border-border/80 space-y-1 border-l-2 pl-3">
+          <div className="border-border bg-surface space-y-1 rounded-xl border p-3.5">
             <strong className="text-text block">Review Deletion</strong>
             <span>
               Purges the review text and associated feed cards while leaving the
@@ -174,7 +174,7 @@ export function ContentModerationClient() {
             </span>
           </div>
 
-          <div className="border-border/80 space-y-1 border-l-2 pl-3">
+          <div className="border-border bg-surface space-y-1 rounded-xl border p-3.5">
             <strong className="text-text block">Post Deletion</strong>
             <span>
               Removes the post row and all likes; timeline cascades remove it
@@ -182,7 +182,7 @@ export function ContentModerationClient() {
             </span>
           </div>
 
-          <div className="border-border/80 space-y-1 border-l-2 pl-3">
+          <div className="border-border bg-surface space-y-1 rounded-xl border p-3.5">
             <strong className="text-text block">Collection Deletion</strong>
             <span>
               Deletes the collection and all internal title mappings (
@@ -190,7 +190,7 @@ export function ContentModerationClient() {
             </span>
           </div>
 
-          <div className="border-border/80 space-y-1 border-l-2 pl-3">
+          <div className="border-border bg-surface space-y-1 rounded-xl border p-3.5">
             <strong className="text-text block">Message Deletion</strong>
             <span>
               Purges offending direct messages or group chat entries directly

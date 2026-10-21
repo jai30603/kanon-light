@@ -20,13 +20,13 @@ export function Footer() {
             <div className="flex items-center gap-4">
               <Link
                 href="#"
-                className="hover:text-primary transition-colors focus:outline-none"
+                className="hover:text-accent-fg transition-colors focus:outline-none"
               >
                 Privacy
               </Link>
               <Link
                 href="#"
-                className="hover:text-primary transition-colors focus:outline-none"
+                className="hover:text-accent-fg transition-colors focus:outline-none"
               >
                 Terms
               </Link>

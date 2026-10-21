@@ -1,25 +1,23 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
+import type { NewsItemDTO } from "@/features/news/queries";
 import { Card } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/avatar";
 import {
-  ExternalLink,
   Globe,
-  ShieldCheck,
   Newspaper,
+  ExternalLink,
   Clock,
+  ShieldCheck,
 } from "lucide-react";
-import { formatRelativeTime } from "@/components/feed/post-card-shell";
-import { cn } from "@/lib/utils";
-import type { NewsItemDTO } from "@/features/news/queries";
+import Link from "next/link";
+import { cn, formatRelativeTime } from "@/lib/utils";
 
-export interface NewsCardProps {
+interface NewsCardProps {
   item: NewsItemDTO;
   className?: string;
-  onApprove?: (id: string) => Promise<void>;
-  onReject?: (id: string) => Promise<void>;
+  onApprove?: (id: string) => void;
+  onReject?: (id: string) => void;
   isModeration?: boolean;
 }
 
@@ -33,13 +31,6 @@ export function NewsCard({
   const isRss = item.sourceType === "rss";
   const isAdmin = item.sourceType === "admin";
   const isUser = item.sourceType === "user";
-
-  // Semantic left stripe according to source type
-  const stripeClass = isRss
-    ? "border-l-[3px] !border-l-cyan"
-    : isAdmin
-      ? "border-l-[3px] !border-l-brand-orange"
-      : "border-l-[3px] !border-l-amber";
 
   // Extract clean domain for external links
   let domain = "";
@@ -55,8 +46,7 @@ export function NewsCard({
   return (
     <Card
       className={cn(
-        "border-border bg-surface hover:border-border/80 rounded-none shadow-xs transition-all",
-        stripeClass,
+        "border-border bg-surface hover:border-border/80 rounded-[var(--radius-card)] transition-colors",
         className
       )}
     >
@@ -66,7 +56,7 @@ export function NewsCard({
           {/* Submitter or Source Lockup */}
           {isRss ? (
             <div className="flex min-w-0 items-center gap-2">
-              <div className="border-cyan/30 bg-cyan/10 text-cyan flex h-7 w-7 shrink-0 items-center justify-center rounded-none border">
+              <div className="border-cyan/30 bg-cyan/10 text-cyan flex h-7 w-7 shrink-0 items-center justify-center rounded-full border">
                 <Globe className="h-3.5 w-3.5" />
               </div>
               <div className="min-w-0">
@@ -74,7 +64,7 @@ export function NewsCard({
                   <span className="text-text block truncate text-xs font-semibold">
                     {item.sourceName}
                   </span>
-                  <span className="border-cyan/30 bg-cyan/10 text-cyan py-0.2 rounded-none border px-1.5 font-mono text-[9px] font-semibold uppercase">
+                  <span className="border-cyan/30 bg-cyan/10 text-cyan rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold uppercase">
                     RSS
                   </span>
                 </div>
@@ -98,11 +88,11 @@ export function NewsCard({
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors">
+                      <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors">
                         {item.author.displayName || item.author.username}
                       </span>
                       {isAdmin && (
-                        <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 flex items-center gap-0.5 rounded-none border px-1.5 font-mono text-[9px] font-bold uppercase">
+                        <span className="border-accent-fg/40 bg-accent-soft text-accent-fg flex items-center gap-0.5 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase">
                           <ShieldCheck className="h-2.5 w-2.5" />
                           <span>Official</span>
                         </span>
@@ -116,7 +106,7 @@ export function NewsCard({
                 </Link>
               ) : (
                 <div className="flex min-w-0 items-center gap-2">
-                  <div className="border-brand-orange/30 bg-brand-orange/10 text-brand-orange flex h-7 w-7 shrink-0 items-center justify-center rounded-none border">
+                  <div className="border-accent-fg/30 bg-accent-soft text-accent-fg flex h-7 w-7 shrink-0 items-center justify-center rounded-full border">
                     <Newspaper className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0">
@@ -125,7 +115,7 @@ export function NewsCard({
                         {item.sourceName}
                       </span>
                       {isAdmin && (
-                        <span className="border-brand-orange/40 bg-brand-orange/15 text-brand-orange py-0.2 rounded-none border px-1.5 font-mono text-[9px] font-bold uppercase">
+                        <span className="border-accent-fg/40 bg-accent-soft text-accent-fg rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold uppercase">
                           Official
                         </span>
                       )}
@@ -144,19 +134,19 @@ export function NewsCard({
             {isModeration && (
               <span
                 className={cn(
-                  "rounded-none border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase",
+                  "rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase",
                   item.status === "pending"
                     ? "border-amber/40 bg-amber/10 text-amber"
                     : item.status === "approved"
-                      ? "border-emerald/40 bg-emerald/10 text-emerald"
-                      : "border-brand-red/40 bg-brand-red/10 text-brand-red"
+                      ? "border-success/40 bg-success/10 text-success"
+                      : "border-danger/40 bg-danger/10 text-danger"
                 )}
               >
                 {item.status}
               </span>
             )}
             {!isModeration && (
-              <span className="text-muted border-border/60 bg-surface-2 rounded-none border px-2 py-0.5 font-mono text-[10px]">
+              <span className="text-muted border-border/60 bg-surface-2 rounded-full border px-2.5 py-0.5 font-mono text-[10px]">
                 {isRss ? "Aggregated" : isUser ? "Community" : "Announcement"}
               </span>
             )}
@@ -172,10 +162,10 @@ export function NewsCard({
               rel="noopener noreferrer"
               className="group flex items-start justify-between gap-2 focus:outline-none"
             >
-              <h3 className="text-text group-hover:text-primary text-base leading-snug font-semibold transition-colors sm:text-lg">
+              <h3 className="text-text group-hover:text-accent-fg text-base leading-snug font-semibold transition-colors sm:text-lg">
                 {item.headline}
               </h3>
-              <ExternalLink className="text-muted group-hover:text-primary mt-1 h-4 w-4 shrink-0 transition-colors" />
+              <ExternalLink className="text-muted group-hover:text-accent-fg mt-1 h-4 w-4 shrink-0 transition-colors" />
             </a>
           ) : (
             <h3 className="text-text text-base leading-snug font-semibold sm:text-lg">
@@ -209,7 +199,7 @@ export function NewsCard({
                   <button
                     type="button"
                     onClick={() => onReject(item.id)}
-                    className="border-brand-red/40 bg-surface-2 text-brand-red hover:bg-brand-red/10 cursor-pointer rounded-none border px-2.5 py-1 text-xs font-semibold transition-colors"
+                    className="border-danger/40 bg-surface-2 text-danger hover:bg-danger/10 cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
                   >
                     Reject
                   </button>
@@ -218,7 +208,7 @@ export function NewsCard({
                   <button
                     type="button"
                     onClick={() => onApprove(item.id)}
-                    className="border-primary bg-primary text-primary-foreground cursor-pointer rounded-none border px-3 py-1 text-xs font-bold transition-opacity hover:opacity-90"
+                    className="border-primary bg-primary text-primary-foreground cursor-pointer rounded-full border px-3.5 py-1 text-xs font-bold transition-opacity hover:opacity-90"
                   >
                     Approve
                   </button>
@@ -231,7 +221,7 @@ export function NewsCard({
                 href={item.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="border-border/80 bg-surface-2/70 text-text hover:text-primary hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-none border px-2.5 py-1 text-xs font-semibold transition-colors"
+                className="border-border/80 bg-surface-2/70 text-text hover:text-accent-fg hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
               >
                 <span>Read Original</span>
                 <ExternalLink className="h-3 w-3" />

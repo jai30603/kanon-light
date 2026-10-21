@@ -248,18 +248,18 @@ export function TrailersClient({
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-1.5 font-mono text-[10px]">
                           {item.year && (
-                            <span className="text-text-secondary border-border bg-surface-2 rounded-none border px-1.5 py-0.5">
+                            <span className="text-text-secondary border-border bg-surface-2 rounded-full border px-2 py-0.5">
                               {item.year}
                             </span>
                           )}
-                          <span className="text-success border-success/30 bg-success/15 rounded-none border px-1.5 py-0.5 capitalize">
+                          <span className="text-success border-success/30 bg-success/15 rounded-full border px-2 py-0.5 capitalize">
                             {item.status}
                           </span>
                         </div>
 
                         <Link
                           href={`/title/${item.slug}`}
-                          className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
+                          className="text-text hover:text-accent-fg group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
                         >
                           {item.title}
                         </Link>
@@ -274,7 +274,7 @@ export function TrailersClient({
                               isPlaying ? null : `new-${item.id}`
                             )
                           }
-                          className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-[11px] font-semibold transition-colors"
+                          className="text-accent-fg hover:text-accent-fg/80 flex cursor-pointer items-center gap-1 font-mono text-[11px] font-semibold transition-colors"
                         >
                           <Play className="h-3 w-3 fill-current" />
                           <span>{isPlaying ? "Stop" : "Play"}</span>
@@ -509,7 +509,7 @@ export function TrailersClient({
 
                         <Link
                           href={`/title/${item.slug}`}
-                          className="text-text hover:text-primary group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
+                          className="text-text hover:text-accent-fg group font-heading line-clamp-1 block text-sm font-bold tracking-tight transition-colors"
                         >
                           {item.title}
                         </Link>
@@ -530,7 +530,7 @@ export function TrailersClient({
                           onClick={() =>
                             setActivePlayingId(isPlaying ? null : item.id)
                           }
-                          className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 font-mono text-xs font-semibold transition-colors"
+                          className="text-accent-fg hover:text-accent-fg/80 flex cursor-pointer items-center gap-1 font-mono text-xs font-semibold transition-colors"
                         >
                           <Play className="h-3.5 w-3.5 fill-current" />
                           <span>{isPlaying ? "Stop" : "Play Trailer"}</span>

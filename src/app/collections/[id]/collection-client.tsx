@@ -224,7 +224,7 @@ export function CollectionClient({
                   avatarColor={collection.owner.avatarColor}
                   size="sm"
                 />
-                <span className="text-text group-hover:text-primary font-heading text-xs font-bold">
+                <span className="text-text group-hover:text-accent-fg font-heading text-xs font-bold">
                   {collection.owner.displayName || collection.owner.username}
                 </span>
               </Link>
@@ -328,7 +328,7 @@ export function CollectionClient({
                     className="h-14 w-10 shrink-0 rounded-lg shadow-xs"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-text group-hover:text-primary truncate text-xs font-semibold">
+                    <div className="text-text group-hover:text-accent-fg truncate text-xs font-semibold">
                       {item.title.title}
                     </div>
                     <div className="text-muted flex items-center gap-2 text-[11px]">

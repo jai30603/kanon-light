@@ -171,26 +171,26 @@ export function UsersClient({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by username or display name..."
-              className="border-border bg-surface text-text rounded-none pl-9 text-xs"
+              className="border-border bg-surface text-text rounded-full pl-9 text-xs"
             />
           </div>
           <Button
             type="submit"
             variant="secondary"
             size="sm"
-            className="rounded-none text-xs"
+            className="rounded-full text-xs"
           >
             Search
           </Button>
         </form>
 
-        <div className="border-border bg-surface flex items-center gap-1 border p-1">
+        <div className="border-border bg-surface flex items-center gap-1 rounded-full border p-1">
           {(["all", "active", "suspended"] as const).map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => handleStatusFilterChange(s)}
-              className={`rounded-none px-2.5 py-1 text-xs font-semibold capitalize transition-colors ${
+              className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors ${
                 statusFilter === s
                   ? "bg-primary text-primary-foreground"
                   : "text-muted hover:text-text"
@@ -207,7 +207,7 @@ export function UsersClient({
       </div>
 
       {/* Table */}
-      <div className="border-border bg-surface overflow-x-auto rounded-none border">
+      <div className="border-border bg-surface overflow-x-auto rounded-[var(--radius-card)] border">
         <table className="w-full text-left text-xs">
           <thead className="border-border bg-surface-2/60 text-muted border-b font-mono text-[11px] uppercase">
             <tr>
@@ -263,12 +263,12 @@ export function UsersClient({
 
                     <td className="px-4 py-3">
                       {u.role === "admin" ? (
-                        <span className="border-primary/40 bg-primary/10 text-primary inline-flex items-center gap-1 rounded-none border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                        <span className="border-accent-fg/40 bg-accent-soft text-accent-fg inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
                           <Shield className="h-3 w-3" />
                           Admin
                         </span>
                       ) : (
-                        <span className="border-border text-muted inline-flex items-center rounded-none border px-1.5 py-0.5 font-mono text-[10px]">
+                        <span className="border-border text-muted inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px]">
                           User
                         </span>
                       )}
@@ -290,11 +290,11 @@ export function UsersClient({
 
                     <td className="px-4 py-3">
                       {u.isSuspended ? (
-                        <span className="border-danger/40 bg-danger/10 text-danger inline-flex items-center gap-1 rounded-none border px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+                        <span className="border-danger/40 bg-danger/10 text-danger inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold">
                           Suspended
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-none border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-400">
+                        <span className="border-success/40 bg-success/10 text-success inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold">
                           Active
                         </span>
                       )}
@@ -314,7 +314,7 @@ export function UsersClient({
                           href={`/u/${u.username}`}
                           target="_blank"
                           title="View public profile"
-                          className="hover:bg-surface-2 text-muted hover:text-text rounded-none p-1.5 transition-colors"
+                          className="hover:bg-surface-2 text-muted hover:text-text rounded-full p-1.5 transition-colors"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Link>
@@ -324,7 +324,7 @@ export function UsersClient({
                             variant="secondary"
                             size="sm"
                             onClick={() => handleUnsuspend(u)}
-                            className="rounded-none border-emerald-500/40 px-2 py-1 text-xs text-emerald-400 hover:bg-emerald-500/10"
+                            className="border-success/40 text-success hover:bg-success/10 rounded-full px-3 py-1 text-xs"
                           >
                             <UserCheck className="mr-1 h-3.5 w-3.5" />
                             Unsuspend
@@ -335,7 +335,7 @@ export function UsersClient({
                             size="sm"
                             disabled={isSelf || isTargetAdmin}
                             onClick={() => setSuspendTarget(u)}
-                            className="hover:bg-danger/10 text-muted hover:text-danger rounded-none px-2 py-1 text-xs disabled:opacity-40"
+                            className="hover:bg-danger/10 text-muted hover:text-danger rounded-full px-3 py-1 text-xs disabled:opacity-40"
                             title={
                               isSelf
                                 ? "Cannot suspend self"
@@ -363,7 +363,7 @@ export function UsersClient({
         open={Boolean(suspendTarget)}
         onOpenChange={(open) => !open && setSuspendTarget(null)}
       >
-        <DialogContent className="border-border bg-surface max-w-md rounded-none border p-6">
+        <DialogContent className="border-border bg-surface max-w-md rounded-[var(--radius-card)] border p-6 shadow-xl">
           <DialogHeader className="space-y-2">
             <DialogTitle className="font-heading text-text text-base font-bold">
               Suspend Account: @{suspendTarget?.username}
@@ -389,7 +389,7 @@ export function UsersClient({
               maxLength={500}
               rows={3}
               placeholder="Internal record of why this user was suspended..."
-              className="border-border bg-surface-2 text-text placeholder:text-muted rounded-none text-xs"
+              className="border-border bg-surface-2 text-text placeholder:text-muted rounded-xl text-xs"
             />
           </div>
 
@@ -400,7 +400,7 @@ export function UsersClient({
               size="sm"
               onClick={() => setSuspendTarget(null)}
               disabled={isSubmitting}
-              className="rounded-none text-xs"
+              className="rounded-full text-xs"
             >
               Cancel
             </Button>
@@ -410,7 +410,7 @@ export function UsersClient({
               size="sm"
               onClick={handleConfirmSuspend}
               disabled={isSubmitting}
-              className="bg-danger hover:bg-danger/90 rounded-none text-xs text-white"
+              className="bg-danger hover:bg-danger/90 rounded-full text-xs text-white"
             >
               {isSubmitting ? (
                 <>

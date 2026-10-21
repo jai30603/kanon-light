@@ -183,7 +183,7 @@ export function ReportsClient({
     <div className="space-y-4">
       {/* Status Filter Tabs */}
       <div className="flex items-center justify-between">
-        <div className="border-border bg-surface flex items-center border p-1">
+        <div className="border-border bg-surface flex items-center gap-1 rounded-full border p-1">
           {(["pending", "resolved", "dismissed", "all"] as const).map((s) => (
             <button
               key={s}
@@ -192,7 +192,7 @@ export function ReportsClient({
                 setStatusFilter(s);
                 fetchReports(s);
               }}
-              className={`rounded-none px-3 py-1 text-xs font-semibold capitalize transition-colors ${
+              className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors ${
                 statusFilter === s
                   ? "bg-primary text-primary-foreground"
                   : "text-muted hover:text-text"
@@ -211,13 +211,13 @@ export function ReportsClient({
       {/* Reports Queue */}
       <div className="space-y-3">
         {isLoading ? (
-          <div className="border-border bg-surface text-muted border py-12 text-center">
+          <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border py-12 text-center">
             <Loader2 className="mx-auto h-5 w-5 animate-spin" />
             <span className="mt-2 block text-xs">Loading reports queue...</span>
           </div>
         ) : reports.length === 0 ? (
-          <div className="border-border bg-surface text-muted border py-12 text-center">
-            <CheckCircle className="mx-auto h-6 w-6 text-emerald-400" />
+          <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border py-12 text-center">
+            <CheckCircle className="text-success mx-auto h-6 w-6" />
             <h3 className="text-text mt-2 text-sm font-semibold">
               No reports in queue
             </h3>
@@ -236,19 +236,19 @@ export function ReportsClient({
             return (
               <div
                 key={report.id}
-                className={`border-border bg-surface rounded-none border p-4 transition-all ${
-                  isPending
-                    ? "!border-l-danger border-l-[3px]"
-                    : report.status === "resolved"
-                      ? "border-l-[3px] !border-l-emerald-500 opacity-75"
-                      : "!border-l-border border-l-[3px] opacity-60"
+                className={`border-border bg-surface rounded-[var(--radius-card)] border p-4 transition-all ${
+                  report.status === "resolved"
+                    ? "opacity-75"
+                    : report.status === "dismissed"
+                      ? "opacity-60"
+                      : ""
                 }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-2">
                     {/* Header: Target Type + Status + Timestamp */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="border-danger/40 bg-danger/10 text-danger rounded-none border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                      <span className="border-danger/40 bg-danger/10 text-danger rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
                         {report.targetType.replace("_", " ")}
                       </span>
 
@@ -263,11 +263,11 @@ export function ReportsClient({
                       </span>
 
                       <span
-                        className={`py-0.2 rounded-none border px-1.5 font-mono text-[10px] capitalize ${
+                        className={`rounded-full border px-2 py-0.5 font-mono text-[10px] capitalize ${
                           report.status === "pending"
                             ? "border-amber/40 text-amber bg-amber/10 font-bold"
                             : report.status === "resolved"
-                              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+                              ? "border-success/40 bg-success/10 text-success"
                               : "border-border text-muted bg-surface-2"
                         }`}
                       >
@@ -276,7 +276,7 @@ export function ReportsClient({
                     </div>
 
                     {/* Report Reason */}
-                    <div className="text-text bg-surface-2/60 border-border/40 max-w-2xl border p-2.5 font-sans text-xs leading-relaxed">
+                    <div className="text-text bg-surface-2/60 border-border/40 max-w-2xl rounded-xl border p-2.5 font-sans text-xs leading-relaxed">
                       <strong className="text-text-secondary mb-0.5 block font-mono text-[10px] uppercase">
                         Reported Reason:
                       </strong>
@@ -295,7 +295,7 @@ export function ReportsClient({
                         <Link
                           href={`/u/${report.reporter.username}`}
                           target="_blank"
-                          className="text-text hover:text-primary font-semibold"
+                          className="text-text hover:text-accent-fg font-semibold"
                         >
                           @{report.reporter.username}
                         </Link>
@@ -316,7 +316,7 @@ export function ReportsClient({
                       <Link
                         href={targetUrl}
                         target="_blank"
-                        className="border-border hover:bg-surface-2 text-text inline-flex items-center gap-1 rounded-none border px-2.5 py-1 text-xs transition-colors"
+                        className="border-border hover:bg-surface-2 text-text inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors"
                       >
                         <ExternalLink className="h-3 w-3" />
                         <span>Inspect</span>
@@ -331,7 +331,7 @@ export function ReportsClient({
                         size="sm"
                         disabled={isBusy}
                         onClick={() => handleDeleteTargetContent(report)}
-                        className="text-muted hover:text-danger hover:bg-danger/10 rounded-none px-2.5 py-1 text-xs"
+                        className="text-muted hover:text-danger hover:bg-danger/10 rounded-full px-3 py-1 text-xs"
                         title="Delete target content directly"
                       >
                         <Trash2 className="mr-1 h-3.5 w-3.5" />
@@ -346,7 +346,7 @@ export function ReportsClient({
                           size="sm"
                           disabled={isBusy}
                           onClick={() => handleResolve(report.id)}
-                          className="rounded-none border-emerald-500/40 px-2.5 py-1 text-xs text-emerald-400 hover:bg-emerald-500/10"
+                          className="border-success/40 text-success hover:bg-success/10 rounded-full px-3 py-1 text-xs"
                         >
                           <CheckCircle className="mr-1 h-3.5 w-3.5" />
                           Resolve
@@ -356,7 +356,7 @@ export function ReportsClient({
                           size="sm"
                           disabled={isBusy}
                           onClick={() => handleDismiss(report.id)}
-                          className="text-muted hover:text-text hover:bg-surface-2 rounded-none px-2.5 py-1 text-xs"
+                          className="text-muted hover:text-text hover:bg-surface-2 rounded-full px-3 py-1 text-xs"
                         >
                           <XCircle className="mr-1 h-3.5 w-3.5" />
                           Dismiss

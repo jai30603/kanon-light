@@ -64,7 +64,7 @@ export default async function ExplorePage() {
                   {/* Hero Details */}
                   <div className="space-y-3.5 md:col-span-8">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="border-primary/40 bg-primary/15 text-primary inline-flex items-center gap-1 rounded-none border px-2.5 py-0.5 text-xs font-semibold">
+                      <span className="border-accent-fg/40 bg-accent-soft text-accent-fg inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-xs font-semibold">
                         <Flame className="h-3.5 w-3.5" />
                         Featured Spotlight
                       </span>
@@ -117,7 +117,7 @@ export default async function ExplorePage() {
                     action={
                       <Link
                         href="/browse?sort=popularity"
-                        className="text-primary text-xs font-semibold hover:underline"
+                        className="text-accent-fg text-xs font-semibold hover:underline"
                       >
                         View All
                       </Link>
@@ -134,7 +134,7 @@ export default async function ExplorePage() {
                     action={
                       <Link
                         href="/browse?type=manhwa"
-                        className="text-primary text-xs font-semibold hover:underline"
+                        className="text-accent-fg text-xs font-semibold hover:underline"
                       >
                         View All
                       </Link>
@@ -151,7 +151,7 @@ export default async function ExplorePage() {
                     action={
                       <Link
                         href="/browse?sort=latest"
-                        className="text-primary text-xs font-semibold hover:underline"
+                        className="text-accent-fg text-xs font-semibold hover:underline"
                       >
                         View All
                       </Link>
@@ -207,7 +207,7 @@ export default async function ExplorePage() {
                         />
 
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-text group-hover:text-primary truncate text-xs font-semibold transition-colors">
+                          <h3 className="text-text group-hover:text-accent-fg truncate text-xs font-semibold transition-colors">
                             {item.title}
                           </h3>
                           <div className="text-muted flex items-center gap-2 text-[10px]">

@@ -87,7 +87,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
         <button
           type="button"
           aria-label={`Notifications ${unreadCount > 0 ? `(${unreadCount} unread)` : ""}`}
-          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-primary relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none"
+          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-ring relative flex h-9 min-h-[36px] w-9 min-w-[36px] cursor-pointer items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none"
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
@@ -110,7 +110,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
               Notifications
             </h3>
             {unreadCount > 0 && (
-              <span className="bg-primary/15 text-primary border-primary/30 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold">
+              <span className="bg-accent-soft text-accent-fg border-accent-fg/30 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold">
                 {unreadCount} new
               </span>
             )}
@@ -120,7 +120,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
             <button
               type="button"
               onClick={() => markAllAsRead()}
-              className="text-primary hover:text-primary/80 flex cursor-pointer items-center gap-1 text-[11px] font-semibold transition-colors focus:outline-none"
+              className="text-accent-fg hover:text-accent-fg/80 flex cursor-pointer items-center gap-1 text-[11px] font-semibold transition-colors focus:outline-none"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               <span>Mark all as read</span>
@@ -132,7 +132,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
         <div className="divide-border/60 max-h-[380px] divide-y overflow-y-auto">
           {isLoading && notifications.length === 0 ? (
             <div className="flex items-center justify-center p-8">
-              <Loader2 className="text-primary h-5 w-5 animate-spin" />
+              <Loader2 className="text-accent-fg h-5 w-5 animate-spin" />
             </div>
           ) : notifications.length === 0 ? (
             <div className="p-8 text-center">
@@ -206,7 +206,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                       {n.type === "review_like" && (
                         <span>
                           liked your review of{" "}
-                          <span className="text-primary font-medium">
+                          <span className="text-accent-fg font-medium">
                             {n.title?.title || "a title"}
                           </span>
                           .
@@ -221,7 +221,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
 
                   {/* Unread indicator */}
                   {!n.isRead && (
-                    <div className="bg-primary mt-1.5 h-2 w-2 shrink-0 rounded-none" />
+                    <div className="bg-primary mt-1.5 h-2 w-2 shrink-0 rounded-full" />
                   )}
                 </div>
               );

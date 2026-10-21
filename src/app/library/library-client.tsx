@@ -193,7 +193,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
 
         {/* Library Grid */}
         {filteredEntries.length === 0 ? (
-          <div className="border-border bg-surface text-muted rounded-none border border-dashed p-12 text-center text-xs">
+          <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs">
             {entries.length === 0 ? (
               <div className="space-y-3">
                 <BookOpen className="text-muted mx-auto h-8 w-8 opacity-60" />
@@ -256,7 +256,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
 
                       <Link
                         href={`/title/${item.title.slug}`}
-                        className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors"
+                        className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors"
                         title={item.title.title}
                       >
                         {item.title.title}

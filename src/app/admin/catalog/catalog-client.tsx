@@ -241,14 +241,14 @@ export function CatalogClient({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search catalog by title or slug..."
-              className="border-border bg-surface text-text rounded-none pl-9 text-xs"
+              className="border-border bg-surface text-text rounded-full pl-9 text-xs"
             />
           </div>
           <Button
             type="submit"
             variant="secondary"
             size="sm"
-            className="rounded-none text-xs"
+            className="rounded-full text-xs"
           >
             Search
           </Button>
@@ -256,7 +256,7 @@ export function CatalogClient({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Media Type Filter */}
-          <div className="border-border bg-surface flex items-center border p-1">
+          <div className="border-border bg-surface flex items-center gap-1 rounded-full border p-1">
             {["all", "anime", "manga", "manhwa", "novel"].map((type) => (
               <button
                 key={type}
@@ -265,7 +265,7 @@ export function CatalogClient({
                   setTypeFilter(type);
                   fetchTitles(search, type, publishFilter);
                 }}
-                className={`rounded-none px-2.5 py-1 text-xs font-semibold capitalize transition-colors ${
+                className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors ${
                   typeFilter === type
                     ? "bg-primary text-primary-foreground"
                     : "text-muted hover:text-text"
@@ -277,7 +277,7 @@ export function CatalogClient({
           </div>
 
           {/* Publishable Filter */}
-          <div className="border-border bg-surface flex items-center border p-1">
+          <div className="border-border bg-surface flex items-center gap-1 rounded-full border p-1">
             {[
               { val: "all", label: "All Status" },
               { val: "true", label: "Live" },
@@ -290,7 +290,7 @@ export function CatalogClient({
                   setPublishFilter(p.val);
                   fetchTitles(search, typeFilter, p.val);
                 }}
-                className={`rounded-none px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                   publishFilter === p.val
                     ? "bg-primary text-primary-foreground"
                     : "text-muted hover:text-text"
@@ -307,9 +307,9 @@ export function CatalogClient({
         <div>
           Showing {titles.length} of {total} catalog titles
         </div>
-        <div className="border-border bg-surface inline-flex items-center gap-1.5 border px-2 py-1 text-[11px]">
+        <div className="border-border bg-surface inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px]">
           <span className="text-muted">Active Importer Source:</span>
-          <span className="text-brand-orange font-semibold uppercase">
+          <span className="text-accent-fg font-semibold uppercase">
             {activeSource || "tenrai"}
           </span>
           <span className="text-muted text-[10px]">
@@ -319,7 +319,7 @@ export function CatalogClient({
       </div>
 
       {/* Titles Table */}
-      <div className="border-border bg-surface overflow-x-auto rounded-none border">
+      <div className="border-border bg-surface overflow-x-auto rounded-[var(--radius-card)] border">
         <table className="w-full text-left text-xs">
           <thead className="border-border bg-surface-2/60 text-muted border-b font-mono text-[11px] uppercase">
             <tr>
@@ -364,13 +364,13 @@ export function CatalogClient({
                   </td>
 
                   <td className="px-4 py-3">
-                    <span className="border-border text-muted inline-flex items-center rounded-none border px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                    <span className="border-border text-muted inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase">
                       {t.type}
                     </span>
                   </td>
 
                   <td className="px-4 py-3">
-                    <span className="border-border text-muted inline-flex items-center rounded-none border px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                    <span className="border-border text-muted inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase">
                       {t.primarySource || "tenrai"}
                     </span>
                   </td>
@@ -387,7 +387,7 @@ export function CatalogClient({
                   <td className="px-4 py-3">
                     {t.isAdminLocked ? (
                       <span
-                        className="border-amber/40 bg-amber/10 text-amber inline-flex items-center gap-1 rounded-none border px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                        className="border-amber/40 bg-amber/10 text-amber inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold"
                         title="Manual edit preserved. Importer will not overwrite this title."
                       >
                         <Lock className="h-3 w-3" />
@@ -404,9 +404,9 @@ export function CatalogClient({
                     <button
                       type="button"
                       onClick={() => handleTogglePublishable(t)}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-none border px-2 py-0.5 text-xs font-semibold transition-colors ${
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors ${
                         t.isPublishable
-                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
+                          ? "border-success/40 bg-success/10 text-success hover:bg-success/20"
                           : "border-border text-muted bg-surface-2 hover:text-text"
                       }`}
                     >
@@ -430,7 +430,7 @@ export function CatalogClient({
                         href={`/title/${t.slug}`}
                         target="_blank"
                         title="View title page"
-                        className="hover:bg-surface-2 text-muted hover:text-text rounded-none p-1.5 transition-colors"
+                        className="hover:bg-surface-2 text-muted hover:text-text rounded-full p-1.5 transition-colors"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </Link>
@@ -439,7 +439,7 @@ export function CatalogClient({
                         variant="secondary"
                         size="sm"
                         onClick={() => openEditModal(t)}
-                        className="rounded-none px-2.5 py-1 text-xs"
+                        className="rounded-full px-3 py-1 text-xs"
                       >
                         <Edit className="mr-1 h-3.5 w-3.5" />
                         Edit
@@ -458,10 +458,10 @@ export function CatalogClient({
         open={Boolean(editingTitle)}
         onOpenChange={(open) => !open && setEditingTitle(null)}
       >
-        <DialogContent className="border-border bg-surface max-h-[90vh] max-w-lg overflow-y-auto rounded-none border p-6">
+        <DialogContent className="border-border bg-surface max-h-[90vh] max-w-lg overflow-y-auto rounded-[var(--radius-card)] border p-6 shadow-xl">
           <DialogHeader className="space-y-1">
             <div className="flex items-center gap-2">
-              <Film className="text-primary h-5 w-5" />
+              <Film className="text-accent-fg h-5 w-5" />
               <DialogTitle className="font-heading text-text text-base font-bold">
                 Edit Title Details
               </DialogTitle>
@@ -488,7 +488,7 @@ export function CatalogClient({
                   setFormFields({ ...formFields, title: e.target.value })
                 }
                 required
-                className="border-border bg-surface-2 text-text rounded-none text-xs"
+                className="border-border bg-surface-2 text-text rounded-xl text-xs"
               />
             </div>
 
@@ -507,7 +507,7 @@ export function CatalogClient({
                     })
                   }
                   placeholder="Optional"
-                  className="border-border bg-surface-2 text-text rounded-none text-xs"
+                  className="border-border bg-surface-2 text-text rounded-xl text-xs"
                 />
               </div>
 
@@ -525,7 +525,7 @@ export function CatalogClient({
                     })
                   }
                   placeholder="Optional"
-                  className="border-border bg-surface-2 text-text rounded-none text-xs"
+                  className="border-border bg-surface-2 text-text rounded-xl text-xs"
                 />
               </div>
             </div>
@@ -542,7 +542,7 @@ export function CatalogClient({
                     setFormFields({ ...formFields, year: e.target.value })
                   }
                   placeholder="e.g. 2024"
-                  className="border-border bg-surface-2 text-text rounded-none font-mono text-xs"
+                  className="border-border bg-surface-2 text-text rounded-xl font-mono text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -556,7 +556,7 @@ export function CatalogClient({
                     setFormFields({ ...formFields, season: e.target.value })
                   }
                   placeholder="winter"
-                  className="border-border bg-surface-2 text-text rounded-none text-xs"
+                  className="border-border bg-surface-2 text-text rounded-xl text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -570,7 +570,7 @@ export function CatalogClient({
                     setFormFields({ ...formFields, episodes: e.target.value })
                   }
                   placeholder="e.g. 12"
-                  className="border-border bg-surface-2 text-text rounded-none font-mono text-xs"
+                  className="border-border bg-surface-2 text-text rounded-xl font-mono text-xs"
                 />
               </div>
               <div className="space-y-1">
@@ -584,7 +584,7 @@ export function CatalogClient({
                     setFormFields({ ...formFields, chapters: e.target.value })
                   }
                   placeholder="e.g. 100"
-                  className="border-border bg-surface-2 text-text rounded-none font-mono text-xs"
+                  className="border-border bg-surface-2 text-text rounded-xl font-mono text-xs"
                 />
               </div>
             </div>
@@ -603,7 +603,7 @@ export function CatalogClient({
                   })
                 }
                 placeholder="e.g. dQw4w9WgXcQ"
-                className="border-border bg-surface-2 text-text rounded-none font-mono text-xs"
+                className="border-border bg-surface-2 text-text rounded-xl font-mono text-xs"
               />
             </div>
 
@@ -618,7 +618,7 @@ export function CatalogClient({
                   setFormFields({ ...formFields, synopsis: e.target.value })
                 }
                 placeholder="Title synopsis..."
-                className="border-border bg-surface-2 text-text rounded-none text-xs"
+                className="border-border bg-surface-2 text-text rounded-xl text-xs"
               />
             </div>
 
@@ -629,7 +629,7 @@ export function CatalogClient({
                 size="sm"
                 onClick={() => setEditingTitle(null)}
                 disabled={isSaving}
-                className="rounded-none text-xs"
+                className="rounded-full text-xs"
               >
                 Cancel
               </Button>
@@ -638,7 +638,7 @@ export function CatalogClient({
                 variant="primary"
                 size="sm"
                 disabled={isSaving || !formFields.title.trim()}
-                className="rounded-none text-xs"
+                className="rounded-full text-xs"
               >
                 {isSaving ? (
                   <>

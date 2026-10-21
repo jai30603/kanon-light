@@ -40,12 +40,12 @@ export default async function AdminDashboardPage() {
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Users Card */}
-        <Card className="border-border bg-surface !border-l-brand-orange rounded-none border-l-[3px] p-4">
+        <Card className="border-border bg-surface rounded-[var(--radius-card)] border p-4">
           <div className="flex items-center justify-between">
             <span className="text-muted text-xs font-medium tracking-wider uppercase">
               Users
             </span>
-            <Users className="text-muted h-4 w-4" />
+            <Users className="text-accent-fg h-4 w-4" />
           </div>
           <div className="font-heading text-text mt-2 text-2xl font-bold tabular-nums">
             {stats.totalUsers.toLocaleString()}
@@ -54,7 +54,7 @@ export default async function AdminDashboardPage() {
             <span className="text-muted">{stats.suspendedUsers} suspended</span>
             <Link
               href="/admin/users"
-              className="text-primary inline-flex items-center gap-1 font-semibold hover:underline"
+              className="text-accent-fg inline-flex items-center gap-1 font-semibold hover:underline"
             >
               <span>Manage</span>
               <ArrowRight className="h-3 w-3" />
@@ -63,12 +63,12 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* Catalog Card */}
-        <Card className="border-border bg-surface !border-l-cyan rounded-none border-l-[3px] p-4">
+        <Card className="border-border bg-surface rounded-[var(--radius-card)] border p-4">
           <div className="flex items-center justify-between">
             <span className="text-muted text-xs font-medium tracking-wider uppercase">
               Catalog Titles
             </span>
-            <Film className="text-muted h-4 w-4" />
+            <Film className="text-cyan h-4 w-4" />
           </div>
           <div className="font-heading text-text mt-2 text-2xl font-bold tabular-nums">
             {stats.totalTitles.toLocaleString()}
@@ -88,7 +88,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* Reports Card */}
-        <Card className="border-border bg-surface !border-l-danger rounded-none border-l-[3px] p-4">
+        <Card className="border-border bg-surface rounded-[var(--radius-card)] border p-4">
           <div className="flex items-center justify-between">
             <span className="text-muted text-xs font-medium tracking-wider uppercase">
               Pending Reports
@@ -113,7 +113,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* News Submissions Card */}
-        <Card className="border-border bg-surface !border-l-purple rounded-none border-l-[3px] p-4">
+        <Card className="border-border bg-surface rounded-[var(--radius-card)] border p-4">
           <div className="flex items-center justify-between">
             <span className="text-muted text-xs font-medium tracking-wider uppercase">
               Pending News
@@ -140,14 +140,14 @@ export default async function AdminDashboardPage() {
 
       {/* Quick Launch & Guidance */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="border-border bg-surface space-y-3 rounded-none p-5">
+        <Card className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] p-5">
           <h2 className="font-heading text-text flex items-center gap-2 text-sm font-bold tracking-wider uppercase">
-            <ShieldAlert className="text-primary h-4 w-4" />
+            <ShieldAlert className="text-accent-fg h-4 w-4" />
             Moderation Protocol
           </h2>
           <ul className="text-text-secondary space-y-2 text-xs">
             <li className="flex items-start gap-2">
-              <span className="bg-primary/20 text-primary rounded-none px-1 py-0.5 font-mono text-[10px] font-bold">
+              <span className="bg-accent-soft text-accent-fg rounded-full px-2 py-0.5 font-mono text-[10px] font-bold">
                 1
               </span>
               <span>
@@ -157,7 +157,7 @@ export default async function AdminDashboardPage() {
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="bg-primary/20 text-primary rounded-none px-1 py-0.5 font-mono text-[10px] font-bold">
+              <span className="bg-accent-soft text-accent-fg rounded-full px-2 py-0.5 font-mono text-[10px] font-bold">
                 2
               </span>
               <span>
@@ -167,7 +167,7 @@ export default async function AdminDashboardPage() {
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="bg-primary/20 text-primary rounded-none px-1 py-0.5 font-mono text-[10px] font-bold">
+              <span className="bg-accent-soft text-accent-fg rounded-full px-2 py-0.5 font-mono text-[10px] font-bold">
                 3
               </span>
               <span>
@@ -179,7 +179,7 @@ export default async function AdminDashboardPage() {
           </ul>
         </Card>
 
-        <Card className="border-border bg-surface space-y-3 rounded-none p-5">
+        <Card className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] p-5">
           <h2 className="font-heading text-text flex items-center gap-2 text-sm font-bold tracking-wider uppercase">
             <Lock className="text-cyan h-4 w-4" />
             Catalog Readiness & Locking

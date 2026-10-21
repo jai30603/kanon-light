@@ -58,7 +58,7 @@ export function ReviewPostCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-text group-hover:text-primary font-heading truncate text-xs font-bold transition-colors">
+            <span className="text-text group-hover:text-accent-fg font-heading truncate text-xs font-bold transition-colors">
               {review.titleName}
             </span>
             <TypeBadge type={review.titleType} size="sm" />
@@ -153,7 +153,7 @@ export function ReviewPostCard({
           <div className="min-w-0 flex-1 space-y-1.5">
             <Link
               href={`/title/${review.titleSlug}`}
-              className="text-text hover:text-primary font-heading block truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
+              className="text-text hover:text-accent-fg font-heading block truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
             >
               {review.titleName}
             </Link>
@@ -177,7 +177,7 @@ export function ReviewPostCard({
         <div className="space-y-2">
           {review.containsSpoilers && (
             <div className="flex items-center justify-between pb-1">
-              <span className="border-danger/40 bg-danger/15 text-danger inline-flex items-center gap-1 rounded-none border px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase">
+              <span className="border-danger/40 bg-danger/15 text-danger inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase">
                 Contains Spoilers
               </span>
               <button

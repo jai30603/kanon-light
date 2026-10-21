@@ -45,7 +45,7 @@ export function KanongramRightRail({
         <div className="border-border bg-surface rounded-[var(--radius-card)] border p-4 shadow-xs">
           <div className="border-border/60 mb-3 flex items-center justify-between border-b pb-2.5">
             <div className="flex items-center gap-2">
-              <Users className="text-primary h-4 w-4" />
+              <Users className="text-accent-fg h-4 w-4" />
               <h3 className="font-heading text-text text-xs font-bold tracking-wider uppercase">
                 Suggested People
               </h3>
@@ -77,7 +77,7 @@ export function KanongramRightRail({
                     size="sm"
                   />
                   <div className="min-w-0">
-                    <span className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors">
+                    <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors">
                       {user.displayName || user.username}
                     </span>
                     <span className="text-muted block truncate font-mono text-[10px]">
@@ -107,7 +107,7 @@ export function KanongramRightRail({
         <div className="border-border bg-surface rounded-[var(--radius-card)] border p-4 shadow-xs">
           <div className="border-border/60 mb-3 flex items-center justify-between border-b pb-2.5">
             <div className="flex items-center gap-2">
-              <Tv className="text-primary h-4 w-4" />
+              <Tv className="text-accent-fg h-4 w-4" />
               <h3 className="font-heading text-text text-xs font-bold tracking-wider uppercase">
                 New Trailers
               </h3>
@@ -154,7 +154,7 @@ export function KanongramRightRail({
                   />
                 </div>
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <span className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors">
+                  <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors">
                     {title.title}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -177,7 +177,7 @@ export function KanongramRightRail({
         <div className="border-border bg-surface rounded-[var(--radius-card)] border p-4 shadow-xs">
           <div className="border-border/60 mb-3 flex items-center justify-between border-b pb-2.5">
             <div className="flex items-center gap-2">
-              <Newspaper className="text-primary h-4 w-4" />
+              <Newspaper className="text-accent-fg h-4 w-4" />
               <h3 className="font-heading text-text text-xs font-bold tracking-wider uppercase">
                 Latest Dispatches
               </h3>
@@ -212,7 +212,7 @@ export function KanongramRightRail({
                   href={item.sourceUrl || "#"}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-text hover:text-primary line-clamp-2 text-xs font-medium transition-colors"
+                  className="text-text hover:text-accent-fg line-clamp-2 text-xs font-medium transition-colors"
                 >
                   {item.headline}
                 </a>

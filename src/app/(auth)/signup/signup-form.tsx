@@ -70,7 +70,7 @@ export function SignupForm() {
   if (state?.success) {
     return (
       <div className="space-y-4 py-4 text-center">
-        <div className="bg-success/15 border-success/30 text-success mx-auto flex h-12 w-12 items-center justify-center rounded-none border">
+        <div className="bg-success/15 border-success/30 text-success mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
           <Check className="h-6 w-6" />
         </div>
         <div className="space-y-1">
@@ -107,7 +107,7 @@ export function SignupForm() {
       {state?.error && (
         <div
           role="alert"
-          className="border-danger/30 bg-danger/10 text-danger flex items-center gap-2 rounded-none border p-3 text-xs"
+          className="border-danger/30 bg-danger/10 text-danger flex items-center gap-2 rounded-xl border p-3 text-xs"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{state.error}</span>
@@ -246,15 +246,15 @@ export function SignupForm() {
             type="checkbox"
             name="acceptTerms"
             required
-            className="border-border text-primary focus:ring-primary focus:ring-offset-background mt-0.5 h-4 w-4 rounded-none"
+            className="border-border dark:accent-primary accent-accent-fg focus-visible:ring-ring focus-visible:ring-offset-background mt-0.5 h-4 w-4 cursor-pointer rounded transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
           />
           <span>
             I agree to the{" "}
-            <Link href="/terms" className="text-primary hover:underline">
+            <Link href="/terms" className="text-accent-fg hover:underline">
               Terms of Service
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="text-primary hover:underline">
+            <Link href="/privacy" className="text-accent-fg hover:underline">
               Privacy Policy
             </Link>
             .
@@ -296,7 +296,7 @@ export function SignupForm() {
         Already have an account?{" "}
         <Link
           href="/login"
-          className="text-primary font-medium hover:underline"
+          className="text-accent-fg font-medium hover:underline"
         >
           Log in
         </Link>

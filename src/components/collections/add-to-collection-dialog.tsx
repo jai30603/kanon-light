@@ -123,7 +123,7 @@ export function AddToCollectionDialog({
         <DialogContent className="border-border bg-surface max-w-sm p-5 sm:max-w-md">
           <DialogHeader className="border-border border-b pb-3 text-left">
             <DialogTitle className="font-heading text-text flex items-center gap-2 text-base font-bold">
-              <BookmarkCheck className="text-primary h-4 w-4" />
+              <BookmarkCheck className="text-accent-fg h-4 w-4" />
               <span>Add to Collection</span>
             </DialogTitle>
             <p className="text-muted truncate text-xs">
@@ -155,17 +155,17 @@ export function AddToCollectionDialog({
                     onClick={() => handleToggleTitle(col)}
                     disabled={isLoading}
                     className={cn(
-                      "hover:bg-surface-2 group border-border/60 flex w-full cursor-pointer items-center justify-between rounded-none border p-3 text-left transition-colors",
+                      "hover:bg-surface-2 group border-border/60 flex w-full cursor-pointer items-center justify-between rounded-xl border p-3 text-left transition-colors",
                       col.hasTitle && "border-primary/40 bg-primary/5"
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <div
                         className={cn(
-                          "border-border flex h-7 w-7 shrink-0 items-center justify-center rounded-none border text-xs transition-colors",
+                          "border-border flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs transition-colors",
                           col.hasTitle
                             ? "border-primary bg-primary text-primary-foreground"
-                            : "bg-surface-2 text-muted group-hover:border-primary/60"
+                            : "bg-surface-2 text-muted group-hover:border-accent-fg/60"
                         )}
                       >
                         {isLoading ? (
@@ -183,8 +183,8 @@ export function AddToCollectionDialog({
                             className={cn(
                               "truncate text-xs font-semibold",
                               col.hasTitle
-                                ? "text-primary"
-                                : "text-text group-hover:text-primary"
+                                ? "text-accent-fg"
+                                : "text-text group-hover:text-accent-fg"
                             )}
                           >
                             {col.name}

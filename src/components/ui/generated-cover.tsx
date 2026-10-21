@@ -41,9 +41,9 @@ function hashString(str: string): number {
 const COVER_PALETTES = [
   {
     gradient:
-      "radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--brand-orange) 34%, transparent) 0%, transparent 65%), linear-gradient(145deg, #180e0a 0%, #0c0807 50%, #130a08 100%)",
-    accentBorder: "color-mix(in srgb, var(--brand-orange) 30%, var(--border))",
-    patternColor: "rgba(210, 84, 31, 0.12)",
+      "radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--primary) 34%, transparent) 0%, transparent 65%), linear-gradient(145deg, #181a0a 0%, #0c0d07 50%, #131408 100%)",
+    accentBorder: "color-mix(in srgb, var(--primary) 30%, var(--border))",
+    patternColor: "rgba(216, 245, 0, 0.08)",
   },
   {
     gradient:
@@ -83,7 +83,7 @@ const COVER_PALETTES = [
   },
   {
     gradient:
-      "radial-gradient(ellipse at 20% 20%, color-mix(in srgb, var(--danger) 28%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 90% 80%, color-mix(in srgb, var(--brand-orange) 24%, transparent) 0%, transparent 60%), linear-gradient(145deg, #180808 0%, #0c0505 100%)",
+      "radial-gradient(ellipse at 20% 20%, color-mix(in srgb, var(--danger) 28%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 90% 80%, color-mix(in srgb, var(--primary) 24%, transparent) 0%, transparent 60%), linear-gradient(145deg, #180808 0%, #0c0505 100%)",
     accentBorder: "color-mix(in srgb, var(--danger) 30%, var(--border))",
     patternColor: "rgba(197, 70, 70, 0.12)",
   },
@@ -101,9 +101,9 @@ const COVER_PALETTES = [
   },
   {
     gradient:
-      "radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--brand-orange) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1b0f08 0%, #0e0704 60%, #130a07 100%)",
-    accentBorder: "color-mix(in srgb, var(--brand-orange) 28%, var(--border))",
-    patternColor: "rgba(210, 84, 31, 0.12)",
+      "radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--primary) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1b1c08 0%, #0e0e04 60%, #131407 100%)",
+    accentBorder: "color-mix(in srgb, var(--primary) 28%, var(--border))",
+    patternColor: "rgba(216, 245, 0, 0.08)",
   },
   {
     gradient:
@@ -332,7 +332,7 @@ export function GeneratedCover({
           <div className="relative z-10 flex flex-1 flex-col justify-end p-3 sm:p-3.5">
             {/* Subtle Decorative Category Accent Line */}
             <div
-              className="mb-1.5 h-0.5 w-6 rounded-none"
+              className="mb-1.5 h-0.5 w-6 rounded-full"
               style={{
                 backgroundColor: palette.patternColor.replace("0.1", "0.8"),
               }}

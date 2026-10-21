@@ -34,7 +34,7 @@ export function ForgotPasswordForm() {
   if (state?.success) {
     return (
       <div className="space-y-4 py-4 text-center">
-        <div className="bg-success/15 border-success/30 text-success mx-auto flex h-12 w-12 items-center justify-center rounded-none border">
+        <div className="bg-success/15 border-success/30 text-success mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
           <Check className="h-6 w-6" />
         </div>
         <div className="space-y-1">
@@ -70,7 +70,7 @@ export function ForgotPasswordForm() {
       {state?.error && (
         <div
           role="alert"
-          className="border-danger/30 bg-danger/10 text-danger flex items-center gap-2 rounded-none border p-3 text-xs"
+          className="border-danger/30 bg-danger/10 text-danger flex items-center gap-2 rounded-xl border p-3 text-xs"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{state.error}</span>
@@ -124,7 +124,7 @@ export function ForgotPasswordForm() {
         Remember your password?{" "}
         <Link
           href="/login"
-          className="text-primary font-medium hover:underline"
+          className="text-accent-fg font-medium hover:underline"
         >
           Log in
         </Link>

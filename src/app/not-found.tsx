@@ -6,12 +6,12 @@ export default function NotFound() {
   return (
     <div className="bg-background flex flex-1 items-center justify-center px-4 py-20 text-center">
       <div className="max-w-md space-y-4">
-        <div className="bg-primary/15 border-primary/30 text-primary mx-auto flex h-14 w-14 items-center justify-center rounded-none border">
+        <div className="bg-accent-soft border-accent-fg/30 text-accent-fg mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border shadow-xs">
           <Sparkles className="h-7 w-7" />
         </div>
 
         <div className="space-y-1">
-          <span className="text-primary font-mono text-xs font-semibold tracking-widest uppercase">
+          <span className="text-accent-fg font-mono text-xs font-semibold tracking-widest uppercase">
             404 • Page Not Found
           </span>
           <h1 className="font-heading text-text text-3xl font-black">

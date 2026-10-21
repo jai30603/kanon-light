@@ -17,7 +17,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Styling**: Tailwind CSS + shadcn/ui architecture
 - **Typography**: Two-font system loaded via `next/font` (Inter for UI, Sora for Headings and Brand Wordmarks, Tabular numbers for data)
 - **Animation**: Motion (`motion/react` v13+) with energetic spring physics over linear easing, and strict `prefers-reduced-motion` compliance. Standardized single animation dependency (`framer-motion` package removed).
-- **Theme**: `next-themes` (Dark theme default + Rebuilt warm Light theme; single brand orange/red accent `#FF6A1A` / `--brand-orange`)
+- **Theme**: `next-themes` (Dark theme default + Rebuilt warm Light theme; single Acid-Lime accent `#D8F500` / `--primary`)
 - **Database & Auth**: Supabase (PostgreSQL + Auth) via `@supabase/ssr`
 - **ORM & Migrations**: Drizzle ORM + `drizzle-kit`
 - **Code Quality**: ESLint + Prettier (with Tailwind plugin)
@@ -34,8 +34,10 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Acid-Lime Accent**: `#D8F500` (`--primary` / `--brand-orange` backward compatibility)
 - **Primary Hover**: `#C6E200` (`--primary-hover`)
 - **Brand Primary Foreground**: `#0D0D0E` (`--primary-foreground` — high-contrast near-black text on lime for primary buttons, active pills, and tags, contrast > 15:1)
-- **Accent Soft**: `rgba(216, 245, 0, 0.12)` (`--accent-soft` / `--primary-subtle` — subtle lime tint for hover and selections)
-- **Focus Ring**: `#D8F500` (`--ring`)
+- **Accent Soft**: `rgba(216, 245, 0, 0.12)` in Dark, `rgba(216, 245, 0, 0.18)` in Light (`--accent-soft` / `--primary-subtle` — subtle lime tint for hover and selections)
+- **Accent Foreground & Ring**:
+  - Dark Mode: `#D8F500` (`--accent-fg`, `--ring` — contrast > 14:1 against dark surfaces)
+  - Light Mode: `#3D4C00` (`--accent-fg`, `--ring` — deep olive for links, icons, borders, and focus rings, contrast > 9.4:1 against white, WCAG AAA compliant)
 - **Brand Red**: `#C54646` (`--brand-red`)
 - **Brand Accent**: Solid matte `#D8F500` (zero neon bloom or gradient glows; flat matte aesthetic)
 - **Verdict Tier Colors (FIXED & INDEPENDENT OF ACCENT)**:
@@ -45,11 +47,18 @@ This document defines the architecture, design principles, tech stack, roadmap, 
   - Tier 4 Masterpiece: Purple (`#7B5EC0` / `--verdict-masterpiece`)
   - **CRITICAL RULE**: The four verdict colors stay strictly fixed and independent. They must NEVER be reused for media types, post pills, avatars, or any other non-verdict meaning.
 - **Distinct Post Type Badge Colors (Non-Verdict)**:
-  - Review: Lime (`--post-review: #d8f500`)
-  - Verdict Share: Blue (`--post-verdict: #3b82f6`)
-  - Collection: Emerald (`--post-collection: #10b981`)
-  - Badge: Violet (`--post-badge: #a855f7`)
-  - Text Post: Slate Neutral (`--post-text: #94a3b8`)
+  - Dark Mode:
+    - Review: Lime (`--post-review: #d8f500`)
+    - Verdict Share: Blue (`--post-verdict: #3b82f6`)
+    - Collection: Emerald (`--post-collection: #059669`)
+    - Badge: Magenta (`--post-badge: #d946ef`)
+    - Text Post: Slate Neutral (`--post-text: #94a3b8`)
+  - Light Mode:
+    - Review: Deep Olive (`--post-review: #3d4c00`)
+    - Verdict Share: Royal Blue (`--post-verdict: #1d4ed8`)
+    - Collection: Deep Emerald (`--post-collection: #047857`)
+    - Badge: Deep Fuchsia (`--post-badge: #a21caf`)
+    - Text Post: Slate Gray (`--post-text: #64748b`)
 - **Media Type Badges**: Anime, manga, manhwa, and novel use neutral token styling (`bg-surface/90 text-text border-border/80 rounded-md font-mono font-bold tracking-wider`) clearly distinct from verdict colors.
 
 ### Dark Mode Tokens (Default)
@@ -59,9 +68,9 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Surface-2**: `#17171A` (`--surface-2` / `bg-surface-2` — card surface)
 - **Elevated**: `#1E1E23` (`--elevated` / `bg-elevated` — popovers, dialogs, dropdowns)
 - **Border**: `#26262B` (`--border` / `border-border`)
-- **Text (Primary)**: `#F2F2F3` (`--text` / `text-text` — > 16:1 contrast against surface-2)
+- **Text (Primary)**: `#F2F2F3` (`--text` / `text-text` — > 15.9:1 contrast against surface-2)
 - **Text (Secondary)**: `#A1A1A8` (`--text-secondary` / `text-text-secondary` — > 6.9:1 contrast)
-- **Muted**: `#8C8C94` (`--muted` / `text-muted` — > 5.4:1 contrast, WCAG AA compliant)
+- **Muted**: `#8C8C94` (`--muted` / `text-muted` — > 5.3:1 contrast, WCAG AA compliant)
 
 ### Light Mode Tokens
 
@@ -70,10 +79,10 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Surface-2**: `#F0F0EE`
 - **Elevated**: `#FFFFFF`
 - **Border**: `#E2E2DF`
-- **Text (Primary)**: `#0D0D0E` (near-black, > 19:1 contrast)
-- **Text (Secondary)**: `#55555C` (> 7.1:1 contrast)
-- **Muted**: `#707079` (> 4.8:1 contrast, WCAG AA compliant)
-- **Primary on Light**: Button background is `#D8F500` with dark `#0D0D0E` text. Never use raw lime text on white surfaces.
+- **Text (Primary)**: `#0D0D0E` (near-black, > 17:1 contrast against surface-2, > 19:1 against white)
+- **Text (Secondary)**: `#55555C` (> 6.4:1 contrast, WCAG AA)
+- **Muted**: `#6B6B74` (> 4.6:1 contrast, WCAG AA compliant)
+- **Primary on Light**: Button background is `#D8F500` with dark `#0D0D0E` text (> 15.7:1). Foreground text/icons/focus rings on light surfaces use `--accent-fg` / `--ring` (`#3D4C00`, > 9.4:1). Never use raw lime text on white surfaces.
 
 ### Elevation & Depth Tokens (CSS Variables in `src/styles/tokens.css`)
 
@@ -89,7 +98,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 ### Radii Tokens (Rounded Modern Scale)
 
 - **Cards**: `20px` (`--radius-card`, `rounded-[var(--radius-card)]`)
-- **Panels / Menus**: `12px` (`--radius-panel`, `rounded-xl`)
+- **Panels / Menus / Dialogs**: `12px` (`--radius-panel`, `rounded-xl`)
 - **Inputs / Textareas**: `12px` (`--radius-input`, `rounded-xl`)
 - **Chips**: `8px` (`--radius-chip`, `rounded-lg`)
 - **Buttons / Pills**: `9999px` (`--radius-button`, `--radius-pill`, `rounded-full`)
@@ -98,23 +107,30 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ### Mandatory Token & Styling Rules
 
-1. **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface-2`, `text-primary`, `border-border`, `text-primary-foreground`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes inside JSX / TSX or CSS classes.
+1. **ZERO RAW HEX IN COMPONENTS**: Always use token utility classes (`bg-surface-2`, `text-primary`, `border-border`, `text-primary-foreground`, `focus-visible:ring-ring`, `text-accent-fg`, etc.) or CSS variables (`var(--border)`). Never hardcode hex codes inside JSX / TSX or CSS classes.
 2. **TWO-FONT SYSTEM**: Inter (UI / body / numbers with `tabular-nums`) and Sora (Headings / Wordmark) via `next/font`.
 3. **MOCK DATA HYGIENE**: Mock data lives exclusively in `src/lib/mock`. Components receive data strictly via props; components never import from `src/lib/mock`.
 4. **NO EXTERNAL IMAGES/ASSETS**: All covers and placeholders are rendered via pure CSS/SVG gradients.
-5. **ROUNDED CARDS & TYPE PILLS**: Cards use 20px rounded radius with 1px border. Card left-border stripes are replaced by small colored type pills/icon chips per post type, keeping the 5-way distinction while avoiding verdict colors.
-6. **ACCESSIBILITY CONTRAST**: Near-black `#0D0D0E` text on lime meets WCAG AAA (> 15:1). All text/surface pairs in both dark and light modes must maintain >= 4.5:1 (WCAG AA).
+5. **ROUNDED CARDS & TYPE PILLS**: Cards use 20px rounded radius with 1px border. Card left-border stripes are strictly replaced by rounded pill badges per post type (`PostTypeBadge`), maintaining the 5-way semantic distinction without confusing verdict colors.
+6. **ACCESSIBILITY CONTRAST**: Near-black `#0D0D0E` text on lime meets WCAG AAA (> 15.7:1). All text/surface pairs in both dark and light modes maintain >= 4.5:1 (WCAG AA). Focus rings use `--ring` / `focus-visible:ring-ring`, providing >= 3:1 graphical contrast (WCAG AA) and up to 14:1 (dark) / 9.4:1 (light).
+7. **MATTE RULE**: Ordinary cards, stat cards, icon containers, and button surfaces are completely flat and matte with zero glow or unnecessary shadows. Subtle neutral elevation drop shadows (`--shadow-sm`, `--shadow-md`, `--shadow-lg`) are reserved strictly for floating/elevated components (dialogs, popovers, dropdowns, tooltips, toasts).
+8. **ACCENT-FG & RING CONTRACT**: All focus rings strictly use `--ring` via `focus-visible:ring-ring` (Dark: Acid-Lime `#D8F500`, Light: Deep Olive `#3D4C00`), guaranteeing >= 3:1 graphical contrast and up to 14.5:1 / 9.4:1 contrast without invisible light rings on white surfaces. All accent text and icons on neutral surfaces use `text-accent-fg` instead of `text-primary`.
 
 ### How to Change the Accent Color
 
 To swap the brand accent (e.g. from Acid-Lime to another color), edit only the accent token group in `src/styles/tokens.css`:
 
-- `--primary`: The base accent color (e.g. `#D8F500`)
+- `--primary`: The base accent fill color (e.g. `#D8F500`)
 - `--primary-hover`: The hover state color (e.g. `#C6E200`)
-- `--primary-foreground`: Text color on accent (`#0D0D0E` for light/bright accents, `#FFFFFF` for dark accents, maintaining >= 4.5:1 WCAG AA)
+- `--primary-foreground`: Text color on accent fill (`#0D0D0E` for bright accents, `#FFFFFF` for dark accents, maintaining >= 4.5:1 WCAG AA)
 - `--primary-subtle` & `--accent-soft`: Accent at ~12-18% alpha (e.g. `rgba(216, 245, 0, 0.12)`)
-- `--ring`: Focus ring indicator color (e.g. `#D8F500`)
-  Do NOT edit verdict colors (`--verdict-skip`, `--verdict-decent`, `--verdict-recommended`, `--verdict-masterpiece`), which stay strictly independent.
+- `--accent-fg`: Text and icon color for accent elements on neutral surfaces.
+  - In dark mode, match `--primary` (e.g. `#D8F500`).
+  - In light mode, if `--primary` is light (e.g. yellow or lime), set `--accent-fg` to a high-contrast companion shade (e.g. `#3D4C00` Deep Olive) so text on white passes WCAG AA (> 4.5:1).
+- `--ring`: Focus ring indicator color.
+  - In dark mode, match `--primary` (e.g. `#D8F500`).
+  - In light mode, match `--accent-fg` (e.g. `#3D4C00`) to guarantee sharp focus visibility on light backgrounds.
+- Do NOT edit verdict colors (`--verdict-skip`, `--verdict-decent`, `--verdict-recommended`, `--verdict-masterpiece`), which stay strictly independent.
 
 ---
 
@@ -129,12 +145,12 @@ To swap the brand accent (e.g. from Acid-Lime to another color), edit only the a
   - `StatusSelect`: Library status menu (_Watching/Reading_, _Completed_, _Plan to_, _On Hold_, _Dropped_).
   - `ReviewCard`: Review card with spoiler blur toggle, like counter, and a11y screen-reader protection.
 - **Feed Components (`src/components/feed/`)**:
-  - `PostCardShell`: Standardized outer wrapper enforcing the unified 3-part layout (Header row with author + time + `PostTypeBadge`, Content area, and Footer row with `LikeButton`, `SharePostDialog`, and CTA). Enforces semantic 5-color accent stripes:
-    - Review: `border-l-[3px] !border-l-brand-orange`
-    - Verdict Share: `border-l-[3px] !border-l-amber`
-    - Collection Share: `border-l-[3px] !border-l-cyan`
-    - Badge: `border-l-[3px] !border-l-purple`
-    - Text Post: `border-l-[3px] !border-l-rose`
+  - `PostCardShell`: Standardized outer wrapper enforcing the unified 3-part layout (Header row with author + time + `PostTypeBadge`, Content area, and Footer row with `LikeButton`, `SharePostDialog`, and CTA). Uses rounded 20px card frame and distinct pill badge chips (no left-border stripes):
+    - Review: `PostTypeBadge` with lime pill
+    - Verdict Share: `PostTypeBadge` with blue pill
+    - Collection Share: `PostTypeBadge` with emerald pill
+    - Badge: `PostTypeBadge` with magenta pill
+    - Text Post: `PostTypeBadge` with slate pill
   - `ReviewPostCard`: Unified left-aligned thumbnail lockup (poster on left with title, `TypeBadge`, year, and `VerdictBadge` on right), with review body text directly rendered in the content area with zero secondary/double-nested borders.
   - `VerdictSharePostCard`: Unified left-aligned thumbnail lockup with title, metadata, and score lockup on the right, and 4-tier percentage distribution mini-bars directly in the content area.
   - `CollectionPostCard`: Collection title and description directly in content area, left-aligned thumbnail for featured title with mini-strip of remaining items.
@@ -248,7 +264,7 @@ To swap the brand accent (e.g. from Acid-Lime to another color), edit only the a
 
 ### Standing Security & Authentication Rules
 
-- **Never read or print .env* files or any secret values.**
+- _*Never read or print .env* files or any secret values._*
 - **Never guess, brute-force or reuse credentials, and never sign in to any account the user has not given you. Never query auth.users.**
 - **If a task needs a signed-in session, say it needs the user and skip it; do not work around it.**
 

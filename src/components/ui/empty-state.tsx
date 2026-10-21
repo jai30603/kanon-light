@@ -20,12 +20,12 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "border-border bg-surface/50 flex flex-col items-center justify-center rounded-none border border-dashed p-8 text-center",
+        "border-border bg-surface-2/40 flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-8 text-center",
         className
       )}
       {...props}
     >
-      <div className="bg-surface-2 border-border text-muted mb-3 flex h-11 w-11 items-center justify-center rounded-none border">
+      <div className="bg-surface border-border text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border">
         <Icon className="h-5 w-5" />
       </div>
       <h3 className="text-text text-sm font-semibold">{title}</h3>

@@ -60,7 +60,7 @@ export function VerdictSharePostCard({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-text group-hover:text-primary font-heading truncate text-xs font-bold transition-colors">
+            <span className="text-text group-hover:text-accent-fg font-heading truncate text-xs font-bold transition-colors">
               {verdictShare.titleName}
             </span>
             <TypeBadge type={verdictShare.titleType} size="sm" />
@@ -194,7 +194,7 @@ export function VerdictSharePostCard({
           <div className="min-w-0 flex-1 space-y-1.5">
             <Link
               href={`/title/${verdictShare.titleSlug}`}
-              className="text-text hover:text-primary font-heading block truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
+              className="text-text hover:text-accent-fg font-heading block truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
             >
               {verdictShare.titleName}
             </Link>
@@ -233,11 +233,11 @@ export function VerdictSharePostCard({
               return (
                 <div
                   key={lvl}
-                  className="border-border/50 bg-surface-2/40 flex flex-col items-center rounded-none border p-1.5 text-center"
+                  className="border-border/50 bg-surface-2/40 flex flex-col items-center rounded-xl border p-1.5 text-center"
                 >
                   <div className="flex items-center gap-1">
                     <div
-                      className="h-1.5 w-1.5 shrink-0 rounded-none"
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{ backgroundColor: opt.colorVar }}
                     />
                     <span className="text-muted max-w-[50px] truncate text-[10px]">

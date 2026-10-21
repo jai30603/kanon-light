@@ -146,7 +146,7 @@ export function BrowseClient({
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search titles within catalog..."
             aria-label="Search titles in browse catalog"
-            className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus-visible:ring-primary w-full rounded-xl border py-2.5 pr-20 pl-10 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+            className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-accent-fg focus-visible:ring-ring w-full rounded-xl border py-2.5 pr-20 pl-10 text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
           />
           <div className="absolute right-2 flex items-center gap-1">
             {searchInput && (

@@ -74,7 +74,7 @@ export function ReviewCard({
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={`/u/${review.username}`}
-            className="group focus-visible:ring-primary flex items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-1"
+            className="group focus-visible:ring-ring flex items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-1"
           >
             <UserAvatar
               name={review.displayName}
@@ -125,7 +125,7 @@ export function ReviewCard({
                   ? "Reveal spoiler content"
                   : "Hide spoiler content"
               }
-              className="text-text-secondary hover:text-text focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] focus-visible:ring-1 focus-visible:outline-none"
+              className="text-text-secondary hover:text-text focus-visible:ring-ring inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 font-mono text-[11px] focus-visible:ring-1 focus-visible:outline-none"
             >
               {isSpoilerHidden ? (
                 <>
@@ -169,7 +169,7 @@ export function ReviewCard({
             onClick={handleLike}
             aria-label={liked ? "Unlike review" : "Like review"}
             className={cn(
-              "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
+              "focus-visible:ring-ring inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
               liked ? "text-danger font-medium" : "hover:text-text"
             )}
           >

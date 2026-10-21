@@ -238,14 +238,14 @@ export function NewChatDialog({
         </DialogHeader>
 
         {/* Tab Switcher */}
-        <div className="bg-surface-2 border-border/80 grid grid-cols-2 gap-1 rounded-none border p-1">
+        <div className="bg-surface-2 border-border/80 grid grid-cols-2 gap-1 rounded-full border p-1">
           <button
             type="button"
             onClick={() => setActiveTab("direct")}
             className={cn(
-              "flex cursor-pointer items-center justify-center gap-2 rounded-none py-1.5 text-xs font-semibold transition-colors",
+              "flex cursor-pointer items-center justify-center gap-2 rounded-full py-1.5 text-xs font-semibold transition-colors",
               activeTab === "direct"
-                ? "bg-surface text-text shadow-xs"
+                ? "bg-surface text-text"
                 : "text-muted hover:text-text"
             )}
           >
@@ -256,9 +256,9 @@ export function NewChatDialog({
             type="button"
             onClick={() => setActiveTab("group")}
             className={cn(
-              "flex cursor-pointer items-center justify-center gap-2 rounded-none py-1.5 text-xs font-semibold transition-colors",
+              "flex cursor-pointer items-center justify-center gap-2 rounded-full py-1.5 text-xs font-semibold transition-colors",
               activeTab === "group"
-                ? "bg-surface text-text shadow-xs"
+                ? "bg-surface text-text"
                 : "text-muted hover:text-text"
             )}
           >
@@ -288,13 +288,13 @@ export function NewChatDialog({
                 </div>
 
                 {searchResults.length > 0 ? (
-                  <div className="border-border bg-surface-2/40 max-h-56 space-y-1 overflow-y-auto rounded-none border p-1.5">
+                  <div className="border-border bg-surface-2/40 max-h-56 space-y-1 overflow-y-auto rounded-xl border p-1.5">
                     {searchResults.map((user) => (
                       <button
                         key={user.id}
                         type="button"
                         onClick={() => setSelectedUser(user)}
-                        className="hover:bg-surface-2 flex w-full cursor-pointer items-center justify-between rounded-none p-2 text-left transition-colors"
+                        className="hover:bg-surface-2 flex w-full cursor-pointer items-center justify-between rounded-lg p-2 text-left transition-colors"
                       >
                         <div className="flex items-center gap-2.5">
                           <UserAvatar
@@ -318,7 +318,7 @@ export function NewChatDialog({
                     ))}
                   </div>
                 ) : userQuery.trim().length >= 2 && !isSearching ? (
-                  <div className="border-border bg-surface-2/30 rounded-none border p-4 text-center">
+                  <div className="border-border bg-surface-2/30 rounded-xl border p-4 text-center">
                     <p className="text-muted text-xs">No users found.</p>
                   </div>
                 ) : null}
@@ -326,7 +326,7 @@ export function NewChatDialog({
             ) : (
               <form onSubmit={handleStartDirect} className="space-y-4">
                 {/* Selected Recipient Card */}
-                <div className="border-border bg-surface-2 flex items-center justify-between rounded-none border p-3">
+                <div className="border-border bg-surface-2 flex items-center justify-between rounded-xl border p-3">
                   <div className="flex items-center gap-2.5">
                     <UserAvatar
                       username={selectedUser.username}
@@ -431,14 +431,14 @@ export function NewChatDialog({
                   <Loader2 className="text-muted h-5 w-5 animate-spin" />
                 </div>
               ) : mutualFollowers.length === 0 ? (
-                <div className="border-border bg-surface-2/40 rounded-none border p-5 text-center">
+                <div className="border-border bg-surface-2/40 rounded-xl border p-5 text-center">
                   <p className="text-muted text-xs">
                     You have no mutual followers yet. Follow back members who
                     follow you to start group chats.
                   </p>
                 </div>
               ) : (
-                <div className="border-border bg-surface-2/40 max-h-48 space-y-1 overflow-y-auto rounded-none border p-1.5">
+                <div className="border-border bg-surface-2/40 max-h-48 space-y-1 overflow-y-auto rounded-xl border p-1.5">
                   {mutualFollowers.map((user) => {
                     const isSelected = selectedMemberIds.includes(user.id);
                     return (
@@ -447,7 +447,7 @@ export function NewChatDialog({
                         type="button"
                         onClick={() => toggleMemberSelection(user.id)}
                         className={cn(
-                          "flex w-full cursor-pointer items-center justify-between rounded-none p-2 text-left transition-colors",
+                          "flex w-full cursor-pointer items-center justify-between rounded-lg p-2 text-left transition-colors",
                           isSelected
                             ? "border-primary/40 bg-primary/10 border"
                             : "hover:bg-surface-2"
@@ -471,7 +471,7 @@ export function NewChatDialog({
 
                         <div
                           className={cn(
-                            "flex h-4 w-4 items-center justify-center rounded-none border transition-colors",
+                            "flex h-4 w-4 items-center justify-center rounded-md border transition-colors",
                             isSelected
                               ? "bg-primary border-primary text-primary-foreground"
                               : "border-border bg-surface"

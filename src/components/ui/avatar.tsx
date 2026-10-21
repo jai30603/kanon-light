@@ -16,6 +16,30 @@ const USER_COLOR_PAIRS = [
   { bg: "bg-surface-2 border-border", text: "text-text" },
 ];
 
+/**
+ * Maps avatar color tokens to theme-safe text classes.
+ * Ensures WCAG AA readable contrast in both Dark and Light modes:
+ * - Lime ("text-primary" / "text-brand-orange") must NEVER render as raw lime text on light surfaces.
+ * - Maps to "text-accent-fg" (Acid-Lime #d8f500 in dark, Deep Olive #3d4c00 in light, > 8.2:1 contrast).
+ * - Maps all other colors to dual-theme classes guaranteeing >= 4.5:1 contrast against surface-2 in both modes.
+ */
+export const AVATAR_COLOR_MAP: Record<string, string> = {
+  "text-primary": "text-accent-fg",
+  "text-brand-orange": "text-accent-fg",
+  "text-cyan": "dark:text-cyan-400 text-cyan-700",
+  "text-amber": "dark:text-amber-400 text-amber-800",
+  "text-rose": "dark:text-rose-400 text-rose-700",
+  "text-emerald": "dark:text-emerald-400 text-emerald-800",
+  "text-blue": "dark:text-blue-400 text-blue-700",
+  "text-indigo": "dark:text-indigo-400 text-indigo-800",
+  "text-fuchsia": "dark:text-fuchsia-400 text-fuchsia-800",
+};
+
+export function getThemeSafeAvatarColor(color?: string | null): string {
+  if (!color) return "text-text";
+  return AVATAR_COLOR_MAP[color] ?? color;
+}
+
 export function getUserColor(identifier: string) {
   let hash = 0;
   for (let i = 0; i < identifier.length; i++) {
@@ -68,8 +92,11 @@ export function UserAvatar({
       .toUpperCase() ||
     "??";
 
-  const colorPair = avatarColor
-    ? { bg: "bg-surface-2 border-border", text: avatarColor }
+  const safeColor = avatarColor
+    ? getThemeSafeAvatarColor(avatarColor)
+    : undefined;
+  const colorPair = safeColor
+    ? { bg: "bg-surface-2 border-border", text: safeColor }
     : getUserColor(displayName);
 
   const sizeClasses = {

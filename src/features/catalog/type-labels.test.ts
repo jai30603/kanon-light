@@ -1,29 +1,25 @@
 import { describe, it, expect } from "vitest";
 import type { MediaType } from "@/lib/types";
+import { TYPE_BADGE_CONFIG } from "@/components/ui/badge";
 
 describe("UI Media Type Labels & Config", () => {
-  const typeConfig: Record<MediaType, { label: string; style: string }> = {
-    anime: {
-      label: "ANIME",
-      style: "bg-[#0B0C10] text-brand-orange border-brand-orange/60",
-    },
-    manhwa: {
-      label: "MANHWA",
-      style: "bg-[#0B0C10] text-cyan border-cyan/60",
-    },
-    manga: {
-      label: "MANGA",
-      style: "bg-[#0B0C10] text-amber border-amber/60",
-    },
-    novel: {
-      label: "NOVEL",
-      style: "bg-surface-2 text-text border-border",
-    },
-  };
+  it("provides uppercase label and neutral token style for novel and all media types", () => {
+    expect(TYPE_BADGE_CONFIG.novel.label).toBe("NOVEL");
+    expect(TYPE_BADGE_CONFIG.novel.style).toContain("bg-surface/90");
+    expect(TYPE_BADGE_CONFIG.novel.style).toContain("text-text");
+    expect(TYPE_BADGE_CONFIG.novel.style).toContain("border-border/80");
 
-  it("provides uppercase label and neutral token style for novel", () => {
-    expect(typeConfig.novel.label).toBe("NOVEL");
-    expect(typeConfig.novel.style).toBe("bg-surface-2 text-text border-border");
+    expect(TYPE_BADGE_CONFIG.anime.label).toBe("ANIME");
+    expect(TYPE_BADGE_CONFIG.manga.label).toBe("MANGA");
+    expect(TYPE_BADGE_CONFIG.manhwa.label).toBe("MANHWA");
+
+    // All media types share neutral styling distinct from verdict colors
+    const allTypes: MediaType[] = ["anime", "manga", "manhwa", "novel"];
+    for (const t of allTypes) {
+      expect(TYPE_BADGE_CONFIG[t].style).not.toContain("verdict");
+      expect(TYPE_BADGE_CONFIG[t].style).not.toContain("danger");
+      expect(TYPE_BADGE_CONFIG[t].style).not.toContain("primary");
+    }
   });
 
   it("correctly identifies reading vs watching status across all 4 media types", () => {

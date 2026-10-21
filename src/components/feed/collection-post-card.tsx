@@ -174,7 +174,7 @@ export function CollectionPostCard({
           <div className="flex items-center gap-2">
             <Link
               href={`/collections/${collection.id}`}
-              className="text-text hover:text-primary font-heading truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
+              className="text-text hover:text-accent-fg font-heading truncate text-sm font-bold tracking-tight transition-colors sm:text-base"
             >
               {collection.name}
             </Link>
@@ -211,7 +211,7 @@ export function CollectionPostCard({
                 <span className="text-muted block font-mono text-[10px] font-semibold tracking-wider uppercase">
                   Featured Title
                 </span>
-                <span className="text-text group-hover:text-primary block truncate text-sm font-bold transition-colors">
+                <span className="text-text group-hover:text-accent-fg block truncate text-sm font-bold transition-colors">
                   {featuredItem.title}
                 </span>
                 <div className="flex items-center gap-2">
@@ -246,7 +246,7 @@ export function CollectionPostCard({
                       showDetails={false}
                       className="h-14 w-full rounded-md shadow-2xs transition-transform duration-200 group-hover:scale-[1.03]"
                     />
-                    <span className="text-text group-hover:text-primary mt-1.5 block truncate text-[11px] font-semibold transition-colors">
+                    <span className="text-text group-hover:text-accent-fg mt-1.5 block truncate text-[11px] font-semibold transition-colors">
                       {item.title}
                     </span>
                   </Link>

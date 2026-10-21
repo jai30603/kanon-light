@@ -66,7 +66,7 @@ export function PlatformFavicon({
   return (
     <div
       className={cn(
-        "border-border/70 bg-surface flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-none border shadow-xs",
+        "border-border/70 bg-surface flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-md border",
         className
       )}
     >

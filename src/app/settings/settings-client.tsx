@@ -297,7 +297,7 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
 
         {/* PROFILE TAB */}
         <TabsContent value="profile">
-          <div className="border-border bg-surface border-l-brand-orange space-y-6 rounded-none border border-l-[3px] p-6">
+          <div className="border-border bg-surface space-y-6 rounded-[var(--radius-card)] border p-6">
             <div className="flex items-start gap-4">
               <UserAvatar
                 name={displayName || user.username}
@@ -420,7 +420,7 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
         {/* ACCOUNT TAB */}
         <TabsContent value="account" className="space-y-6">
           {/* Email Change */}
-          <div className="border-border bg-surface border-l-brand-orange space-y-4 rounded-none border border-l-[3px] p-6">
+          <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-6">
             <h2 className="text-text text-sm font-semibold">Email Address</h2>
             <p className="text-text-secondary text-xs">
               Current email:{" "}
@@ -454,7 +454,7 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
           </div>
 
           {/* Password Change */}
-          <div className="border-border bg-surface border-l-brand-orange space-y-4 rounded-none border border-l-[3px] p-6">
+          <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-6">
             <h2 className="text-text text-sm font-semibold">Change Password</h2>
             <form
               onSubmit={handleChangePassword}
@@ -516,7 +516,7 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
           </div>
 
           {/* Global Logout */}
-          <div className="border-border bg-surface border-l-brand-orange flex flex-col justify-between gap-4 rounded-none border border-l-[3px] p-6 sm:flex-row sm:items-center">
+          <div className="border-border bg-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-6 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-text text-sm font-semibold">
                 Active Sessions
@@ -538,7 +538,7 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
           </div>
 
           {/* Danger Zone: Account Deletion */}
-          <div className="border-danger/40 bg-danger/5 border-l-danger space-y-4 rounded-none border border-l-[3px] p-6">
+          <div className="border-danger/40 bg-danger/5 space-y-4 rounded-[var(--radius-card)] border p-6">
             <div className="text-danger flex items-center gap-2">
               <AlertTriangle className="h-5 w-5" />
               <h2 className="text-sm font-bold">Danger Zone: Delete Account</h2>
@@ -602,7 +602,7 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
 
         {/* PRIVACY TAB */}
         <TabsContent value="privacy">
-          <div className="border-border bg-surface border-l-brand-orange space-y-6 rounded-none border border-l-[3px] p-6">
+          <div className="border-border bg-surface space-y-6 rounded-[var(--radius-card)] border p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <h2 className="text-text text-sm font-semibold">
@@ -622,7 +622,7 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
                   onChange={(e) => handleUpdatePrivacy(e.target.checked)}
                   className="peer sr-only"
                 />
-                <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground h-6 w-11 rounded-none border peer-focus:outline-none after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-none after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+                <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
               </label>
             </div>
           </div>

@@ -655,7 +655,7 @@ export function TitleClientView({
                   <DialogContent className="border-border bg-surface max-w-4xl p-2 sm:p-4">
                     <DialogHeader className="px-2 pt-1 pb-2 text-left">
                       <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-                        <Tv className="text-brand-orange h-4 w-4" />
+                        <Tv className="text-accent-fg h-4 w-4" />
                         <span>{title.title} — Official Trailer</span>
                       </DialogTitle>
                     </DialogHeader>

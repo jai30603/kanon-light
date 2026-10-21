@@ -28,7 +28,7 @@ export function AdminNav() {
   return (
     <nav className="border-border bg-surface flex flex-wrap items-center gap-1 border-b px-4 py-2 sm:px-6">
       <div className="border-border/60 mr-4 flex items-center gap-2 border-r py-1 pr-3">
-        <ShieldCheck className="text-primary h-4 w-4" />
+        <ShieldCheck className="text-accent-fg h-4 w-4" />
         <span className="font-heading text-text text-xs font-bold tracking-wider uppercase">
           Admin Console
         </span>
@@ -46,7 +46,7 @@ export function AdminNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-none px-3 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                 isActive
                   ? "bg-primary text-primary-foreground font-semibold"
                   : "text-muted hover:text-text hover:bg-surface-2"

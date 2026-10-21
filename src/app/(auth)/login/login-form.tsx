@@ -68,7 +68,7 @@ export function LoginForm() {
       {state?.error && (
         <div
           role="alert"
-          className="border-danger/30 bg-danger/10 text-danger flex items-center gap-2 rounded-none border p-3 text-xs"
+          className="border-danger/30 bg-danger/10 text-danger flex items-center gap-2 rounded-xl border p-3 text-xs"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{state.error}</span>
@@ -111,7 +111,7 @@ export function LoginForm() {
           </label>
           <Link
             href="/forgot-password"
-            className="text-primary text-[11px] hover:underline"
+            className="text-accent-fg text-[11px] hover:underline"
           >
             Forgot password?
           </Link>
@@ -172,7 +172,7 @@ export function LoginForm() {
         Don&apos;t have an account?{" "}
         <Link
           href="/signup"
-          className="text-primary font-medium hover:underline"
+          className="text-accent-fg font-medium hover:underline"
         >
           Sign up
         </Link>

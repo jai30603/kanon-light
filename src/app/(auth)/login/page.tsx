@@ -12,7 +12,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="bg-surface-2 h-64 animate-pulse rounded-none" />
+        <div className="bg-surface-2 h-64 animate-pulse rounded-[var(--radius-card)]" />
       }
     >
       <LoginForm />

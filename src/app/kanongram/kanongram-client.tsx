@@ -381,7 +381,7 @@ export function KanongramClient({
               transition={{ type: "spring", stiffness: 500, damping: 15 }}
               className="relative z-10 shrink-0"
             >
-              <Rss className="text-primary h-3.5 w-3.5" />
+              <Rss className="text-accent-fg h-3.5 w-3.5" />
             </motion.div>
             <span className="relative z-10">Community</span>
           </button>
@@ -412,7 +412,7 @@ export function KanongramClient({
               transition={{ type: "spring", stiffness: 500, damping: 15 }}
               className="relative z-10 shrink-0"
             >
-              <Newspaper className="text-primary h-3.5 w-3.5" />
+              <Newspaper className="text-accent-fg h-3.5 w-3.5" />
             </motion.div>
             <span className="relative z-10">News</span>
           </button>
@@ -474,7 +474,7 @@ export function KanongramClient({
               transition={{ type: "spring", stiffness: 500, damping: 15 }}
               className="relative z-10 shrink-0"
             >
-              <Tv className="text-primary h-3.5 w-3.5" />
+              <Tv className="text-accent-fg h-3.5 w-3.5" />
             </motion.div>
             <span className="relative z-10">Trailers</span>
             {newReleases && newReleases.length > 0 && (
@@ -508,11 +508,11 @@ export function KanongramClient({
               transition={{ type: "spring", stiffness: 500, damping: 15 }}
               className="relative z-10 shrink-0"
             >
-              <MessageCircle className="text-primary h-3.5 w-3.5" />
+              <MessageCircle className="text-accent-fg h-3.5 w-3.5" />
             </motion.div>
             <span className="relative z-10">Chats</span>
             {initialRequests.length > 0 ? (
-              <span className="border-primary/40 bg-primary/15 text-primary py-0.2 relative z-10 rounded-full px-1.5 font-mono text-[8px] font-bold">
+              <span className="border-accent-fg/40 bg-accent-soft text-accent-fg py-0.2 relative z-10 rounded-full px-1.5 font-mono text-[8px] font-bold">
                 {initialRequests.length}
               </span>
             ) : (
@@ -639,8 +639,8 @@ export function KanongramClient({
 
               {/* Post Feed List */}
               {filteredPosts.length === 0 ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border border-dashed p-12 text-center">
-                  <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-none">
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center">
+                  <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-2xl">
                     <MessageSquare className="h-6 w-6" />
                   </div>
                   <h3 className="font-heading text-text text-base font-bold">
@@ -721,7 +721,7 @@ export function KanongramClient({
                         <PressableCard
                           key={post.id}
                           elevation="sm"
-                          className="rounded-none"
+                          className="rounded-[var(--radius-card)]"
                         >
                           {cardContent}
                         </PressableCard>
@@ -759,10 +759,10 @@ export function KanongramClient({
           {activeTab === "news" && (
             <div className="space-y-6">
               {/* Header Bar with Sub-tabs and Submit News CTA */}
-              <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-none border p-3.5 sm:flex-row sm:items-center">
+              <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 sm:flex-row sm:items-center">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <Newspaper className="text-brand-orange h-4 w-4" />
+                    <Newspaper className="text-accent-fg h-4 w-4" />
                     <span className="text-text-secondary font-mono text-xs font-medium">
                       Industry & Community Dispatches
                     </span>
@@ -793,14 +793,14 @@ export function KanongramClient({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                   {/* News Subtab Filter Pills */}
-                  <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-none border p-0.5">
+                  <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-full border p-1">
                     <button
                       type="button"
                       onClick={() => setNewsFilter("all")}
                       className={cn(
-                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
+                        "cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         newsFilter === "all"
-                          ? "bg-surface text-text shadow-xs"
+                          ? "bg-surface text-text"
                           : "text-muted hover:text-text"
                       )}
                     >
@@ -810,9 +810,9 @@ export function KanongramClient({
                       type="button"
                       onClick={() => setNewsFilter("aggregated")}
                       className={cn(
-                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
+                        "cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         newsFilter === "aggregated"
-                          ? "bg-surface text-text shadow-xs"
+                          ? "bg-surface text-text"
                           : "text-muted hover:text-text"
                       )}
                     >
@@ -822,9 +822,9 @@ export function KanongramClient({
                       type="button"
                       onClick={() => setNewsFilter("community")}
                       className={cn(
-                        "cursor-pointer rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
+                        "cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         newsFilter === "community"
-                          ? "bg-surface text-text shadow-xs"
+                          ? "bg-surface text-text"
                           : "text-muted hover:text-text"
                       )}
                     >
@@ -838,15 +838,15 @@ export function KanongramClient({
                           loadPendingSubmissions();
                         }}
                         className={cn(
-                          "flex cursor-pointer items-center gap-1 rounded-none px-2.5 py-1 text-xs font-semibold transition-colors",
+                          "flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                           newsFilter === "pending"
-                            ? "bg-surface text-text shadow-xs"
+                            ? "bg-surface text-text"
                             : "text-muted hover:text-text"
                         )}
                       >
                         <span>Review Queue</span>
                         {pendingNews.length > 0 && (
-                          <span className="border-amber/40 bg-amber/20 text-amber py-0.2 rounded-none px-1 font-mono text-[9px] font-bold">
+                          <span className="border-amber/40 bg-amber/20 text-amber py-0.2 rounded-full px-1.5 font-mono text-[9px] font-bold">
                             {pendingNews.length}
                           </span>
                         )}
@@ -880,8 +880,8 @@ export function KanongramClient({
 
               {/* News Items List */}
               {isLoadingPending && newsFilter === "pending" ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border p-12 text-center shadow-xs">
-                  <Loader2 className="text-brand-orange mb-3 h-8 w-8 animate-spin" />
+                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border p-12 text-center">
+                  <Loader2 className="text-accent-fg mb-3 h-8 w-8 animate-spin" />
                   <h4 className="text-text text-sm font-semibold">
                     Loading Review Queue...
                   </h4>
@@ -890,7 +890,7 @@ export function KanongramClient({
                   </p>
                 </div>
               ) : displayedNews.length === 0 ? (
-                <div className="border-border bg-surface rounded-none border p-12 text-center shadow-xs">
+                <div className="border-border bg-surface rounded-[var(--radius-card)] border p-12 text-center">
                   <Newspaper className="text-muted mx-auto mb-3 h-8 w-8" />
                   <h4 className="text-text text-sm font-semibold">
                     {newsFilter === "pending"
@@ -932,7 +932,7 @@ export function KanongramClient({
                     size="sm"
                     onClick={handleLoadMoreNews}
                     disabled={isLoadingMoreNews}
-                    className="border-border bg-surface text-text hover:bg-surface-2 rounded-none px-6 text-xs font-semibold"
+                    className="border-border bg-surface text-text hover:bg-surface-2 rounded-full px-6 text-xs font-semibold"
                   >
                     {isLoadingMoreNews ? (
                       <>
@@ -964,7 +964,7 @@ export function KanongramClient({
           {activeTab === "people" && (
             <div className="space-y-4">
               {/* Search Input Bar */}
-              <div className="border-border bg-surface rounded-none border p-4 shadow-xs">
+              <div className="border-border bg-surface-2 rounded-[var(--radius-card)] border p-4 shadow-xs">
                 <div className="relative flex items-center">
                   <Search className="text-muted pointer-events-none absolute left-3.5 h-4 w-4" />
                   <input
@@ -972,7 +972,7 @@ export function KanongramClient({
                     value={peopleQuery}
                     onChange={(e) => handlePeopleInputChange(e.target.value)}
                     placeholder="Search members by username or display name..."
-                    className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-primary focus:ring-primary/20 w-full rounded-none border py-2.5 pr-4 pl-10 text-sm transition-colors focus:ring-2 focus:outline-none"
+                    className="border-border bg-surface text-text placeholder:text-muted focus:border-accent-fg focus:ring-ring/40 w-full rounded-full border py-2.5 pr-4 pl-10 text-sm transition-colors focus:ring-2 focus:outline-none"
                   />
                   {isSearchingPeople && (
                     <Loader2 className="text-muted absolute right-3.5 h-4 w-4 animate-spin" />
@@ -982,8 +982,8 @@ export function KanongramClient({
 
               {/* People Results / Guidance */}
               {!hasSearchedPeople || peopleQuery.trim().length < 2 ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border border-dashed p-10 text-center">
-                  <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-none">
+                <div className="border-border bg-surface-2/40 flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-10 text-center">
+                  <div className="bg-surface border-border text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border shadow-xs">
                     <Users className="h-5 w-5" />
                   </div>
                   <h3 className="font-heading text-text text-sm font-bold">
@@ -995,8 +995,8 @@ export function KanongramClient({
                   </p>
                 </div>
               ) : peopleResults.length === 0 && !isSearchingPeople ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-none border border-dashed p-10 text-center">
-                  <div className="bg-surface-2 text-muted mb-3 flex h-10 w-10 items-center justify-center rounded-none">
+                <div className="border-border bg-surface-2/40 flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-10 text-center">
+                  <div className="bg-surface border-border text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border shadow-xs">
                     <Search className="h-5 w-5" />
                   </div>
                   <h3 className="font-heading text-text text-base font-bold">
@@ -1018,11 +1018,11 @@ export function KanongramClient({
                       <PressableCard
                         key={user.id}
                         elevation="sm"
-                        className="rounded-none"
+                        className="rounded-[var(--radius-card)]"
                       >
                         <Link
                           href={`/u/${user.username}`}
-                          className="border-border bg-surface hover:border-primary/50 hover:bg-surface-2/40 group flex h-full items-center justify-between gap-3.5 rounded-none border p-4 shadow-xs transition-all"
+                          className="border-border bg-surface-2 hover:border-primary/50 hover:bg-surface-2/80 group flex h-full items-center justify-between gap-3.5 rounded-[var(--radius-card)] border p-4 shadow-xs transition-all"
                         >
                           <div className="flex min-w-0 items-center gap-3.5">
                             <UserAvatar
@@ -1032,12 +1032,12 @@ export function KanongramClient({
                             />
                             <div className="min-w-0 space-y-0.5">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-text group-hover:text-primary truncate text-sm font-bold transition-colors">
+                                <span className="text-text group-hover:text-accent-fg truncate text-sm font-bold transition-colors">
                                   {user.displayName || user.username}
                                 </span>
                                 {user.isPrivate && (
                                   <span
-                                    className="border-border/80 bg-surface-2 text-muted py-0.2 inline-flex items-center gap-1 rounded-none border px-1.5 font-mono text-[9px]"
+                                    className="border-border/80 bg-surface text-muted py-0.2 inline-flex items-center gap-1 rounded-full border px-2 font-mono text-[9px]"
                                     title="Private profile"
                                   >
                                     <Lock className="h-2.5 w-2.5" />
@@ -1062,7 +1062,7 @@ export function KanongramClient({
                             </div>
                           </div>
 
-                          <ArrowRight className="text-muted group-hover:text-primary h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                          <ArrowRight className="text-muted group-hover:text-accent-fg h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
                         </Link>
                       </PressableCard>
                     ))}
@@ -1124,7 +1124,7 @@ export function KanongramClient({
           }
           setIsCreateOpen(true);
         }}
-        className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary/40 focus:ring-primary/50 fixed right-5 bottom-20 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border shadow-xl transition-transform hover:scale-105 focus:ring-2 focus:outline-none active:scale-95 sm:hidden"
+        className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary/40 focus:ring-ring/50 fixed right-5 bottom-20 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border shadow-xl transition-transform hover:scale-105 focus:ring-2 focus:outline-none active:scale-95 sm:hidden"
         aria-label="Create new post"
       >
         <Plus className="h-6 w-6" />

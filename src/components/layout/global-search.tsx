@@ -240,7 +240,7 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
                       onClick={() => handleSelect(title.slug)}
                       onMouseEnter={() => setSelectedIndex(idx)}
                       className={cn(
-                        "group focus-visible:ring-primary flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 rounded-xl p-2 text-left transition-colors focus-visible:ring-1 focus-visible:outline-none",
+                        "group focus-visible:ring-ring flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 rounded-xl p-2 text-left transition-colors focus-visible:ring-1 focus-visible:outline-none",
                         isSelected
                           ? "bg-surface-2 text-text"
                           : "hover:bg-surface-2/60 text-text-secondary"

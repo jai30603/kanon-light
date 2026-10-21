@@ -142,7 +142,7 @@ export function PostCardShell({
               size="sm"
             />
             <div className="min-w-0">
-              <span className="text-text group-hover:text-primary block truncate text-xs font-semibold transition-colors">
+              <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors">
                 {author.displayName || author.username}
               </span>
               <span className="text-muted block truncate font-mono text-[10px]">
@@ -209,7 +209,7 @@ export function PostCardShell({
             {footerCta && (
               <Link
                 href={footerCta.href}
-                className="border-border/80 bg-surface-2/70 text-text hover:text-primary hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors"
+                className="border-border/80 bg-surface-2/70 text-text hover:text-accent-fg hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors"
               >
                 <span>{footerCta.label}</span>
                 {footerCta.icon || <ArrowRight className="h-3.5 w-3.5" />}
