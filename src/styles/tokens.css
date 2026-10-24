@@ -6,19 +6,19 @@
   --elevated: #1e1e23;
   --border: #26262b;
 
-  /* Accent (Acid Lime — Single Accent System) */
-  --primary: #d8f500;
-  --primary-hover: #c6e200;
+  /* Accent (Mint — Single Accent System) */
+  --primary: #2ef2a8;
+  --primary-hover: #1fd992;
   --primary-foreground: #0d0d0e;
-  --primary-subtle: rgba(216, 245, 0, 0.12);
-  --accent-soft: rgba(216, 245, 0, 0.12);
-  --accent-fg: #d8f500;
-  --ring: #d8f500;
+  --primary-subtle: rgba(46, 242, 168, 0.12);
+  --accent-soft: rgba(46, 242, 168, 0.12);
+  --accent-fg: #2ef2a8;
+  --ring: #2ef2a8;
 
-  /* Brand backward-compatibility mapping to acid lime */
-  --brand-orange: #d8f500;
+  /* Brand backward-compatibility mapping to mint */
+  --brand-orange: #2ef2a8;
   --brand-red: #c54646;
-  --brand-gradient: #d8f500;
+  --brand-gradient: #2ef2a8;
 
   /* Fixed Verdict Tier Colors (DO NOT REUSE FOR ANY OTHER MEANING) */
   --verdict-skip: #c54646;
@@ -33,17 +33,17 @@
   --rose: #c04e68;
 
   /* Semantic status & soft pill tokens (WCAG AA >= 4.5:1 compliant) */
-  --success: #22c55e;
-  --success-subtle: rgba(34, 197, 94, 0.15);
+  --success: #84cc16;
+  --success-subtle: rgba(132, 204, 22, 0.15);
   --danger: #f87171;
   --danger-subtle: rgba(239, 68, 68, 0.12);
   --warning: #f59e0b;
   --warning-subtle: rgba(245, 158, 11, 0.15);
 
   /* Distinct Post Type Colors (Strictly independent and far from the 4 Verdict Colors) */
-  --post-review: #d8f500;
+  --post-review: #2ef2a8;
   --post-verdict: #3b82f6;
-  --post-collection: #059669;
+  --post-collection: #eab308;
   --post-badge: #d946ef;
   --post-text: #94a3b8;
 
@@ -97,18 +97,18 @@ html:not(.dark) {
   --elevated: #ffffff;
   --border: #e2e2df;
 
-  /* Accent (Acid Lime as FILL with dark text; deep olive #3D4C00 as FOREGROUND/RING on white) */
-  --primary: #d8f500;
-  --primary-hover: #c6e200;
+  /* Accent (Mint as FILL with dark text; deep mint #06684A as FOREGROUND/RING on white) */
+  --primary: #2ef2a8;
+  --primary-hover: #1fd992;
   --primary-foreground: #0d0d0e;
-  --primary-subtle: rgba(216, 245, 0, 0.18);
-  --accent-soft: rgba(216, 245, 0, 0.18);
-  --accent-fg: #3d4c00;
-  --ring: #3d4c00;
+  --primary-subtle: rgba(46, 242, 168, 0.18);
+  --accent-soft: rgba(46, 242, 168, 0.18);
+  --accent-fg: #06684a;
+  --ring: #06684a;
 
-  --brand-orange: #d8f500;
+  --brand-orange: #2ef2a8;
   --brand-red: #c54646;
-  --brand-gradient: #d8f500;
+  --brand-gradient: #2ef2a8;
 
   /* Fixed Verdict Tier Colors (DO NOT REUSE FOR ANY OTHER MEANING) */
   --verdict-skip: #c54646;
@@ -122,19 +122,19 @@ html:not(.dark) {
   --rose: #a83b55;
 
   /* Semantic status & soft pill tokens (WCAG AA compliant against white & tinted soft bgs) */
-  --success: #166534;
-  --success-subtle: rgba(22, 101, 52, 0.08);
+  --success: #3f6212;
+  --success-subtle: rgba(63, 98, 18, 0.10);
   --danger: #b91c1c;
   --danger-subtle: rgba(185, 28, 28, 0.08);
   --warning: #92400e;
   --warning-subtle: rgba(146, 64, 14, 0.08);
 
   /* Distinct Post Type Colors */
-  --post-review: #3d4c00;
+  --post-review: #06684a;
   --post-verdict: #1d4ed8;
-  --post-collection: #047857;
+  --post-collection: #854d0e;
   --post-badge: #a21caf;
-  --post-text: #64748b;
+  --post-text: #475569;
 
   --text: #0d0d0e;
   --text-secondary: #55555c;
@@ -181,17 +181,17 @@ html:not(.dark) {
   --elevated: #1e1e23;
   --border: #26262b;
 
-  --primary: #d8f500;
-  --primary-hover: #c6e200;
+  --primary: #2ef2a8;
+  --primary-hover: #1fd992;
   --primary-foreground: #0d0d0e;
-  --primary-subtle: rgba(216, 245, 0, 0.12);
-  --accent-soft: rgba(216, 245, 0, 0.12);
-  --accent-fg: #d8f500;
-  --ring: #d8f500;
+  --primary-subtle: rgba(46, 242, 168, 0.12);
+  --accent-soft: rgba(46, 242, 168, 0.12);
+  --accent-fg: #2ef2a8;
+  --ring: #2ef2a8;
 
-  --brand-orange: #d8f500;
+  --brand-orange: #2ef2a8;
   --brand-red: #c54646;
-  --brand-gradient: #d8f500;
+  --brand-gradient: #2ef2a8;
 
   /* Fixed Verdict Tier Colors */
   --verdict-skip: #c54646;
@@ -204,14 +204,14 @@ html:not(.dark) {
   --amber: #c87a1e;
   --rose: #c04e68;
 
-  --success: #22c55e;
-  --success-subtle: rgba(34, 197, 94, 0.15);
+  --success: #84cc16;
+  --success-subtle: rgba(132, 204, 22, 0.15);
   --danger: #c54646;
   --danger-subtle: rgba(197, 70, 70, 0.15);
 
-  --post-review: #d8f500;
+  --post-review: #2ef2a8;
   --post-verdict: #3b82f6;
-  --post-collection: #059669;
+  --post-collection: #eab308;
   --post-badge: #d946ef;
   --post-text: #94a3b8;
 
@@ -259,13 +259,13 @@ html:not(.dark) {
   --elevated: #1e1e23 !important;
   --border: #26262b !important;
 
-  --primary: #d8f500 !important;
-  --primary-hover: #c6e200 !important;
+  --primary: #2ef2a8 !important;
+  --primary-hover: #1fd992 !important;
   --primary-foreground: #0d0d0e !important;
-  --primary-subtle: rgba(216, 245, 0, 0.12) !important;
-  --accent-soft: rgba(216, 245, 0, 0.12) !important;
-  --accent-fg: #d8f500 !important;
-  --ring: #d8f500 !important;
+  --primary-subtle: rgba(46, 242, 168, 0.12) !important;
+  --accent-soft: rgba(46, 242, 168, 0.12) !important;
+  --accent-fg: #2ef2a8 !important;
+  --ring: #2ef2a8 !important;
 
   --text: #f2f2f3 !important;
   --text-secondary: #a1a1a8 !important;
@@ -284,5 +284,6 @@ html:not(.dark) {
 
 .export-theme .export-accent,
 .export-theme .text-accent-fg {
-  color: #d8f500 !important;
+  color: #2ef2a8 !important;
 }
+

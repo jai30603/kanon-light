@@ -6,9 +6,9 @@ import {
 import { AVATAR_COLOR_TOKENS } from "@/lib/validation/auth";
 
 describe("Avatar Contrast & Theme Safety", () => {
-  it("never allows raw lime to render as text on light surfaces for any avatar token", () => {
-    // text-primary in light mode is Acid-Lime (#D8F500), which fails contrast on light surfaces.
-    // It must map to text-accent-fg (which evaluates to deep olive #3D4C00 in light mode, > 8.2:1 contrast).
+  it("never allows raw mint to render as text on light surfaces for any avatar token", () => {
+    // text-primary in light mode is Mint (#2EF2A8), which fails contrast on light surfaces.
+    // It must map to text-accent-fg (which evaluates to deep mint #06684A in light mode, > 6.8:1 contrast).
     expect(getThemeSafeAvatarColor("text-primary")).toBe("text-accent-fg");
     expect(getThemeSafeAvatarColor("text-brand-orange")).toBe("text-accent-fg");
   });
@@ -18,7 +18,7 @@ describe("Avatar Contrast & Theme Safety", () => {
       const mappedClass = getThemeSafeAvatarColor(token);
       expect(mappedClass).toBeDefined();
 
-      // Ensure no token maps back to an unsafe single raw-lime text class
+      // Ensure no token maps back to an unsafe single raw-mint text class
       expect(mappedClass).not.toBe("text-primary");
       expect(mappedClass).not.toBe("text-brand-orange");
 

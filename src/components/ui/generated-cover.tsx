@@ -41,9 +41,9 @@ function hashString(str: string): number {
 const COVER_PALETTES = [
   {
     gradient:
-      "radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--primary) 34%, transparent) 0%, transparent 65%), linear-gradient(145deg, #181a0a 0%, #0c0d07 50%, #131408 100%)",
+      "radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--primary) 34%, transparent) 0%, transparent 65%), linear-gradient(145deg, #091a14 0%, #050e0b 50%, #071510 100%)",
     accentBorder: "color-mix(in srgb, var(--primary) 30%, var(--border))",
-    patternColor: "rgba(216, 245, 0, 0.08)",
+    patternColor: "rgba(46, 242, 168, 0.08)",
   },
   {
     gradient:
@@ -101,9 +101,9 @@ const COVER_PALETTES = [
   },
   {
     gradient:
-      "radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--primary) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1b1c08 0%, #0e0e04 60%, #131407 100%)",
+      "radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--primary) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #091a14 0%, #050e0b 60%, #071510 100%)",
     accentBorder: "color-mix(in srgb, var(--primary) 28%, var(--border))",
-    patternColor: "rgba(216, 245, 0, 0.08)",
+    patternColor: "rgba(46, 242, 168, 0.08)",
   },
   {
     gradient:
