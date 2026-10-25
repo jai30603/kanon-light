@@ -10,8 +10,9 @@ import {
   AlertTriangle,
   Trash2,
   Newspaper,
-  ShieldCheck,
 } from "lucide-react";
+
+import { BrandMark } from "@/components/ui/brand-mark";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -27,8 +28,8 @@ export function AdminNav() {
 
   return (
     <nav className="border-border bg-surface flex flex-wrap items-center gap-1 border-b px-4 py-2 sm:px-6">
-      <div className="border-border/60 mr-4 flex items-center gap-2 border-r py-1 pr-3">
-        <ShieldCheck className="text-accent-fg h-4 w-4" />
+      <div className="border-border/60 mr-4 flex items-center gap-2.5 border-r py-1 pr-3">
+        <BrandMark size={20} />
         <span className="font-heading text-text text-xs font-bold tracking-wider uppercase">
           Admin Console
         </span>

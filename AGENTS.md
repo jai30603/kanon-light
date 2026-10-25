@@ -138,11 +138,29 @@ To swap the brand accent (e.g. from Mint to another color), edit only the accent
   - In light mode, match `--accent-fg` (e.g. `#06684A`) to guarantee sharp focus visibility on light backgrounds.
 - Do NOT edit verdict colors (`--verdict-skip`, `--verdict-decent`, `--verdict-recommended`, `--verdict-masterpiece`), which stay strictly independent.
 
+### Brand Assets & Logo System (`public/brand/`)
+
+The Kanon Light brand identity uses a geometric emblem consisting of a ring with sunburst rays and an anchor stem:
+
+- **Files in `public/brand/`**:
+  - `logo-mark.svg`: Canonical mark for dark backgrounds (`--accent-fg` rays/ring + `--text` stem).
+  - `logo-mark-light.svg`: Mark for light backgrounds (`--accent-fg` rays/ring + `--text` stem).
+  - `logo-mark-mono.svg`: Monochrome variant (`currentColor`).
+  - `favicon-mark.svg`: Simplified 3-ray geometry with thicker strokes for small sizes (<= 32px).
+  - `app-icon.svg`: Rounded dark square app icon.
+- **Application Assets**:
+  - `src/app/favicon.ico` (multi-res 16, 32, 48), `public/apple-touch-icon.png` (180x180), and `public/og-image.png` (1200x630 dark background).
+- **Component Usage**:
+  - `<BrandMark size={...} variant="auto" | "dark" | "light" | "mono" />`: Inline SVG renderer with zero hydration flash using CSS tokens (`var(--accent-fg)` and `var(--text)`).
+  - **The 32px Rule**: For rendered sizes <= 32px (e.g. tablet icon rail, browser favicons, admin headers), `<BrandMark />` automatically switches to the simplified 3-ray geometry (`favicon-mark.svg`) for legibility. Full 6-ray mark is strictly for > 32px.
+  - `<BrandLogo />`: Primary lockup combining `<BrandMark />` with "KANON" wordmark in `font-display` and "LIGHT" in `text-accent-fg`. Used in desktop sidebar, mobile header, auth screens, 404/loading pages, and verdict export cards (`markVariant="dark"` inside `.export-theme`).
+  - **Kanongram Squircle Isolation**: The legacy squircle (`/kanongram-logo.png`) is strictly restricted to the Kanongram social section. It is NEVER used as the main app emblem.
+
 ---
 
 ## 4. Component Inventory (`src/components/`)
 
-- **Primitives (`src/components/ui/`)**: `BrandLogo`, `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge` (solid dark base `#0B0C10` with high contrast against all cover palettes), `VerdictBadge` (distinct rounded pill with colored indicator dot and label), `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`, `SampleDataNote` (centralized mock preview indicator).
+- **Primitives (`src/components/ui/`)**: `BrandMark`, `BrandLogo`, `Button`, `IconButton`, `Input`, `Textarea`, `Tabs`, `Badge`, `TypeBadge` (solid dark base `#0B0C10` with high contrast against all cover palettes), `VerdictBadge` (distinct rounded pill with colored indicator dot and label), `RatingBadge`, `GenreChip`, `Card`, `Dialog`, `Popover`, `DropdownMenu`, `Tooltip`, `Skeleton`, `UserAvatar` (initials with deterministic token color), `Toast`, `EmptyState`, `Pagination`, `LoadMore`, `SegmentedControl`, `SampleDataNote` (centralized mock preview indicator).
 - **Domain Components (`src/components/ui/`)**:
   - `TitleCard`: CSS gradient poster placeholder, metadata, hover lift.
   - `TitleRow` & `TitleGrid`: Responsive carousel row with navigation buttons and multi-column grid.
@@ -152,9 +170,9 @@ To swap the brand accent (e.g. from Mint to another color), edit only the accent
   - `ReviewCard`: Review card with spoiler blur toggle, like counter, and a11y screen-reader protection.
 - **Feed Components (`src/components/feed/`)**:
   - `PostCardShell`: Standardized outer wrapper enforcing the unified 3-part layout (Header row with author + time + `PostTypeBadge`, Content area, and Footer row with `LikeButton`, `SharePostDialog`, and CTA). Uses rounded 20px card frame and distinct pill badge chips (no left-border stripes):
-    - Review: `PostTypeBadge` with lime pill
+    - Review: `PostTypeBadge` with mint pill
     - Verdict Share: `PostTypeBadge` with blue pill
-    - Collection Share: `PostTypeBadge` with emerald pill
+    - Collection Share: `PostTypeBadge` with warm gold pill
     - Badge: `PostTypeBadge` with magenta pill
     - Text Post: `PostTypeBadge` with slate pill
   - `ReviewPostCard`: Unified left-aligned thumbnail lockup (poster on left with title, `TypeBadge`, year, and `VerdictBadge` on right), with review body text directly rendered in the content area with zero secondary/double-nested borders.

@@ -41,9 +41,28 @@ export const metadata: Metadata = {
   description:
     "Track your anime, manga, and manhwa library, share ratings and reviews, and connect with fellow fans.",
   icons: {
-    icon: "/icon.png",
+    icon: [
+      { url: "/brand/favicon-mark.svg", type: "image/svg+xml" },
+      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+    ],
     shortcut: "/favicon.ico",
-    apple: "/icon.png",
+    apple: "/apple-touch-icon.png",
+  },
+  openGraph: {
+    title: "Kanon Light — Social Media for Anime, Manga & Manhwa Fans",
+    description:
+      "Track your anime, manga, and manhwa library, share ratings and reviews, and connect with fellow fans.",
+    siteName: "Kanon Light",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Kanon Light",
+      },
+    ],
+    locale: "en_US",
+    type: "website",
   },
 };
 

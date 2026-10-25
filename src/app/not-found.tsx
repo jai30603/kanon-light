@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Compass, Sparkles } from "lucide-react";
+import { Compass } from "lucide-react";
+import { BrandMark } from "@/components/ui/brand-mark";
 
 export default function NotFound() {
   return (
     <div className="bg-background flex flex-1 items-center justify-center px-4 py-20 text-center">
       <div className="max-w-md space-y-4">
-        <div className="bg-accent-soft border-accent-fg/30 text-accent-fg mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border shadow-xs">
-          <Sparkles className="h-7 w-7" />
+        <div className="bg-accent-soft border-accent-fg/30 mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border shadow-xs">
+          <BrandMark size={36} />
         </div>
 
         <div className="space-y-1">

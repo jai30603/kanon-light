@@ -123,7 +123,7 @@ html:not(.dark) {
 
   /* Semantic status & soft pill tokens (WCAG AA compliant against white & tinted soft bgs) */
   --success: #3f6212;
-  --success-subtle: rgba(63, 98, 18, 0.10);
+  --success-subtle: rgba(63, 98, 18, 0.1);
   --danger: #b91c1c;
   --danger-subtle: rgba(185, 28, 28, 0.08);
   --warning: #92400e;
@@ -286,4 +286,3 @@ html:not(.dark) {
 .export-theme .text-accent-fg {
   color: #2ef2a8 !important;
 }
-

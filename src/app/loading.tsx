@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { BrandMark } from "@/components/ui/brand-mark";
 
 export default function Loading() {
   return (
@@ -6,9 +7,12 @@ export default function Loading() {
       <div className="mx-auto max-w-7xl space-y-10">
         {/* Hero Banner Skeleton */}
         <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-6 sm:p-10">
-          <div className="flex gap-2">
-            <Skeleton className="h-6 w-24" />
-            <Skeleton className="h-6 w-16" />
+          <div className="flex items-center gap-3">
+            <BrandMark size={28} className="animate-pulse opacity-80" />
+            <div className="flex gap-2">
+              <Skeleton className="h-6 w-24" />
+              <Skeleton className="h-6 w-16" />
+            </div>
           </div>
           <Skeleton className="h-10 w-3/4 max-w-md" />
           <Skeleton className="h-16 w-full max-w-xl" />

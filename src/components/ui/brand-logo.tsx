@@ -1,13 +1,15 @@
-import * as React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "./brand-mark";
+
+export { BrandMark } from "./brand-mark";
 
 export interface BrandLogoProps {
   size?: "sm" | "md" | "lg";
   withTagline?: boolean;
   href?: string;
   className?: string;
+  markVariant?: "auto" | "dark" | "light" | "mono";
 }
 
 export function BrandLogo({
@@ -15,12 +17,19 @@ export function BrandLogo({
   withTagline = false,
   href = "/",
   className,
+  markVariant = "auto",
 }: BrandLogoProps) {
   // Sizing definitions
-  const markDimensions = {
+  const pixelSizes = {
+    sm: 24,
+    md: 32,
+    lg: 44,
+  }[size];
+
+  const markContainerClasses = {
     sm: "h-6 w-6",
-    md: "h-7 w-7 sm:h-8 sm:w-8",
-    lg: "h-10 w-10",
+    md: "h-8 w-8",
+    lg: "h-11 w-11",
   }[size];
 
   const kanonTextClasses = {
@@ -48,16 +57,12 @@ export function BrandLogo({
         <div
           className={cn(
             "relative flex shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-105",
-            markDimensions
+            markContainerClasses
           )}
         >
-          <Image
-            src="/kanongram-logo.png"
-            alt="Kanon Light Emblem"
-            width={48}
-            height={48}
-            unoptimized
-            priority
+          <BrandMark
+            size={pixelSizes}
+            variant={markVariant}
             className="h-full w-full object-contain"
           />
         </div>

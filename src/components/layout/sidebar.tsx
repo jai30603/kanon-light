@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Compass,
@@ -16,7 +15,7 @@ import {
   Tv,
   Newspaper,
 } from "lucide-react";
-import { BrandLogo } from "@/components/ui/brand-logo";
+import { BrandLogo, BrandMark } from "@/components/ui/brand-logo";
 import {
   Tooltip,
   TooltipContent,
@@ -88,21 +87,13 @@ function SidebarInner({
               <BrandLogo size="md" href="/" />
             </div>
 
-            {/* Tablet Compact Squircle Mark */}
+            {/* Tablet Compact Brand Mark */}
             <Link
               href="/"
               className="focus-visible:ring-ring flex h-10 w-10 items-center justify-center rounded-xl transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 lg:hidden"
               aria-label="Kanon Light Home"
             >
-              <Image
-                src="/kanongram-logo.png"
-                alt="Kanon Light Emblem"
-                width={36}
-                height={36}
-                unoptimized
-                priority
-                className="h-9 w-9 object-contain"
-              />
+              <BrandMark size={32} />
             </Link>
           </div>
 

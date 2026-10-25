@@ -51,7 +51,7 @@ export const StoryExportCard = React.forwardRef<
     >
       {/* Top Header Wordmark */}
       <div className="border-border relative z-10 flex items-center justify-between border-b pb-8">
-        <BrandLogo size="lg" />
+        <BrandLogo size="lg" markVariant="dark" />
         <div className="border-border bg-surface-2 export-accent rounded-full border px-6 py-2.5 font-mono text-xl font-bold tracking-wider uppercase">
           Verdict Consensus
         </div>
@@ -198,7 +198,7 @@ export const PostExportCard = React.forwardRef<
     >
       {/* Top Header Wordmark */}
       <div className="border-border relative z-10 flex items-center justify-between border-b pb-6">
-        <BrandLogo size="lg" />
+        <BrandLogo size="lg" markVariant="dark" />
         <div className="border-border bg-surface-2 export-accent rounded-full border px-5 py-2 font-mono text-lg font-bold tracking-wider uppercase">
           Community Verdict
         </div>
