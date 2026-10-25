@@ -26,6 +26,12 @@
   --verdict-recommended: #2a8c9e;
   --verdict-masterpiece: #7b5ec0;
 
+  /* Verdict Text Colors (WCAG AA >= 4.5:1 compliant on 15% tinted fills and surfaces) */
+  --verdict-skip-text: #d27171;
+  --verdict-decent-text: #cc7d1f;
+  --verdict-recommended-text: #2f9eb2;
+  --verdict-masterpiece-text: #967fcd;
+
   /* Palette variables preserved for verdict meters & compatibility */
   --purple: #7b5ec0;
   --cyan: #2a8c9e;
@@ -116,6 +122,12 @@ html:not(.dark) {
   --verdict-recommended: #2a8c9e;
   --verdict-masterpiece: #7b5ec0;
 
+  /* Verdict Text Colors (WCAG AA >= 4.5:1 compliant on 15% tinted fills and surfaces) */
+  --verdict-skip-text: #a83535;
+  --verdict-decent-text: #8a5415;
+  --verdict-recommended-text: #1f6876;
+  --verdict-masterpiece-text: #6948b7;
+
   --purple: #7b5ec0;
   --cyan: #2a8c9e;
   --amber: #c87a1e;
@@ -198,6 +210,11 @@ html:not(.dark) {
   --verdict-decent: #c87a1e;
   --verdict-recommended: #2a8c9e;
   --verdict-masterpiece: #7b5ec0;
+
+  --verdict-skip-text: #d27171;
+  --verdict-decent-text: #cc7d1f;
+  --verdict-recommended-text: #2f9eb2;
+  --verdict-masterpiece-text: #967fcd;
 
   --purple: #7b5ec0;
   --cyan: #2a8c9e;

@@ -132,7 +132,7 @@ export function VerdictBadge({
       shortLabel: "Skip",
       bgClass: "bg-verdict-skip/15",
       borderClass: "border-verdict-skip/30",
-      textClass: "text-verdict-skip",
+      textClass: "text-verdict-skip-text",
       dotClass: "bg-verdict-skip",
     },
     2: {
@@ -140,7 +140,7 @@ export function VerdictBadge({
       shortLabel: "Decent",
       bgClass: "bg-verdict-decent/15",
       borderClass: "border-verdict-decent/30",
-      textClass: "text-verdict-decent",
+      textClass: "text-verdict-decent-text",
       dotClass: "bg-verdict-decent",
     },
     3: {
@@ -148,7 +148,7 @@ export function VerdictBadge({
       shortLabel: "Rec",
       bgClass: "bg-verdict-recommended/15",
       borderClass: "border-verdict-recommended/30",
-      textClass: "text-verdict-recommended",
+      textClass: "text-verdict-recommended-text",
       dotClass: "bg-verdict-recommended",
     },
     4: {
@@ -156,7 +156,7 @@ export function VerdictBadge({
       shortLabel: "Peak",
       bgClass: "bg-verdict-masterpiece/15",
       borderClass: "border-verdict-masterpiece/30",
-      textClass: "text-verdict-masterpiece",
+      textClass: "text-verdict-masterpiece-text",
       dotClass: "bg-verdict-masterpiece",
     },
   };

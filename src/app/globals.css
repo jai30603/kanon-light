@@ -52,6 +52,10 @@
   --color-verdict-decent: var(--verdict-decent);
   --color-verdict-recommended: var(--verdict-recommended);
   --color-verdict-masterpiece: var(--verdict-masterpiece);
+  --color-verdict-skip-text: var(--verdict-skip-text);
+  --color-verdict-decent-text: var(--verdict-decent-text);
+  --color-verdict-recommended-text: var(--verdict-recommended-text);
+  --color-verdict-masterpiece-text: var(--verdict-masterpiece-text);
   --color-post-review: var(--post-review);
   --color-post-verdict: var(--post-verdict);
   --color-post-collection: var(--post-collection);

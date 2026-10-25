@@ -41,11 +41,11 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 - **Brand Red**: `#C54646` (`--brand-red`)
 - **Brand Accent**: Solid matte `#2EF2A8` (zero neon bloom or gradient glows; flat matte aesthetic)
 - **Verdict Tier Colors (FIXED & INDEPENDENT OF ACCENT)**:
-  - Tier 1 Skip: Danger (`#C54646` / `--verdict-skip`)
-  - Tier 2 Decent: Amber (`#C87A1E` / `--verdict-decent`)
-  - Tier 3 Recommended: Cyan (`#2A8C9E` / `--verdict-recommended`)
-  - Tier 4 Masterpiece: Purple (`#7B5EC0` / `--verdict-masterpiece`)
-  - **CRITICAL RULE**: The four verdict colors stay strictly fixed and independent. They must NEVER be reused for media types, post pills, avatars, or any other non-verdict meaning.
+  - Tier 1 Skip: Danger (`#C54646` / `--verdict-skip`, text: dark `#D27171` / light `#A83535`)
+  - Tier 2 Decent: Amber (`#C87A1E` / `--verdict-decent`, text: dark `#CC7D1F` / light `#8A5415`)
+  - Tier 3 Recommended: Cyan (`#2A8C9E` / `--verdict-recommended`, text: dark `#2F9EB2` / light `#1F6876`)
+  - Tier 4 Masterpiece: Purple (`#7B5EC0` / `--verdict-masterpiece`, text: dark `#967FCD` / light `#6948B7`)
+  - **CRITICAL RULE**: The four verdict colors stay strictly fixed and independent. They must NEVER be reused for media types, post pills, avatars, or any other non-verdict meaning. Whenever a verdict color is used as text, use `--verdict-*-text`.
 - **Distinct Post Type Badge Colors (Non-Verdict & Collision-Free)**:
   - Dark Mode:
     - Review: Mint (`--post-review: #2ef2a8`)
@@ -119,7 +119,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 6. **ACCESSIBILITY CONTRAST**: Near-black `#0D0D0E` text on mint meets WCAG AAA (> 13:1). All text/surface pairs in both dark and light modes maintain >= 4.5:1 (WCAG AA). Focus rings use `--ring` / `focus-visible:ring-ring`, providing >= 3:1 graphical contrast (WCAG AA) and up to 13:1 (dark) / 6.8:1 (light).
 7. **MATTE RULE**: Ordinary cards, stat cards, icon containers, and button surfaces are completely flat and matte with zero glow or unnecessary shadows. Subtle neutral elevation drop shadows (`--shadow-sm`, `--shadow-md`, `--shadow-lg`) are reserved strictly for floating/elevated components (dialogs, popovers, dropdowns, tooltips, toasts).
 8. **ACCENT-FG & RING CONTRACT**: All focus rings strictly use `--ring` via `focus-visible:ring-ring` (Dark: Mint `#2EF2A8`, Light: Deep Mint `#06684A`), guaranteeing >= 3:1 graphical contrast without invisible light rings on white surfaces. All accent text and icons on neutral surfaces use `text-accent-fg` instead of `text-primary`.
-9. **VERDICT ACCESSIBILITY CONTRACT**: Verdict labels (`VerdictBadge` and verdict text displays) must meet >= 4.5:1 WCAG AA in both themes without modifying the four fixed verdict tier colors (`#C54646`, `#C87A1E`, `#2A8C9E`, `#7B5EC0`). Verdict text strictly uses `text-text` (or primary foreground text), while the tier color is carried by the colored dot, border, and soft tint.
+9. **VERDICT ACCESSIBILITY CONTRACT**: Verdict fill colors stay fixed (`#C54646`, `#C87A1E`, `#2A8C9E`, `#7B5EC0`). Whenever a verdict color is used as text (e.g. `VerdictBadge`, `VERDICT_CONFIG`, etc.), it strictly uses dedicated theme-safe text tokens (`--verdict-*-text` / `text-verdict-*-text`): Dark (Skip `#D27171`, Decent `#CC7D1F`, Recommended `#2F9EB2`, Masterpiece `#967FCD`), Light (Skip `#A83535`, Decent `#8A5415`, Recommended `#1F6876`, Masterpiece `#6948B7`). These achieve >= 4.5:1 WCAG AA contrast on 15% tinted badge backgrounds and surface pairs in both themes. Fills, dots, borders, and export cards preserve the original tier colors.
 10. **ADMIN & POLISH SYSTEM RETHEME**: All admin pages (`/admin`, `/admin/users`, `/admin/catalog`, `/admin/reports`, `/admin/content`, `/admin/news`), empty states, and dialogs strictly follow the rounded modern design system: 20px rounded cards (`rounded-[var(--radius-card)]`), 12px panels and inputs (`rounded-xl`), 9999px pills and action buttons (`rounded-full`), semantic status pills (`success`, `danger`, `warning` with WCAG AA compliant text), and zero colored left-border stripes.
 
 ### How to Change the Accent Color

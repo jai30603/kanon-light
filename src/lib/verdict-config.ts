@@ -21,9 +21,10 @@ export const VERDICT_CONFIG: Record<VerdictLevel, VerdictOption> = {
       "Not worth your time. Major flaws outweigh redeeming qualities.",
     colorVar: "var(--verdict-skip)",
     bgClass: "bg-verdict-skip/15",
-    textClass: "text-verdict-skip",
+    textClass: "text-verdict-skip-text",
     borderClass: "border-verdict-skip/30",
-    badgeClass: "bg-verdict-skip/15 text-verdict-skip border-verdict-skip/30",
+    badgeClass:
+      "bg-verdict-skip/15 text-verdict-skip-text border-verdict-skip/30",
   },
   2: {
     level: 2,
@@ -32,10 +33,10 @@ export const VERDICT_CONFIG: Record<VerdictLevel, VerdictOption> = {
     description: "Solid, passable entertainment with moderate strengths.",
     colorVar: "var(--verdict-decent)",
     bgClass: "bg-verdict-decent/15",
-    textClass: "text-verdict-decent",
+    textClass: "text-verdict-decent-text",
     borderClass: "border-verdict-decent/30",
     badgeClass:
-      "bg-verdict-decent/15 text-verdict-decent border-verdict-decent/30",
+      "bg-verdict-decent/15 text-verdict-decent-text border-verdict-decent/30",
   },
   3: {
     level: 3,
@@ -44,10 +45,10 @@ export const VERDICT_CONFIG: Record<VerdictLevel, VerdictOption> = {
     description: "High quality, thoroughly enjoyable, easy recommendation.",
     colorVar: "var(--verdict-recommended)",
     bgClass: "bg-verdict-recommended/15",
-    textClass: "text-verdict-recommended",
+    textClass: "text-verdict-recommended-text",
     borderClass: "border-verdict-recommended/30",
     badgeClass:
-      "bg-verdict-recommended/15 text-verdict-recommended border-verdict-recommended/30",
+      "bg-verdict-recommended/15 text-verdict-recommended-text border-verdict-recommended/30",
   },
   4: {
     level: 4,
@@ -56,10 +57,10 @@ export const VERDICT_CONFIG: Record<VerdictLevel, VerdictOption> = {
     description: "Exceptional storytelling, artistry, and emotional impact.",
     colorVar: "var(--verdict-masterpiece)",
     bgClass: "bg-verdict-masterpiece/15",
-    textClass: "text-verdict-masterpiece",
+    textClass: "text-verdict-masterpiece-text",
     borderClass: "border-verdict-masterpiece/30",
     badgeClass:
-      "bg-verdict-masterpiece/15 text-verdict-masterpiece border-verdict-masterpiece/30",
+      "bg-verdict-masterpiece/15 text-verdict-masterpiece-text border-verdict-masterpiece/30",
   },
 };
 
