@@ -886,7 +886,7 @@ To enable Supabase Realtime for Chats in your Supabase project:
 ### Access Control, Visibility & Blocking
 
 - **Permissions**: Posting requires an authenticated, non-suspended user (`assertCanPerformAction`). Logged-out users can read public threads with a "Log in to comment" prompt.
-- **Visibility Inheritance**: Comments inherit the visibility of their parent target (review or collection). If a review is private, only the author or accepted followers can read and comment. Private collections are owner-only.
+- **Visibility Inheritance**: Comments inherit the visibility of their parent target (review or collection). Visibility is enforced in server queries only (via Drizzle ORM direct connection); client roles have zero direct read policies. If a review is private, only the author or accepted followers can read and comment. Private collections are owner-only.
 - **Bidirectional Blocking**: If either user has blocked the other (`checkBlockStatus`), they cannot comment on each other's content. Comments written by a blocked user are masked with a placeholder ("Comment from a blocked user") if they have visible replies, or hidden if leaf.
 
 ### Locks & Kill Switch
