@@ -12,6 +12,7 @@ import {
   Settings,
   ChevronDown,
   MessageCircle,
+  Users,
   Tv,
   Newspaper,
 } from "lucide-react";
@@ -36,6 +37,12 @@ const kanongramSubLinks = [
     tab: "chats",
     href: "/kanongram?tab=chats",
     icon: MessageCircle,
+  },
+  {
+    label: "People",
+    tab: "people",
+    href: "/kanongram?tab=people",
+    icon: Users,
   },
   {
     label: "Trailers",

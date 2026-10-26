@@ -99,6 +99,27 @@ export function KanongramRightRail({
               </div>
             ))}
           </div>
+
+          <div className="border-border/60 mt-3 border-t pt-2.5 text-center">
+            {onTabChange ? (
+              <button
+                type="button"
+                onClick={() => onTabChange("people")}
+                className="text-text-secondary hover:text-accent-fg inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+              >
+                <span>Find more members</span>
+                <ArrowRight className="h-3 w-3" />
+              </button>
+            ) : (
+              <Link
+                href="/kanongram?tab=people"
+                className="text-text-secondary hover:text-accent-fg inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+              >
+                <span>Find more members</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            )}
+          </div>
         </div>
       )}
 
