@@ -273,8 +273,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 - **`public.profiles`**:
   - **SELECT**: Viewable by anyone if `is_private = false`, or if viewer is the profile owner (`auth.uid() = id`).
-  - **UPDATE**: Authenticated users can update only their own row (`auth.uid() = id`).
-  - **INSERT / DELETE**: No client-side direct insert/delete policies. Inserts are handled exclusively by the secure `handle_new_user` trigger on `auth.users`, and deletion cascades from auth user deletion.
+  - **INSERT / UPDATE / DELETE**: No client-side write policies. All writes go through server actions (enforced via migration `drizzle/0016_lock_client_writes.sql`). New profile creation is handled by the secure `handle_new_user` trigger on `auth.users`, and deletion cascades from auth user deletion.
 
 ### Hard Rule: Manual Migration Application Only
 
@@ -288,6 +287,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ### Standing Security & Authentication Rules
 
+- **Client roles (`anon`, `authenticated`) never write. All writes go through server actions. New tables get SELECT policies only; any new INSERT/UPDATE/DELETE policy needs explicit approval.**
 - _*Never read or print .env* files or any secret values._*
 - **Never guess, brute-force or reuse credentials, and never sign in to any account the user has not given you. Never query auth.users.**
 - **If a task needs a signed-in session, say it needs the user and skip it; do not work around it.**
@@ -832,6 +832,9 @@ To enable Supabase Realtime for Chats in your Supabase project:
     SELECT id FROM auth.users WHERE lower(email) = lower('your-email@example.com')
   );
   ```
+- **Client Write Lock Architecture (`drizzle/0016_lock_client_writes.sql`)**:
+  - Drops all INSERT/UPDATE/DELETE/ALL policies across all public tables for client roles (`anon`, `authenticated`).
+  - Guarantees that client connections cannot tamper with privileged columns (`role`, `is_suspended`), follow relationships, counters, or moderation locks. All database writes are strictly performed via server actions through the direct backend pool.
 
 ### User Suspension Architecture
 
