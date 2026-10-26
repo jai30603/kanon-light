@@ -638,4 +638,108 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(posts.find((p) => p.id === "post-text-1")?.likeCount).toBe(0);
     });
   });
+
+  describe("Feed Ranking Tier & Own Post Top Priority", () => {
+    it("assigns Tier 1 to viewer's own posts and followed accounts, and Tier 0 to others", async () => {
+      const { computePostFeedTier } = await import("./tier");
+
+      // 1. Viewer's own post -> Tier 1 (even if not following oneself)
+      expect(
+        computePostFeedTier({
+          postAuthorId: "user-alice",
+          viewerId: "user-alice",
+          isFollowed: false,
+        })
+      ).toBe(1);
+
+      // 2. Followed user's post -> Tier 1
+      expect(
+        computePostFeedTier({
+          postAuthorId: "user-bob",
+          viewerId: "user-alice",
+          isFollowed: true,
+        })
+      ).toBe(1);
+
+      // 3. Unfollowed user's post -> Tier 0
+      expect(
+        computePostFeedTier({
+          postAuthorId: "user-charlie",
+          viewerId: "user-alice",
+          isFollowed: false,
+        })
+      ).toBe(0);
+
+      // 4. Logged out viewer -> Tier 0 for all
+      expect(
+        computePostFeedTier({
+          postAuthorId: "user-alice",
+          viewerId: null,
+          isFollowed: false,
+        })
+      ).toBe(0);
+    });
+
+    it("ensures viewer's new post sorts at the very top of the feed alongside followed posts", async () => {
+      const { computePostFeedTier } = await import("./tier");
+
+      interface MockFeedPost {
+        id: string;
+        authorId: string;
+        createdAt: Date;
+        body: string;
+      }
+
+      const viewerId = "alice";
+      const followedUsers = new Set(["bob"]);
+
+      const posts: MockFeedPost[] = [
+        {
+          id: "post-1",
+          authorId: "bob",
+          createdAt: new Date("2026-10-26T10:00:00Z"),
+          body: "Followed post",
+        },
+        {
+          id: "post-2",
+          authorId: "charlie",
+          createdAt: new Date("2026-10-26T10:04:00Z"),
+          body: "Unfollowed post newer than bob",
+        },
+        {
+          id: "post-3",
+          authorId: "alice",
+          createdAt: new Date("2026-10-26T10:05:00Z"),
+          body: "Alice's brand new post",
+        },
+      ];
+
+      // Sort by (tier DESC, createdAt DESC, id DESC)
+      const sorted = [...posts].sort((a, b) => {
+        const tierA = computePostFeedTier({
+          postAuthorId: a.authorId,
+          viewerId,
+          isFollowed: followedUsers.has(a.authorId),
+        });
+        const tierB = computePostFeedTier({
+          postAuthorId: b.authorId,
+          viewerId,
+          isFollowed: followedUsers.has(b.authorId),
+        });
+
+        if (tierA !== tierB) return tierB - tierA;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+
+      // Alice's brand new post is at index 0 (top of the feed)
+      expect(sorted[0].id).toBe("post-3");
+      expect(sorted[0].authorId).toBe("alice");
+
+      // Followed user bob is index 1 (Tier 1)
+      expect(sorted[1].id).toBe("post-1");
+
+      // Unfollowed user charlie is index 2 (Tier 0, despite being newer than bob)
+      expect(sorted[2].id).toBe("post-2");
+    });
+  });
 });

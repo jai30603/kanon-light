@@ -177,11 +177,12 @@ export async function getGlobalFeed(options: {
     );
   }
 
-  // Follower priority tier expression:
-  // 1 = Followed user (accepted)
+  // Follower and own-post priority tier expression:
+  // 1 = Viewer's own post OR Followed user (accepted)
   // 0 = All other visible posts
   const isFollowedExpr = viewerId
     ? sql<number>`CASE
+        WHEN ${schema.posts.userId} = ${viewerId} THEN 1
         WHEN EXISTS (
           SELECT 1 FROM ${schema.follows}
           WHERE ${schema.follows.followingId} = ${schema.posts.userId}
