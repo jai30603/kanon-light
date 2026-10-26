@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 
 import { LikeButton } from "./like-button";
 
+import { useToast } from "@/components/ui/toast";
+
 export interface ReviewPostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
@@ -23,7 +25,9 @@ export function ReviewPostCard({
   currentUserId,
   variant = "default",
 }: ReviewPostCardProps) {
+  const { toast } = useToast();
   const review = post.review;
+  const isOwner = Boolean(currentUserId && currentUserId === post.author.id);
 
   const [hasLiked, setHasLiked] = React.useState(
     review?.viewerHasLiked ?? false
@@ -84,6 +88,15 @@ export function ReviewPostCard({
   const handleLikeToggle = async () => {
     if (!currentUserId || isLiking) return;
 
+    if (isOwner) {
+      toast({
+        title: "Action Not Allowed",
+        description: "You cannot like your own post.",
+        type: "danger",
+      });
+      return;
+    }
+
     setIsLiking(true);
     const nextLiked = !hasLiked;
     setHasLiked(nextLiked);
@@ -97,10 +110,20 @@ export function ReviewPostCard({
       } else {
         setHasLiked(!nextLiked);
         setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+        toast({
+          title: "Could not update like",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
       }
     } catch {
       setHasLiked(!nextLiked);
       setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+      toast({
+        title: "Error",
+        description: "Failed to update like. Please try again.",
+        type: "danger",
+      });
     } finally {
       setIsLiking(false);
     }
@@ -111,7 +134,7 @@ export function ReviewPostCard({
       hasLiked={hasLiked}
       likeCount={likeCount}
       onToggle={handleLikeToggle}
-      disabled={!currentUserId || isLiking}
+      disabled={!currentUserId || isLiking || isOwner}
       ariaLabel={hasLiked ? "Unlike review" : "Like review"}
     />
   );

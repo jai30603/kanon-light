@@ -400,6 +400,16 @@ export function TitleClientView({
       return;
     }
 
+    const targetRev = reviews.find((r) => r.id === reviewId);
+    if (targetRev && currentUser.username === targetRev.username) {
+      toast({
+        title: "Action Not Allowed",
+        description: "You cannot like your own post.",
+        type: "danger",
+      });
+      return;
+    }
+
     setReviews((prev) =>
       prev.map((rev) => {
         if (rev.id === reviewId) {
@@ -897,6 +907,9 @@ export function TitleClientView({
                     <ReviewCard
                       key={rev.id}
                       review={rev}
+                      isOwner={Boolean(
+                        currentUser && currentUser.username === rev.username
+                      )}
                       onLike={() => handleToggleLike(rev.id)}
                       onDelete={
                         currentUser && currentUser.username === rev.username

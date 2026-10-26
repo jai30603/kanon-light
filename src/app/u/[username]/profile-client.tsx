@@ -117,6 +117,15 @@ export function ProfileClientView({
   ];
 
   const handleToggleLike = async (reviewId: string) => {
+    if (isOwner) {
+      toast({
+        title: "Action Not Allowed",
+        description: "You cannot like your own post.",
+        type: "danger",
+      });
+      return;
+    }
+
     try {
       const res = await toggleReviewLikeAction({ reviewId });
       if (!res.success) {
@@ -608,6 +617,7 @@ export function ProfileClientView({
                       key={rev.id}
                       review={rev}
                       showTitleLink
+                      isOwner={isOwner}
                       onToggleLike={handleToggleLike}
                     />
                   ))}

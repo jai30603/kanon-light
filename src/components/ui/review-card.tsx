@@ -16,11 +16,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReportDialog } from "@/components/reports/report-dialog";
+import { useToast } from "@/components/ui/toast";
 
 export interface ReviewCardProps {
   review: Review & { isLikedByViewer?: boolean };
   showTitleLink?: boolean;
   className?: string;
+  isOwner?: boolean;
   onToggleLike?: (reviewId: string) => Promise<void> | void;
   onLike?: () => Promise<void> | void;
   onDelete?: () => Promise<void> | void;
@@ -30,10 +32,12 @@ export function ReviewCard({
   review,
   showTitleLink = false,
   className,
+  isOwner = false,
   onToggleLike,
   onLike,
   onDelete,
 }: ReviewCardProps) {
+  const { toast } = useToast();
   const [isSpoilerHidden, setIsSpoilerHidden] = React.useState(
     review.isSpoiler
   );
@@ -42,6 +46,15 @@ export function ReviewCard({
   const [isReportOpen, setIsReportOpen] = React.useState(false);
 
   const handleLike = async () => {
+    if (isOwner) {
+      toast({
+        title: "Action Not Allowed",
+        description: "You cannot like your own post.",
+        type: "danger",
+      });
+      return;
+    }
+
     const nextLiked = !liked;
     setLiked(nextLiked);
     setLikesCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
@@ -167,9 +180,11 @@ export function ReviewCard({
           <button
             type="button"
             onClick={handleLike}
+            disabled={isOwner}
             aria-label={liked ? "Unlike review" : "Like review"}
             className={cn(
-              "focus-visible:ring-ring inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
+              "focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-md px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
+              isOwner ? "cursor-not-allowed opacity-60" : "cursor-pointer",
               liked ? "text-danger font-medium" : "hover:text-text"
             )}
           >
