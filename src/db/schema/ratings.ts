@@ -82,6 +82,11 @@ export const reviews = pgTable(
     body: text("body").notNull(),
     containsSpoilers: boolean("contains_spoilers").notNull().default(false),
     likeCount: integer("like_count").notNull().default(0),
+    commentCount: integer("comment_count").notNull().default(0),
+    commentsDisabled: boolean("comments_disabled").notNull().default(false),
+    commentsAdminLocked: boolean("comments_admin_locked")
+      .notNull()
+      .default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

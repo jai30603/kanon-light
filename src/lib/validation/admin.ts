@@ -20,6 +20,7 @@ export const submitReportSchema = z.object({
     "collection",
     "message",
     "news_item",
+    "comment",
   ]),
   targetId: z.string().uuid("Invalid target ID."),
   reason: z

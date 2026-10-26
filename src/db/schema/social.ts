@@ -58,6 +58,11 @@ export const collections = pgTable("collections", {
   coverTitleId: uuid("cover_title_id").references(() => titles.id, {
     onDelete: "set null",
   }),
+  commentCount: integer("comment_count").notNull().default(0),
+  commentsDisabled: boolean("comments_disabled").notNull().default(false),
+  commentsAdminLocked: boolean("comments_admin_locked")
+    .notNull()
+    .default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),

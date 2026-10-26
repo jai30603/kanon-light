@@ -5,19 +5,24 @@ import {
   boolean,
   timestamp,
   index,
+  uniqueIndex,
   check,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { profiles } from "./schema";
-import { follows } from "./social";
+import { follows, posts } from "./social";
 import { reviews } from "./ratings";
 import { titles } from "./catalog";
+import { comments } from "./comments";
 
 export const notificationTypeEnum = [
   "follow_request",
   "follow_accepted",
   "new_follower",
   "review_like",
+  "post_like",
+  "comment",
+  "reply",
 ] as const;
 
 export type NotificationType = (typeof notificationTypeEnum)[number];
@@ -42,6 +47,12 @@ export const notifications = pgTable(
     titleId: uuid("title_id").references(() => titles.id, {
       onDelete: "cascade",
     }),
+    commentId: uuid("comment_id").references(() => comments.id, {
+      onDelete: "cascade",
+    }),
+    postId: uuid("post_id").references(() => posts.id, {
+      onDelete: "cascade",
+    }),
     isRead: boolean("is_read").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -56,9 +67,14 @@ export const notifications = pgTable(
       table.recipientId,
       table.isRead
     ),
+    index("notifications_comment_id_idx").on(table.commentId),
+    index("notifications_post_id_idx").on(table.postId),
+    uniqueIndex("notifications_unique_post_like_idx")
+      .on(table.recipientId, table.actorId, table.postId)
+      .where(sql`${table.type} = 'post_like'`),
     check(
       "notifications_type_check",
-      sql`${table.type} IN ('follow_request', 'follow_accepted', 'new_follower', 'review_like')`
+      sql`${table.type} IN ('follow_request', 'follow_accepted', 'new_follower', 'review_like', 'post_like', 'comment', 'reply')`
     ),
     check(
       "notifications_type_refs_check",
@@ -66,6 +82,10 @@ export const notifications = pgTable(
         (${table.type} IN ('follow_request', 'follow_accepted', 'new_follower') AND ${table.followId} IS NOT NULL)
         OR
         (${table.type} = 'review_like' AND ${table.reviewId} IS NOT NULL AND ${table.titleId} IS NOT NULL)
+        OR
+        (${table.type} = 'post_like' AND ${table.postId} IS NOT NULL)
+        OR
+        (${table.type} IN ('comment', 'reply') AND ${table.commentId} IS NOT NULL)
       `
     ),
   ]

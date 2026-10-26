@@ -8,3 +8,5 @@ export * from "./notifications";
 export * from "./chats";
 export * from "./news";
 export * from "./admin";
+export * from "./settings";
+export * from "./comments";

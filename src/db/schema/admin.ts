@@ -8,7 +8,7 @@ export const reports = pgTable(
     reporterId: uuid("reporter_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
-    targetType: text("target_type").notNull(), // 'user' | 'review' | 'post' | 'collection' | 'message' | 'news_item'
+    targetType: text("target_type").notNull(), // 'user' | 'review' | 'post' | 'collection' | 'message' | 'news_item' | 'comment'
     targetId: uuid("target_id").notNull(),
     reason: text("reason").notNull(),
     status: text("status").notNull().default("pending"), // 'pending' | 'resolved' | 'dismissed'

@@ -587,7 +587,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - ❌ Email / Push notification delivery
 - ❌ Notification preferences / mute settings UI
 - ❌ Direct messaging / 1-on-1 chats (reserved for Chats tab)
-- ❌ Comments / replies on posts
+- ❌ Comments / replies on posts (comments on reviews and collections are enabled in Phase 15/Section 18; comments on text posts and verdict shares remain strictly prohibited)
 - ❌ Image / video user post uploads (all visual avatars/covers are pure CSS/SVG generated)
 - ❌ Badge unlocking engine (reserved for later gamification)
 - ❌ Taste Circle / taste-matching (reserved for Phase 8)
@@ -872,6 +872,48 @@ To enable Supabase Realtime for Chats in your Supabase project:
 ### STANDING RULE FOR FUTURE EXPANSIONS
 
 > **MANDATORY**: Every new user-facing feature must include a corresponding admin control (at minimum: ability to delete/moderate the content it creates) before being considered launch-ready — design this in parallel with the feature, not as a follow-up.
+
+---
+
+## 18. Comments on Reviews & Collections Architecture (Phase 15)
+
+### Scope & Structure
+
+- **Allowed Targets**: Reviews and Collections only. Comments on text posts and verdict shares remain strictly prohibited.
+- **Hierarchy & Depth**: Maximum of 1 level of replies (top-level comment + flat replies). Replies to replies are strictly rejected at both server action and database trigger boundaries.
+- **Content Format**: Plain text, 1 to 500 characters (trimmed). Optional `contains_spoilers` boolean flag. No rich links, formatting, @mentions, or image attachments. No editing.
+
+### Access Control, Visibility & Blocking
+
+- **Permissions**: Posting requires an authenticated, non-suspended user (`assertCanPerformAction`). Logged-out users can read public threads with a "Log in to comment" prompt.
+- **Visibility Inheritance**: Comments inherit the visibility of their parent target (review or collection). If a review is private, only the author or accepted followers can read and comment. Private collections are owner-only.
+- **Bidirectional Blocking**: If either user has blocked the other (`checkBlockStatus`), they cannot comment on each other's content. Comments written by a blocked user are masked with a placeholder ("Comment from a blocked user") if they have visible replies, or hidden if leaf.
+
+### Locks & Kill Switch
+
+- **Target Owner Lock**: `comments_disabled` boolean flag on reviews and collections, toggleable by the row owner via server action.
+- **Admin Target Lock**: `comments_admin_locked` boolean flag on reviews and collections, editable only by administrators via server actions.
+- **Global Kill Switch**: Stored in `app_settings` under key `comments_enabled`. When disabled or query throws, all comment posting operations fail closed. Existing comments remain readable.
+
+### Deletion & Tombstone Rules
+
+- **Deletion Authorization**: Allowed for (a) the comment author, (b) the target review/collection owner, and (c) platform administrators.
+- **Tombstone Semantics**:
+  - Top-level comment with active replies: soft-deleted (`deleted_at = now()`, body cleared to empty string `''`, displayed as "Comment deleted").
+  - Top-level comment with NO replies: permanently hard-deleted.
+  - Replies: always hard-deleted.
+  - Orphan Tombstone Cleanup: A database trigger (`trg_handle_orphan_tombstone`) automatically deletes a tombstoned top-level comment when its last remaining reply is deleted.
+
+### Trigger-Maintained Metrics & Anti-Tampering
+
+- Implemented via migration `drizzle/0017_comments.sql`.
+- `comment_count` on `reviews` and `collections` is trigger-maintained (`trg_maintain_comment_count`) across INSERT, soft-delete UPDATE, and DELETE.
+- Client roles cannot alter `comment_count` or `comments_admin_locked` as client write policies are dropped across all public tables (`0016_lock_client_writes.sql`).
+
+### Rate Limits & Notifications
+
+- **Rate Limits**: 30 comments per hour per user via `checkRateLimit`, plus a 10-minute duplicate text guard on the same target.
+- **Notifications**: Top-level comments notify the target owner. Replies notify the parent comment author. Self-notifications are strictly prevented.
 
 ---
 
