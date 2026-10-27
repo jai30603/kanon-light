@@ -127,6 +127,7 @@ export async function getTitleReviews(
   const items: Array<Review & { isLikedByViewer?: boolean }> = rows.map(
     (r) => ({
       id: r.review.id,
+      userId: r.review.userId,
       titleSlug: title.slug,
       titleName: title.titleEnglish || title.title,
       titleType: title.type as MediaType,
@@ -142,7 +143,10 @@ export async function getTitleReviews(
       isSpoiler: r.review.containsSpoilers,
       createdAt: timeAgo(r.review.createdAt),
       likes: r.review.likeCount,
-      replies: 0,
+      replies: r.review.commentCount ?? 0,
+      commentCount: r.review.commentCount ?? 0,
+      commentsDisabled: r.review.commentsDisabled ?? false,
+      commentsAdminLocked: r.review.commentsAdminLocked ?? false,
       isLikedByViewer: viewerLikesSet.has(r.review.id),
     })
   );
@@ -216,6 +220,7 @@ export async function getUserReviews(
 
   const reviews: Review[] = rows.map((r) => ({
     id: r.review.id,
+    userId: r.review.userId,
     titleSlug: r.title.slug,
     titleName: r.title.titleEnglish || r.title.title,
     titleType: r.title.type as MediaType,
@@ -228,7 +233,10 @@ export async function getUserReviews(
     isSpoiler: r.review.containsSpoilers,
     createdAt: timeAgo(r.review.createdAt),
     likes: r.review.likeCount,
-    replies: 0,
+    replies: r.review.commentCount ?? 0,
+    commentCount: r.review.commentCount ?? 0,
+    commentsDisabled: r.review.commentsDisabled ?? false,
+    commentsAdminLocked: r.review.commentsAdminLocked ?? false,
   }));
 
   return {

@@ -5,24 +5,25 @@ import Link from "next/link";
 import { Review } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { VerdictBadge } from "@/components/ui/badge";
-import {
-  Heart,
-  MessageSquare,
-  AlertTriangle,
-  Eye,
-  EyeOff,
-  Trash2,
-  Flag,
-} from "lucide-react";
+import { Heart, AlertTriangle, Eye, EyeOff, Trash2, Flag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { useToast } from "@/components/ui/toast";
+import { CommentsSection } from "@/components/comments/comments-section";
 
 export interface ReviewCardProps {
   review: Review & { isLikedByViewer?: boolean };
   showTitleLink?: boolean;
   className?: string;
   isOwner?: boolean;
+  currentUser?: {
+    id: string;
+    username: string;
+    displayName?: string | null;
+    avatarColor?: string | null;
+    role?: string;
+    isSuspended?: boolean;
+  } | null;
   onToggleLike?: (reviewId: string) => Promise<void> | void;
   onLike?: () => Promise<void> | void;
   onDelete?: () => Promise<void> | void;
@@ -33,6 +34,7 @@ export function ReviewCard({
   showTitleLink = false,
   className,
   isOwner = false,
+  currentUser,
   onToggleLike,
   onLike,
   onDelete,
@@ -174,8 +176,8 @@ export function ReviewCard({
         </div>
       </div>
 
-      {/* Actions: Likes, Replies, Delete */}
-      <div className="text-muted border-border/40 flex items-center justify-between border-t pt-1 text-xs">
+      {/* Actions: Likes, Report, Delete */}
+      <div className="text-muted border-border/40 flex items-center justify-between border-t pt-2 text-xs">
         <div className="flex items-center gap-4">
           <button
             type="button"
@@ -183,8 +185,8 @@ export function ReviewCard({
             disabled={isOwner}
             aria-label={liked ? "Unlike review" : "Like review"}
             className={cn(
-              "focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-md px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
-              isOwner ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+              "focus-visible:ring-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
+              isOwner && "cursor-not-allowed opacity-60",
               liked ? "text-danger font-medium" : "hover:text-text"
             )}
           >
@@ -193,11 +195,6 @@ export function ReviewCard({
             />
             <span className="font-mono">{likesCount}</span>
           </button>
-
-          <div className="inline-flex items-center gap-1.5">
-            <MessageSquare className="h-3.5 w-3.5" />
-            <span className="font-mono">{review.replies}</span>
-          </div>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -206,7 +203,7 @@ export function ReviewCard({
             onClick={() => setIsReportOpen(true)}
             title="Report Review"
             aria-label="Report review"
-            className="hover:text-danger rounded-md p-1 transition-colors"
+            className="hover:text-danger flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-1 transition-colors"
           >
             <Flag className="h-3.5 w-3.5" />
           </button>
@@ -225,13 +222,24 @@ export function ReviewCard({
               onClick={onDelete}
               title="Delete Review"
               aria-label="Delete review"
-              className="hover:text-danger rounded-md p-1 transition-colors"
+              className="hover:text-danger flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-1 transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
       </div>
+
+      {/* Expandable Comments Section */}
+      <CommentsSection
+        targetType="review"
+        targetId={review.id}
+        targetOwnerId={review.userId}
+        initialCommentCount={review.commentCount ?? review.replies ?? 0}
+        commentsDisabled={review.commentsDisabled}
+        commentsAdminLocked={review.commentsAdminLocked}
+        currentUser={currentUser}
+      />
     </div>
   );
 }

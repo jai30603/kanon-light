@@ -907,6 +907,7 @@ export function TitleClientView({
                     <ReviewCard
                       key={rev.id}
                       review={rev}
+                      currentUser={currentUser}
                       isOwner={Boolean(
                         currentUser && currentUser.username === rev.username
                       )}

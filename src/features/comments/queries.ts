@@ -562,6 +562,7 @@ export async function getRepliesQuery(options: {
   const replies: CommentItem[] = [];
   for (const r of pageRows) {
     const isBlocked = blockedUserIds.has(r.authorId);
+    const isDeleted = Boolean(r.deletedAt);
 
     replies.push({
       id: r.id,

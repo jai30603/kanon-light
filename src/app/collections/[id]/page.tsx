@@ -39,11 +39,23 @@ export default async function CollectionPage({ params }: PageProps) {
     notFound();
   }
 
+  const currentUser = session
+    ? {
+        id: session.user.id,
+        username: session.profile.username,
+        displayName: session.profile.displayName,
+        avatarColor: session.profile.avatarColor,
+        role: session.profile.role,
+        isSuspended: session.profile.isSuspended,
+      }
+    : null;
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
       <CollectionClient
         collection={collection}
         currentUserId={session?.user.id || null}
+        currentUser={currentUser}
       />
     </div>
   );

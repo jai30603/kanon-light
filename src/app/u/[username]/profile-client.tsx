@@ -618,6 +618,16 @@ export function ProfileClientView({
                       review={rev}
                       showTitleLink
                       isOwner={isOwner}
+                      currentUser={
+                        currentUserId
+                          ? {
+                              id: currentUserId,
+                              username: isOwner ? profile.username : "",
+                              displayName: isOwner ? profile.displayName : null,
+                              avatarColor: isOwner ? profile.color : null,
+                            }
+                          : null
+                      }
                       onToggleLike={handleToggleLike}
                     />
                   ))}

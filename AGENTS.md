@@ -913,7 +913,18 @@ To enable Supabase Realtime for Chats in your Supabase project:
 ### Rate Limits & Notifications
 
 - **Rate Limits**: 30 comments per hour per user via `checkRateLimit`, plus a 10-minute duplicate text guard on the same target.
-- **Notifications**: Top-level comments notify the target owner. Replies notify the parent comment author. Self-notifications are strictly prevented.
+- **Notifications**: Top-level comments notify the target owner. Replies notify the parent comment author. Self-notifications are strictly prevented. Comment and reply notification links automatically append `?comments=open` to expand the thread upon arrival.
+
+### UI Contract & Client Architecture
+
+- **Lazy Loading**: Comments are NEVER rendered eagerly for every review in a list or feed. Review cards (`ReviewCard`, `ReviewPostCard`) and collections (`/collections/[id]`) render an expandable "N comments" trigger button. The thread loads lazily on expand via `loadCommentsAction` to prevent running dozens of comment queries on initial feed/title render. Threads auto-expand when `?comments=open` is present in the URL.
+- **Server Action Boundary**: Client code never calls DB queries directly with client-supplied viewer IDs. Thin server actions `loadCommentsAction` and `loadRepliesAction` securely resolve `viewerId` from the active server session via `getCurrentUser()`.
+- **Composer Specifications**: Top-level textarea with visible `<label>`, live 500-character counter (`computeCommentRemaining`), empty/whitespace submit disablement, "Contains spoilers" checkbox, loading spinner, and inline error feedback. Rendered strictly as plain text using `whitespace-pre-wrap` (zero `dangerouslySetInnerHTML`, no auto-linking, no markdown, no editing, no likes, no mentions, no images).
+- **Reply Hierarchy (Depth Limit = 1)**: Flat hierarchy with a maximum depth of 1. Replies are hidden behind a lazy "View N replies" toggle (`loadRepliesAction`). Replies NEVER render a reply button. Replying to a thread targets the top-level comment `parentId` with zero automated prefixing.
+- **Tombstones & Blocked Privacy**: Deleted comments display "Comment deleted" and keep replies accessible while completely blanking the author (`maskCommentAuthor` returns empty username/displayName and neutral avatar; the UI never receives who wrote a deleted comment). Blocked users' comments display a clean placeholder ("Comment from a blocked user") with no body or action buttons.
+- **Composer & Thread States**: Handles all 6 system states: `active`, `login_required` ("Log in to comment"), `suspended` ("Account suspended. You cannot post comments."), `global_paused` ("Comments are paused right now across the platform."), `admin_locked` ("Comments on this discussion have been locked by a moderator."), and `owner_disabled` ("The author turned comments off for this post."), alongside empty state ("No comments yet") and loading skeleton with error retry.
+- **Moderation & Owner Controls**: Target owners can toggle discussion comments on/off via `toggleCommentsDisabledAction`. Comment authors, target owners, and platform administrators can delete comments with a confirmation dialog. Non-authors can report comments via `ReportDialog` with `targetType: 'comment'`. Admin moderation locks surface a subtle "Locked by moderator" badge.
+- **Design Tokens & Accessibility**: Pure design tokens only (`bg-surface`, `bg-surface-2`, `text-primary-foreground`, `focus-visible:ring-ring`, etc.; zero raw hex), flat matte styling, mint accent for primary actions, 44px minimum touch targets, visible focus rings, and strict `prefers-reduced-motion` compliance (`motion-safe:animate-spin`, `motion-safe:animate-pulse`).
 
 ---
 

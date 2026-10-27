@@ -26,6 +26,10 @@ export interface ReviewFeedPayload {
   containsSpoilers: boolean;
   likeCount: number;
   viewerHasLiked: boolean;
+  userId?: string;
+  commentCount?: number;
+  commentsDisabled?: boolean;
+  commentsAdminLocked?: boolean;
 }
 
 export interface CollectionFeedItemPreview {
@@ -323,11 +327,15 @@ export async function getGlobalFeed(options: {
     const reviewRows = await db
       .select({
         id: schema.reviews.id,
+        userId: schema.reviews.userId,
         titleId: schema.reviews.titleId,
         verdict: schema.reviews.verdict,
         body: schema.reviews.body,
         containsSpoilers: schema.reviews.containsSpoilers,
         likeCount: schema.reviews.likeCount,
+        commentCount: schema.reviews.commentCount,
+        commentsDisabled: schema.reviews.commentsDisabled,
+        commentsAdminLocked: schema.reviews.commentsAdminLocked,
         titleSlug: schema.titles.slug,
         titleName: schema.titles.title,
         titleType: schema.titles.type,
@@ -355,6 +363,7 @@ export async function getGlobalFeed(options: {
     for (const r of reviewRows) {
       reviewMap.set(r.id, {
         id: r.id,
+        userId: r.userId,
         titleId: r.titleId,
         titleSlug: r.titleSlug,
         titleName: r.titleName,
@@ -366,6 +375,9 @@ export async function getGlobalFeed(options: {
         containsSpoilers: r.containsSpoilers,
         likeCount: r.likeCount,
         viewerHasLiked: userReviewLikes.has(r.id),
+        commentCount: r.commentCount ?? 0,
+        commentsDisabled: r.commentsDisabled ?? false,
+        commentsAdminLocked: r.commentsAdminLocked ?? false,
       });
     }
   }

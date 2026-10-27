@@ -513,3 +513,76 @@ export async function toggleCommentsAdminLockedAction(
     return { success: false, error: "Failed to update admin lock." };
   }
 }
+
+/**
+ * Lazy load comments for a review or collection.
+ * Server action resolving viewerId from the session on the server.
+ */
+export async function loadCommentsAction(input: {
+  targetType: "review" | "collection";
+  targetId: string;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<ActionResponse<import("./queries").CommentsListResult>> {
+  try {
+    const session = await getCurrentUser();
+    const viewerId = session?.user?.id ?? null;
+
+    const { getCommentsQuery } = await import("./queries");
+    const result = await getCommentsQuery({
+      targetType: input.targetType,
+      targetId: input.targetId,
+      cursor: input.cursor,
+      limit: input.limit,
+      viewerId,
+    });
+
+    return {
+      success: true,
+      data: result,
+    };
+  } catch (err) {
+    console.error("loadCommentsAction error:", err);
+    return {
+      success: false,
+      error: "Failed to load comments.",
+    };
+  }
+}
+
+/**
+ * Lazy load replies for a parent comment.
+ * Server action resolving viewerId from the session on the server.
+ */
+export async function loadRepliesAction(input: {
+  parentId: string;
+  limit?: number;
+}): Promise<
+  ActionResponse<{
+    replies: import("./queries").CommentItem[];
+    hasMore: boolean;
+  }>
+> {
+  try {
+    const session = await getCurrentUser();
+    const viewerId = session?.user?.id ?? null;
+
+    const { getRepliesQuery } = await import("./queries");
+    const result = await getRepliesQuery({
+      parentId: input.parentId,
+      limit: input.limit,
+      viewerId,
+    });
+
+    return {
+      success: true,
+      data: result,
+    };
+  } catch (err) {
+    console.error("loadRepliesAction error:", err);
+    return {
+      success: false,
+      error: "Failed to load replies.",
+    };
+  }
+}

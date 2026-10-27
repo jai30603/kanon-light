@@ -75,12 +75,12 @@ export function buildNotificationLink(
   }
   if (params.type === "comment" || params.type === "reply") {
     if (params.commentCollectionId) {
-      return `/collections/${params.commentCollectionId}`;
+      return `/collections/${params.commentCollectionId}?comments=open`;
     }
     if (params.titleSlug) {
-      return `/title/${params.titleSlug}`;
+      return `/title/${params.titleSlug}?comments=open`;
     }
-    return "/kanongram";
+    return "/kanongram?comments=open";
   }
   if (params.type === "review_like") {
     return params.titleSlug ? `/title/${params.titleSlug}` : null;

@@ -11,18 +11,27 @@ import { PostCardShell } from "./post-card-shell";
 import { cn } from "@/lib/utils";
 
 import { LikeButton } from "./like-button";
-
 import { useToast } from "@/components/ui/toast";
+import { CommentsSection } from "@/components/comments/comments-section";
 
 export interface ReviewPostCardProps {
   post: FeedPost;
   currentUserId?: string | null;
+  currentUser?: {
+    id: string;
+    username: string;
+    displayName?: string | null;
+    avatarColor?: string | null;
+    role?: string;
+    isSuspended?: boolean;
+  } | null;
   variant?: "default" | "compact";
 }
 
 export function ReviewPostCard({
   post,
   currentUserId,
+  currentUser,
   variant = "default",
 }: ReviewPostCardProps) {
   const { toast } = useToast();
@@ -237,6 +246,17 @@ export function ReviewPostCard({
             {review.body}
           </div>
         </div>
+
+        {/* Expandable Comments Section */}
+        <CommentsSection
+          targetType="review"
+          targetId={review.id}
+          targetOwnerId={post.author.id}
+          initialCommentCount={review.commentCount ?? 0}
+          commentsDisabled={review.commentsDisabled}
+          commentsAdminLocked={review.commentsAdminLocked}
+          currentUser={currentUser}
+        />
       </div>
     </PostCardShell>
   );

@@ -19,7 +19,13 @@ export interface ReportDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   targetType:
-    "user" | "review" | "post" | "collection" | "message" | "news_item";
+    | "user"
+    | "review"
+    | "post"
+    | "collection"
+    | "message"
+    | "news_item"
+    | "comment";
   targetId: string;
   targetLabel?: string;
 }

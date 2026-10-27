@@ -39,15 +39,25 @@ import {
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
+import { CommentsSection } from "@/components/comments/comments-section";
 
 export interface CollectionClientProps {
   collection: CollectionDetail;
   currentUserId?: string | null;
+  currentUser?: {
+    id: string;
+    username: string;
+    displayName?: string | null;
+    avatarColor?: string | null;
+    role?: string;
+    isSuspended?: boolean;
+  } | null;
 }
 
 export function CollectionClient({
   collection,
   currentUserId,
+  currentUser,
 }: CollectionClientProps) {
   const router = useRouter();
   const isOwner = currentUserId === collection.userId;
@@ -515,6 +525,19 @@ export function CollectionClient({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Collection Discussion / Comments Section */}
+      <div className="border-border/60 mt-8 border-t pt-6">
+        <CommentsSection
+          targetType="collection"
+          targetId={collection.id}
+          targetOwnerId={collection.userId}
+          initialCommentCount={collection.commentCount ?? 0}
+          commentsDisabled={collection.commentsDisabled}
+          commentsAdminLocked={collection.commentsAdminLocked}
+          currentUser={currentUser}
+        />
+      </div>
     </div>
   );
 }

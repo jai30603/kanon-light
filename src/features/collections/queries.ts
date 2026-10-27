@@ -14,6 +14,9 @@ export interface CollectionSummary {
   coverTitleId: string | null;
   coverTitleSlug: string | null;
   itemCount: number;
+  commentCount?: number;
+  commentsDisabled?: boolean;
+  commentsAdminLocked?: boolean;
   createdAt: Date;
   updatedAt: Date;
   owner: {
@@ -139,6 +142,9 @@ export async function getCollectionDetail(
       isPublic: schema.collections.isPublic,
       coverTitleId: schema.collections.coverTitleId,
       coverTitleSlug: schema.titles.slug,
+      commentCount: schema.collections.commentCount,
+      commentsDisabled: schema.collections.commentsDisabled,
+      commentsAdminLocked: schema.collections.commentsAdminLocked,
       createdAt: schema.collections.createdAt,
       updatedAt: schema.collections.updatedAt,
       ownerUsername: schema.profiles.username,
@@ -213,6 +219,9 @@ export async function getCollectionDetail(
     coverTitleId: col.coverTitleId,
     coverTitleSlug: col.coverTitleSlug,
     itemCount: items.length,
+    commentCount: col.commentCount ?? 0,
+    commentsDisabled: col.commentsDisabled ?? false,
+    commentsAdminLocked: col.commentsAdminLocked ?? false,
     createdAt: col.createdAt,
     updatedAt: col.updatedAt,
     owner: {

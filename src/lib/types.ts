@@ -71,6 +71,10 @@ export interface Review {
   createdAt: string;
   likes: number;
   replies: number;
+  userId?: string;
+  commentCount?: number;
+  commentsDisabled?: boolean;
+  commentsAdminLocked?: boolean;
 }
 
 export interface LibraryEntry {

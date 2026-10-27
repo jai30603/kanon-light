@@ -342,14 +342,14 @@ describe("Phase 7: In-App Real-Time Notifications & Inbox", () => {
           type: "comment",
           titleSlug: "sousou-no-frieren",
         })
-      ).toBe("/title/sousou-no-frieren");
+      ).toBe("/title/sousou-no-frieren?comments=open");
 
       expect(
         buildNotificationLink({
           type: "reply",
           commentCollectionId: "col-999",
         })
-      ).toBe("/collections/col-999");
+      ).toBe("/collections/col-999?comments=open");
 
       expect(
         buildNotificationLink({
