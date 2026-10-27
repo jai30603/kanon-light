@@ -14,6 +14,7 @@ import { follows, posts } from "./social";
 import { reviews } from "./ratings";
 import { titles } from "./catalog";
 import { comments } from "./comments";
+import { conversations } from "./chats";
 
 export const notificationTypeEnum = [
   "follow_request",
@@ -23,6 +24,7 @@ export const notificationTypeEnum = [
   "post_like",
   "comment",
   "reply",
+  "message",
 ] as const;
 
 export type NotificationType = (typeof notificationTypeEnum)[number];
@@ -53,6 +55,9 @@ export const notifications = pgTable(
     postId: uuid("post_id").references(() => posts.id, {
       onDelete: "cascade",
     }),
+    conversationId: uuid("conversation_id").references(() => conversations.id, {
+      onDelete: "cascade",
+    }),
     isRead: boolean("is_read").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -69,12 +74,16 @@ export const notifications = pgTable(
     ),
     index("notifications_comment_id_idx").on(table.commentId),
     index("notifications_post_id_idx").on(table.postId),
+    index("notifications_recipient_conversation_idx").on(
+      table.recipientId,
+      table.conversationId
+    ),
     uniqueIndex("notifications_unique_post_like_idx")
       .on(table.recipientId, table.actorId, table.postId)
       .where(sql`${table.type} = 'post_like'`),
     check(
       "notifications_type_check",
-      sql`${table.type} IN ('follow_request', 'follow_accepted', 'new_follower', 'review_like', 'post_like', 'comment', 'reply')`
+      sql`${table.type} IN ('follow_request', 'follow_accepted', 'new_follower', 'review_like', 'post_like', 'comment', 'reply', 'message')`
     ),
     check(
       "notifications_type_refs_check",
@@ -86,6 +95,17 @@ export const notifications = pgTable(
         (${table.type} = 'post_like' AND ${table.postId} IS NOT NULL)
         OR
         (${table.type} IN ('comment', 'reply') AND ${table.commentId} IS NOT NULL)
+        OR
+        (
+          ${table.type} = 'message'
+          AND ${table.conversationId} IS NOT NULL
+          AND ${table.actorId} IS NOT NULL
+          AND ${table.followId} IS NULL
+          AND ${table.reviewId} IS NULL
+          AND ${table.titleId} IS NULL
+          AND ${table.commentId} IS NULL
+          AND ${table.postId} IS NULL
+        )
       `
     ),
   ]

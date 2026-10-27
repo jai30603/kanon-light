@@ -29,6 +29,9 @@ export const comments = pgTable(
     parentId: uuid("parent_id").references((): AnyPgColumn => comments.id, {
       onDelete: "cascade",
     }),
+    replyToUserId: uuid("reply_to_user_id").references(() => profiles.id, {
+      onDelete: "set null",
+    }),
     body: text("body").notNull(),
     containsSpoilers: boolean("contains_spoilers").notNull().default(false),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -57,6 +60,11 @@ export const comments = pgTable(
       .on(table.parentId, table.createdAt.asc(), table.id)
       .where(sql`${table.parentId} IS NOT NULL`),
 
+    // Reply-to user index
+    index("comments_reply_to_user_id_idx")
+      .on(table.replyToUserId)
+      .where(sql`${table.replyToUserId} IS NOT NULL`),
+
     // Author index for profile / activity
     index("comments_author_idx").on(table.authorId, table.createdAt.desc()),
 
@@ -70,6 +78,12 @@ export const comments = pgTable(
     check(
       "comments_body_check",
       sql`(${table.deletedAt} IS NULL AND char_length(trim(${table.body})) >= 1 AND char_length(${table.body}) <= 500) OR (${table.deletedAt} IS NOT NULL AND ${table.body} = '')`
+    ),
+
+    // Reply-to user check: only replies (parent_id IS NOT NULL) can set reply_to_user_id
+    check(
+      "comments_reply_to_user_check",
+      sql`${table.replyToUserId} IS NULL OR ${table.parentId} IS NOT NULL`
     ),
   ]
 );
