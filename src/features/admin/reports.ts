@@ -87,6 +87,59 @@ export async function submitReportAction(
     };
   }
 
+  // If reporting a comment, verify the comment exists and is visible to the reporter
+  if (parsed.data.targetType === "comment") {
+    const [comment] = await db
+      .select({
+        id: schema.comments.id,
+        authorId: schema.comments.authorId,
+        reviewId: schema.comments.reviewId,
+        collectionId: schema.comments.collectionId,
+        deletedAt: schema.comments.deletedAt,
+      })
+      .from(schema.comments)
+      .where(eq(schema.comments.id, parsed.data.targetId))
+      .limit(1);
+
+    if (!comment || comment.deletedAt) {
+      return {
+        success: false,
+        error: "Comment not found.",
+      };
+    }
+
+    const { verifyCommentTargetVisibility } =
+      await import("@/features/comments/queries");
+    const { checkBlockStatus } = await import("@/features/chats/queries");
+
+    const targetType = comment.reviewId ? "review" : "collection";
+    const targetId = comment.reviewId || comment.collectionId!;
+
+    const vis = await verifyCommentTargetVisibility({
+      targetType,
+      targetId,
+      viewerId: session.user.id,
+    });
+
+    if (!vis.canView) {
+      return {
+        success: false,
+        error: "Comment not found or not accessible.",
+      };
+    }
+
+    const blockStatus = await checkBlockStatus(
+      session.user.id,
+      comment.authorId
+    );
+    if (blockStatus.isBlocked) {
+      return {
+        success: false,
+        error: "Comment not accessible.",
+      };
+    }
+  }
+
   try {
     const [inserted] = await db
       .insert(schema.reports)

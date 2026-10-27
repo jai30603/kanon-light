@@ -105,3 +105,89 @@ export async function adminDeleteMessage(
     error: res.error,
   };
 }
+
+/**
+ * Admin action to delete any comment by UUID.
+ */
+export async function adminDeleteComment(
+  commentId: string
+): Promise<ActionResponse<{ deleted: boolean }>> {
+  const session = await getCurrentUser();
+  if (!session?.user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const callerIsAdmin = await isAdmin(session.user.id);
+  if (!callerIsAdmin) {
+    return {
+      success: false,
+      error: "Forbidden: Administrative access required.",
+    };
+  }
+
+  const { deleteCommentAction } = await import("@/features/comments/actions");
+  const res = await deleteCommentAction({ commentId });
+  return {
+    success: res.success,
+    data: res.data ? { deleted: res.data.deleted } : undefined,
+    error: res.error,
+  };
+}
+
+/**
+ * Admin action to lock or unlock comments on a review.
+ */
+export async function adminToggleReviewCommentsLock(
+  reviewId: string,
+  locked: boolean
+): Promise<ActionResponse<{ locked: boolean }>> {
+  const session = await getCurrentUser();
+  if (!session?.user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const callerIsAdmin = await isAdmin(session.user.id);
+  if (!callerIsAdmin) {
+    return {
+      success: false,
+      error: "Forbidden: Administrative access required.",
+    };
+  }
+
+  const { toggleCommentsAdminLockedAction } =
+    await import("@/features/comments/actions");
+  return toggleCommentsAdminLockedAction({
+    targetType: "review",
+    targetId: reviewId,
+    locked,
+  });
+}
+
+/**
+ * Admin action to lock or unlock comments on a collection.
+ */
+export async function adminToggleCollectionCommentsLock(
+  collectionId: string,
+  locked: boolean
+): Promise<ActionResponse<{ locked: boolean }>> {
+  const session = await getCurrentUser();
+  if (!session?.user) {
+    return { success: false, error: "Authentication required." };
+  }
+
+  const callerIsAdmin = await isAdmin(session.user.id);
+  if (!callerIsAdmin) {
+    return {
+      success: false,
+      error: "Forbidden: Administrative access required.",
+    };
+  }
+
+  const { toggleCommentsAdminLockedAction } =
+    await import("@/features/comments/actions");
+  return toggleCommentsAdminLockedAction({
+    targetType: "collection",
+    targetId: collectionId,
+    locked,
+  });
+}

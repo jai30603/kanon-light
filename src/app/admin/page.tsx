@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getAdminStatsAction } from "@/features/admin/stats";
+import { getAppSetting } from "@/features/admin/settings";
+import { CommentsFeatureSwitch } from "./comments-feature-switch";
 import { Card } from "@/components/ui/card";
 import {
   Users,
@@ -15,7 +17,11 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const statsRes = await getAdminStatsAction();
+  const [statsRes, commentsSettingRes] = await Promise.all([
+    getAdminStatsAction(),
+    getAppSetting<{ enabled: boolean }>("comments_enabled", { enabled: true }),
+  ]);
+
   const stats = statsRes.data || {
     totalUsers: 0,
     suspendedUsers: 0,
@@ -25,6 +31,8 @@ export default async function AdminDashboardPage() {
     pendingReports: 0,
     pendingNews: 0,
   };
+
+  const commentsEnabled = commentsSettingRes.value.enabled;
 
   return (
     <div className="space-y-6">
@@ -36,6 +44,9 @@ export default async function AdminDashboardPage() {
           Platform health metrics, moderation queues, and catalog control.
         </p>
       </div>
+
+      {/* Global Feature Switches */}
+      <CommentsFeatureSwitch initialEnabled={commentsEnabled} />
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

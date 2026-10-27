@@ -1,0 +1,39 @@
+import { z } from "zod";
+
+/**
+ * Allowlist of known setting keys with a Zod schema per key.
+ */
+export const appSettingSchemas = {
+  comments_enabled: z.object({
+    enabled: z.boolean(),
+  }),
+} as const;
+
+export type AppSettingKey = keyof typeof appSettingSchemas;
+
+export const updateAppSettingSchema = z
+  .object({
+    key: z.string(),
+    value: z.unknown(),
+  })
+  .superRefine((data, ctx) => {
+    const schema = appSettingSchemas[data.key as AppSettingKey];
+    if (!schema) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Unknown or disallowed app setting key: '${data.key}'`,
+        path: ["key"],
+      });
+      return;
+    }
+    const result = schema.safeParse(data.value);
+    if (!result.success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Invalid value for setting '${data.key}': ${
+          result.error.issues[0]?.message || "Invalid value"
+        }`,
+        path: ["value"],
+      });
+    }
+  });

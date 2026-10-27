@@ -16,6 +16,7 @@ import {
   adminDeletePost,
   adminDeleteCollection,
   adminDeleteMessage,
+  adminDeleteComment,
 } from "@/features/admin/content";
 import {
   CheckCircle,
@@ -141,6 +142,8 @@ export function ReportsClient({
         res = await adminDeleteCollection(report.targetId);
       } else if (report.targetType === "message") {
         res = await adminDeleteMessage(report.targetId);
+      } else if (report.targetType === "comment") {
+        res = await adminDeleteComment(report.targetId);
       } else {
         toast({
           title: `Cannot auto-delete target type: ${report.targetType}`,
