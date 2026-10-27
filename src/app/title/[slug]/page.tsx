@@ -10,7 +10,10 @@ import {
   getTitleVerdictSummary,
 } from "@/features/ratings/queries";
 import { getUserTitleLibraryStatus } from "@/features/library/queries";
-import { getTitleReviews } from "@/features/reviews/queries";
+import {
+  getTitleReviews,
+  getSingleTitleReview,
+} from "@/features/reviews/queries";
 import {
   getUserCollectionsForTitle,
   getPublicCollectionsFeaturingTitle,
@@ -24,6 +27,7 @@ export const revalidate = 0;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ review?: string }>;
 }
 
 export async function generateMetadata({
@@ -69,8 +73,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function TitlePage({ params }: PageProps) {
+export default async function TitlePage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const { review: targetReviewId } = (await searchParams) || {};
   const result = await getTitleBySlug(slug);
 
   if (!result) {
@@ -117,6 +122,16 @@ export default async function TitlePage({ params }: PageProps) {
     getPublicCollectionsFeaturingTitle(title.id, 5),
   ]);
 
+  let initialReviews = reviewsResult.items;
+  if (targetReviewId && !initialReviews.some((r) => r.id === targetReviewId)) {
+    const singleReview = await getSingleTitleReview(targetReviewId, {
+      viewerUserId: session?.user.id,
+    });
+    if (singleReview && singleReview.titleSlug === title.slug) {
+      initialReviews = [singleReview, ...initialReviews];
+    }
+  }
+
   return (
     <div className="flex flex-1 flex-col">
       <DevBanner
@@ -132,7 +147,7 @@ export default async function TitlePage({ params }: PageProps) {
         initialLibraryStatus={userLibrary?.status || null}
         initialLibraryProgress={userLibrary?.progress ?? null}
         verdictSummary={verdictSummary}
-        initialReviews={reviewsResult.items}
+        initialReviews={initialReviews}
         relatedTitles={related}
         initialUserCollections={userCollections}
         featuredInCollections={featuredCollections}

@@ -245,3 +245,88 @@ export async function getUserReviews(
     totalCount: reviews.length,
   };
 }
+
+/**
+ * Fetch a single review by ID with identical visibility and block checks
+ * as getTitleReviews. Used for targeted notification deep links.
+ */
+export async function getSingleTitleReview(
+  reviewId: string,
+  options: { viewerUserId?: string } = {}
+): Promise<(Review & { isLikedByViewer?: boolean }) | null> {
+  const conditions = [
+    eq(schema.reviews.id, reviewId),
+    options.viewerUserId
+      ? sql`(${schema.profiles.isPrivate} = false OR ${schema.profiles.id} = ${options.viewerUserId} OR EXISTS (
+          SELECT 1 FROM ${schema.follows}
+          WHERE ${schema.follows.followingId} = ${schema.profiles.id}
+            AND ${schema.follows.followerId} = ${options.viewerUserId}
+            AND ${schema.follows.status} = 'accepted'
+        ))`
+      : eq(schema.profiles.isPrivate, false),
+    ...(options.viewerUserId
+      ? [
+          sql`NOT EXISTS (
+            SELECT 1 FROM ${schema.blocks}
+            WHERE (${schema.blocks.blockerId} = ${options.viewerUserId} AND ${schema.blocks.blockedId} = ${schema.profiles.id})
+               OR (${schema.blocks.blockerId} = ${schema.profiles.id} AND ${schema.blocks.blockedId} = ${options.viewerUserId})
+          )`,
+        ]
+      : []),
+  ];
+
+  const rows = await db
+    .select({
+      review: schema.reviews,
+      profile: schema.profiles,
+      title: schema.titles,
+    })
+    .from(schema.reviews)
+    .innerJoin(schema.profiles, eq(schema.reviews.userId, schema.profiles.id))
+    .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
+    .where(and(...conditions))
+    .limit(1);
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  const r = rows[0];
+
+  let isLikedByViewer = false;
+  if (options.viewerUserId) {
+    const likeRows = await db
+      .select({ reviewId: schema.reviewLikes.reviewId })
+      .from(schema.reviewLikes)
+      .where(
+        and(
+          eq(schema.reviewLikes.reviewId, reviewId),
+          eq(schema.reviewLikes.userId, options.viewerUserId)
+        )
+      )
+      .limit(1);
+    isLikedByViewer = likeRows.length > 0;
+  }
+
+  return {
+    id: r.review.id,
+    userId: r.review.userId,
+    titleSlug: r.title.slug,
+    titleName: r.title.titleEnglish || r.title.title,
+    titleType: r.title.type as MediaType,
+    username: r.profile.username,
+    displayName: r.profile.displayName || r.profile.username,
+    userInitials: formatUserInitials(r.profile.displayName, r.profile.username),
+    userColor: r.profile.avatarColor || "text-primary",
+    verdict: r.review.verdict as VerdictLevel,
+    content: r.review.body,
+    isSpoiler: r.review.containsSpoilers,
+    createdAt: timeAgo(r.review.createdAt),
+    likes: r.review.likeCount,
+    replies: r.review.commentCount ?? 0,
+    commentCount: r.review.commentCount ?? 0,
+    commentsDisabled: r.review.commentsDisabled ?? false,
+    commentsAdminLocked: r.review.commentsAdminLocked ?? false,
+    isLikedByViewer,
+  };
+}

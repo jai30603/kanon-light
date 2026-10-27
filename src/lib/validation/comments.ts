@@ -4,6 +4,11 @@ export const createCommentSchema = z.object({
   targetType: z.enum(["review", "collection"]),
   targetId: z.string().uuid("Invalid target ID"),
   parentId: z.string().uuid("Invalid parent comment ID").optional().nullable(),
+  replyToCommentId: z
+    .string()
+    .uuid("Invalid replied-to comment ID")
+    .optional()
+    .nullable(),
   body: z
     .string()
     .transform((val) => val.trim())
@@ -13,6 +18,12 @@ export const createCommentSchema = z.object({
 });
 
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
+
+export const loadCommentContextSchema = z.object({
+  targetType: z.enum(["review", "collection"]),
+  targetId: z.string().uuid("Invalid target ID"),
+  commentId: z.string().uuid("Invalid comment ID"),
+});
 
 export const deleteCommentSchema = z.object({
   commentId: z.string().uuid("Invalid comment ID"),

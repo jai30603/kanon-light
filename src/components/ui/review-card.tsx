@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Review } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { VerdictBadge } from "@/components/ui/badge";
@@ -47,6 +48,18 @@ export function ReviewCard({
   const [likesCount, setLikesCount] = React.useState(review.likes);
   const [isReportOpen, setIsReportOpen] = React.useState(false);
 
+  const searchParams = useSearchParams();
+  const isTargeted = searchParams?.get("review") === review.id;
+
+  React.useEffect(() => {
+    if (isTargeted) {
+      const el = document.getElementById(`review-${review.id}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }, [isTargeted, review.id]);
+
   const handleLike = async () => {
     if (isOwner) {
       toast({
@@ -79,6 +92,7 @@ export function ReviewCard({
 
   return (
     <div
+      id={`review-${review.id}`}
       className={cn(
         "border-border bg-surface space-y-3.5 rounded-[var(--radius-card)] border p-4 transition-colors sm:p-5",
         className
@@ -239,6 +253,7 @@ export function ReviewCard({
         commentsDisabled={review.commentsDisabled}
         commentsAdminLocked={review.commentsAdminLocked}
         currentUser={currentUser}
+        autoOpen={isTargeted && searchParams?.get("comments") === "open"}
       />
     </div>
   );

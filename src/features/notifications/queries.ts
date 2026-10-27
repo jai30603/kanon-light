@@ -28,6 +28,7 @@ export interface NotificationItem {
   commentId?: string | null;
   postId?: string | null;
   collectionId?: string | null;
+  conversationId?: string | null;
   linkUrl?: string | null;
 }
 
@@ -62,6 +63,9 @@ export interface BuildNotificationLinkParams {
   commentCollectionId?: string | null;
   titleSlug?: string | null;
   actorUsername?: string | null;
+  reviewId?: string | null;
+  commentId?: string | null;
+  conversationId?: string | null;
 }
 
 /**
@@ -73,14 +77,29 @@ export function buildNotificationLink(
   if (params.type === "post_like") {
     return "/kanongram";
   }
+  if (params.type === "message") {
+    return params.conversationId
+      ? `/kanongram?chat=${params.conversationId}`
+      : "/kanongram";
+  }
   if (params.type === "comment" || params.type === "reply") {
     if (params.commentCollectionId) {
-      return `/collections/${params.commentCollectionId}?comments=open`;
+      return params.commentId
+        ? `/collections/${params.commentCollectionId}?comments=open&comment=${params.commentId}`
+        : `/collections/${params.commentCollectionId}?comments=open`;
     }
     if (params.titleSlug) {
-      return `/title/${params.titleSlug}?comments=open`;
+      const parts: string[] = [];
+      if (params.reviewId) {
+        parts.push(`review=${params.reviewId}`);
+      }
+      parts.push("comments=open");
+      if (params.commentId) {
+        parts.push(`comment=${params.commentId}`);
+      }
+      return `/title/${params.titleSlug}?${parts.join("&")}`;
     }
-    return "/kanongram?comments=open";
+    return "/kanongram";
   }
   if (params.type === "review_like") {
     return params.titleSlug ? `/title/${params.titleSlug}` : null;
@@ -129,6 +148,7 @@ export async function getNotifications(options: {
       titleId: schema.notifications.titleId,
       commentId: schema.notifications.commentId,
       postId: schema.notifications.postId,
+      conversationId: schema.notifications.conversationId,
       actorId: schema.notifications.actorId,
       actorUsername: schema.profiles.username,
       actorDisplayName: schema.profiles.displayName,
@@ -177,6 +197,9 @@ export async function getNotifications(options: {
       commentCollectionId: r.commentCollectionId,
       titleSlug: r.titleSlug,
       actorUsername: r.actorUsername,
+      reviewId: r.reviewId ?? r.commentReviewId ?? null,
+      commentId: r.commentId,
+      conversationId: r.conversationId,
     });
 
     return {
@@ -204,6 +227,7 @@ export async function getNotifications(options: {
       followId: r.followId,
       commentId: r.commentId,
       postId: r.postId,
+      conversationId: r.conversationId,
       collectionId: r.commentCollectionId ?? null,
       linkUrl,
     };

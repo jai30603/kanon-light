@@ -13,15 +13,22 @@ import {
   toggleCommentsAdminLockedSchema,
   listCommentsSchema,
   listRepliesSchema,
+  loadCommentContextSchema,
 } from "@/lib/validation/comments";
 import { eq, and, sql, gte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { verifyCommentTargetVisibility } from "./queries";
+import {
+  verifyCommentTargetVisibility,
+  getRepliesQuery,
+  CommentItem,
+} from "./queries";
 import { checkBlockStatus } from "@/features/chats/queries";
 import {
   canPostComment,
   decideDeleteOutcome,
   resolveCommentNotificationRecipient,
+  resolveReplyTarget,
+  maskCommentAuthor,
 } from "./rules";
 
 export interface ActionResponse<T = unknown> {
@@ -54,8 +61,14 @@ export async function createCommentAction(
       };
     }
 
-    const { targetType, targetId, parentId, body, containsSpoilers } =
-      parseResult.data;
+    const {
+      targetType,
+      targetId,
+      parentId: clientParentId,
+      replyToCommentId,
+      body,
+      containsSpoilers,
+    } = parseResult.data;
 
     // 3. Global Kill Switch check
     const globalSetting = await getAppSetting("comments_enabled", {
@@ -93,10 +106,14 @@ export async function createCommentAction(
       };
     }
 
-    // 5. Parent comment / Depth validation (if replying)
-    let parentCommentAuthorId: string | null = null;
-    if (parentId) {
-      const [parentComment] = await db
+    // 5. Reply resolution & depth flattening
+    const targetReplyId = replyToCommentId ?? clientParentId;
+    let effectiveParentId: string | null = null;
+    let effectiveReplyToUserId: string | null = null;
+    let repliedCommentAuthorId: string | null = null;
+
+    if (targetReplyId) {
+      const [repliedComment] = await db
         .select({
           id: schema.comments.id,
           authorId: schema.comments.authorId,
@@ -106,45 +123,36 @@ export async function createCommentAction(
           deletedAt: schema.comments.deletedAt,
         })
         .from(schema.comments)
-        .where(eq(schema.comments.id, parentId))
+        .where(eq(schema.comments.id, targetReplyId))
         .limit(1);
 
-      if (!parentComment) {
-        return { success: false, error: "Parent comment not found." };
-      }
-
-      // Max depth = 1: replies to replies are strictly forbidden
-      if (parentComment.parentId !== null) {
-        return {
-          success: false,
-          error:
-            "Replies to replies are not allowed (maximum depth is 1 level).",
-        };
+      if (!repliedComment) {
+        return { success: false, error: "Comment not found." };
       }
 
       // Cannot reply to a tombstoned / deleted comment
-      if (parentComment.deletedAt !== null) {
+      if (repliedComment.deletedAt !== null) {
         return { success: false, error: "Cannot reply to a deleted comment." };
       }
 
       // Target must match
-      if (targetType === "review" && parentComment.reviewId !== targetId) {
+      if (targetType === "review" && repliedComment.reviewId !== targetId) {
         return { success: false, error: "Reply target mismatch." };
       }
       if (
         targetType === "collection" &&
-        parentComment.collectionId !== targetId
+        repliedComment.collectionId !== targetId
       ) {
         return { success: false, error: "Reply target mismatch." };
       }
 
-      // Bidirectional block check with parent author
-      if (parentComment.authorId !== session.user.id) {
-        const parentBlock = await checkBlockStatus(
+      // Bidirectional block check with replied comment author
+      if (repliedComment.authorId !== session.user.id) {
+        const authorBlock = await checkBlockStatus(
           session.user.id,
-          parentComment.authorId
+          repliedComment.authorId
         );
-        if (parentBlock.isBlocked) {
+        if (authorBlock.isBlocked) {
           return {
             success: false,
             error:
@@ -153,7 +161,18 @@ export async function createCommentAction(
         }
       }
 
-      parentCommentAuthorId = parentComment.authorId;
+      const replyTarget = resolveReplyTarget({
+        repliedComment: {
+          id: repliedComment.id,
+          parentId: repliedComment.parentId,
+          authorId: repliedComment.authorId,
+        },
+        actorId: session.user.id,
+      });
+
+      effectiveParentId = replyTarget.parentId;
+      effectiveReplyToUserId = replyTarget.replyToUserId;
+      repliedCommentAuthorId = repliedComment.authorId;
     }
 
     // 6. Rate limit: 30 comments per hour per user
@@ -206,7 +225,8 @@ export async function createCommentAction(
         reviewId: targetType === "review" ? targetId : null,
         collectionId: targetType === "collection" ? targetId : null,
         authorId: session.user.id,
-        parentId: parentId ?? null,
+        parentId: effectiveParentId,
+        replyToUserId: effectiveReplyToUserId,
         body,
         containsSpoilers,
       })
@@ -216,13 +236,13 @@ export async function createCommentAction(
       return { success: false, error: "Failed to create comment." };
     }
 
-    // 9. In-App Notification (Top-level notifies target owner, reply notifies parent author)
+    // 9. In-App Notification (Top-level notifies target owner, reply notifies replied-to author)
     const notif = resolveCommentNotificationRecipient({
       actorId: session.user.id,
-      parentId: parentId ?? null,
-      parentCommentAuthorId,
+      parentId: effectiveParentId,
+      repliedCommentAuthorId,
       targetOwnerId: targetAuth.targetOwnerId,
-      isRecipientBlocked: false, // blocks already verified in steps 4 & 5
+      isRecipientBlocked: false, // blocks already verified
     });
 
     if (notif.shouldNotify && notif.recipientId && notif.type) {
@@ -600,5 +620,179 @@ export async function loadRepliesAction(input: unknown): Promise<
       success: false,
       error: "Failed to load replies.",
     };
+  }
+}
+
+/**
+ * Load the comment context for a targeted comment or reply deep link.
+ * Returns the top-level thread with its replies, or null if deleted/blocked/hidden.
+ */
+export async function loadCommentContextAction(input: unknown): Promise<
+  ActionResponse<{
+    thread: CommentItem;
+    replies: CommentItem[];
+    highlightId: string;
+  } | null>
+> {
+  try {
+    const parseResult = loadCommentContextSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error:
+          parseResult.error.issues[0]?.message || "Invalid input parameters.",
+      };
+    }
+    const { targetType, targetId, commentId } = parseResult.data;
+
+    const session = await getCurrentUser();
+    const viewerId = session?.user?.id ?? null;
+
+    // 1. Target visibility check
+    const targetAuth = await verifyCommentTargetVisibility({
+      targetType,
+      targetId,
+      viewerId,
+    });
+
+    if (!targetAuth.canView) {
+      return { success: true, data: null };
+    }
+
+    // 2. Fetch targeted comment row
+    const [targetedComment] = await db
+      .select({
+        id: schema.comments.id,
+        authorId: schema.comments.authorId,
+        reviewId: schema.comments.reviewId,
+        collectionId: schema.comments.collectionId,
+        parentId: schema.comments.parentId,
+        deletedAt: schema.comments.deletedAt,
+      })
+      .from(schema.comments)
+      .where(eq(schema.comments.id, commentId))
+      .limit(1);
+
+    if (!targetedComment || targetedComment.deletedAt !== null) {
+      return { success: true, data: null };
+    }
+
+    if (targetType === "review" && targetedComment.reviewId !== targetId) {
+      return { success: true, data: null };
+    }
+    if (
+      targetType === "collection" &&
+      targetedComment.collectionId !== targetId
+    ) {
+      return { success: true, data: null };
+    }
+
+    // Check block against targeted comment author
+    if (viewerId && viewerId !== targetedComment.authorId) {
+      const targetedBlock = await checkBlockStatus(
+        viewerId,
+        targetedComment.authorId
+      );
+      if (targetedBlock.isBlocked) {
+        return { success: true, data: null };
+      }
+    }
+
+    // 3. Resolve top-level parent ID
+    const topLevelId = targetedComment.parentId ?? targetedComment.id;
+
+    // 4. Fetch top-level comment
+    const [topLevelRow] = await db
+      .select({
+        id: schema.comments.id,
+        reviewId: schema.comments.reviewId,
+        collectionId: schema.comments.collectionId,
+        authorId: schema.comments.authorId,
+        parentId: schema.comments.parentId,
+        replyToUserId: schema.comments.replyToUserId,
+        body: schema.comments.body,
+        containsSpoilers: schema.comments.containsSpoilers,
+        deletedAt: schema.comments.deletedAt,
+        createdAt: schema.comments.createdAt,
+        updatedAt: schema.comments.updatedAt,
+        authorUsername: schema.profiles.username,
+        authorDisplayName: schema.profiles.displayName,
+        authorAvatarColor: schema.profiles.avatarColor,
+      })
+      .from(schema.comments)
+      .innerJoin(
+        schema.profiles,
+        eq(schema.comments.authorId, schema.profiles.id)
+      )
+      .where(eq(schema.comments.id, topLevelId))
+      .limit(1);
+
+    if (!topLevelRow) {
+      return { success: true, data: null };
+    }
+
+    let isTopLevelBlocked = false;
+    if (viewerId && viewerId !== topLevelRow.authorId) {
+      const topBlock = await checkBlockStatus(viewerId, topLevelRow.authorId);
+      isTopLevelBlocked = topBlock.isBlocked;
+    }
+
+    // Fetch replies for this thread
+    const repliesRes = await getRepliesQuery({
+      parentId: topLevelId,
+      limit: 100,
+      viewerId,
+    });
+
+    const isTopLevelDeleted = Boolean(topLevelRow.deletedAt);
+    if (isTopLevelBlocked && repliesRes.replies.length === 0) {
+      return { success: true, data: null };
+    }
+
+    const thread: CommentItem = {
+      id: topLevelRow.id,
+      reviewId: topLevelRow.reviewId,
+      collectionId: topLevelRow.collectionId,
+      author: maskCommentAuthor({
+        author: {
+          id: topLevelRow.authorId,
+          username: topLevelRow.authorUsername,
+          displayName: topLevelRow.authorDisplayName,
+          avatarColor: topLevelRow.authorAvatarColor,
+        },
+        isDeleted: isTopLevelDeleted,
+        isBlocked: isTopLevelBlocked,
+      }),
+      parentId: null,
+      replyToUserId: null,
+      replyToUsername: null,
+      body: isTopLevelDeleted
+        ? "Comment deleted"
+        : isTopLevelBlocked
+          ? "Comment from a blocked user"
+          : topLevelRow.body,
+      containsSpoilers:
+        isTopLevelDeleted || isTopLevelBlocked
+          ? false
+          : topLevelRow.containsSpoilers,
+      deletedAt: topLevelRow.deletedAt,
+      isDeleted: isTopLevelDeleted,
+      isBlocked: isTopLevelBlocked,
+      replyCount: repliesRes.replies.length,
+      createdAt: topLevelRow.createdAt,
+      updatedAt: topLevelRow.updatedAt,
+    };
+
+    return {
+      success: true,
+      data: {
+        thread,
+        replies: repliesRes.replies,
+        highlightId: commentId,
+      },
+    };
+  } catch (err) {
+    console.error("loadCommentContextAction error:", err);
+    return { success: true, data: null };
   }
 }

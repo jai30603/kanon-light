@@ -127,12 +127,22 @@ export function ReplyComposer({
       onSubmit={onSubmit}
       className="border-border bg-surface-2 mt-3 space-y-2 rounded-xl border p-3"
     >
-      <label
-        htmlFor={`reply-input-${parentId}`}
-        className="font-heading text-text block text-[11px] font-semibold"
-      >
-        Reply to @{replyToUsername}
-      </label>
+      <div className="flex items-center justify-between">
+        <label
+          htmlFor={`reply-input-${parentId}`}
+          className="font-heading text-text block text-[11px] font-semibold"
+        >
+          Replying to <span className="text-accent-fg">@{replyToUsername}</span>
+        </label>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Cancel reply"
+          className="text-muted hover:text-text focus-visible:ring-ring flex h-6 w-6 cursor-pointer items-center justify-center rounded text-xs transition-colors focus-visible:ring-1 focus-visible:outline-none"
+        >
+          ✕
+        </button>
+      </div>
 
       <textarea
         id={`reply-input-${parentId}`}

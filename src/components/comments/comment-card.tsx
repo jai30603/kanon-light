@@ -12,6 +12,7 @@ import {
   CornerDownRight,
 } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 import { CommentItem } from "@/features/comments/queries";
 import {
   createCommentAction,
@@ -30,9 +31,13 @@ export interface CommentCardProps {
   currentUser?: {
     id: string;
     username: string;
+    displayName?: string | null;
+    avatarColor?: string | null;
     role?: string;
     isSuspended?: boolean;
   } | null;
+  initialReplies?: CommentItem[];
+  highlightId?: string | null;
   onDelete: () => void;
   onReport: () => void;
   onReplyCreated: (reply: CommentItem) => void;
@@ -45,6 +50,8 @@ export function CommentCard({
   targetId,
   targetOwnerId,
   currentUser,
+  initialReplies,
+  highlightId,
   onDelete,
   onReport,
   onReplyCreated,
@@ -53,16 +60,25 @@ export function CommentCard({
   const [isSpoilerRevealed, setIsSpoilerRevealed] = React.useState(false);
 
   // Reply Composer State
-  const [isReplying, setIsReplying] = React.useState(false);
+  const [replyingTo, setReplyingTo] = React.useState<{
+    commentId: string;
+    username: string;
+  } | null>(null);
   const [replyText, setReplyText] = React.useState("");
   const [replySpoilers, setReplySpoilers] = React.useState(false);
   const [isSubmittingReply, setIsSubmittingReply] = React.useState(false);
   const [replyError, setReplyError] = React.useState<string | null>(null);
 
   // Replies Thread Lazy State
-  const [showReplies, setShowReplies] = React.useState(false);
-  const [replies, setReplies] = React.useState<CommentItem[]>([]);
-  const [hasLoadedReplies, setHasLoadedReplies] = React.useState(false);
+  const [showReplies, setShowReplies] = React.useState(
+    Boolean(initialReplies && initialReplies.length > 0)
+  );
+  const [replies, setReplies] = React.useState<CommentItem[]>(
+    initialReplies || []
+  );
+  const [hasLoadedReplies, setHasLoadedReplies] = React.useState(
+    Boolean(initialReplies)
+  );
   const [isLoadingReplies, setIsLoadingReplies] = React.useState(false);
   const [replyDeleteTarget, setReplyDeleteTarget] = React.useState<
     string | null
@@ -72,6 +88,14 @@ export function CommentCard({
   const isTargetOwner = currentUser?.id && targetOwnerId === currentUser.id;
   const isAdmin = currentUser?.role === "admin";
   const canDelete = isAuthor || isTargetOwner || isAdmin;
+
+  const handleReplyTo = (target: {
+    id: string;
+    author: { username: string };
+  }) => {
+    setReplyingTo({ commentId: target.id, username: target.author.username });
+    setShowReplies(true);
+  };
 
   const toggleRepliesThread = async () => {
     if (!showReplies && !hasLoadedReplies) {
@@ -93,6 +117,7 @@ export function CommentCard({
 
   const handleCreateReply = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!replyingTo) return;
     const trimmed = replyText.trim();
     if (!trimmed || isSubmittingReply) return;
 
@@ -103,12 +128,13 @@ export function CommentCard({
       const res = await createCommentAction({
         targetType,
         targetId,
-        parentId: comment.id,
+        replyToCommentId: replyingTo.commentId,
         body: trimmed,
         containsSpoilers: replySpoilers,
       });
 
       if (res.success && res.data) {
+        const isReplyingToTopLevel = replyingTo.commentId === comment.id;
         const newReply: CommentItem = {
           id: res.data.commentId,
           reviewId: targetType === "review" ? targetId : null,
@@ -116,10 +142,12 @@ export function CommentCard({
           author: {
             id: currentUser?.id || "me",
             username: currentUser?.username || "user",
-            displayName: null,
-            avatarColor: "text-primary",
+            displayName: currentUser?.displayName || null,
+            avatarColor: currentUser?.avatarColor || "text-primary",
           },
           parentId: comment.id,
+          replyToUserId: isReplyingToTopLevel ? null : replyingTo.commentId,
+          replyToUsername: isReplyingToTopLevel ? null : replyingTo.username,
           body: trimmed,
           containsSpoilers: replySpoilers,
           deletedAt: null,
@@ -136,7 +164,7 @@ export function CommentCard({
         onReplyCreated(newReply);
         setReplyText("");
         setReplySpoilers(false);
-        setIsReplying(false);
+        setReplyingTo(null);
       } else {
         setReplyError(res.error || "Failed to post reply.");
       }
@@ -165,7 +193,13 @@ export function CommentCard({
   // 1. Tombstone Comment Presentation
   if (comment.isDeleted) {
     return (
-      <div className="border-border/60 bg-surface/50 rounded-xl border p-3 text-xs">
+      <div
+        id={`comment-${comment.id}`}
+        className={cn(
+          "border-border/60 bg-surface/50 rounded-xl border p-3 text-xs transition-colors",
+          highlightId === comment.id && "ring-accent-fg/70 rounded-xl ring-2"
+        )}
+      >
         <div className="text-muted/80 flex items-center gap-2 italic">
           <Trash2 className="h-3.5 w-3.5" />
           <span>Comment deleted</span>
@@ -202,13 +236,31 @@ export function CommentCard({
                     currentUser={currentUser}
                     isTargetOwner={Boolean(isTargetOwner)}
                     isAdmin={Boolean(isAdmin)}
+                    isHighlighted={highlightId === reply.id}
                     isDeleting={replyDeleteTarget === reply.id}
                     onDelete={() => handleDeleteReply(reply.id)}
+                    onReply={(r) => handleReplyTo(r)}
                   />
                 ))}
               </div>
             )}
           </div>
+        )}
+
+        {/* Inline composer if user is replying to a reply within this deleted thread */}
+        {replyingTo && (
+          <ReplyComposer
+            parentId={comment.id}
+            replyToUsername={replyingTo.username}
+            replyText={replyText}
+            setReplyText={setReplyText}
+            replySpoilers={replySpoilers}
+            setReplySpoilers={setReplySpoilers}
+            isSubmittingReply={isSubmittingReply}
+            replyError={replyError}
+            onCancel={() => setReplyingTo(null)}
+            onSubmit={handleCreateReply}
+          />
         )}
       </div>
     );
@@ -217,7 +269,10 @@ export function CommentCard({
   // 2. Blocked User Placeholder
   if (comment.isBlocked) {
     return (
-      <div className="border-border/60 bg-surface/40 text-muted rounded-xl border p-3 text-xs">
+      <div
+        id={`comment-${comment.id}`}
+        className="border-border/60 bg-surface/40 text-muted rounded-xl border p-3 text-xs"
+      >
         <span>Comment from a blocked user</span>
       </div>
     );
@@ -225,7 +280,13 @@ export function CommentCard({
 
   // 3. Active Comment Presentation
   return (
-    <div className="border-border bg-surface rounded-xl border p-3.5 sm:p-4">
+    <div
+      id={`comment-${comment.id}`}
+      className={cn(
+        "border-border bg-surface rounded-xl border p-3.5 transition-colors sm:p-4",
+        highlightId === comment.id && "ring-accent-fg/70 rounded-xl ring-2"
+      )}
+    >
       {/* Author Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5">
@@ -315,11 +376,22 @@ export function CommentCard({
         {currentUser && !currentUser.isSuspended && (
           <button
             type="button"
-            onClick={() => setIsReplying((prev) => !prev)}
+            onClick={() => {
+              if (replyingTo?.commentId === comment.id) {
+                setReplyingTo(null);
+              } else {
+                setReplyingTo({
+                  commentId: comment.id,
+                  username: comment.author.username,
+                });
+              }
+            }}
             className="text-accent-fg focus-visible:ring-ring flex min-h-[44px] cursor-pointer items-center gap-1 text-xs font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
           >
             <CornerDownRight className="h-3.5 w-3.5" />
-            <span>{isReplying ? "Cancel reply" : "Reply"}</span>
+            <span>
+              {replyingTo?.commentId === comment.id ? "Cancel reply" : "Reply"}
+            </span>
           </button>
         )}
 
@@ -346,22 +418,22 @@ export function CommentCard({
       </div>
 
       {/* Inline Reply Composer (Depth = 1 only) */}
-      {isReplying && (
+      {replyingTo && (
         <ReplyComposer
           parentId={comment.id}
-          replyToUsername={comment.author.username}
+          replyToUsername={replyingTo.username}
           replyText={replyText}
           setReplyText={setReplyText}
           replySpoilers={replySpoilers}
           setReplySpoilers={setReplySpoilers}
           isSubmittingReply={isSubmittingReply}
           replyError={replyError}
-          onCancel={() => setIsReplying(false)}
+          onCancel={() => setReplyingTo(null)}
           onSubmit={handleCreateReply}
         />
       )}
 
-      {/* Nested Replies List (Depth = 1, No reply button on replies) */}
+      {/* Nested Replies List (Depth = 1) */}
       {showReplies && (
         <div className="border-border/60 mt-3 space-y-2.5 border-l-2 pl-3 sm:pl-4">
           {replies.map((reply) => (
@@ -371,8 +443,10 @@ export function CommentCard({
               currentUser={currentUser}
               isTargetOwner={Boolean(isTargetOwner)}
               isAdmin={Boolean(isAdmin)}
+              isHighlighted={highlightId === reply.id}
               isDeleting={replyDeleteTarget === reply.id}
               onDelete={() => handleDeleteReply(reply.id)}
+              onReply={(r) => handleReplyTo(r)}
             />
           ))}
         </div>

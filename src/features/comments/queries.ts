@@ -3,7 +3,8 @@ import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, desc, asc, sql, inArray, count, or } from "drizzle-orm";
-import { maskCommentAuthor } from "./rules";
+import { alias } from "drizzle-orm/pg-core";
+import { maskCommentAuthor, resolveReplyToUsername } from "./rules";
 
 export interface CommentAuthor {
   id: string;
@@ -18,6 +19,8 @@ export interface CommentItem {
   collectionId: string | null;
   author: CommentAuthor;
   parentId: string | null;
+  replyToUserId?: string | null;
+  replyToUsername?: string | null;
   body: string;
   containsSpoilers: boolean;
   deletedAt: Date | null;
@@ -431,6 +434,8 @@ export async function getCommentsQuery(options: {
         isBlocked,
       }),
       parentId: r.parentId,
+      replyToUserId: null,
+      replyToUsername: null,
       body: displayBody,
       containsSpoilers: isDeleted || isBlocked ? false : r.containsSpoilers,
       deletedAt: r.deletedAt,
@@ -497,6 +502,8 @@ export async function getRepliesQuery(options: {
     return { replies: [], hasMore: false };
   }
 
+  const replyToProfiles = alias(schema.profiles, "reply_to_profiles");
+
   // 2. Fetch replies (oldest first)
   const rows = await db
     .select({
@@ -505,6 +512,7 @@ export async function getRepliesQuery(options: {
       collectionId: schema.comments.collectionId,
       authorId: schema.comments.authorId,
       parentId: schema.comments.parentId,
+      replyToUserId: schema.comments.replyToUserId,
       body: schema.comments.body,
       containsSpoilers: schema.comments.containsSpoilers,
       deletedAt: schema.comments.deletedAt,
@@ -513,11 +521,16 @@ export async function getRepliesQuery(options: {
       authorUsername: schema.profiles.username,
       authorDisplayName: schema.profiles.displayName,
       authorAvatarColor: schema.profiles.avatarColor,
+      replyToUsername: replyToProfiles.username,
     })
     .from(schema.comments)
     .innerJoin(
       schema.profiles,
       eq(schema.comments.authorId, schema.profiles.id)
+    )
+    .leftJoin(
+      replyToProfiles,
+      eq(schema.comments.replyToUserId, replyToProfiles.id)
     )
     .where(
       and(
@@ -534,8 +547,13 @@ export async function getRepliesQuery(options: {
   // 3. Batch check blocks for viewer (only where viewer is blocker or blocked)
   const blockedUserIds = new Set<string>();
   if (viewerId) {
-    const authorIds = Array.from(new Set(pageRows.map((r) => r.authorId)));
-    if (authorIds.length > 0) {
+    const userIdsToCheck = new Set<string>();
+    for (const r of pageRows) {
+      if (r.authorId) userIdsToCheck.add(r.authorId);
+      if (r.replyToUserId) userIdsToCheck.add(r.replyToUserId);
+    }
+    const checkIds = Array.from(userIdsToCheck);
+    if (checkIds.length > 0) {
       const blockRows = await db
         .select()
         .from(schema.blocks)
@@ -543,10 +561,10 @@ export async function getRepliesQuery(options: {
           or(
             and(
               eq(schema.blocks.blockerId, viewerId),
-              inArray(schema.blocks.blockedId, authorIds)
+              inArray(schema.blocks.blockedId, checkIds)
             ),
             and(
-              inArray(schema.blocks.blockerId, authorIds),
+              inArray(schema.blocks.blockerId, checkIds),
               eq(schema.blocks.blockedId, viewerId)
             )
           )
@@ -562,6 +580,9 @@ export async function getRepliesQuery(options: {
   const replies: CommentItem[] = [];
   for (const r of pageRows) {
     const isBlocked = blockedUserIds.has(r.authorId);
+    const isReplyToBlocked = r.replyToUserId
+      ? blockedUserIds.has(r.replyToUserId)
+      : false;
     const isDeleted = Boolean(r.deletedAt);
 
     replies.push({
@@ -579,6 +600,11 @@ export async function getRepliesQuery(options: {
         isBlocked,
       }),
       parentId: r.parentId,
+      replyToUserId: r.replyToUserId,
+      replyToUsername: resolveReplyToUsername({
+        username: r.replyToUsername,
+        isBlocked: isReplyToBlocked,
+      }),
       body: isDeleted ? "Comment deleted" : r.body,
       containsSpoilers: isDeleted ? false : r.containsSpoilers,
       deletedAt: r.deletedAt,

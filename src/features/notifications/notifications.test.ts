@@ -334,22 +334,40 @@ describe("Phase 7: In-App Real-Time Notifications & Inbox", () => {
       expect(dbNotifications).toHaveLength(1);
     });
 
-    it("generates correct linkUrl for post_like, review comments, and collection comments", () => {
+    it("generates correct linkUrl for post_like, review comments, collection comments, and message chats", () => {
       expect(buildNotificationLink({ type: "post_like" })).toBe("/kanongram");
 
       expect(
         buildNotificationLink({
           type: "comment",
           titleSlug: "sousou-no-frieren",
+          reviewId: "rev-123",
+          commentId: "comm-456",
         })
-      ).toBe("/title/sousou-no-frieren?comments=open");
+      ).toBe(
+        "/title/sousou-no-frieren?review=rev-123&comments=open&comment=comm-456"
+      );
 
       expect(
         buildNotificationLink({
           type: "reply",
           commentCollectionId: "col-999",
+          commentId: "comm-789",
         })
-      ).toBe("/collections/col-999?comments=open");
+      ).toBe("/collections/col-999?comments=open&comment=comm-789");
+
+      expect(
+        buildNotificationLink({
+          type: "message",
+          conversationId: "conv-42",
+        })
+      ).toBe("/kanongram?chat=conv-42");
+
+      expect(
+        buildNotificationLink({
+          type: "message",
+        })
+      ).toBe("/kanongram");
 
       expect(
         buildNotificationLink({

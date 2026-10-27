@@ -6,6 +6,7 @@ import {
   toggleCommentsAdminLockedSchema,
   listCommentsSchema,
   listRepliesSchema,
+  loadCommentContextSchema,
 } from "@/lib/validation/comments";
 import { submitReportSchema } from "@/lib/validation/admin";
 import { updateAppSettingSchema } from "@/lib/validation/settings";
@@ -14,6 +15,8 @@ import {
   decideDeleteOutcome,
   resolveCommentNotificationRecipient,
   maskCommentAuthor,
+  resolveReplyTarget,
+  resolveReplyToUsername,
 } from "./rules";
 import { encodeCommentCursor, decodeCommentCursor } from "./queries";
 
@@ -173,6 +176,29 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
         parentId: "bad-uuid",
       });
       expect(invalidUuid.success).toBe(false);
+    });
+
+    it("validates loadCommentContextSchema (UUIDs, targetType enum)", () => {
+      const valid = loadCommentContextSchema.safeParse({
+        targetType: "review",
+        targetId: "123e4567-e89b-12d3-a456-426614174000",
+        commentId: "223e4567-e89b-12d3-a456-426614174000",
+      });
+      expect(valid.success).toBe(true);
+
+      const invalidType = loadCommentContextSchema.safeParse({
+        targetType: "post",
+        targetId: "123e4567-e89b-12d3-a456-426614174000",
+        commentId: "223e4567-e89b-12d3-a456-426614174000",
+      });
+      expect(invalidType.success).toBe(false);
+
+      const invalidCommentId = loadCommentContextSchema.safeParse({
+        targetType: "collection",
+        targetId: "123e4567-e89b-12d3-a456-426614174000",
+        commentId: "not-a-uuid",
+      });
+      expect(invalidCommentId.success).toBe(false);
     });
   });
 
@@ -432,6 +458,77 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
     });
   });
 
+  describe("resolveReplyTarget (Production Rule)", () => {
+    it("derives parentId as top-level comment id when replying to top-level comment", () => {
+      const res = resolveReplyTarget({
+        repliedComment: {
+          id: "top-level-1",
+          parentId: null,
+          authorId: "alice",
+        },
+        actorId: "bob",
+      });
+
+      expect(res.parentId).toBe("top-level-1");
+      expect(res.replyToUserId).toBe("alice");
+    });
+
+    it("flattens parentId to top-level comment id when replying to a reply (depth stays 1)", () => {
+      const res = resolveReplyTarget({
+        repliedComment: {
+          id: "reply-2",
+          parentId: "top-level-1",
+          authorId: "charlie",
+        },
+        actorId: "bob",
+      });
+
+      expect(res.parentId).toBe("top-level-1");
+      expect(res.replyToUserId).toBe("charlie");
+    });
+
+    it("sets replyToUserId to null when replying to one's own comment or reply", () => {
+      const res = resolveReplyTarget({
+        repliedComment: {
+          id: "reply-2",
+          parentId: "top-level-1",
+          authorId: "bob",
+        },
+        actorId: "bob",
+      });
+
+      expect(res.parentId).toBe("top-level-1");
+      expect(res.replyToUserId).toBeNull();
+    });
+  });
+
+  describe("resolveReplyToUsername (Production Rule)", () => {
+    it("returns null if user has a block relationship with viewer", () => {
+      const username = resolveReplyToUsername({
+        username: "blocked_user_99",
+        isBlocked: true,
+      });
+      expect(username).toBeNull();
+    });
+
+    it("returns null if profile is gone or username missing", () => {
+      expect(
+        resolveReplyToUsername({ username: null, isBlocked: false })
+      ).toBeNull();
+      expect(
+        resolveReplyToUsername({ username: undefined, isBlocked: false })
+      ).toBeNull();
+    });
+
+    it("returns plain username string when profile exists and not blocked", () => {
+      const username = resolveReplyToUsername({
+        username: "frieren",
+        isBlocked: false,
+      });
+      expect(username).toBe("frieren");
+    });
+  });
+
   describe("resolveCommentNotificationRecipient (Production Rule)", () => {
     it("notifies target owner for top-level comments", () => {
       const res = resolveCommentNotificationRecipient({
@@ -458,10 +555,11 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
       expect(res.recipientId).toBeNull();
     });
 
-    it("notifies parent comment author for replies", () => {
+    it("notifies top-level author when replying to top-level comment", () => {
       const res = resolveCommentNotificationRecipient({
         actorId: "charlie",
-        parentId: "comment-1",
+        parentId: "top-1",
+        repliedCommentAuthorId: "bob",
         parentCommentAuthorId: "bob",
         targetOwnerId: "alice",
         isRecipientBlocked: false,
@@ -471,10 +569,25 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
       expect(res.type).toBe("reply");
     });
 
-    it("suppresses self-notification when replying to own comment", () => {
+    it("notifies ONLY the replied-to author when replying to a reply (top-level author is not notified)", () => {
       const res = resolveCommentNotificationRecipient({
-        actorId: "bob",
-        parentId: "comment-1",
+        actorId: "david",
+        parentId: "top-1",
+        repliedCommentAuthorId: "charlie",
+        parentCommentAuthorId: "bob",
+        targetOwnerId: "alice",
+        isRecipientBlocked: false,
+      });
+      expect(res.shouldNotify).toBe(true);
+      expect(res.recipientId).toBe("charlie");
+      expect(res.type).toBe("reply");
+    });
+
+    it("suppresses self-notification when replying to own reply or comment", () => {
+      const res = resolveCommentNotificationRecipient({
+        actorId: "charlie",
+        parentId: "top-1",
+        repliedCommentAuthorId: "charlie",
         parentCommentAuthorId: "bob",
         targetOwnerId: "alice",
         isRecipientBlocked: false,
@@ -485,8 +598,9 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
 
     it("suppresses notification when recipient has blocked the author", () => {
       const res = resolveCommentNotificationRecipient({
-        actorId: "charlie",
-        parentId: "comment-1",
+        actorId: "david",
+        parentId: "top-1",
+        repliedCommentAuthorId: "charlie",
         parentCommentAuthorId: "bob",
         targetOwnerId: "alice",
         isRecipientBlocked: true,

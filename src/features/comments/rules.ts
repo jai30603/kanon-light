@@ -119,8 +119,9 @@ export function decideDeleteOutcome(
 
 export interface ResolveCommentNotificationParams {
   actorId: string;
-  parentId: string | null;
-  parentCommentAuthorId: string | null;
+  parentId?: string | null;
+  parentCommentAuthorId?: string | null;
+  repliedCommentAuthorId?: string | null;
   targetOwnerId: string | null;
   isRecipientBlocked: boolean;
 }
@@ -133,7 +134,8 @@ export interface CommentNotificationResolution {
 
 /**
  * Resolves notification recipient and type for comment activities:
- * - Reply notifies parent comment author.
+ * - Reply notifies the author being replied to (repliedCommentAuthorId).
+ * - The top-level author is not additionally notified unless they are the replied-to author.
  * - Top-level comment notifies review/collection owner.
  * - Self-notifications are strictly suppressed.
  * - Blocked relationships are suppressed.
@@ -141,9 +143,13 @@ export interface CommentNotificationResolution {
 export function resolveCommentNotificationRecipient(
   params: ResolveCommentNotificationParams
 ): CommentNotificationResolution {
-  const isReply = Boolean(params.parentId && params.parentCommentAuthorId);
+  const isReply = Boolean(
+    params.parentId ||
+    params.parentCommentAuthorId ||
+    params.repliedCommentAuthorId
+  );
   const targetRecipientId = isReply
-    ? params.parentCommentAuthorId
+    ? (params.repliedCommentAuthorId ?? params.parentCommentAuthorId)
     : params.targetOwnerId;
 
   if (!targetRecipientId) {
@@ -163,6 +169,55 @@ export function resolveCommentNotificationRecipient(
     recipientId: targetRecipientId,
     type: isReply ? "reply" : "comment",
   };
+}
+
+export interface ResolveReplyTargetParams {
+  repliedComment: {
+    id: string;
+    parentId: string | null;
+    authorId: string;
+  };
+  actorId: string;
+}
+
+export interface ResolvedReplyTarget {
+  parentId: string;
+  replyToUserId: string | null;
+}
+
+/**
+ * Derives the flat depth=1 parent ID and reply-to user ID on the server.
+ * Never trusts a client-supplied parent ID or user ID.
+ * If replying to a reply, parentId flattens to the replied comment's parentId.
+ * If replying to oneself, replyToUserId is set to null.
+ */
+export function resolveReplyTarget(
+  params: ResolveReplyTargetParams
+): ResolvedReplyTarget {
+  const parentId = params.repliedComment.parentId ?? params.repliedComment.id;
+  const replyToUserId =
+    params.repliedComment.authorId === params.actorId
+      ? null
+      : params.repliedComment.authorId;
+
+  return {
+    parentId,
+    replyToUserId,
+  };
+}
+
+/**
+ * Resolves the display @username for reply tags:
+ * Hides tag if the tagged user has a block relationship with the viewer or profile is gone.
+ */
+export function resolveReplyToUsername(params: {
+  username?: string | null;
+  isBlocked: boolean;
+}): string | null {
+  if (params.isBlocked || !params.username) {
+    return null;
+  }
+  return params.username;
 }
 
 export interface RawCommentAuthor {

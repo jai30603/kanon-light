@@ -10,6 +10,7 @@ import {
   createCommentAction,
   deleteCommentAction,
   loadCommentsAction,
+  loadCommentContextAction,
   toggleCommentsDisabledAction,
 } from "@/features/comments/actions";
 import { resolveCommentSectionState } from "@/features/comments/ui-helpers";
@@ -57,9 +58,17 @@ export function CommentsSection({
 }: CommentsSectionProps) {
   const searchParams = useSearchParams();
   const shouldAutoOpen = autoOpen || searchParams?.get("comments") === "open";
+  const targetedCommentId = searchParams?.get("comment");
 
   const [isOpen, setIsOpen] = React.useState(shouldAutoOpen);
   const [comments, setComments] = React.useState<CommentItem[]>([]);
+  const [pinnedThreadId, setPinnedThreadId] = React.useState<string | null>(
+    null
+  );
+  const [pinnedReplies, setPinnedReplies] = React.useState<CommentItem[]>([]);
+  const [highlightId, setHighlightId] = React.useState<string | null>(null);
+  const hasScrolledTargetRef = React.useRef(false);
+
   const [commentCount, setCommentCount] = React.useState(initialCommentCount);
   const [isDisabled, setIsDisabled] = React.useState(initialDisabled);
   const [isAdminLocked] = React.useState(initialAdminLocked);
@@ -98,13 +107,35 @@ export function CommentsSection({
     setIsLoading(true);
     setLoadError(null);
     try {
+      let pinnedThread: CommentItem | null = null;
+      if (targetedCommentId) {
+        const contextRes = await loadCommentContextAction({
+          targetType,
+          targetId,
+          commentId: targetedCommentId,
+        });
+        if (contextRes.success && contextRes.data) {
+          pinnedThread = contextRes.data.thread;
+          setPinnedThreadId(contextRes.data.thread.id);
+          setPinnedReplies(contextRes.data.replies);
+          setHighlightId(contextRes.data.highlightId);
+        }
+      }
+
       const res = await loadCommentsAction({
         targetType,
         targetId,
       });
 
       if (res.success && res.data) {
-        setComments(res.data.items);
+        if (pinnedThread) {
+          const deduplicated = res.data.items.filter(
+            (c) => c.id !== pinnedThread!.id
+          );
+          setComments([pinnedThread, ...deduplicated]);
+        } else {
+          setComments(res.data.items);
+        }
         setNextCursor(res.data.nextCursor);
         setHasMore(res.data.hasMore);
         setCommentCount(res.data.totalCount);
@@ -121,7 +152,7 @@ export function CommentsSection({
     } finally {
       setIsLoading(false);
     }
-  }, [targetType, targetId]);
+  }, [targetType, targetId, targetedCommentId]);
 
   const handleToggleOpen = () => {
     const nextOpen = !isOpen;
@@ -139,6 +170,25 @@ export function CommentsSection({
     }
   }, [shouldAutoOpen, hasLoaded, isLoading, loadInitialComments]);
 
+  React.useEffect(() => {
+    if (highlightId && hasLoaded && !hasScrolledTargetRef.current) {
+      hasScrolledTargetRef.current = true;
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`comment-${highlightId}`);
+        if (el) {
+          const prefersReduced =
+            typeof window !== "undefined" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          el.scrollIntoView({
+            behavior: prefersReduced ? "auto" : "smooth",
+            block: "center",
+          });
+        }
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [highlightId, hasLoaded]);
+
   const handleLoadMore = async () => {
     if (!nextCursor || isLoadingMore) return;
     setIsLoadingMore(true);
@@ -149,7 +199,10 @@ export function CommentsSection({
         cursor: nextCursor,
       });
       if (res.success && res.data) {
-        setComments((prev) => [...prev, ...res.data!.items]);
+        const deduplicated = pinnedThreadId
+          ? res.data.items.filter((c) => c.id !== pinnedThreadId)
+          : res.data.items;
+        setComments((prev) => [...prev, ...deduplicated]);
         setNextCursor(res.data.nextCursor);
         setHasMore(res.data.hasMore);
       }
@@ -348,6 +401,10 @@ export function CommentsSection({
                   targetId={targetId}
                   targetOwnerId={targetOwnerId}
                   currentUser={currentUser}
+                  initialReplies={
+                    comment.id === pinnedThreadId ? pinnedReplies : undefined
+                  }
+                  highlightId={highlightId}
                   onDelete={() => setDeletingComment(comment)}
                   onReport={() => setReportingCommentId(comment.id)}
                   onReplyCreated={() => {
