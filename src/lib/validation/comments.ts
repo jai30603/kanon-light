@@ -36,11 +36,21 @@ export const listCommentsSchema = z.object({
   targetType: z.enum(["review", "collection"]),
   targetId: z.string().uuid("Invalid target ID"),
   cursor: z.string().optional().nullable(),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  limit: z.preprocess((val) => {
+    if (val === undefined || val === null || val === "") return 20;
+    const num = Number(val);
+    if (isNaN(num)) return 20;
+    return Math.min(50, Math.max(1, Math.floor(num)));
+  }, z.number().int().min(1).max(50)),
 });
 
 export const listRepliesSchema = z.object({
   parentId: z.string().uuid("Invalid parent comment ID"),
   cursor: z.string().optional().nullable(),
-  limit: z.coerce.number().min(1).max(100).default(50),
+  limit: z.preprocess((val) => {
+    if (val === undefined || val === null || val === "") return 50;
+    const num = Number(val);
+    if (isNaN(num)) return 50;
+    return Math.min(100, Math.max(1, Math.floor(num)));
+  }, z.number().int().min(1).max(100)),
 });

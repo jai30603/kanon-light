@@ -193,7 +193,7 @@ export function maskCommentAuthor(params: {
 }): MaskedCommentAuthor {
   if (params.isDeleted) {
     return {
-      id: params.author.id,
+      id: "",
       username: "",
       displayName: "",
       avatarColor: "text-muted",

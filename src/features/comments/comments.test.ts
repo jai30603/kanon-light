@@ -5,6 +5,7 @@ import {
   toggleCommentsDisabledSchema,
   toggleCommentsAdminLockedSchema,
   listCommentsSchema,
+  listRepliesSchema,
 } from "@/lib/validation/comments";
 import { submitReportSchema } from "@/lib/validation/admin";
 import { updateAppSettingSchema } from "@/lib/validation/settings";
@@ -78,18 +79,11 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
       }
     });
 
-    it("validates lock, deletion, and pagination schemas", () => {
+    it("validates lock, deletion, and toggle schemas", () => {
       const delRes = deleteCommentSchema.safeParse({
         commentId: "123e4567-e89b-12d3-a456-426614174000",
       });
       expect(delRes.success).toBe(true);
-
-      const listRes = listCommentsSchema.safeParse({
-        targetType: "review",
-        targetId: "123e4567-e89b-12d3-a456-426614174000",
-        limit: 10,
-      });
-      expect(listRes.success).toBe(true);
 
       const disabledRes = toggleCommentsDisabledSchema.safeParse({
         targetType: "review",
@@ -104,6 +98,81 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
         locked: true,
       });
       expect(adminLockRes.success).toBe(true);
+    });
+
+    it("validates listCommentsSchema (UUID, targetType enum, limit clamp)", () => {
+      // Valid input with clamped high limit
+      const clampedHigh = listCommentsSchema.safeParse({
+        targetType: "review",
+        targetId: "123e4567-e89b-12d3-a456-426614174000",
+        limit: 999,
+      });
+      expect(clampedHigh.success).toBe(true);
+      if (clampedHigh.success) {
+        expect(clampedHigh.data.limit).toBe(50);
+      }
+
+      // Clamped low limit
+      const clampedLow = listCommentsSchema.safeParse({
+        targetType: "collection",
+        targetId: "123e4567-e89b-12d3-a456-426614174000",
+        limit: -10,
+      });
+      expect(clampedLow.success).toBe(true);
+      if (clampedLow.success) {
+        expect(clampedLow.data.limit).toBe(1);
+      }
+
+      // Default limit when omitted
+      const defaultLimit = listCommentsSchema.safeParse({
+        targetType: "review",
+        targetId: "123e4567-e89b-12d3-a456-426614174000",
+      });
+      expect(defaultLimit.success).toBe(true);
+      if (defaultLimit.success) {
+        expect(defaultLimit.data.limit).toBe(20);
+      }
+
+      // Rejects invalid targetId UUID
+      const invalidUuid = listCommentsSchema.safeParse({
+        targetType: "review",
+        targetId: "not-a-valid-uuid",
+      });
+      expect(invalidUuid.success).toBe(false);
+
+      // Rejects invalid targetType
+      const invalidType = listCommentsSchema.safeParse({
+        targetType: "post",
+        targetId: "123e4567-e89b-12d3-a456-426614174000",
+      });
+      expect(invalidType.success).toBe(false);
+    });
+
+    it("validates listRepliesSchema (UUID, limit clamp)", () => {
+      // Valid input with clamped high limit
+      const clamped = listRepliesSchema.safeParse({
+        parentId: "123e4567-e89b-12d3-a456-426614174000",
+        limit: 500,
+      });
+      expect(clamped.success).toBe(true);
+      if (clamped.success) {
+        expect(clamped.data.limit).toBe(100);
+      }
+
+      // Default limit
+      const defaultLimit = listRepliesSchema.safeParse({
+        parentId: "123e4567-e89b-12d3-a456-426614174000",
+      });
+      expect(defaultLimit.success).toBe(true);
+      if (defaultLimit.success) {
+        expect(defaultLimit.data.limit).toBe(50);
+      }
+
+      // Rejects invalid parentId UUID
+      const invalidUuid = listRepliesSchema.safeParse({
+        parentId: "bad-uuid",
+      });
+      expect(invalidUuid.success).toBe(false);
     });
   });
 
@@ -330,7 +399,7 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
         isBlocked: false,
       });
 
-      expect(masked.id).toBe("user-123");
+      expect(masked.id).toBe("");
       expect(masked.username).toBe("");
       expect(masked.displayName).toBe("");
       expect(masked.avatarColor).toBe("text-muted");

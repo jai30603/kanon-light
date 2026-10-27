@@ -11,6 +11,8 @@ import {
   deleteCommentSchema,
   toggleCommentsDisabledSchema,
   toggleCommentsAdminLockedSchema,
+  listCommentsSchema,
+  listRepliesSchema,
 } from "@/lib/validation/comments";
 import { eq, and, sql, gte } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -518,22 +520,29 @@ export async function toggleCommentsAdminLockedAction(
  * Lazy load comments for a review or collection.
  * Server action resolving viewerId from the session on the server.
  */
-export async function loadCommentsAction(input: {
-  targetType: "review" | "collection";
-  targetId: string;
-  cursor?: string | null;
-  limit?: number;
-}): Promise<ActionResponse<import("./queries").CommentsListResult>> {
+export async function loadCommentsAction(
+  input: unknown
+): Promise<ActionResponse<import("./queries").CommentsListResult>> {
   try {
+    const parseResult = listCommentsSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error:
+          parseResult.error.issues[0]?.message || "Invalid input parameters.",
+      };
+    }
+    const { targetType, targetId, cursor, limit } = parseResult.data;
+
     const session = await getCurrentUser();
     const viewerId = session?.user?.id ?? null;
 
     const { getCommentsQuery } = await import("./queries");
     const result = await getCommentsQuery({
-      targetType: input.targetType,
-      targetId: input.targetId,
-      cursor: input.cursor,
-      limit: input.limit,
+      targetType,
+      targetId,
+      cursor,
+      limit,
       viewerId,
     });
 
@@ -554,23 +563,30 @@ export async function loadCommentsAction(input: {
  * Lazy load replies for a parent comment.
  * Server action resolving viewerId from the session on the server.
  */
-export async function loadRepliesAction(input: {
-  parentId: string;
-  limit?: number;
-}): Promise<
+export async function loadRepliesAction(input: unknown): Promise<
   ActionResponse<{
     replies: import("./queries").CommentItem[];
     hasMore: boolean;
   }>
 > {
   try {
+    const parseResult = listRepliesSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error:
+          parseResult.error.issues[0]?.message || "Invalid input parameters.",
+      };
+    }
+    const { parentId, limit } = parseResult.data;
+
     const session = await getCurrentUser();
     const viewerId = session?.user?.id ?? null;
 
     const { getRepliesQuery } = await import("./queries");
     const result = await getRepliesQuery({
-      parentId: input.parentId,
-      limit: input.limit,
+      parentId,
+      limit,
       viewerId,
     });
 
