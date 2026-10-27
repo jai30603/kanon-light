@@ -17,6 +17,7 @@ import {
   UserPlus,
   UserCheck,
   Heart,
+  MessageSquare,
   Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -73,6 +74,19 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
         break;
       case "review_like":
         if (n.title?.slug) {
+          router.push(`/title/${n.title.slug}`);
+        }
+        break;
+      case "post_like":
+        router.push("/kanongram");
+        break;
+      case "comment":
+      case "reply":
+        if (n.linkUrl) {
+          router.push(n.linkUrl);
+        } else if (n.collectionId) {
+          router.push(`/collections/${n.collectionId}`);
+        } else if (n.title?.slug) {
           router.push(`/title/${n.title.slug}`);
         }
         break;
@@ -172,7 +186,10 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                         n.type === "follow_request" && "bg-amber text-black",
                         n.type === "follow_accepted" && "bg-cyan text-black",
                         n.type === "new_follower" && "bg-primary text-black",
-                        n.type === "review_like" && "bg-rose text-white"
+                        (n.type === "review_like" || n.type === "post_like") &&
+                          "bg-rose text-white",
+                        (n.type === "comment" || n.type === "reply") &&
+                          "bg-cyan text-black"
                       )}
                     >
                       {n.type === "follow_request" && (
@@ -184,8 +201,11 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                       {n.type === "new_follower" && (
                         <UserPlus className="h-2.5 w-2.5" />
                       )}
-                      {n.type === "review_like" && (
+                      {(n.type === "review_like" || n.type === "post_like") && (
                         <Heart className="h-2.5 w-2.5 fill-current" />
+                      )}
+                      {(n.type === "comment" || n.type === "reply") && (
+                        <MessageSquare className="h-2.5 w-2.5" />
                       )}
                     </div>
                   </div>
@@ -211,6 +231,18 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                           </span>
                           .
                         </span>
+                      )}
+                      {n.type === "post_like" && (
+                        <span>liked your post on Kanongram.</span>
+                      )}
+                      {n.type === "comment" && (
+                        <span>
+                          commented on your{" "}
+                          {n.collectionId ? "collection" : "review"}.
+                        </span>
+                      )}
+                      {n.type === "reply" && (
+                        <span>replied to your comment.</span>
                       )}
                     </p>
 

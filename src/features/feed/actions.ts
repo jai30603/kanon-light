@@ -14,6 +14,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { resolvePostLikeNotification } from "./rules";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -243,6 +244,24 @@ export async function togglePostLikeAction(
         postId,
       });
       liked = true;
+
+      // In-app notification for post author
+      const notif = resolvePostLikeNotification({
+        actorId: session.user.id,
+        postAuthorId: targetPost.userId,
+      });
+
+      if (notif.shouldNotify && notif.recipientId) {
+        await db
+          .insert(schema.notifications)
+          .values({
+            recipientId: notif.recipientId,
+            actorId: session.user.id,
+            type: "post_like",
+            postId,
+          })
+          .onConflictDoNothing();
+      }
     }
 
     // Query refreshed likeCount

@@ -3,8 +3,13 @@ import {
   markNotificationReadSchema,
   notificationsQuerySchema,
 } from "@/lib/validation/notifications";
-import { encodeNotificationCursor, decodeNotificationCursor } from "./queries";
+import {
+  encodeNotificationCursor,
+  decodeNotificationCursor,
+  buildNotificationLink,
+} from "./queries";
 import { NotificationType } from "@/db/schema/notifications";
+import { resolvePostLikeNotification } from "@/features/feed/rules";
 
 const VALID_UUID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
 const ACTOR_UUID = "b1eebc99-9c0b-4ef8-bb6d-6bb9bd380a22";
@@ -247,6 +252,118 @@ describe("Phase 7: In-App Real-Time Notifications & Inbox", () => {
       markAllRead("user-alice");
       expect(getUnread("user-alice")).toBe(0);
       expect(getUnread("user-bob")).toBe(1); // Bob remains untouched
+    });
+  });
+
+  describe("Post Like Notifications & Idempotency", () => {
+    interface PostLikeNotificationMock {
+      recipientId: string;
+      actorId: string;
+      type: "post_like";
+      postId: string;
+    }
+
+    it("triggers post_like notification on like, blocks self-like notification, and enforces unique toggle idempotency", () => {
+      const dbNotifications: PostLikeNotificationMock[] = [];
+
+      const triggerPostLikeNotification = (
+        postAuthorId: string,
+        likerId: string,
+        postId: string
+      ): boolean => {
+        // Pure production rule check
+        const resolution = resolvePostLikeNotification({
+          actorId: likerId,
+          postAuthorId,
+        });
+
+        if (!resolution.shouldNotify || !resolution.recipientId) {
+          return false;
+        }
+
+        // Unique constraint simulation: (recipient_id, actor_id, post_id) WHERE type = 'post_like'
+        const exists = dbNotifications.some(
+          (n) =>
+            n.recipientId === resolution.recipientId &&
+            n.actorId === likerId &&
+            n.postId === postId &&
+            n.type === "post_like"
+        );
+
+        if (exists) {
+          // ON CONFLICT DO NOTHING -> does not duplicate
+          return false;
+        }
+
+        dbNotifications.push({
+          recipientId: resolution.recipientId,
+          actorId: likerId,
+          type: "post_like",
+          postId,
+        });
+        return true;
+      };
+
+      // 1. Bob likes Alice's post -> notification created
+      const inserted1 = triggerPostLikeNotification("alice", "bob", "post-101");
+      expect(inserted1).toBe(true);
+      expect(dbNotifications).toHaveLength(1);
+      expect(dbNotifications[0]).toEqual({
+        recipientId: "alice",
+        actorId: "bob",
+        type: "post_like",
+        postId: "post-101",
+      });
+
+      // 2. Alice likes her own post -> self-like rejected
+      const selfLike = triggerPostLikeNotification(
+        "alice",
+        "alice",
+        "post-101"
+      );
+      expect(selfLike).toBe(false);
+      expect(dbNotifications).toHaveLength(1);
+
+      // 3. Like toggled off and on again -> ON CONFLICT DO NOTHING prevents duplicate notification
+      const duplicateLike = triggerPostLikeNotification(
+        "alice",
+        "bob",
+        "post-101"
+      );
+      expect(duplicateLike).toBe(false);
+      expect(dbNotifications).toHaveLength(1);
+    });
+
+    it("generates correct linkUrl for post_like, review comments, and collection comments", () => {
+      expect(buildNotificationLink({ type: "post_like" })).toBe("/kanongram");
+
+      expect(
+        buildNotificationLink({
+          type: "comment",
+          titleSlug: "sousou-no-frieren",
+        })
+      ).toBe("/title/sousou-no-frieren");
+
+      expect(
+        buildNotificationLink({
+          type: "reply",
+          commentCollectionId: "col-999",
+        })
+      ).toBe("/collections/col-999");
+
+      expect(
+        buildNotificationLink({
+          type: "review_like",
+          titleSlug: "sousou-no-frieren",
+        })
+      ).toBe("/title/sousou-no-frieren");
+
+      expect(
+        buildNotificationLink({
+          type: "new_follower",
+          actorUsername: "frieren",
+        })
+      ).toBe("/u/frieren");
     });
   });
 });

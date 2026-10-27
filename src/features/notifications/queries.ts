@@ -25,6 +25,10 @@ export interface NotificationItem {
   } | null;
   reviewId?: string | null;
   followId?: string | null;
+  commentId?: string | null;
+  postId?: string | null;
+  collectionId?: string | null;
+  linkUrl?: string | null;
 }
 
 export interface NotificationsResult {
@@ -51,6 +55,44 @@ export function decodeNotificationCursor(
   } catch {
     return null;
   }
+}
+
+export interface BuildNotificationLinkParams {
+  type: NotificationType | string;
+  commentCollectionId?: string | null;
+  titleSlug?: string | null;
+  actorUsername?: string | null;
+}
+
+/**
+ * Pure function determining the navigation link for each notification type.
+ */
+export function buildNotificationLink(
+  params: BuildNotificationLinkParams
+): string | null {
+  if (params.type === "post_like") {
+    return "/kanongram";
+  }
+  if (params.type === "comment" || params.type === "reply") {
+    if (params.commentCollectionId) {
+      return `/collections/${params.commentCollectionId}`;
+    }
+    if (params.titleSlug) {
+      return `/title/${params.titleSlug}`;
+    }
+    return "/kanongram";
+  }
+  if (params.type === "review_like") {
+    return params.titleSlug ? `/title/${params.titleSlug}` : null;
+  }
+  if (
+    params.type === "follow_request" ||
+    params.type === "follow_accepted" ||
+    params.type === "new_follower"
+  ) {
+    return params.actorUsername ? `/u/${params.actorUsername}` : null;
+  }
+  return null;
 }
 
 /**
@@ -85,6 +127,8 @@ export async function getNotifications(options: {
       followId: schema.notifications.followId,
       reviewId: schema.notifications.reviewId,
       titleId: schema.notifications.titleId,
+      commentId: schema.notifications.commentId,
+      postId: schema.notifications.postId,
       actorId: schema.notifications.actorId,
       actorUsername: schema.profiles.username,
       actorDisplayName: schema.profiles.displayName,
@@ -92,6 +136,8 @@ export async function getNotifications(options: {
       titleSlug: schema.titles.slug,
       titleName: schema.titles.title,
       titleType: schema.titles.type,
+      commentCollectionId: schema.comments.collectionId,
+      commentReviewId: schema.comments.reviewId,
     })
     .from(schema.notifications)
     .leftJoin(
@@ -99,6 +145,10 @@ export async function getNotifications(options: {
       eq(schema.notifications.actorId, schema.profiles.id)
     )
     .leftJoin(schema.titles, eq(schema.notifications.titleId, schema.titles.id))
+    .leftJoin(
+      schema.comments,
+      eq(schema.notifications.commentId, schema.comments.id)
+    )
     .where(and(...whereConditions))
     .orderBy(
       desc(schema.notifications.createdAt),
@@ -121,30 +171,43 @@ export async function getNotifications(options: {
   const hasMore = rows.length > limit;
   const pageRows = rows.slice(0, limit);
 
-  const notifications: NotificationItem[] = pageRows.map((r) => ({
-    id: r.id,
-    type: r.type as NotificationType,
-    isRead: r.isRead,
-    createdAt: r.createdAt,
-    actor: r.actorId
-      ? {
-          id: r.actorId,
-          username: r.actorUsername || "user",
-          displayName: r.actorDisplayName,
-          avatarColor: r.actorAvatarColor || "text-primary",
-        }
-      : null,
-    title: r.titleId
-      ? {
-          id: r.titleId,
-          slug: r.titleSlug || "",
-          title: r.titleName || "",
-          type: (r.titleType as MediaType) || "anime",
-        }
-      : null,
-    reviewId: r.reviewId,
-    followId: r.followId,
-  }));
+  const notifications: NotificationItem[] = pageRows.map((r) => {
+    const linkUrl = buildNotificationLink({
+      type: r.type,
+      commentCollectionId: r.commentCollectionId,
+      titleSlug: r.titleSlug,
+      actorUsername: r.actorUsername,
+    });
+
+    return {
+      id: r.id,
+      type: r.type as NotificationType,
+      isRead: r.isRead,
+      createdAt: r.createdAt,
+      actor: r.actorId
+        ? {
+            id: r.actorId,
+            username: r.actorUsername || "user",
+            displayName: r.actorDisplayName,
+            avatarColor: r.actorAvatarColor || "text-primary",
+          }
+        : null,
+      title: r.titleId
+        ? {
+            id: r.titleId,
+            slug: r.titleSlug || "",
+            title: r.titleName || "",
+            type: (r.titleType as MediaType) || "anime",
+          }
+        : null,
+      reviewId: r.reviewId ?? r.commentReviewId ?? null,
+      followId: r.followId,
+      commentId: r.commentId,
+      postId: r.postId,
+      collectionId: r.commentCollectionId ?? null,
+      linkUrl,
+    };
+  });
 
   const lastItem = pageRows[pageRows.length - 1];
   const nextCursor =
@@ -188,6 +251,8 @@ export async function createNotification(params: {
   followId?: string | null;
   reviewId?: string | null;
   titleId?: string | null;
+  commentId?: string | null;
+  postId?: string | null;
 }): Promise<string | null> {
   // Prevent self-notifications
   if (params.actorId && params.actorId === params.recipientId) {
@@ -203,8 +268,11 @@ export async function createNotification(params: {
       followId: params.followId ?? null,
       reviewId: params.reviewId ?? null,
       titleId: params.titleId ?? null,
+      commentId: params.commentId ?? null,
+      postId: params.postId ?? null,
       isRead: false,
     })
+    .onConflictDoNothing()
     .returning({ id: schema.notifications.id });
 
   return inserted?.id || null;
