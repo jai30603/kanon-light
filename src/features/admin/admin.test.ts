@@ -278,6 +278,7 @@ describe("Phase 14: Admin Dashboard & Role System", () => {
 
       const res = await suspendUserAction({
         userId: adminId,
+        reason: "Testing self-suspension refusal",
       });
 
       expect(res.success).toBe(false);
@@ -294,6 +295,7 @@ describe("Phase 14: Admin Dashboard & Role System", () => {
 
       const res = await suspendUserAction({
         userId: "123e4567-e89b-12d3-a456-426614174001",
+        reason: "Testing another-admin suspension refusal",
       });
 
       expect(res.success).toBe(false);

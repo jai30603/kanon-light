@@ -1,5 +1,46 @@
-import { pgTable, uuid, text, timestamp, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  uuid,
+  text,
+  timestamp,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { profiles } from "./schema";
+
+export const userSuspensions = pgTable(
+  "user_suspensions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(),
+    suspendedBy: uuid("suspended_by")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    suspendedAt: timestamp("suspended_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    liftedAt: timestamp("lifted_at", { withTimezone: true }),
+    liftedBy: uuid("lifted_by").references(() => profiles.id, {
+      onDelete: "set null",
+    }),
+  },
+  (table) => [
+    uniqueIndex("user_suspensions_active_unique_idx")
+      .on(table.userId)
+      .where(sql`lifted_at IS NULL`),
+    index("user_suspensions_user_idx").on(
+      table.userId,
+      table.suspendedAt.desc()
+    ),
+  ]
+);
+
+export type UserSuspension = typeof userSuspensions.$inferSelect;
+export type NewUserSuspension = typeof userSuspensions.$inferInsert;
 
 export const reports = pgTable(
   "reports",

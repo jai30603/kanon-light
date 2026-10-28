@@ -4,8 +4,9 @@ export const suspendUserSchema = z.object({
   userId: z.string().uuid("Invalid user ID."),
   reason: z
     .string()
+    .min(5, "Reason must be at least 5 characters.")
     .max(500, "Reason must be 500 characters or fewer.")
-    .optional(),
+    .trim(),
 });
 
 export const unsuspendUserSchema = z.object({
