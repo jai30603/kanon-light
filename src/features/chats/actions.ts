@@ -2,7 +2,7 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import {
   startDirectConversationSchema,
@@ -122,7 +122,9 @@ export async function startDirectConversationAction(
         body: firstMessage,
       });
 
-      await dispatchMessageNotifications(convId, currentUserId);
+      dispatchMessageNotifications(convId, currentUserId).catch((err) => {
+        console.error("Failed to dispatch message notifications:", err);
+      });
 
       return {
         success: true,
@@ -173,7 +175,9 @@ export async function startDirectConversationAction(
     body: firstMessage,
   });
 
-  await dispatchMessageNotifications(newConv.id, currentUserId);
+  dispatchMessageNotifications(newConv.id, currentUserId).catch((err) => {
+    console.error("Failed to dispatch message notifications:", err);
+  });
 
   return {
     success: true,
@@ -696,8 +700,10 @@ export async function sendMessageAction(
     .set({ updatedAt: newMsg.createdAt })
     .where(eq(schema.conversations.id, conversationId));
 
-  // Dispatch notifications to conversation participants
-  await dispatchMessageNotifications(conversationId, currentUserId);
+  // Dispatch notifications asynchronously so send response is not delayed
+  dispatchMessageNotifications(conversationId, currentUserId).catch((err) => {
+    console.error("Failed to dispatch message notifications:", err);
+  });
 
   return {
     success: true,
@@ -710,25 +716,44 @@ export async function sendMessageAction(
 
 /**
  * Dispatch message notifications to other conversation participants.
- * Skips sender, pending participants, blocked participants, suspended users, and muted users.
- * Deletes existing unread message notifications and inserts a fresh one to trigger Realtime INSERT.
- * Failure is isolated with try/catch to never fail message sending.
+ * Batched execution (2 queries total for 2-person or 50-person chats):
+ * 1. Single SELECT query: fetches other active participants with profiles and left-joined blocks.
+ * 2. Filters candidates using pure shouldNotifyMessageRecipient rule.
+ * 3. Single batched INSERT query:
+ *    - For accepted participants: inserts only if recipient has no UNREAD message notification for this conversation.
+ *    - For pending participants: inserts only if recipient has NO message notification for this conversation at all.
+ * Runs asynchronously without delaying caller; errors are caught and logged.
  */
 async function dispatchMessageNotifications(
   conversationId: string,
   senderId: string
 ): Promise<void> {
   try {
+    // 1. Single query: Fetch all other active participants with profile suspension and bidirectional block check
     const participants = await db
       .select({
         userId: schema.conversationParticipants.userId,
         status: schema.conversationParticipants.status,
         isSuspended: schema.profiles.isSuspended,
+        isBlocked: sql<boolean>`CASE WHEN ${schema.blocks.id} IS NOT NULL THEN true ELSE false END`,
       })
       .from(schema.conversationParticipants)
       .innerJoin(
         schema.profiles,
         eq(schema.conversationParticipants.userId, schema.profiles.id)
+      )
+      .leftJoin(
+        schema.blocks,
+        or(
+          and(
+            eq(schema.blocks.blockerId, senderId),
+            eq(schema.blocks.blockedId, schema.conversationParticipants.userId)
+          ),
+          and(
+            eq(schema.blocks.blockerId, schema.conversationParticipants.userId),
+            eq(schema.blocks.blockedId, senderId)
+          )
+        )
       )
       .where(
         and(
@@ -738,39 +763,69 @@ async function dispatchMessageNotifications(
         )
       );
 
-    for (const part of participants) {
-      const block = await checkBlockStatus(senderId, part.userId);
-      const shouldNotify = shouldNotifyMessageRecipient({
+    if (participants.length === 0) return;
+
+    // Filter using pure business rule (sender, block, suspended, muted)
+    const candidates = participants.filter((part) =>
+      shouldNotifyMessageRecipient({
         recipientId: part.userId,
         senderId,
         recipientStatus: part.status,
-        isBlocked: block.isBlocked,
-        isSuspended: !!part.isSuspended,
+        isBlocked: Boolean(part.isBlocked),
+        isSuspended: Boolean(part.isSuspended),
         isMuted: false,
-      });
+        hasExistingNotification: false,
+      })
+    );
 
-      if (shouldNotify) {
-        // Delete any existing UNREAD 'message' notification for (recipient, conversation)
-        await db
-          .delete(schema.notifications)
-          .where(
-            and(
-              eq(schema.notifications.recipientId, part.userId),
-              eq(schema.notifications.conversationId, conversationId),
-              eq(schema.notifications.type, "message"),
-              eq(schema.notifications.isRead, false)
-            )
-          );
+    if (candidates.length === 0) return;
 
-        // Insert fresh notification so Realtime INSERT subscription fires
-        await db.insert(schema.notifications).values({
-          recipientId: part.userId,
-          actorId: senderId,
-          type: "message",
-          conversationId,
-        });
-      }
+    const acceptedIds = candidates
+      .filter((c) => c.status === "accepted")
+      .map((c) => c.userId);
+    const pendingIds = candidates
+      .filter((c) => c.status === "pending")
+      .map((c) => c.userId);
+
+    const matchBranches = [];
+
+    if (acceptedIds.length > 0) {
+      matchBranches.push(
+        sql`(${inArray(schema.conversationParticipants.userId, acceptedIds)} AND NOT EXISTS (
+          SELECT 1 FROM ${schema.notifications} n
+          WHERE n.recipient_id = ${schema.conversationParticipants.userId}
+            AND n.conversation_id = ${conversationId}::uuid
+            AND n.type = 'message'
+            AND n.is_read = false
+        ))`
+      );
     }
+
+    if (pendingIds.length > 0) {
+      matchBranches.push(
+        sql`(${inArray(schema.conversationParticipants.userId, pendingIds)} AND NOT EXISTS (
+          SELECT 1 FROM ${schema.notifications} n
+          WHERE n.recipient_id = ${schema.conversationParticipants.userId}
+            AND n.conversation_id = ${conversationId}::uuid
+            AND n.type = 'message'
+        ))`
+      );
+    }
+
+    if (matchBranches.length === 0) return;
+
+    // 2. Single batched query: insert notifications only for recipients without existing unread / pending notifications
+    await db.execute(sql`
+      INSERT INTO ${schema.notifications} (recipient_id, actor_id, type, conversation_id)
+      SELECT
+        cp.user_id,
+        ${senderId}::uuid,
+        'message',
+        ${conversationId}::uuid
+      FROM ${schema.conversationParticipants} cp
+      WHERE cp.conversation_id = ${conversationId}::uuid
+        AND (${sql.join(matchBranches, sql` OR `)})
+    `);
   } catch (err) {
     console.error("Failed to dispatch message notifications:", err);
   }
@@ -1134,7 +1189,9 @@ export async function sharePostToConversationAction(
     .set({ updatedAt: newMsg.createdAt })
     .where(eq(schema.conversations.id, conversationId));
 
-  await dispatchMessageNotifications(conversationId, currentUserId);
+  dispatchMessageNotifications(conversationId, currentUserId).catch((err) => {
+    console.error("Failed to dispatch message notifications:", err);
+  });
 
   return {
     success: true,

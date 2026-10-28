@@ -74,6 +74,7 @@ export interface KanongramClientProps {
   suggestedUsers?: SuggestedProfile[];
   isAdmin?: boolean;
   initialChatId?: string | null;
+  initialSubTab?: "chats" | "requests";
 }
 
 type TabType = "community" | "news" | "people" | "trailers" | "chats";
@@ -91,6 +92,7 @@ export function KanongramClient({
   suggestedUsers = [],
   isAdmin = false,
   initialChatId = null,
+  initialSubTab = "chats",
 }: KanongramClientProps) {
   const { toast } = useToast();
   const prefersReduced = usePrefersReducedMotion();
@@ -1096,6 +1098,7 @@ export function KanongramClient({
                 initialRequests={initialRequests}
                 currentUserId={currentUserId}
                 initialActiveId={initialChatId}
+                initialSubTab={initialSubTab}
               />
             </div>
           )}

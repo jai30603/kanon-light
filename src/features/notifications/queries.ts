@@ -66,6 +66,7 @@ export interface BuildNotificationLinkParams {
   reviewId?: string | null;
   commentId?: string | null;
   conversationId?: string | null;
+  isMessageRequest?: boolean | null;
 }
 
 /**
@@ -78,6 +79,9 @@ export function buildNotificationLink(
     return "/kanongram";
   }
   if (params.type === "message") {
+    if (params.isMessageRequest) {
+      return "/kanongram?tab=chats&view=requests";
+    }
     return params.conversationId
       ? `/kanongram?chat=${params.conversationId}`
       : "/kanongram";
@@ -158,6 +162,7 @@ export async function getNotifications(options: {
       titleType: schema.titles.type,
       commentCollectionId: schema.comments.collectionId,
       commentReviewId: schema.comments.reviewId,
+      participantStatus: schema.conversationParticipants.status,
     })
     .from(schema.notifications)
     .leftJoin(
@@ -168,6 +173,16 @@ export async function getNotifications(options: {
     .leftJoin(
       schema.comments,
       eq(schema.notifications.commentId, schema.comments.id)
+    )
+    .leftJoin(
+      schema.conversationParticipants,
+      and(
+        eq(
+          schema.notifications.conversationId,
+          schema.conversationParticipants.conversationId
+        ),
+        eq(schema.conversationParticipants.userId, recipientId)
+      )
     )
     .where(and(...whereConditions))
     .orderBy(
@@ -192,6 +207,8 @@ export async function getNotifications(options: {
   const pageRows = rows.slice(0, limit);
 
   const notifications: NotificationItem[] = pageRows.map((r) => {
+    const isMessageRequest =
+      r.type === "message" && r.participantStatus === "pending";
     const linkUrl = buildNotificationLink({
       type: r.type,
       commentCollectionId: r.commentCollectionId,
@@ -200,6 +217,7 @@ export async function getNotifications(options: {
       reviewId: r.reviewId ?? r.commentReviewId ?? null,
       commentId: r.commentId,
       conversationId: r.conversationId,
+      isMessageRequest,
     });
 
     return {

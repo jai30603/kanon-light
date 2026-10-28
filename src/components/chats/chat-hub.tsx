@@ -64,12 +64,14 @@ import {
   usePrefersReducedMotion,
 } from "@/components/motion";
 import { cn } from "@/lib/utils";
+import { useNotifications } from "@/features/notifications/notifications-context";
 
 export interface ChatHubProps {
   initialConversations: ConversationSummary[];
   initialRequests: ConversationSummary[];
   currentUserId?: string | null;
   initialActiveId?: string | null;
+  initialSubTab?: "chats" | "requests";
 }
 
 export function ChatHub({
@@ -77,16 +79,18 @@ export function ChatHub({
   initialRequests,
   currentUserId,
   initialActiveId,
+  initialSubTab = "chats",
 }: ChatHubProps) {
   const { toast } = useToast();
   const prefersReducedMotion = usePrefersReducedMotion();
+  const { setActiveConversationId } = useNotifications();
 
   const [conversations, setConversations] =
     React.useState<ConversationSummary[]>(initialConversations);
   const [requests, setRequests] =
     React.useState<ConversationSummary[]>(initialRequests);
   const [activeTab, setActiveTab] = React.useState<"chats" | "requests">(
-    "chats"
+    initialSubTab || "chats"
   );
   const [activeConvId, setActiveConvId] = React.useState<string | null>(
     initialActiveId ||
@@ -101,6 +105,25 @@ export function ChatHub({
       setActiveConvId(initialActiveId);
     }
   }
+
+  const [prevInitialSubTab, setPrevInitialSubTab] =
+    React.useState(initialSubTab);
+  if (initialSubTab && initialSubTab !== prevInitialSubTab) {
+    setPrevInitialSubTab(initialSubTab);
+    setActiveTab(initialSubTab);
+  }
+
+  // Synchronize active conversation with notifications context to suppress duplicate toasts
+  React.useEffect(() => {
+    if (activeTab === "chats" && activeConvId) {
+      setActiveConversationId(activeConvId);
+    } else {
+      setActiveConversationId(null);
+    }
+    return () => {
+      setActiveConversationId(null);
+    };
+  }, [activeTab, activeConvId, setActiveConversationId]);
 
   const [activeConv, setActiveConv] =
     React.useState<ConversationSummary | null>(null);

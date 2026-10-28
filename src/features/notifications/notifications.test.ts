@@ -366,6 +366,14 @@ describe("Phase 7: In-App Real-Time Notifications & Inbox", () => {
       expect(
         buildNotificationLink({
           type: "message",
+          conversationId: "conv-42",
+          isMessageRequest: true,
+        })
+      ).toBe("/kanongram?tab=chats&view=requests");
+
+      expect(
+        buildNotificationLink({
+          type: "message",
         })
       ).toBe("/kanongram");
 

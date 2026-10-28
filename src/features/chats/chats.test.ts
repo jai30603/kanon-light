@@ -827,7 +827,7 @@ describe("Phase 10: Chats & Blocking Validation & Business Rules", () => {
       expect(result).toBe(false);
     });
 
-    it("suppresses notification to pending participants (message requests)", () => {
+    it("notifies pending participant on first message (pending-first-message)", () => {
       const result = shouldNotifyMessageRecipient({
         senderId,
         recipientId,
@@ -835,30 +835,58 @@ describe("Phase 10: Chats & Blocking Validation & Business Rules", () => {
         isBlocked: false,
         isSuspended: false,
         isMuted: false,
+        hasExistingNotification: false,
       });
-      expect(result).toBe(false);
+      expect(result).toBe(true);
     });
 
-    it("suppresses notification when either party has blocked the other", () => {
+    it("suppresses notification for pending follow-up messages while request is still pending (pending-follow-up)", () => {
       const result = shouldNotifyMessageRecipient({
         senderId,
         recipientId,
-        recipientStatus: "accepted",
-        isBlocked: true,
+        recipientStatus: "pending",
+        isBlocked: false,
         isSuspended: false,
         isMuted: false,
+        hasExistingNotification: true,
       });
       expect(result).toBe(false);
     });
 
-    it("suppresses notification to suspended recipients", () => {
+    it("delivers notification to accepted participant (accepted)", () => {
       const result = shouldNotifyMessageRecipient({
         senderId,
         recipientId,
         recipientStatus: "accepted",
         isBlocked: false,
+        isSuspended: false,
+        isMuted: false,
+      });
+      expect(result).toBe(true);
+    });
+
+    it("suppresses notification when either party has blocked the other, even on pending-first-message", () => {
+      const result = shouldNotifyMessageRecipient({
+        senderId,
+        recipientId,
+        recipientStatus: "pending",
+        isBlocked: true,
+        isSuspended: false,
+        isMuted: false,
+        hasExistingNotification: false,
+      });
+      expect(result).toBe(false);
+    });
+
+    it("suppresses notification to suspended recipients, even on pending-first-message", () => {
+      const result = shouldNotifyMessageRecipient({
+        senderId,
+        recipientId,
+        recipientStatus: "pending",
+        isBlocked: false,
         isSuspended: true,
         isMuted: false,
+        hasExistingNotification: false,
       });
       expect(result).toBe(false);
     });
@@ -873,18 +901,6 @@ describe("Phase 10: Chats & Blocking Validation & Business Rules", () => {
         isMuted: true,
       });
       expect(result).toBe(false);
-    });
-
-    it("delivers notification to valid, active, unblocked, non-suspended, unmuted participant", () => {
-      const result = shouldNotifyMessageRecipient({
-        senderId,
-        recipientId,
-        recipientStatus: "accepted",
-        isBlocked: false,
-        isSuspended: false,
-        isMuted: false,
-      });
-      expect(result).toBe(true);
     });
   });
 });

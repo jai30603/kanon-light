@@ -24,6 +24,8 @@ export interface NotificationsContextType {
   markAsRead: (notificationId: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
   refresh: () => Promise<void>;
+  activeConversationId: string | null;
+  setActiveConversationId: (convId: string | null) => void;
 }
 
 const NotificationsContext =
@@ -60,6 +62,15 @@ export function NotificationsProvider({
   const [hasMore, setHasMore] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const [isInitialLoaded, setIsInitialLoaded] = React.useState(false);
+  const [activeConversationId, setActiveConversationIdState] = React.useState<
+    string | null
+  >(null);
+  const activeConversationIdRef = React.useRef<string | null>(null);
+
+  const setActiveConversationId = React.useCallback((convId: string | null) => {
+    setActiveConversationIdState(convId);
+    activeConversationIdRef.current = convId;
+  }, []);
 
   // 1. Initial unread count fetch & light polling fallback
   React.useEffect(() => {
@@ -307,6 +318,13 @@ export function NotificationsProvider({
                   break;
 
                 case "message":
+                  // Suppress toast if the incoming message belongs to the conversation currently open and visible in ChatHub
+                  if (
+                    latest.conversationId &&
+                    latest.conversationId === activeConversationIdRef.current
+                  ) {
+                    return;
+                  }
                   toastTitle = "New Message";
                   toastDesc = `${actorName} sent you a message.`;
                   onClick = () => {
@@ -365,6 +383,8 @@ export function NotificationsProvider({
         markAsRead,
         markAllAsRead,
         refresh,
+        activeConversationId,
+        setActiveConversationId,
       }}
     >
       {children}
