@@ -79,7 +79,7 @@ export async function getFollowRelationship(
 }
 
 /**
- * Get follower & following counts for a user (accepted only)
+ * Get follower & following counts for a user (accepted only, excluding suspended users)
  */
 export async function getFollowCounts(
   userId: string
@@ -88,19 +88,29 @@ export async function getFollowCounts(
     db
       .select({ count: count() })
       .from(schema.follows)
+      .innerJoin(
+        schema.profiles,
+        eq(schema.follows.followerId, schema.profiles.id)
+      )
       .where(
         and(
           eq(schema.follows.followingId, userId),
-          eq(schema.follows.status, "accepted")
+          eq(schema.follows.status, "accepted"),
+          eq(schema.profiles.isSuspended, false)
         )
       ),
     db
       .select({ count: count() })
       .from(schema.follows)
+      .innerJoin(
+        schema.profiles,
+        eq(schema.follows.followingId, schema.profiles.id)
+      )
       .where(
         and(
           eq(schema.follows.followerId, userId),
-          eq(schema.follows.status, "accepted")
+          eq(schema.follows.status, "accepted"),
+          eq(schema.profiles.isSuspended, false)
         )
       ),
   ]);

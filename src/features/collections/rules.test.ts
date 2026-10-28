@@ -165,6 +165,13 @@ describe("Collection Like Counter: calculateNextLikeCount", () => {
     expect(calculateNextLikeCount(5, "like")).toBe(6);
   });
 
+  it("does not change count when rows deleted/affected is 0 ('rows deleted = 0 => no change')", () => {
+    expect(calculateNextLikeCount(5, "unlike", 0)).toBe(5);
+    expect(calculateNextLikeCount(1, "unlike", 0)).toBe(1);
+    expect(calculateNextLikeCount(0, "unlike", 0)).toBe(0);
+    expect(calculateNextLikeCount(5, "like", 0)).toBe(5);
+  });
+
   it("decrements count when action is 'unlike'", () => {
     expect(calculateNextLikeCount(5, "unlike")).toBe(4);
     expect(calculateNextLikeCount(1, "unlike")).toBe(0);

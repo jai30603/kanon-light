@@ -71,7 +71,10 @@ export async function searchUsers(
         COALESCE((
           SELECT count(*)::int 
           FROM follows f 
-          WHERE f.following_id = p.id AND f.status = 'accepted'
+          JOIN profiles fp ON fp.id = f.follower_id
+          WHERE f.following_id = p.id 
+            AND f.status = 'accepted'
+            AND fp.is_suspended = false
         ), 0) AS follower_count,
         GREATEST(
           CASE 

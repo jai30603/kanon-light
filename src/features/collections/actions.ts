@@ -761,23 +761,33 @@ export async function toggleCollectionLikeAction(
         .limit(1);
 
       if (existing) {
-        // Atomic unlike: delete like row, decrement collection likeCount, never below 0
-        await tx
+        // Atomic unlike: delete like row with returning, decrement collection likeCount only when a row was actually deleted
+        const deleted = await tx
           .delete(schema.collectionLikes)
-          .where(eq(schema.collectionLikes.id, existing.id));
+          .where(eq(schema.collectionLikes.id, existing.id))
+          .returning({ id: schema.collectionLikes.id });
 
-        const [updated] = await tx
-          .update(schema.collections)
-          .set({
-            likeCount: sql`GREATEST(0, ${schema.collections.likeCount} - 1)`,
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.collections.id, collectionId))
-          .returning({ likeCount: schema.collections.likeCount });
+        let count: number;
+        if (deleted.length > 0) {
+          const [updated] = await tx
+            .update(schema.collections)
+            .set({
+              likeCount: sql`GREATEST(0, ${schema.collections.likeCount} - 1)`,
+              updatedAt: new Date(),
+            })
+            .where(eq(schema.collections.id, collectionId))
+            .returning({ likeCount: schema.collections.likeCount });
 
-        const count =
-          updated?.likeCount ??
-          calculateNextLikeCount(collection.likeCount ?? 1, "unlike");
+          count =
+            updated?.likeCount ??
+            calculateNextLikeCount(
+              collection.likeCount ?? 1,
+              "unlike",
+              deleted.length
+            );
+        } else {
+          count = collection.likeCount ?? 0;
+        }
 
         return { liked: false, likeCount: count, shouldNotify: false };
       } else {

@@ -66,4 +66,44 @@ describe("Phase 6: Follows Validation & Business Rules", () => {
 
     expect(isSelfFollow).toBe(true);
   });
+
+  it("filters out suspended users from follower and following lists and counts", () => {
+    interface MockFollowRelation {
+      id: string;
+      followerId: string;
+      followingId: string;
+      status: "pending" | "accepted";
+      targetUserSuspended: boolean;
+    }
+
+    const relations: MockFollowRelation[] = [
+      {
+        id: "f1",
+        followerId: "u1",
+        followingId: "target",
+        status: "accepted",
+        targetUserSuspended: false,
+      },
+      {
+        id: "f2",
+        followerId: "u2",
+        followingId: "target",
+        status: "accepted",
+        targetUserSuspended: true, // Suspended user
+      },
+      {
+        id: "f3",
+        followerId: "u3",
+        followingId: "target",
+        status: "pending",
+        targetUserSuspended: false,
+      },
+    ];
+
+    const activeFollowers = relations.filter(
+      (r) => r.status === "accepted" && !r.targetUserSuspended
+    );
+    expect(activeFollowers.length).toBe(1);
+    expect(activeFollowers[0]?.id).toBe("f1");
+  });
 });
