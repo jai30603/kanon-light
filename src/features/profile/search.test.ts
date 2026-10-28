@@ -75,7 +75,7 @@ describe("Profile & People Search Logic", () => {
         username: "secret_user",
         displayName: "Secret Agent",
         bio: "Anime fan",
-        avatarColor: "text-brand-orange",
+        avatarColor: "text-primary",
         isPrivate: true,
         followerCount: 5,
         score: 0.95,
@@ -85,7 +85,7 @@ describe("Profile & People Search Logic", () => {
       expect(mockPrivateSearchResult.id).toBe("user-123");
       expect(mockPrivateSearchResult.username).toBe("secret_user");
       expect(mockPrivateSearchResult.displayName).toBe("Secret Agent");
-      expect(mockPrivateSearchResult.avatarColor).toBe("text-brand-orange");
+      expect(mockPrivateSearchResult.avatarColor).toBe("text-primary");
       expect(mockPrivateSearchResult.isPrivate).toBe(true);
       expect(mockPrivateSearchResult.followerCount).toBe(5);
 

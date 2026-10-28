@@ -19,13 +19,12 @@ const USER_COLOR_PAIRS = [
 /**
  * Maps avatar color tokens to theme-safe text classes.
  * Ensures WCAG AA readable contrast in both Dark and Light modes:
- * - Mint ("text-primary" / "text-brand-orange") must NEVER render as raw mint text on light surfaces.
+ * - Mint ("text-primary") must NEVER render as raw mint text on light surfaces.
  * - Maps to "text-accent-fg" (Mint #2ef2a8 in dark, Deep Mint #06684a in light, > 6.8:1 contrast).
  * - Maps all other colors to dual-theme classes guaranteeing >= 4.5:1 contrast against surface-2 in both modes.
  */
 export const AVATAR_COLOR_MAP: Record<string, string> = {
   "text-primary": "text-accent-fg",
-  "text-brand-orange": "text-accent-fg",
   "text-cyan": "dark:text-cyan-400 text-cyan-700",
   "text-amber": "dark:text-amber-400 text-amber-800",
   "text-rose": "dark:text-rose-400 text-rose-700",

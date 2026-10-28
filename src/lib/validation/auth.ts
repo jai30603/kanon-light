@@ -25,7 +25,6 @@ export const AVATAR_COLOR_TOKENS = [
   "text-blue",
   "text-indigo",
   "text-fuchsia",
-  "text-brand-orange", // Legacy backward compatibility
 ] as const;
 
 export type AvatarColorToken = (typeof AVATAR_COLOR_TOKENS)[number];

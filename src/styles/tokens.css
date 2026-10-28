@@ -15,8 +15,7 @@
   --accent-fg: #2ef2a8;
   --ring: #2ef2a8;
 
-  /* Brand backward-compatibility mapping to mint */
-  --brand-orange: #2ef2a8;
+  /* Brand mapping to mint */
   --brand-red: #c54646;
   --brand-gradient: #2ef2a8;
 
@@ -112,7 +111,6 @@ html:not(.dark) {
   --accent-fg: #06684a;
   --ring: #06684a;
 
-  --brand-orange: #2ef2a8;
   --brand-red: #c54646;
   --brand-gradient: #2ef2a8;
 
@@ -201,7 +199,6 @@ html:not(.dark) {
   --accent-fg: #2ef2a8;
   --ring: #2ef2a8;
 
-  --brand-orange: #2ef2a8;
   --brand-red: #c54646;
   --brand-gradient: #2ef2a8;
 
