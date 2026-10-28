@@ -4,9 +4,12 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { isAdmin } from "./auth";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, count, and, ne, sql } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { isCollectionListable } from "@/features/collections/rules";
+import { isDevUnpublishedMode } from "@/features/catalog/queries";
+import { getAppSetting } from "./settings";
 import { deleteReviewAction } from "@/features/reviews/actions";
 import { deleteTextPostAction } from "@/features/feed/actions";
 import { deleteCollectionAction } from "@/features/collections/actions";
@@ -282,8 +285,20 @@ export async function adminToggleCollectionFeatured(
     }
 
     const [existing] = await db
-      .select({ id: schema.collections.id })
+      .select({
+        id: schema.collections.id,
+        userId: schema.collections.userId,
+        isPublic: schema.collections.isPublic,
+        directoryUnlisted: schema.collections.directoryUnlisted,
+        adminHiddenFromDirectory: schema.collections.adminHiddenFromDirectory,
+        isCreatorPrivate: schema.profiles.isPrivate,
+        isCreatorSuspended: schema.profiles.isSuspended,
+      })
       .from(schema.collections)
+      .innerJoin(
+        schema.profiles,
+        eq(schema.collections.userId, schema.profiles.id)
+      )
       .where(eq(schema.collections.id, collectionId))
       .limit(1);
 
@@ -292,42 +307,83 @@ export async function adminToggleCollectionFeatured(
     }
 
     if (featured) {
-      // Enforce max 6 featured collections server-side
-      const [countResult] = await db
-        .select({ total: count() })
-        .from(schema.collections)
+      // 1. Validate listability using production rule
+      const settingRes = await getAppSetting<{ enabled: boolean }>(
+        "collections_directory_enabled",
+        { enabled: true }
+      );
+
+      const showDevUnpublished = isDevUnpublishedMode();
+      const publishCheckSql = showDevUnpublished
+        ? sql`true`
+        : eq(schema.titles.isPublishable, true);
+
+      const [visibleTitlesRes] = await db
+        .select({
+          total: sql<number>`count(*)::int`,
+        })
+        .from(schema.collectionItems)
+        .innerJoin(
+          schema.titles,
+          eq(schema.collectionItems.titleId, schema.titles.id)
+        )
         .where(
           and(
-            ne(schema.collections.id, collectionId),
-            sql`${schema.collections.featuredAt} IS NOT NULL`
+            eq(schema.collectionItems.collectionId, collectionId),
+            publishCheckSql
           )
         );
 
-      const activeFeaturedCount = countResult?.total ?? 0;
+      const visibleTitleCount = visibleTitlesRes?.total ?? 0;
 
-      if (activeFeaturedCount >= 6) {
+      const listable = isCollectionListable({
+        isPublic: existing.isPublic,
+        isCreatorPrivate: existing.isCreatorPrivate,
+        isCreatorSuspended: existing.isCreatorSuspended,
+        isAdminHidden: existing.adminHiddenFromDirectory,
+        isDirectoryUnlisted: existing.directoryUnlisted,
+        isBlocked: false,
+        visibleTitleCount,
+        isGlobalDirectoryEnabled: settingRes.value.enabled,
+      });
+
+      if (!listable) {
+        return {
+          success: false,
+          error:
+            "Cannot feature collection: collection must be public, not unlisted or admin-hidden, creator public and active, and contain at least one publishable title.",
+        };
+      }
+
+      // 2. Atomic update enforcing max 6 featured collections in a single query
+      const updateResult = (await db.execute(sql`
+        UPDATE ${schema.collections}
+        SET
+          ${schema.collections.featuredAt} = now(),
+          ${schema.collections.updatedAt} = now()
+        WHERE ${schema.collections.id} = ${collectionId}::uuid
+          AND (
+            ${schema.collections.featuredAt} IS NOT NULL
+            OR (SELECT count(*) FROM ${schema.collections} WHERE ${schema.collections.featuredAt} IS NOT NULL) < 6
+          )
+        RETURNING ${schema.collections.id}
+      `)) as unknown as Array<{ id: string }>;
+
+      if (!updateResult || updateResult.length === 0) {
         return {
           success: false,
           error:
             "Maximum of 6 featured collections reached. Please unfeature an existing collection first.",
         };
       }
-
-      await db
-        .update(schema.collections)
-        .set({
-          featuredAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.collections.id, collectionId));
     } else {
-      await db
-        .update(schema.collections)
-        .set({
-          featuredAt: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.collections.id, collectionId));
+      await db.execute(sql`
+        UPDATE ${schema.collections}
+        SET
+          ${schema.collections.featuredAt} = NULL,
+          ${schema.collections.updatedAt} = now()
+        WHERE ${schema.collections.id} = ${collectionId}::uuid
+      `);
     }
 
     revalidatePath("/admin/content");

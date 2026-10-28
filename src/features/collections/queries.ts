@@ -9,6 +9,7 @@ import { getAppSetting } from "@/features/admin/settings";
 import {
   decodeDirectoryCursor,
   encodeDirectoryCursor,
+  escapeLikePattern,
   type DirectorySort,
 } from "./rules";
 
@@ -28,6 +29,7 @@ export interface CollectionSummary {
   commentsAdminLocked?: boolean;
   directoryUnlisted?: boolean;
   adminHiddenFromDirectory?: boolean;
+  featuredAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   owner: {
@@ -73,6 +75,11 @@ export async function getUserCollections(
         eq(schema.collections.isPublic, true)
       );
 
+  const showDevUnpublished = isDevUnpublishedMode();
+  const publishCheckSql = showDevUnpublished
+    ? sql`true`
+    : eq(schema.titles.isPublishable, true);
+
   const collectionsList = await db
     .select({
       id: schema.collections.id,
@@ -95,7 +102,10 @@ export async function getUserCollections(
     )
     .leftJoin(
       schema.titles,
-      eq(schema.collections.coverTitleId, schema.titles.id)
+      and(
+        eq(schema.collections.coverTitleId, schema.titles.id),
+        publishCheckSql
+      )
     )
     .where(whereClause)
     .orderBy(desc(schema.collections.createdAt));
@@ -104,13 +114,19 @@ export async function getUserCollections(
     return [];
   }
 
-  // Get item counts per collection
+  // Get item counts per collection respecting rights-gating
   const counts = await Promise.all(
     collectionsList.map(async (col) => {
       const res = await db
         .select({ count: count() })
         .from(schema.collectionItems)
-        .where(eq(schema.collectionItems.collectionId, col.id));
+        .innerJoin(
+          schema.titles,
+          eq(schema.collectionItems.titleId, schema.titles.id)
+        )
+        .where(
+          and(eq(schema.collectionItems.collectionId, col.id), publishCheckSql)
+        );
       return { id: col.id, count: res[0]?.count || 0 };
     })
   );
@@ -144,6 +160,11 @@ export async function getCollectionDetail(
   collectionId: string,
   viewerId?: string | null
 ): Promise<CollectionDetail | null> {
+  const showDevUnpublished = isDevUnpublishedMode();
+  const publishCheckSql = showDevUnpublished
+    ? sql`true`
+    : eq(schema.titles.isPublishable, true);
+
   const collectionRows = await db
     .select({
       id: schema.collections.id,
@@ -158,6 +179,7 @@ export async function getCollectionDetail(
       commentsAdminLocked: schema.collections.commentsAdminLocked,
       directoryUnlisted: schema.collections.directoryUnlisted,
       adminHiddenFromDirectory: schema.collections.adminHiddenFromDirectory,
+      featuredAt: schema.collections.featuredAt,
       createdAt: schema.collections.createdAt,
       updatedAt: schema.collections.updatedAt,
       ownerUsername: schema.profiles.username,
@@ -171,7 +193,10 @@ export async function getCollectionDetail(
     )
     .leftJoin(
       schema.titles,
-      eq(schema.collections.coverTitleId, schema.titles.id)
+      and(
+        eq(schema.collections.coverTitleId, schema.titles.id),
+        publishCheckSql
+      )
     )
     .where(eq(schema.collections.id, collectionId))
     .limit(1);
@@ -184,7 +209,7 @@ export async function getCollectionDetail(
     return null;
   }
 
-  // Fetch items ordered by position
+  // Fetch items ordered by position, respecting rights-gating rules
   const itemsRows = await db
     .select({
       id: schema.collectionItems.id,
@@ -202,7 +227,12 @@ export async function getCollectionDetail(
       schema.titles,
       eq(schema.collectionItems.titleId, schema.titles.id)
     )
-    .where(eq(schema.collectionItems.collectionId, collectionId))
+    .where(
+      and(
+        eq(schema.collectionItems.collectionId, collectionId),
+        publishCheckSql
+      )
+    )
     .orderBy(
       asc(schema.collectionItems.position),
       asc(schema.collectionItems.addedAt)
@@ -237,6 +267,7 @@ export async function getCollectionDetail(
     commentsAdminLocked: col.commentsAdminLocked ?? false,
     directoryUnlisted: col.directoryUnlisted ?? false,
     adminHiddenFromDirectory: col.adminHiddenFromDirectory ?? false,
+    featuredAt: col.featuredAt ?? null,
     createdAt: col.createdAt,
     updatedAt: col.updatedAt,
     owner: {
@@ -527,9 +558,10 @@ export async function getCollectionsDirectory(
 
   // Search filter (name, description, or creator username)
   if (q && q.trim()) {
-    const searchPattern = `%${q.trim()}%`;
+    const escaped = escapeLikePattern(q.trim());
+    const searchPattern = `%${escaped}%`;
     baseConditions.push(
-      sql`(${schema.collections.name} ILIKE ${searchPattern} OR ${schema.collections.description} ILIKE ${searchPattern} OR ${schema.profiles.username} ILIKE ${searchPattern})`
+      sql`(${schema.collections.name} ILIKE ${searchPattern} ESCAPE '\\' OR ${schema.collections.description} ILIKE ${searchPattern} ESCAPE '\\' OR ${schema.profiles.username} ILIKE ${searchPattern} ESCAPE '\\')`
     );
   }
 

@@ -2,6 +2,13 @@
  * Pure business rules and cursor utilities for Collections Directory.
  */
 
+/**
+ * Escapes PostgreSQL LIKE/ILIKE pattern wildcard characters: %, _, and \
+ */
+export function escapeLikePattern(input: string): string {
+  return input.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
 export interface IsCollectionListableParams {
   isPublic: boolean;
   isCreatorPrivate: boolean;

@@ -12,6 +12,11 @@ import {
   updateCollectionAction,
   toggleCollectionDirectoryUnlistedAction,
 } from "@/features/collections/actions";
+import {
+  adminToggleCollectionDirectoryHidden,
+  adminToggleCollectionFeatured,
+} from "@/features/admin/content";
+import { useToast } from "@/components/ui/toast";
 import { UserAvatar } from "@/components/ui/avatar";
 import { TypeBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +43,9 @@ import {
   Check,
   AlertCircle,
   EyeOff,
+  Eye,
+  Star,
+  ShieldCheck,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
@@ -62,7 +70,9 @@ export function CollectionClient({
   currentUser,
 }: CollectionClientProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const isOwner = currentUserId === collection.userId;
+  const isAdmin = currentUser?.role === "admin";
 
   const [items, setItems] = React.useState(collection.items);
   const [isSharing, setIsSharing] = React.useState(false);
@@ -79,6 +89,81 @@ export function CollectionClient({
     Boolean(collection.directoryUnlisted)
   );
   const [isTogglingUnlisted, setIsTogglingUnlisted] = React.useState(false);
+
+  // Admin moderation states
+  const [isAdminHidden, setIsAdminHidden] = React.useState(
+    Boolean(collection.adminHiddenFromDirectory)
+  );
+  const [isFeatured, setIsFeatured] = React.useState(
+    Boolean(collection.featuredAt)
+  );
+  const [isAdminActionLoading, setIsAdminActionLoading] = React.useState(false);
+
+  const handleAdminToggleDirectoryHidden = async () => {
+    if (!isAdmin || isAdminActionLoading) return;
+    const nextHidden = !isAdminHidden;
+    setIsAdminActionLoading(true);
+    try {
+      const res = await adminToggleCollectionDirectoryHidden(
+        collection.id,
+        nextHidden
+      );
+      if (res.success) {
+        setIsAdminHidden(nextHidden);
+        toast({
+          title: nextHidden ? "Collection Hidden" : "Collection Unhidden",
+          description: nextHidden
+            ? "Collection hidden from public directory."
+            : "Collection restored to public directory.",
+          type: "success",
+        });
+        router.refresh();
+      } else {
+        toast({
+          title: "Action Failed",
+          description: res.error || "Failed to update visibility.",
+          type: "danger",
+        });
+      }
+    } catch {
+      toast({ title: "Network error", type: "danger" });
+    } finally {
+      setIsAdminActionLoading(false);
+    }
+  };
+
+  const handleAdminToggleFeatured = async () => {
+    if (!isAdmin || isAdminActionLoading) return;
+    const nextFeatured = !isFeatured;
+    setIsAdminActionLoading(true);
+    try {
+      const res = await adminToggleCollectionFeatured(
+        collection.id,
+        nextFeatured
+      );
+      if (res.success) {
+        setIsFeatured(nextFeatured);
+        toast({
+          title: nextFeatured ? "Collection Featured" : "Collection Unfeatured",
+          description: nextFeatured
+            ? "Collection is now featured in the directory."
+            : "Collection is no longer featured.",
+          type: "success",
+        });
+        router.refresh();
+      } else {
+        toast({
+          title: "Action Failed",
+          description: res.error || "Failed to update featured status.",
+          type: "danger",
+        });
+      }
+    } catch {
+      toast({ title: "Network error", type: "danger" });
+    } finally {
+      setIsAdminActionLoading(false);
+    }
+  };
 
   const handleToggleUnlisted = async () => {
     if (!isOwner || isTogglingUnlisted) return;
@@ -233,10 +318,27 @@ export function CollectionClient({
                 </span>
               )}
 
-              {isOwner && isUnlisted && (
+              {/* Unlisted Badge */}
+              {(isOwner || isAdmin) && isUnlisted && (
                 <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs">
                   <EyeOff className="h-3 w-3" />
-                  <span>Unlisted from Directory</span>
+                  <span>Unlisted</span>
+                </span>
+              )}
+
+              {/* Admin Hidden Badge */}
+              {isAdminHidden && (
+                <span className="border-danger/30 bg-danger/10 text-danger inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold">
+                  <EyeOff className="h-3 w-3" />
+                  <span>Hidden by Admin</span>
+                </span>
+              )}
+
+              {/* Featured Badge */}
+              {isFeatured && (
+                <span className="bg-accent-soft text-accent-fg border-accent-fg/30 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold">
+                  <Star className="h-3 w-3 fill-current" />
+                  <span>Featured</span>
                 </span>
               )}
 
@@ -319,6 +421,62 @@ export function CollectionClient({
             </div>
           )}
         </div>
+
+        {/* Admin Directory Controls Toolbar */}
+        {isAdmin && (
+          <div className="border-accent-fg/20 bg-surface-2/60 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="text-accent-fg h-4 w-4" />
+              <span className="text-text font-mono text-xs font-bold tracking-wider uppercase">
+                Admin Directory Controls
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isAdminActionLoading}
+                onClick={handleAdminToggleDirectoryHidden}
+                className={cn(
+                  "rounded-full text-xs font-semibold",
+                  isAdminHidden
+                    ? "border-border hover:bg-surface text-text"
+                    : "border-danger/30 text-danger hover:bg-danger/10"
+                )}
+              >
+                {isAdminActionLoading ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : isAdminHidden ? (
+                  <Eye className="mr-1.5 h-3.5 w-3.5" />
+                ) : (
+                  <EyeOff className="mr-1.5 h-3.5 w-3.5" />
+                )}
+                {isAdminHidden
+                  ? "Unhide from Directory"
+                  : "Hide from Directory"}
+              </Button>
+
+              <Button
+                type="button"
+                variant={isFeatured ? "outline" : "primary"}
+                size="sm"
+                disabled={isAdminActionLoading}
+                onClick={handleAdminToggleFeatured}
+                className="rounded-full text-xs font-semibold"
+              >
+                {isAdminActionLoading ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Star className="mr-1.5 h-3.5 w-3.5" />
+                )}
+                {isFeatured
+                  ? "Unfeature from Directory"
+                  : "Feature in Directory"}
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Share Notifications */}
         {shareError && (

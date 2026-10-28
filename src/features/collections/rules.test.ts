@@ -3,6 +3,7 @@ import {
   isCollectionListable,
   encodeDirectoryCursor,
   decodeDirectoryCursor,
+  escapeLikePattern,
   type IsCollectionListableParams,
 } from "./rules";
 
@@ -138,5 +139,21 @@ describe("Collections Directory: cursor encode/decode", () => {
         Buffer.from(JSON.stringify({ only: "random" })).toString("base64url")
       )
     ).toBeNull();
+  });
+});
+
+describe("Collections Directory: escapeLikePattern", () => {
+  it("escapes %, _, and \\ characters for PostgreSQL LIKE patterns", () => {
+    expect(escapeLikePattern("100% anime_list\\test")).toBe(
+      "100\\% anime\\_list\\\\test"
+    );
+  });
+
+  it("leaves standard characters untouched", () => {
+    expect(escapeLikePattern("Demon Slayer 2024")).toBe("Demon Slayer 2024");
+  });
+
+  it("handles repeated special characters", () => {
+    expect(escapeLikePattern("%%__\\\\")).toBe("\\%\\%\\_\\_\\\\\\\\");
   });
 });
