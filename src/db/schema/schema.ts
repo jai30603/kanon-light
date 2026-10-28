@@ -19,6 +19,9 @@ export const profiles = pgTable(
     bio: varchar("bio", { length: 200 }),
     avatarColor: text("avatar_color").notNull().default("text-primary"),
     isPrivate: boolean("is_private").notNull().default(false),
+    shareLikesWithFollowers: boolean("share_likes_with_followers")
+      .notNull()
+      .default(true),
     role: text("role").notNull().default("user"),
     isSuspended: boolean("is_suspended").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })

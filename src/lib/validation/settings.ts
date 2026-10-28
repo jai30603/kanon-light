@@ -10,6 +10,9 @@ export const appSettingSchemas = {
   collections_directory_enabled: z.object({
     enabled: z.boolean(),
   }),
+  social_proof_enabled: z.object({
+    enabled: z.boolean(),
+  }),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;

@@ -136,6 +136,7 @@ export const getCurrentUser = cache(
           bio: user.user_metadata?.bio || null,
           avatarColor: initialAvatarColor,
           isPrivate: false,
+          shareLikesWithFollowers: true,
           role: "user",
           isSuspended: false,
           createdAt: new Date(user.created_at),

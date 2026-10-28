@@ -10,7 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { profiles } from "./schema";
-import { follows, posts } from "./social";
+import { follows, posts, collections } from "./social";
 import { reviews } from "./ratings";
 import { titles } from "./catalog";
 import { comments } from "./comments";
@@ -25,6 +25,7 @@ export const notificationTypeEnum = [
   "comment",
   "reply",
   "message",
+  "collection_like",
 ] as const;
 
 export type NotificationType = (typeof notificationTypeEnum)[number];
@@ -58,6 +59,9 @@ export const notifications = pgTable(
     conversationId: uuid("conversation_id").references(() => conversations.id, {
       onDelete: "cascade",
     }),
+    collectionId: uuid("collection_id").references(() => collections.id, {
+      onDelete: "cascade",
+    }),
     isRead: boolean("is_read").default(false).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -81,9 +85,13 @@ export const notifications = pgTable(
     uniqueIndex("notifications_unique_post_like_idx")
       .on(table.recipientId, table.actorId, table.postId)
       .where(sql`${table.type} = 'post_like'`),
+    index("notifications_collection_id_idx").on(table.collectionId),
+    uniqueIndex("notifications_unique_collection_like_idx")
+      .on(table.recipientId, table.actorId, table.collectionId)
+      .where(sql`${table.type} = 'collection_like'`),
     check(
       "notifications_type_check",
-      sql`${table.type} IN ('follow_request', 'follow_accepted', 'new_follower', 'review_like', 'post_like', 'comment', 'reply', 'message')`
+      sql`${table.type} IN ('follow_request', 'follow_accepted', 'new_follower', 'review_like', 'post_like', 'comment', 'reply', 'message', 'collection_like')`
     ),
     check(
       "notifications_type_refs_check",
@@ -96,6 +104,8 @@ export const notifications = pgTable(
         OR
         (${table.type} IN ('comment', 'reply') AND ${table.commentId} IS NOT NULL)
         OR
+        (${table.type} = 'collection_like' AND ${table.collectionId} IS NOT NULL)
+        OR
         (
           ${table.type} = 'message'
           AND ${table.conversationId} IS NOT NULL
@@ -105,6 +115,7 @@ export const notifications = pgTable(
           AND ${table.titleId} IS NULL
           AND ${table.commentId} IS NULL
           AND ${table.postId} IS NULL
+          AND ${table.collectionId} IS NULL
         )
       `
     ),

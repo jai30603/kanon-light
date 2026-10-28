@@ -61,6 +61,7 @@ export const collections = pgTable(
     coverTitleId: uuid("cover_title_id").references(() => titles.id, {
       onDelete: "set null",
     }),
+    likeCount: integer("like_count").notNull().default(0),
     commentCount: integer("comment_count").notNull().default(0),
     commentsDisabled: boolean("comments_disabled").notNull().default(false),
     commentsAdminLocked: boolean("comments_admin_locked")
@@ -174,6 +175,65 @@ export const postLikes = pgTable(
   ]
 );
 
+// 6. Collection Likes Table
+export const collectionLikes = pgTable(
+  "collection_likes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("collection_likes_collection_user_unique_idx").on(
+      table.collectionId,
+      table.userId
+    ),
+    index("collection_likes_collection_created_idx").on(
+      table.collectionId,
+      table.createdAt.desc()
+    ),
+    index("collection_likes_user_created_idx").on(
+      table.userId,
+      table.createdAt.desc()
+    ),
+  ]
+);
+
+// 7. Title Favorites Table
+export const titleFavorites = pgTable(
+  "title_favorites",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    titleId: uuid("title_id")
+      .notNull()
+      .references(() => titles.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("title_favorites_title_user_unique_idx").on(
+      table.titleId,
+      table.userId
+    ),
+    index("title_favorites_title_user_idx").on(table.titleId, table.userId),
+    index("title_favorites_user_created_idx").on(
+      table.userId,
+      table.createdAt.desc()
+    ),
+  ]
+);
+
 export type Follow = typeof follows.$inferSelect;
 export type NewFollow = typeof follows.$inferInsert;
 export type Collection = typeof collections.$inferSelect;
@@ -184,3 +244,7 @@ export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
 export type PostLike = typeof postLikes.$inferSelect;
 export type NewPostLike = typeof postLikes.$inferInsert;
+export type CollectionLike = typeof collectionLikes.$inferSelect;
+export type NewCollectionLike = typeof collectionLikes.$inferInsert;
+export type TitleFavorite = typeof titleFavorites.$inferSelect;
+export type NewTitleFavorite = typeof titleFavorites.$inferInsert;
