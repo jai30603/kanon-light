@@ -18,7 +18,7 @@ export interface UserSuspensionHistoryItem {
   id: string;
   reason: string;
   suspendedAt: Date;
-  suspendedBy: string;
+  suspendedBy: string | null;
   liftedAt: Date | null;
   liftedBy: string | null;
 }

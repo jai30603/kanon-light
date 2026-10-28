@@ -583,14 +583,20 @@ export function ChatHub({
               {filteredConversations.map((conv) => {
                 const isSelected = activeConvId === conv.id;
                 const isGroup = conv.type === "group";
+                const isSuspendedUser =
+                  !isGroup && Boolean(conv.otherParticipant?.isSuspended);
                 const title = isGroup
                   ? conv.name || "Group Chat"
-                  : conv.otherParticipant?.displayName ||
-                    conv.otherParticipant?.username ||
-                    "Direct Message";
+                  : isSuspendedUser
+                    ? "Suspended user"
+                    : conv.otherParticipant?.displayName ||
+                      conv.otherParticipant?.username ||
+                      "Direct Message";
                 const subtitle = isGroup
                   ? `${conv.participants.length} members`
-                  : `@${conv.otherParticipant?.username}`;
+                  : isSuspendedUser
+                    ? `@${conv.otherParticipant?.username} (Suspended)`
+                    : `@${conv.otherParticipant?.username}`;
 
                 return (
                   <PressableCard
@@ -708,9 +714,17 @@ export function ChatHub({
                     <span className="text-text font-heading text-xs font-bold sm:text-sm">
                       {activeConv.type === "group"
                         ? activeConv.name
-                        : activeConv.otherParticipant?.displayName ||
-                          activeConv.otherParticipant?.username}
+                        : activeConv.otherParticipant?.isSuspended
+                          ? "Suspended user"
+                          : activeConv.otherParticipant?.displayName ||
+                            activeConv.otherParticipant?.username}
                     </span>
+                    {activeConv.otherParticipant?.isSuspended &&
+                      activeConv.type !== "group" && (
+                        <span className="border-danger/40 bg-danger/15 text-danger py-0.2 rounded-full px-2 font-mono text-[9px] font-bold">
+                          Suspended
+                        </span>
+                      )}
                     {activeConv.isBlocked && (
                       <span className="border-danger/40 bg-danger/15 text-danger py-0.2 rounded-full px-2 font-mono text-[9px] font-bold">
                         Blocked
@@ -720,7 +734,9 @@ export function ChatHub({
                   <span className="text-muted font-mono text-[10px]">
                     {activeConv.type === "group"
                       ? `${activeConv.participants.length} members`
-                      : `@${activeConv.otherParticipant?.username}`}
+                      : activeConv.otherParticipant?.isSuspended
+                        ? `@${activeConv.otherParticipant?.username} (Suspended)`
+                        : `@${activeConv.otherParticipant?.username}`}
                   </span>
                 </div>
               </div>
@@ -1030,38 +1046,48 @@ export function ChatHub({
             </div>
 
             {/* Bottom Composer */}
-            {activeConv.myStatus === "accepted" && !activeConv.isBlocked && (
-              <form
-                onSubmit={handleSendMessage}
-                className="border-border bg-surface border-t p-3"
-              >
-                <div className="mx-auto flex max-w-2xl items-end gap-2">
-                  <Textarea
-                    value={messageInput}
-                    onChange={(e) => setMessageInput(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
-                    rows={1}
-                    maxLength={2000}
-                    className="max-h-28 min-h-[40px] resize-none py-2 text-xs"
-                    autoFocus
-                  />
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    disabled={!messageInput.trim() || isSending}
-                    className="h-10 shrink-0 px-3.5"
-                  >
-                    {isSending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
-                    )}
-                  </Button>
+            {activeConv.myStatus === "accepted" &&
+              !activeConv.isBlocked &&
+              (activeConv.otherParticipant?.isSuspended &&
+              activeConv.type !== "group" ? (
+                <div className="border-border bg-surface border-t p-3 text-center">
+                  <p className="text-muted flex items-center justify-center gap-1.5 text-xs">
+                    <ShieldAlert className="text-muted h-4 w-4" />
+                    <span>This account is unavailable.</span>
+                  </p>
                 </div>
-              </form>
-            )}
+              ) : (
+                <form
+                  onSubmit={handleSendMessage}
+                  className="border-border bg-surface border-t p-3"
+                >
+                  <div className="mx-auto flex max-w-2xl items-end gap-2">
+                    <Textarea
+                      value={messageInput}
+                      onChange={(e) => setMessageInput(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
+                      rows={1}
+                      maxLength={2000}
+                      className="max-h-28 min-h-[40px] resize-none py-2 text-xs"
+                      autoFocus
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      disabled={!messageInput.trim() || isSending}
+                      className="h-10 shrink-0 px-3.5"
+                    >
+                      {isSending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Send className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </form>
+              ))}
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center p-8 text-center">

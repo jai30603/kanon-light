@@ -851,16 +851,22 @@ To enable Supabase Realtime for Chats in your Supabase project:
     - `delete_post` (`deleteTextPostAction`)
     - `delete_comment` (`deleteCommentAction`)
     - `delete_collection` (`deleteCollectionAction`)
+    - `delete_account` (`deleteAccountAction`)
     - `read_suspended` (`/suspended`)
   - Any other mutating operation or content creation is blocked server-side with code `'suspended'`.
 - **Node-Runtime Route Protection & `/suspended` Flow**:
   - Edge middleware sets `x-pathname` header; `RootLayout` inspects `session.profile.isSuspended` and redirects suspended users to `/suspended` (bypassing only `/suspended`, `/login`, `/logout`, `/auth/callback`, `/account-deleted`, and static assets). Zero edge DB hits.
-  - `/suspended` page renders in isolation without app shell chrome (no sidebar, header, or search), displaying active suspension reason, date, placeholder support contact (`support@kanonlight.local`), and an active "Log out" button.
+  - `/suspended` page renders in isolation without app shell chrome (no sidebar, header, or search), displaying active suspension reason, date, optional support contact (`SUPPORT_CONTACT`), and an active "Log out" button.
   - Active open tabs receive `{ code: 'suspended' }` via notification polling or action responses, immediately redirecting to `/suspended`. Non-suspended visitors to `/suspended` are redirected to `/`.
 - **Admin Moderation Flow (`/admin/users`)**:
   - Suspending requires a reason (5-500 chars) via `suspendUserSchema`.
   - Admin users page displays active reason and full historical suspension log.
   - Admins cannot suspend themselves or other admins. Unsuspending updates `lifted_at`/`lifted_by` and clears `profiles.is_suspended`.
+- **Suspended Users Hidden from Discovery (Option B)**:
+  - **Public Profile (`/u/[username]`)**: Evaluated via pure function `canViewFullSuspendedProfile`. Non-admin viewers receive a minimal card ("This account is suspended") with zero bio, stats, counts, reviews, posts, collections, or follow/message buttons. Admins retain full profile access with the red "Account suspended" badge.
+  - **Discovery Exclusion**: Suspended users are strictly filtered out from user search (`searchUsers` / `/api/search/users`), the Kanongram People tab, suggested profiles (`getSuggestedProfiles`), followers/following lists (`getFollowersList`, `getFollowingList`), group chat member pickers (`listMutualFollowers`), and post share pickers (`listShareableConversationsAction`). Admin user search (`listUsersAction`) continues to find them.
+  - **Server Action Target Guard**: Mutating actions refuse targeting a suspended user as the recipient/object (`followUserAction`, `startDirectConversationAction`, `sendMessageAction`, `addGroupMemberAction`, `respondFollowRequestAction`), returning plain error `"This account is unavailable."`. Existing follow and conversation rows remain intact.
+  - **Existing Chat Display**: Direct conversations with suspended users display as "Suspended user" in the chat list and conversation header with a "Suspended" pill badge. The thread remains scrollable and readable, while the composer renders a disabled `"This account is unavailable."` banner.
 
 ### Catalog Admin Lock
 

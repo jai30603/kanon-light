@@ -13,14 +13,14 @@ export interface SuspendedClientViewProps {
   username: string;
   reason: string;
   suspendedAt: Date | string;
-  supportContact: string;
+  supportContact?: string;
 }
 
 export function SuspendedClientView({
   username,
   reason,
   suspendedAt,
-  supportContact,
+  supportContact = "",
 }: SuspendedClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -95,11 +95,13 @@ export function SuspendedClientView({
             </div>
           </div>
 
-          <p className="text-muted mt-6 text-xs leading-relaxed">
-            If you believe this suspension was made in error or would like to
-            submit an appeal, please contact{" "}
-            <span className="text-text font-semibold">{supportContact}</span>.
-          </p>
+          {supportContact ? (
+            <p className="text-muted mt-6 text-xs leading-relaxed">
+              If you believe this suspension was made in error or would like to
+              submit an appeal, please contact{" "}
+              <span className="text-text font-semibold">{supportContact}</span>.
+            </p>
+          ) : null}
 
           <div className="mt-8 flex w-full flex-col gap-3">
             <Button

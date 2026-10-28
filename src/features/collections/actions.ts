@@ -4,6 +4,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { calculateNextLikeCount } from "./rules";
 import {
   createCollectionSchema,
   updateCollectionSchema,
@@ -746,102 +747,124 @@ export async function toggleCollectionLikeAction(
       }
     }
 
-    // Check existing like
-    const [existing] = await db
-      .select({ id: schema.collectionLikes.id })
-      .from(schema.collectionLikes)
-      .where(
-        and(
-          eq(schema.collectionLikes.collectionId, collectionId),
-          eq(schema.collectionLikes.userId, session.user.id)
+    // Execute toggle and count update in a single database transaction
+    const txResult = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: schema.collectionLikes.id })
+        .from(schema.collectionLikes)
+        .where(
+          and(
+            eq(schema.collectionLikes.collectionId, collectionId),
+            eq(schema.collectionLikes.userId, session.user.id)
+          )
         )
-      )
-      .limit(1);
+        .limit(1);
 
-    let liked: boolean;
-    let nextCount: number;
+      if (existing) {
+        // Atomic unlike: delete like row, decrement collection likeCount, never below 0
+        await tx
+          .delete(schema.collectionLikes)
+          .where(eq(schema.collectionLikes.id, existing.id));
 
-    if (existing) {
-      // Unlike
-      await db
-        .delete(schema.collectionLikes)
-        .where(eq(schema.collectionLikes.id, existing.id));
+        const [updated] = await tx
+          .update(schema.collections)
+          .set({
+            likeCount: sql`GREATEST(0, ${schema.collections.likeCount} - 1)`,
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.collections.id, collectionId))
+          .returning({ likeCount: schema.collections.likeCount });
 
-      await db
-        .update(schema.collections)
-        .set({
-          likeCount: sql`GREATEST(0, ${schema.collections.likeCount} - 1)`,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.collections.id, collectionId));
+        const count =
+          updated?.likeCount ??
+          calculateNextLikeCount(collection.likeCount ?? 1, "unlike");
 
-      liked = false;
-      nextCount = Math.max(0, (collection.likeCount ?? 1) - 1);
-    } else {
-      // Like
-      await db
-        .insert(schema.collectionLikes)
-        .values({
-          collectionId,
-          userId: session.user.id,
-        })
-        .onConflictDoNothing();
+        return { liked: false, likeCount: count, shouldNotify: false };
+      } else {
+        // Atomic like: insert like row, increment collection likeCount
+        const [inserted] = await tx
+          .insert(schema.collectionLikes)
+          .values({
+            collectionId,
+            userId: session.user.id,
+          })
+          .onConflictDoNothing()
+          .returning({ id: schema.collectionLikes.id });
 
-      await db
-        .update(schema.collections)
-        .set({
-          likeCount: sql`${schema.collections.likeCount} + 1`,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.collections.id, collectionId));
+        let count: number;
+        if (inserted) {
+          const [updated] = await tx
+            .update(schema.collections)
+            .set({
+              likeCount: sql`${schema.collections.likeCount} + 1`,
+              updatedAt: new Date(),
+            })
+            .where(eq(schema.collections.id, collectionId))
+            .returning({ likeCount: schema.collections.likeCount });
 
-      liked = true;
-      nextCount = (collection.likeCount ?? 0) + 1;
+          count =
+            updated?.likeCount ??
+            calculateNextLikeCount(collection.likeCount ?? 0, "like");
+        } else {
+          count = collection.likeCount ?? 0;
+        }
 
-      // Notify collection owner if not self and not blocked
-      if (collection.userId !== session.user.id) {
-        try {
-          const [isBlocked] = await db
-            .select({ id: schema.blocks.id })
-            .from(schema.blocks)
-            .where(
-              or(
-                and(
-                  eq(schema.blocks.blockerId, session.user.id),
-                  eq(schema.blocks.blockedId, collection.userId)
-                ),
-                and(
-                  eq(schema.blocks.blockerId, collection.userId),
-                  eq(schema.blocks.blockedId, session.user.id)
-                )
+        return {
+          liked: true,
+          likeCount: count,
+          shouldNotify: Boolean(
+            inserted && collection.userId !== session.user.id
+          ),
+        };
+      }
+    });
+
+    // Notify collection owner if not self and not blocked (outside tx so notif errors don't roll back like)
+    if (txResult.shouldNotify) {
+      try {
+        const [isBlocked] = await db
+          .select({ id: schema.blocks.id })
+          .from(schema.blocks)
+          .where(
+            or(
+              and(
+                eq(schema.blocks.blockerId, session.user.id),
+                eq(schema.blocks.blockedId, collection.userId)
+              ),
+              and(
+                eq(schema.blocks.blockerId, collection.userId),
+                eq(schema.blocks.blockedId, session.user.id)
               )
             )
-            .limit(1);
+          )
+          .limit(1);
 
-          if (!isBlocked) {
-            await db
-              .insert(schema.notifications)
-              .values({
-                recipientId: collection.userId,
-                actorId: session.user.id,
-                type: "collection_like",
-                collectionId: collection.id,
-              })
-              .onConflictDoNothing();
-          }
-        } catch (notifErr) {
-          console.error(
-            "Failed to dispatch collection_like notification:",
-            notifErr
-          );
+        if (!isBlocked) {
+          await db
+            .insert(schema.notifications)
+            .values({
+              recipientId: collection.userId,
+              actorId: session.user.id,
+              type: "collection_like",
+              collectionId: collection.id,
+            })
+            .onConflictDoNothing();
         }
+      } catch (notifErr) {
+        console.error(
+          "Failed to dispatch collection_like notification:",
+          notifErr
+        );
       }
     }
 
     revalidatePath(`/collections/${collectionId}`);
     revalidatePath("/collections");
 
-    return { success: true, data: { liked, likeCount: nextCount } };
+    return {
+      success: true,
+      data: { liked: txResult.liked, likeCount: txResult.likeCount },
+    };
   } catch (err) {
     console.error("toggleCollectionLikeAction error:", err);
     return { success: false, error: "Failed to update like status." };

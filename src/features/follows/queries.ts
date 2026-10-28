@@ -134,7 +134,8 @@ export async function getPendingFollowRequests(
     .where(
       and(
         eq(schema.follows.followingId, userId),
-        eq(schema.follows.status, "pending")
+        eq(schema.follows.status, "pending"),
+        eq(schema.profiles.isSuspended, false)
       )
     )
     .orderBy(desc(schema.follows.createdAt));
@@ -166,7 +167,8 @@ export async function getFollowersList(
     .where(
       and(
         eq(schema.follows.followingId, targetUserId),
-        eq(schema.follows.status, "accepted")
+        eq(schema.follows.status, "accepted"),
+        eq(schema.profiles.isSuspended, false)
       )
     )
     .orderBy(desc(schema.follows.createdAt));
@@ -198,7 +200,8 @@ export async function getFollowingList(
     .where(
       and(
         eq(schema.follows.followerId, targetUserId),
-        eq(schema.follows.status, "accepted")
+        eq(schema.follows.status, "accepted"),
+        eq(schema.profiles.isSuspended, false)
       )
     )
     .orderBy(desc(schema.follows.createdAt));

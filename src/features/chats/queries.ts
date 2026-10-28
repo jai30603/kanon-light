@@ -10,6 +10,7 @@ export interface ConversationParticipantInfo {
   username: string;
   displayName: string | null;
   avatarColor: string;
+  isSuspended?: boolean;
   role: "owner" | "member";
   status: "pending" | "accepted";
   lastReadAt: string | null;
@@ -195,7 +196,12 @@ export async function listMutualFollowers(
       bio: schema.profiles.bio,
     })
     .from(schema.profiles)
-    .where(inArray(schema.profiles.id, mutualIds))
+    .where(
+      and(
+        inArray(schema.profiles.id, mutualIds),
+        eq(schema.profiles.isSuspended, false)
+      )
+    )
     .orderBy(schema.profiles.username);
 
   return profileRows;
@@ -247,6 +253,7 @@ export async function listConversations(
       username: schema.profiles.username,
       displayName: schema.profiles.displayName,
       avatarColor: schema.profiles.avatarColor,
+      isSuspended: schema.profiles.isSuspended,
     })
     .from(schema.conversationParticipants)
     .innerJoin(
@@ -272,6 +279,7 @@ export async function listConversations(
       username: p.username,
       displayName: p.displayName,
       avatarColor: p.avatarColor,
+      isSuspended: Boolean(p.isSuspended),
       role: p.role as "owner" | "member",
       status: p.status as "pending" | "accepted",
       lastReadAt: p.lastReadAt ? p.lastReadAt.toISOString() : null,
@@ -455,6 +463,7 @@ export async function listMessageRequests(
       username: schema.profiles.username,
       displayName: schema.profiles.displayName,
       avatarColor: schema.profiles.avatarColor,
+      isSuspended: schema.profiles.isSuspended,
     })
     .from(schema.conversationParticipants)
     .innerJoin(
@@ -474,6 +483,7 @@ export async function listMessageRequests(
       username: p.username,
       displayName: p.displayName,
       avatarColor: p.avatarColor,
+      isSuspended: Boolean(p.isSuspended),
       role: p.role as "owner" | "member",
       status: p.status as "pending" | "accepted",
       lastReadAt: p.lastReadAt ? p.lastReadAt.toISOString() : null,
@@ -597,6 +607,7 @@ export async function getConversation(
       username: schema.profiles.username,
       displayName: schema.profiles.displayName,
       avatarColor: schema.profiles.avatarColor,
+      isSuspended: schema.profiles.isSuspended,
     })
     .from(schema.conversationParticipants)
     .innerJoin(
@@ -617,6 +628,7 @@ export async function getConversation(
       username: p.username,
       displayName: p.displayName,
       avatarColor: p.avatarColor,
+      isSuspended: Boolean(p.isSuspended),
       role: p.role as "owner" | "member",
       status: p.status as "pending" | "accepted",
       lastReadAt: p.lastReadAt ? p.lastReadAt.toISOString() : null,

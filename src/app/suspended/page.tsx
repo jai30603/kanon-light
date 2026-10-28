@@ -8,9 +8,10 @@ import { SuspendedClientView } from "./suspended-client";
 export const dynamic = "force-dynamic";
 
 /**
- * Placeholder contact constant for support inquiries regarding suspensions.
+ * Support contact info for suspension appeals. Defaults to empty string.
+ * When empty, the appeal contact line is hidden on the /suspended page.
  */
-export const SUPPORT_CONTACT_INFO = "Support Team (support@kanonlight.local)";
+export const SUPPORT_CONTACT = process.env.NEXT_PUBLIC_SUPPORT_CONTACT || "";
 
 export default async function SuspendedPage() {
   const session = await getCurrentUser();
@@ -61,7 +62,7 @@ export default async function SuspendedPage() {
         "Account suspended for violation of terms of service and community guidelines."
       }
       suspendedAt={suspendedAt}
-      supportContact={SUPPORT_CONTACT_INFO}
+      supportContact={SUPPORT_CONTACT}
     />
   );
 }

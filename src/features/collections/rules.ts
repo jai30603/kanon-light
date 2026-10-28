@@ -94,3 +94,21 @@ export function decodeDirectoryCursor(
     return null;
   }
 }
+
+/**
+ * Pure function to calculate updated collection like count.
+ * Guarantees that like count is never negative.
+ */
+export function calculateNextLikeCount(
+  currentCount: number,
+  action: "like" | "unlike"
+): number {
+  const safeCurrent = Math.max(
+    0,
+    Number.isFinite(currentCount) ? currentCount : 0
+  );
+  if (action === "like") {
+    return safeCurrent + 1;
+  }
+  return Math.max(0, safeCurrent - 1);
+}

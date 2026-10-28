@@ -6,6 +6,7 @@ export type SuspensionAllowlistedAction =
   | "delete_post"
   | "delete_comment"
   | "delete_collection"
+  | "delete_account"
   | "read_suspended";
 
 /**
@@ -18,6 +19,7 @@ export const SUSPENSION_ALLOWLISTED_ACTIONS = [
   "delete_post",
   "delete_comment",
   "delete_collection",
+  "delete_account",
   "read_suspended",
 ] as const;
 

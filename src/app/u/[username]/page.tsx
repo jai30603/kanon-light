@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { getUserProfileData } from "@/features/profile";
+import {
+  getUserProfileData,
+  canViewFullSuspendedProfile,
+} from "@/features/profile";
 import {
   getFollowCounts,
   getFollowRelationship,
@@ -45,6 +48,30 @@ export default async function ProfilePage({ params }: PageProps) {
 
   if (!profile) {
     notFound();
+  }
+
+  const showFullSuspended = canViewFullSuspendedProfile({
+    isTargetSuspended: profile.isSuspended ?? false,
+    viewerRole: session?.profile?.role,
+    viewerId: currentUserId,
+    targetId: profile.id,
+  });
+
+  if (profile.isSuspended && !showFullSuspended) {
+    return (
+      <ProfileClientView
+        profile={profile}
+        isOwner={false}
+        isSuspendedRestricted={true}
+        followCounts={{ followersCount: 0, followingCount: 0 }}
+        initialIsFollowing={false}
+        initialIsPending={false}
+        followersList={[]}
+        followingList={[]}
+        pendingRequests={[]}
+        collections={[]}
+      />
+    );
   }
 
   // Fetch social data in parallel (if blocked in either direction, zero out social data to prevent leaking)

@@ -52,6 +52,7 @@ export interface ProfileClientViewProps {
   isOwner?: boolean;
   isPrivateRestricted?: boolean;
   isBlockedRestricted?: boolean;
+  isSuspendedRestricted?: boolean;
   currentUserId?: string | null;
   followCounts: { followersCount: number; followingCount: number };
   initialIsFollowing: boolean;
@@ -69,6 +70,7 @@ export function ProfileClientView({
   isOwner = false,
   isPrivateRestricted = false,
   isBlockedRestricted = false,
+  isSuspendedRestricted = false,
   currentUserId,
   followCounts,
   initialIsFollowing,
@@ -172,6 +174,27 @@ export function ProfileClientView({
       setIsBlockPending(false);
     }
   };
+
+  if (isSuspendedRestricted) {
+    return (
+      <div className="bg-background flex min-h-[60vh] w-full flex-1 items-center justify-center p-4">
+        <Card className="border-border bg-surface-2 w-full max-w-lg rounded-[var(--radius-card)] p-8 text-center shadow-md">
+          <div className="bg-danger/10 text-danger mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
+            <AlertOctagon className="h-8 w-8" />
+          </div>
+          <h1 className="font-heading text-text text-2xl font-bold sm:text-3xl">
+            This account is suspended
+          </h1>
+          <p className="text-muted mt-1 font-mono text-xs">
+            @{profile.username}
+          </p>
+          <p className="text-muted mt-4 text-xs leading-relaxed">
+            This account has been suspended for violating platform rules.
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-background w-full flex-1 pb-16">

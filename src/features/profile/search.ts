@@ -18,6 +18,7 @@ export interface UserSearchResult {
 export interface UserSearchOptions {
   limit?: number;
   excludeUserId?: string | null;
+  includeSuspended?: boolean;
 }
 
 /**
@@ -43,6 +44,10 @@ export async function searchUsers(
   const limit = Math.min(Math.max(options.limit ?? 10, 1), 25);
   const prefixPattern = `${normalized}%`;
   const containsPattern = `%${normalized}%`;
+
+  const suspendedFilter = options.includeSuspended
+    ? sql``
+    : sql`AND p.is_suspended = false`;
 
   const excludeFilter = options.excludeUserId
     ? sql`AND p.id != ${options.excludeUserId}
@@ -81,6 +86,7 @@ export async function searchUsers(
         ) AS match_score
       FROM profiles p
       WHERE 1=1
+        ${suspendedFilter}
         ${excludeFilter}
         AND (
           lower(p.username) LIKE ${containsPattern}

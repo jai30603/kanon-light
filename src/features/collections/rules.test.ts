@@ -4,6 +4,7 @@ import {
   encodeDirectoryCursor,
   decodeDirectoryCursor,
   escapeLikePattern,
+  calculateNextLikeCount,
   type IsCollectionListableParams,
 } from "./rules";
 
@@ -155,5 +156,28 @@ describe("Collections Directory: escapeLikePattern", () => {
 
   it("handles repeated special characters", () => {
     expect(escapeLikePattern("%%__\\\\")).toBe("\\%\\%\\_\\_\\\\\\\\");
+  });
+});
+
+describe("Collection Like Counter: calculateNextLikeCount", () => {
+  it("increments count when action is 'like'", () => {
+    expect(calculateNextLikeCount(0, "like")).toBe(1);
+    expect(calculateNextLikeCount(5, "like")).toBe(6);
+  });
+
+  it("decrements count when action is 'unlike'", () => {
+    expect(calculateNextLikeCount(5, "unlike")).toBe(4);
+    expect(calculateNextLikeCount(1, "unlike")).toBe(0);
+  });
+
+  it("never allows count to fall below 0", () => {
+    expect(calculateNextLikeCount(0, "unlike")).toBe(0);
+    expect(calculateNextLikeCount(-1, "unlike")).toBe(0);
+    expect(calculateNextLikeCount(-10, "like")).toBe(1);
+  });
+
+  it("handles invalid or non-finite current counts safely", () => {
+    expect(calculateNextLikeCount(NaN, "like")).toBe(1);
+    expect(calculateNextLikeCount(NaN, "unlike")).toBe(0);
   });
 });

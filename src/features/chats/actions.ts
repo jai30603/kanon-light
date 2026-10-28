@@ -67,6 +67,20 @@ export async function startDirectConversationAction(
     };
   }
 
+  // Refuse targeting a suspended user
+  const [targetUser] = await db
+    .select({ isSuspended: schema.profiles.isSuspended })
+    .from(schema.profiles)
+    .where(eq(schema.profiles.id, targetUserId))
+    .limit(1);
+
+  if (targetUser?.isSuspended) {
+    return {
+      success: false,
+      error: "This account is unavailable.",
+    };
+  }
+
   // 1. Check if either user has blocked the other
   const blockStatus = await checkBlockStatus(currentUserId, targetUserId);
   if (blockStatus.isBlocked) {
@@ -230,6 +244,30 @@ export async function acceptMessageRequestAction(
 
   if (!res) {
     return { success: false, error: "No pending request found." };
+  }
+
+  // Refuse accepting request from a suspended user
+  const [senderPart] = await db
+    .select({ userId: schema.conversationParticipants.userId })
+    .from(schema.conversationParticipants)
+    .where(
+      and(
+        eq(schema.conversationParticipants.conversationId, conversationId),
+        sql`${schema.conversationParticipants.userId} != ${session.user.id}`
+      )
+    )
+    .limit(1);
+
+  if (senderPart) {
+    const [senderUser] = await db
+      .select({ isSuspended: schema.profiles.isSuspended })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.id, senderPart.userId))
+      .limit(1);
+
+    if (senderUser?.isSuspended) {
+      return { success: false, error: "This account is unavailable." };
+    }
   }
 
   return { success: true };
@@ -426,6 +464,17 @@ export async function addGroupMemberAction(
 
   if (!ownerPart) {
     return { success: false, error: "Only the group owner can add members." };
+  }
+
+  // Refuse targeting a suspended user
+  const [targetUser] = await db
+    .select({ isSuspended: schema.profiles.isSuspended })
+    .from(schema.profiles)
+    .where(eq(schema.profiles.id, userId))
+    .limit(1);
+
+  if (targetUser?.isSuspended) {
+    return { success: false, error: "This account is unavailable." };
   }
 
   // 2. Validate mutual follow between owner and target user
@@ -672,6 +721,20 @@ export async function sendMessageAction(
       .limit(1);
 
     if (otherPart) {
+      // Refuse targeting a suspended user in direct chat
+      const [otherUser] = await db
+        .select({ isSuspended: schema.profiles.isSuspended })
+        .from(schema.profiles)
+        .where(eq(schema.profiles.id, otherPart.userId))
+        .limit(1);
+
+      if (otherUser?.isSuspended) {
+        return {
+          success: false,
+          error: "This account is unavailable.",
+        };
+      }
+
       const blockStatus = await checkBlockStatus(
         currentUserId,
         otherPart.userId
@@ -1168,6 +1231,20 @@ export async function sharePostToConversationAction(
       .limit(1);
 
     if (otherPart) {
+      // Refuse targeting a suspended user in direct chat
+      const [otherUser] = await db
+        .select({ isSuspended: schema.profiles.isSuspended })
+        .from(schema.profiles)
+        .where(eq(schema.profiles.id, otherPart.userId))
+        .limit(1);
+
+      if (otherUser?.isSuspended) {
+        return {
+          success: false,
+          error: "This account is unavailable.",
+        };
+      }
+
       const blockStatus = await checkBlockStatus(
         currentUserId,
         otherPart.userId
@@ -1242,7 +1319,10 @@ export async function listShareableConversationsAction(): Promise<
   const { listConversations } = await import("./queries");
   const allConvs = await listConversations(session.user.id);
   const shareable = allConvs.filter(
-    (c) => c.myStatus === "accepted" && !c.isBlocked
+    (c) =>
+      c.myStatus === "accepted" &&
+      !c.isBlocked &&
+      (c.type !== "direct" || !c.otherParticipant?.isSuspended)
   );
   return { success: true, data: shareable };
 }

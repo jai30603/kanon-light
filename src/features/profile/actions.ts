@@ -287,7 +287,9 @@ export async function deleteAccountAction(
   prevState: ProfileActionResult | null,
   formData: FormData
 ): Promise<ProfileActionResult> {
-  const auth = await requireActiveUser();
+  const auth = await requireActiveUser({
+    allowlistedAction: "delete_account",
+  });
   if (!auth.ok) {
     return {
       success: false,

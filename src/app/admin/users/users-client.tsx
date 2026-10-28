@@ -545,16 +545,26 @@ export function UsersClient({
                     {s.reason}
                   </p>
 
-                  {s.liftedAt && (
-                    <div className="border-border/40 text-muted border-t pt-2 text-[10px]">
-                      Lifted on{" "}
-                      {new Date(s.liftedAt).toLocaleDateString("en-US", {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </div>
-                  )}
+                  <div className="border-border/40 text-muted flex items-center justify-between border-t pt-2 text-[10px]">
+                    <span>
+                      Suspended by:{" "}
+                      <span className="text-text font-mono">
+                        {s.suspendedBy
+                          ? `Admin (${s.suspendedBy.slice(0, 8)})`
+                          : "Deleted admin"}
+                      </span>
+                    </span>
+                    {s.liftedAt && (
+                      <span>
+                        Lifted on{" "}
+                        {new Date(s.liftedAt).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </span>
+                    )}
+                  </div>
                 </div>
               ))
             )}

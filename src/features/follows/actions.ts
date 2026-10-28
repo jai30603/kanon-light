@@ -75,6 +75,7 @@ export async function followUserAction(
         id: schema.profiles.id,
         username: schema.profiles.username,
         isPrivate: schema.profiles.isPrivate,
+        isSuspended: schema.profiles.isSuspended,
       })
       .from(schema.profiles)
       .where(eq(schema.profiles.id, targetUserId))
@@ -85,6 +86,13 @@ export async function followUserAction(
       return {
         success: false,
         error: "User not found.",
+      };
+    }
+
+    if (targetUser.isSuspended) {
+      return {
+        success: false,
+        error: "This account is unavailable.",
       };
     }
 
@@ -266,6 +274,20 @@ export async function respondFollowRequestAction(
     }
 
     if (accept) {
+      // Refuse targeting a suspended user (cannot accept follow request from suspended requester)
+      const [follower] = await db
+        .select({ isSuspended: schema.profiles.isSuspended })
+        .from(schema.profiles)
+        .where(eq(schema.profiles.id, request[0].followerId))
+        .limit(1);
+
+      if (follower?.isSuspended) {
+        return {
+          success: false,
+          error: "This account is unavailable.",
+        };
+      }
+
       await db
         .update(schema.follows)
         .set({

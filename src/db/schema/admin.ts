@@ -17,9 +17,9 @@ export const userSuspensions = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     reason: text("reason").notNull(),
-    suspendedBy: uuid("suspended_by")
-      .notNull()
-      .references(() => profiles.id, { onDelete: "cascade" }),
+    suspendedBy: uuid("suspended_by").references(() => profiles.id, {
+      onDelete: "set null",
+    }),
     suspendedAt: timestamp("suspended_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
