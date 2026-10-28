@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { isAdmin } from "./auth";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, or, isNotNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isCollectionListable } from "@/features/collections/rules";
@@ -356,18 +356,22 @@ export async function adminToggleCollectionFeatured(
       }
 
       // 2. Atomic update enforcing max 6 featured collections in a single query
-      const updateResult = (await db.execute(sql`
-        UPDATE ${schema.collections}
-        SET
-          ${schema.collections.featuredAt} = now(),
-          ${schema.collections.updatedAt} = now()
-        WHERE ${schema.collections.id} = ${collectionId}::uuid
-          AND (
-            ${schema.collections.featuredAt} IS NOT NULL
-            OR (SELECT count(*) FROM ${schema.collections} WHERE ${schema.collections.featuredAt} IS NOT NULL) < 6
+      const updateResult = await db
+        .update(schema.collections)
+        .set({
+          featuredAt: sql`now()`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(schema.collections.id, collectionId),
+            or(
+              isNotNull(schema.collections.featuredAt),
+              sql`(select count(*) from collections where featured_at is not null) < 6`
+            )
           )
-        RETURNING ${schema.collections.id}
-      `)) as unknown as Array<{ id: string }>;
+        )
+        .returning({ id: schema.collections.id });
 
       if (!updateResult || updateResult.length === 0) {
         return {
@@ -377,13 +381,13 @@ export async function adminToggleCollectionFeatured(
         };
       }
     } else {
-      await db.execute(sql`
-        UPDATE ${schema.collections}
-        SET
-          ${schema.collections.featuredAt} = NULL,
-          ${schema.collections.updatedAt} = now()
-        WHERE ${schema.collections.id} = ${collectionId}::uuid
-      `);
+      await db
+        .update(schema.collections)
+        .set({
+          featuredAt: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.collections.id, collectionId));
     }
 
     revalidatePath("/admin/content");

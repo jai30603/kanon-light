@@ -121,12 +121,21 @@ describe("Phase 14: Admin Dashboard & Role System", () => {
       mockDb.limit.mockResolvedValueOnce([{ isSuspended: true }] as never);
       const res = await assertCanPerformAction("suspended-user-id");
       expect(res.allowed).toBe(false);
-      expect(res.error).toMatch(/account suspended/i);
+      expect(res.error).toBe(
+        "Account suspended. You cannot create or modify content."
+      );
     });
 
     it("assertCanPerformAction allows active non-suspended users", async () => {
       mockDb.limit.mockResolvedValueOnce([{ isSuspended: false }] as never);
       const res = await assertCanPerformAction("active-user-id");
+      expect(res.allowed).toBe(true);
+      expect(res.error).toBeUndefined();
+    });
+
+    it("assertCanPerformAction allows users with no profile record found (default safe)", async () => {
+      mockDb.limit.mockResolvedValueOnce([] as never);
+      const res = await assertCanPerformAction("no-profile-user-id");
       expect(res.allowed).toBe(true);
       expect(res.error).toBeUndefined();
     });

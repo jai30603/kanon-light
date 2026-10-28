@@ -50,7 +50,10 @@ export async function createCommentAction(
     }
 
     // 1. Suspension check
-    await assertCanPerformAction(session.user.id);
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
+    }
 
     // 2. Validate input schema
     const parseResult = createCommentSchema.safeParse(input);
@@ -425,7 +428,10 @@ export async function toggleCommentsDisabledAction(
     }
 
     // Suspension check: suspended users cannot modify discussion toggles
-    await assertCanPerformAction(session.user.id);
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
+    }
 
     const parseResult = toggleCommentsDisabledSchema.safeParse(input);
     if (!parseResult.success) {
@@ -500,7 +506,10 @@ export async function toggleCommentsAdminLockedAction(
       return { success: false, error: "Authentication required." };
     }
 
-    await assertCanPerformAction(session.user.id);
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
+    }
     const callerIsAdmin = await isAdmin(session.user.id);
     if (!callerIsAdmin) {
       return { success: false, error: "Admin access required." };

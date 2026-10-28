@@ -57,7 +57,10 @@ export async function updateAppSettingAction(
       return { success: false, error: "Authentication required." };
     }
 
-    await assertCanPerformAction(session.user.id);
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
+    }
     const callerIsAdmin = await isAdmin(session.user.id);
     if (!callerIsAdmin) {
       return { success: false, error: "Admin access required." };
