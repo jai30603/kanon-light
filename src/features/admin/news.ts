@@ -7,6 +7,7 @@ import { isAdmin } from "./auth";
 import { moderateNewsItemSchema } from "@/lib/validation/news";
 import { eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -60,7 +61,7 @@ export async function listPendingNewsAction(): Promise<
 
     return { success: true, data: items };
   } catch (err) {
-    console.error("listPendingNewsAction error:", err);
+    logger.error("listPendingNewsAction error", err);
     return { success: false, error: "Failed to list pending news." };
   }
 }
@@ -115,7 +116,7 @@ export async function approveNewsItemAction(
       },
     };
   } catch (err) {
-    console.error("approveNewsItemAction error:", err);
+    logger.error("approveNewsItemAction error", err);
     return { success: false, error: "Failed to approve news item." };
   }
 }
@@ -169,7 +170,7 @@ export async function rejectNewsItemAction(
       },
     };
   } catch (err) {
-    console.error("rejectNewsItemAction error:", err);
+    logger.error("rejectNewsItemAction error", err);
     return { success: false, error: "Failed to reject news item." };
   }
 }

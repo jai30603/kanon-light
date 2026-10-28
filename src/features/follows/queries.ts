@@ -3,6 +3,7 @@ import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, or, count, desc } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 export interface FollowRelationship {
   isFollowing: boolean;
@@ -306,7 +307,7 @@ export async function getSuggestedProfiles(
 
     return results;
   } catch (err) {
-    console.error("Error fetching suggested profiles:", err);
+    logger.error("Error fetching suggested profiles", err);
     return [];
   }
 }

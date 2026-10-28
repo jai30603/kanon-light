@@ -11,6 +11,7 @@ import {
 import { UserCheck, UserPlus, Clock, Loader2 } from "lucide-react";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
+import { logger } from "@/lib/logger";
 
 export interface FollowButtonProps {
   targetUserId: string;
@@ -78,7 +79,7 @@ export function FollowButton({
         }
       }
     } catch (err) {
-      console.error("Follow error:", err);
+      logger.error("Follow error", err);
     } finally {
       setIsLoading(false);
     }

@@ -65,6 +65,7 @@ import {
 } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { useNotifications } from "@/features/notifications/notifications-context";
+import { logger } from "@/lib/logger";
 
 export interface ChatHubProps {
   initialConversations: ConversationSummary[];
@@ -156,7 +157,7 @@ export function ChatHub({
           setRequests(reqsRes.data);
         }
       } catch (err) {
-        console.error("Chats refresh error:", err);
+        logger.error("Chats refresh error", err);
       }
     });
 
@@ -190,7 +191,7 @@ export function ChatHub({
           setMessages(msgsRes.data.messages);
         }
       } catch (err) {
-        console.error("Fetch conversation error:", err);
+        logger.error("Fetch conversation error", err);
       } finally {
         if (isMounted) setIsLoadingMessages(false);
       }
@@ -231,7 +232,7 @@ export function ChatHub({
 
         if (newMsg.senderId && newMsg.senderId !== currentUserId) {
           markConversationReadAction(activeConvId).catch((err) => {
-            console.error("Failed to mark conversation as read:", err);
+            logger.error("Failed to mark conversation as read", err);
           });
         }
       },
@@ -241,7 +242,7 @@ export function ChatHub({
         if (res.success && res.data) {
           setMessages(res.data.messages);
           markConversationReadAction(activeConvId).catch((err) => {
-            console.error("Failed to mark conversation as read:", err);
+            logger.error("Failed to mark conversation as read", err);
           });
         }
       },
@@ -300,7 +301,7 @@ export function ChatHub({
         });
       }
     } catch (err) {
-      console.error(err);
+      logger.error("chats/chat-hub", err);
       toast({
         title: "Error",
         description: "Failed to send message.",
@@ -342,7 +343,7 @@ export function ChatHub({
       setActiveTab("chats");
       setActiveConvId(convId);
     } catch (err) {
-      console.error(err);
+      logger.error("chats/chat-hub", err);
     }
   };
 
@@ -364,7 +365,7 @@ export function ChatHub({
         setActiveConvId(null);
       }
     } catch (err) {
-      console.error(err);
+      logger.error("chats/chat-hub", err);
     }
   };
 
@@ -392,7 +393,7 @@ export function ChatHub({
         )
       );
     } catch (err) {
-      console.error(err);
+      logger.error("chats/chat-hub", err);
     }
   };
 
@@ -426,7 +427,7 @@ export function ChatHub({
         )
       );
     } catch (err) {
-      console.error(err);
+      logger.error("chats/chat-hub", err);
     }
   };
 
@@ -446,7 +447,7 @@ export function ChatHub({
       setConversations((prev) => prev.filter((c) => c.id !== convId));
       setActiveConvId(null);
     } catch (err) {
-      console.error(err);
+      logger.error("chats/chat-hub", err);
     }
   };
 

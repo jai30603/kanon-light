@@ -5,6 +5,7 @@ import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isAdmin } from "./auth";
 import { sql, eq } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 export interface AdminStats {
   totalUsers: number;
@@ -87,7 +88,7 @@ export async function getAdminStatsAction(): Promise<{
       },
     };
   } catch (err) {
-    console.error("getAdminStatsAction error:", err);
+    logger.error("getAdminStatsAction error", err);
     return { success: false, error: "Failed to load admin stats." };
   }
 }

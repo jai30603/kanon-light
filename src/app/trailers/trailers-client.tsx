@@ -17,6 +17,7 @@ import {
   usePrefersReducedMotion,
 } from "@/components/motion";
 import { cn } from "@/lib/utils";
+import { logger } from "@/lib/logger";
 
 export interface TrailersClientProps {
   initialItems: Title[];
@@ -81,7 +82,7 @@ export function TrailersClient({
         setNextCursor(res.data.nextCursor);
       }
     } catch (err) {
-      console.error("Failed to load more trailers:", err);
+      logger.error("Failed to load more trailers", err);
     } finally {
       setIsLoadingMore(false);
     }

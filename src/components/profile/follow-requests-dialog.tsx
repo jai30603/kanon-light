@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { PendingFollowRequest } from "@/features/follows/queries";
 import { respondFollowRequestAction } from "@/features/follows/actions";
 import { UserCheck, Check, X, ShieldAlert, Loader2 } from "lucide-react";
+import { logger } from "@/lib/logger";
 
 export interface FollowRequestsDialogProps {
   open: boolean;
@@ -39,7 +40,7 @@ export function FollowRequestsDialog({
         onRequestHandled?.(followId);
       }
     } catch (err) {
-      console.error("Error responding to follow request:", err);
+      logger.error("Error responding to follow request", err);
     } finally {
       setProcessingId(null);
     }

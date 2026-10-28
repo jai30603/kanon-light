@@ -8,6 +8,7 @@ import { isAdmin } from "@/features/admin/auth";
 import { revalidatePath } from "next/cache";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
+import { logger } from "@/lib/logger";
 
 export interface AppSettingResult<T> {
   success: boolean;
@@ -39,7 +40,7 @@ export async function getAppSetting<T>(
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to read app setting";
-    console.error(`getAppSetting error for key ${key}:`, err);
+    logger.error("getAppSetting error for key ${key}", err);
     return { success: false, value: defaultValue, error: message };
   }
 }
@@ -93,7 +94,7 @@ export async function updateAppSettingAction(
     revalidatePath("/admin");
     return { success: true };
   } catch (err) {
-    console.error("updateAppSettingAction error:", err);
+    logger.error("updateAppSettingAction error", err);
     return {
       success: false,
       error:

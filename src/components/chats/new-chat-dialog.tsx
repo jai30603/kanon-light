@@ -29,6 +29,7 @@ import {
   Lock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { logger } from "@/lib/logger";
 
 interface NewChatDialogProps {
   open: boolean;
@@ -90,7 +91,7 @@ export function NewChatDialog({
           setMutualFollowers(res.data);
         }
       } catch (err) {
-        console.error(err);
+        logger.error("chats/new-chat-dialog", err);
       } finally {
         if (isMounted) setIsLoadingMutual(false);
       }
@@ -117,7 +118,7 @@ export function NewChatDialog({
           setSearchResults(data.filter((u) => u.id !== currentUserId));
         }
       } catch (err) {
-        console.error("User search error:", err);
+        logger.error("User search error", err);
       } finally {
         setIsSearching(false);
       }
@@ -162,7 +163,7 @@ export function NewChatDialog({
       setFirstMessage("");
       setUserQuery("");
     } catch (err) {
-      console.error(err);
+      logger.error("chats/new-chat-dialog", err);
       toast({
         title: "Error",
         description: "Failed to send message.",
@@ -205,7 +206,7 @@ export function NewChatDialog({
       setGroupName("");
       setSelectedMemberIds([]);
     } catch (err) {
-      console.error(err);
+      logger.error("chats/new-chat-dialog", err);
       toast({
         title: "Error",
         description: "Failed to create group chat.",

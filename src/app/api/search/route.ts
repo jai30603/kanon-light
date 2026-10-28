@@ -3,6 +3,7 @@ import { searchTitles } from "@/features/catalog/search";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/server-utils";
 import type { MediaType } from "@/lib/types";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(payload);
   } catch (error) {
-    console.error("Search API Route Error:", error);
+    logger.error("Search API Route Error", error);
     return NextResponse.json(
       { error: "Failed to execute search query" },
       { status: 500 }

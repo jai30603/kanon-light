@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/toast";
 import { SessionUser } from "@/lib/types";
 import { NotificationItem } from "./queries";
+import { logger } from "@/lib/logger";
 import {
   getNotificationsAction,
   markNotificationAsReadAction,
@@ -135,7 +136,7 @@ export function NotificationsProvider({
         setIsInitialLoaded(true);
       }
     } catch (err) {
-      console.error("Failed to load notifications:", err);
+      logger.error("Failed to load notifications", err);
     } finally {
       setIsLoading(false);
     }
@@ -170,7 +171,7 @@ export function NotificationsProvider({
         setHasMore(res.data.hasMore);
       }
     } catch (err) {
-      console.error("Failed to load more notifications:", err);
+      logger.error("Failed to load more notifications", err);
     } finally {
       setIsLoading(false);
     }
@@ -187,7 +188,7 @@ export function NotificationsProvider({
     try {
       await markNotificationAsReadAction({ notificationId });
     } catch (err) {
-      console.error("Failed to mark notification as read:", err);
+      logger.error("Failed to mark notification as read", err);
     }
   }, []);
 
@@ -200,7 +201,7 @@ export function NotificationsProvider({
     try {
       await markAllNotificationsAsReadAction();
     } catch (err) {
-      console.error("Failed to mark all notifications as read:", err);
+      logger.error("Failed to mark all notifications as read", err);
     }
   }, []);
 
@@ -212,8 +213,9 @@ export function NotificationsProvider({
     const channelName = `realtime-notifications:${currentUser.id}`;
     const filter = `recipient_id=eq.${currentUser.id}`;
 
-    console.log(
-      `[Realtime Notifications] Setting up subscription on channel "${channelName}" with filter "${filter}"`
+    logger.info(
+      "Realtime Notifications",
+      `Setting up subscription on channel "${channelName}" with filter "${filter}"`
     );
 
     const channel = supabase
@@ -227,8 +229,8 @@ export function NotificationsProvider({
           filter,
         },
         async (payload) => {
-          console.log(
-            "[Realtime Notifications] Received INSERT event payload:",
+          logger.info(
+            "[Realtime Notifications] Received INSERT event payload",
             payload
           );
 
@@ -238,8 +240,8 @@ export function NotificationsProvider({
           // (b) Fetch latest notification details for rich toast
           try {
             const res = await getNotificationsAction({ limit: 1 });
-            console.log(
-              "[Realtime Notifications] Fetched latest notification details:",
+            logger.info(
+              "[Realtime Notifications] Fetched latest notification details",
               res
             );
 
@@ -366,24 +368,24 @@ export function NotificationsProvider({
               });
             }
           } catch (err) {
-            console.error(
-              "[Realtime Notifications] Payload resolution error:",
+            logger.error(
+              "[Realtime Notifications] Payload resolution error",
               err
             );
           }
         }
       )
       .subscribe((status, err) => {
-        console.log(
+        logger.info(
           `[Realtime Notifications] Channel "${channelName}" status:`,
-          status,
-          err ? { error: err } : ""
+          { status, error: err }
         );
       });
 
     return () => {
-      console.log(
-        `[Realtime Notifications] Cleaning up channel "${channelName}"`
+      logger.info(
+        "Realtime Notifications",
+        `Cleaning up channel "${channelName}"`
       );
       supabase.removeChannel(channel);
     };

@@ -24,6 +24,7 @@ import {
   BookmarkCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { logger } from "@/lib/logger";
 
 export interface UserCollectionItem {
   id: string;
@@ -87,7 +88,7 @@ export function AddToCollectionDialog({
       }
       router.refresh();
     } catch (err) {
-      console.error("Toggle collection title error:", err);
+      logger.error("Toggle collection title error", err);
       // Rollback
       setCollections((prev) =>
         prev.map((c) =>

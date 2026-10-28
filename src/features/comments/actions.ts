@@ -24,6 +24,7 @@ import {
   CommentItem,
 } from "./queries";
 import { checkBlockStatus } from "@/features/chats/queries";
+import { logger } from "@/lib/logger";
 import {
   canPostComment,
   decideDeleteOutcome,
@@ -270,7 +271,7 @@ export async function createCommentAction(
       data: { commentId: inserted.id },
     };
   } catch (err) {
-    console.error("createCommentAction error:", err);
+    logger.error("createCommentAction error", err);
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to post comment.",
@@ -407,7 +408,7 @@ export async function deleteCommentAction(
       data: { deleted: true, tombstoned: isTombstoned },
     };
   } catch (err) {
-    console.error("deleteCommentAction error:", err);
+    logger.error("deleteCommentAction error", err);
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to delete comment.",
@@ -484,7 +485,7 @@ export async function toggleCommentsDisabledAction(
 
     return { success: true, data: { disabled } };
   } catch (err) {
-    console.error("toggleCommentsDisabledAction error:", err);
+    logger.error("toggleCommentsDisabledAction error", err);
     return { success: false, error: "Failed to update comment settings." };
   }
 }
@@ -532,7 +533,7 @@ export async function toggleCommentsAdminLockedAction(
     revalidatePath("/admin/content");
     return { success: true, data: { locked } };
   } catch (err) {
-    console.error("toggleCommentsAdminLockedAction error:", err);
+    logger.error("toggleCommentsAdminLockedAction error", err);
     return { success: false, error: "Failed to update admin lock." };
   }
 }
@@ -572,7 +573,7 @@ export async function loadCommentsAction(
       data: result,
     };
   } catch (err) {
-    console.error("loadCommentsAction error:", err);
+    logger.error("loadCommentsAction error", err);
     return {
       success: false,
       error: "Failed to load comments.",
@@ -616,7 +617,7 @@ export async function loadRepliesAction(input: unknown): Promise<
       data: result,
     };
   } catch (err) {
-    console.error("loadRepliesAction error:", err);
+    logger.error("loadRepliesAction error", err);
     return {
       success: false,
       error: "Failed to load replies.",
@@ -793,7 +794,7 @@ export async function loadCommentContextAction(input: unknown): Promise<
       },
     };
   } catch (err) {
-    console.error("loadCommentContextAction error:", err);
+    logger.error("loadCommentContextAction error", err);
     return { success: true, data: null };
   }
 }

@@ -25,6 +25,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { toPng, toBlob } from "html-to-image";
+import { logger } from "@/lib/logger";
 
 export interface ShareVerdictDialogProps {
   open: boolean;
@@ -84,7 +85,7 @@ export function ShareVerdictDialog({
         type: "success",
       });
     } catch (err) {
-      console.error("Export error:", err);
+      logger.error("Export error", err);
       toast({
         title: "Export Failed",
         description: "Could not generate image. Please try again.",
@@ -135,7 +136,7 @@ export function ShareVerdictDialog({
         onOpenChange(false);
       }
     } catch (err) {
-      console.error("Share to feed error:", err);
+      logger.error("Share to feed error", err);
       toast({
         title: "Error",
         description: "An unexpected error occurred while sharing.",

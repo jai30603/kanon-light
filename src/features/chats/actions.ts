@@ -25,6 +25,7 @@ import { shouldNotifyMessageRecipient } from "./rules";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
+import { logger } from "@/lib/logger";
 
 export interface ChatActionResult<T = unknown> {
   success: boolean;
@@ -139,8 +140,8 @@ export async function startDirectConversationAction(
         try {
           await dispatchMessageNotifications(convId, currentUserId);
         } catch (err) {
-          console.error(
-            `[dispatchMessageNotifications] after() callback failed for conversationId ${convId}:`,
+          logger.error(
+            "[dispatchMessageNotifications] after() callback failed for conversationId ${convId}",
             err
           );
         }
@@ -199,8 +200,8 @@ export async function startDirectConversationAction(
     try {
       await dispatchMessageNotifications(newConv.id, currentUserId);
     } catch (err) {
-      console.error(
-        `[dispatchMessageNotifications] after() callback failed for conversationId ${newConv.id}:`,
+      logger.error(
+        "[dispatchMessageNotifications] after() callback failed for conversationId ${newConv.id}",
         err
       );
     }
@@ -778,8 +779,8 @@ export async function sendMessageAction(
     try {
       await dispatchMessageNotifications(conversationId, currentUserId);
     } catch (err) {
-      console.error(
-        `[dispatchMessageNotifications] after() callback failed for conversationId ${conversationId}:`,
+      logger.error(
+        "[dispatchMessageNotifications] after() callback failed for conversationId ${conversationId}",
         err
       );
     }
@@ -907,8 +908,8 @@ async function dispatchMessageNotifications(
         AND (${sql.join(matchBranches, sql` OR `)})
     `);
   } catch (err) {
-    console.error(
-      `[dispatchMessageNotifications] Failed for conversationId ${conversationId}:`,
+    logger.error(
+      "[dispatchMessageNotifications] Failed for conversationId ${conversationId}",
       err
     );
   }
@@ -951,7 +952,7 @@ export async function markConversationReadAction(
         )
       );
   } catch (err) {
-    console.error("Failed to mark message notifications as read:", err);
+    logger.error("Failed to mark message notifications as read", err);
   }
 
   return { success: true };
@@ -1289,8 +1290,8 @@ export async function sharePostToConversationAction(
     try {
       await dispatchMessageNotifications(conversationId, currentUserId);
     } catch (err) {
-      console.error(
-        `[dispatchMessageNotifications] after() callback failed for conversationId ${conversationId}:`,
+      logger.error(
+        "[dispatchMessageNotifications] after() callback failed for conversationId ${conversationId}",
         err
       );
     }

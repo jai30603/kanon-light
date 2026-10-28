@@ -14,6 +14,7 @@ import { deleteReviewAction } from "@/features/reviews/actions";
 import { deleteTextPostAction } from "@/features/feed/actions";
 import { deleteCollectionAction } from "@/features/collections/actions";
 import { deleteMessageAction } from "@/features/chats/actions";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -250,7 +251,7 @@ export async function adminToggleCollectionDirectoryHidden(
 
     return { success: true, data: { hidden } };
   } catch (err) {
-    console.error("adminToggleCollectionDirectoryHidden error:", err);
+    logger.error("adminToggleCollectionDirectoryHidden error", err);
     return {
       success: false,
       error: "Failed to update collection directory hidden status.",
@@ -396,7 +397,7 @@ export async function adminToggleCollectionFeatured(
 
     return { success: true, data: { featured } };
   } catch (err) {
-    console.error("adminToggleCollectionFeatured error:", err);
+    logger.error("adminToggleCollectionFeatured error", err);
     return {
       success: false,
       error: "Failed to update collection featured status.",

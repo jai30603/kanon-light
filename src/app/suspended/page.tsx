@@ -4,6 +4,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, isNull, desc, and } from "drizzle-orm";
 import { SuspendedClientView } from "./suspended-client";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function SuspendedPage() {
       suspendedAt = activeSuspension.suspendedAt;
     }
   } catch (err) {
-    console.error("Failed to fetch active user suspension:", err);
+    logger.error("Failed to fetch active user suspension", err);
   }
 
   return (

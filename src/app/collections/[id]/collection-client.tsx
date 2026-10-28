@@ -54,6 +54,7 @@ import { CommentsSection } from "@/components/comments/comments-section";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
 import { toggleCollectionLikeAction } from "@/features/collections/actions";
+import { logger } from "@/lib/logger";
 
 export interface CollectionClientProps {
   collection: CollectionDetail;
@@ -227,7 +228,7 @@ export function CollectionClient({
         router.refresh();
       }
     } catch (err) {
-      console.error("Toggle unlisted error:", err);
+      logger.error("Toggle unlisted error", err);
     } finally {
       setIsTogglingUnlisted(false);
     }
@@ -275,7 +276,7 @@ export function CollectionClient({
         router.refresh();
       }
     } catch (err) {
-      console.error("Remove item error:", err);
+      logger.error("Remove item error", err);
     } finally {
       setRemovingId(null);
     }
@@ -299,7 +300,7 @@ export function CollectionClient({
       });
       router.refresh();
     } catch (err) {
-      console.error("Reorder items error:", err);
+      logger.error("Reorder items error", err);
     }
   };
 
@@ -320,7 +321,7 @@ export function CollectionClient({
         router.refresh();
       }
     } catch (err) {
-      console.error("Update collection error:", err);
+      logger.error("Update collection error", err);
     } finally {
       setIsSavingEdit(false);
     }
@@ -336,7 +337,7 @@ export function CollectionClient({
         router.push(`/u/${collection.owner.username}`);
       }
     } catch (err) {
-      console.error("Delete collection error:", err);
+      logger.error("Delete collection error", err);
     } finally {
       setIsDeleting(false);
     }

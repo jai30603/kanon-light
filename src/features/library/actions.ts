@@ -10,6 +10,7 @@ import {
 } from "@/lib/validation/ratings";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -81,7 +82,7 @@ export async function setLibraryStatusAction(
 
     return { success: true, data: { status, progress } };
   } catch (error) {
-    console.error("setLibraryStatusAction error:", error);
+    logger.error("setLibraryStatusAction error", error);
     return { success: false, error: "Failed to update library entry." };
   }
 }
@@ -121,7 +122,7 @@ export async function removeFromLibraryAction(
 
     return { success: true, data: { removed: true } };
   } catch (error) {
-    console.error("removeFromLibraryAction error:", error);
+    logger.error("removeFromLibraryAction error", error);
     return { success: false, error: "Failed to remove item from library." };
   }
 }

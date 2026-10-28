@@ -22,6 +22,7 @@ import type {
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
 import type { MediaType } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { logger } from "@/lib/logger";
 
 export interface DirectoryClientProps {
   initialCollections: DirectoryCollectionCard[];
@@ -151,7 +152,7 @@ export function DirectoryClient({
         setHasMore(res.data.hasMore);
       }
     } catch (err) {
-      console.error("Failed to load more collections:", err);
+      logger.error("Failed to load more collections", err);
     } finally {
       setIsLoadingMore(false);
     }

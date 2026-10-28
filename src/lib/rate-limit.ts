@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { rateLimits } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 export interface RateLimitOptions {
   key: string;
@@ -99,7 +100,7 @@ export async function checkRateLimit({
     };
   } catch (error) {
     // Graceful fallback on database connection issues in local/dev mock environments
-    console.error("Rate limit check error:", error);
+    logger.error("Rate limit check error", error);
     return { success: true, remaining: 1, reset: expiresAt };
   }
 }

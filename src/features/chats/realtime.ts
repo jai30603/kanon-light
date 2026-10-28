@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import { ChatMessage } from "./queries";
+import { logger } from "@/lib/logger";
 
 export interface ConversationRealtimeOptions {
   conversationId: string;
@@ -22,8 +23,9 @@ export function subscribeToConversation(options: ConversationRealtimeOptions) {
   const supabase = createClient();
   const channelName = `chat_room_${conversationId}_${Date.now()}`;
 
-  console.log(
-    `[Chats Realtime] Initializing subscription for conversation: ${conversationId}`
+  logger.info(
+    "Chats Realtime",
+    `Initializing subscription for conversation: ${conversationId}`
   );
 
   const channel = supabase
@@ -37,8 +39,8 @@ export function subscribeToConversation(options: ConversationRealtimeOptions) {
         filter: `conversation_id=eq.${conversationId}`,
       },
       (payload) => {
-        console.log(
-          `[Chats Realtime] Received new message event for ${conversationId}:`,
+        logger.info(
+          "[Chats Realtime] Received new message event for ${conversationId}",
           payload
         );
         if (payload.new) {
@@ -60,8 +62,8 @@ export function subscribeToConversation(options: ConversationRealtimeOptions) {
       }
     )
     .subscribe((status, err) => {
-      console.log(
-        `[Chats Realtime] Channel status for ${conversationId}: ${status}`,
+      logger.info(
+        "[Chats Realtime] Channel status for ${conversationId}: ${status}",
         err ? `Error: ${JSON.stringify(err)}` : ""
       );
     });
@@ -76,8 +78,9 @@ export function subscribeToConversation(options: ConversationRealtimeOptions) {
 
   // Return unsubscribe cleanup function
   return () => {
-    console.log(
-      `[Chats Realtime] Unsubscribing from conversation: ${conversationId}`
+    logger.info(
+      "Chats Realtime",
+      `Unsubscribing from conversation: ${conversationId}`
     );
     if (pollingInterval) {
       clearInterval(pollingInterval);
@@ -97,8 +100,9 @@ export function subscribeToUserChats(
   const supabase = createClient();
   const channelName = `user_chats_hub_${userId}_${Date.now()}`;
 
-  console.log(
-    `[Chats Realtime] Initializing user chats hub subscription for: ${userId}`
+  logger.info(
+    "Chats Realtime",
+    `Initializing user chats hub subscription for: ${userId}`
   );
 
   const channel = supabase
@@ -112,16 +116,18 @@ export function subscribeToUserChats(
         filter: `user_id=eq.${userId}`,
       },
       (payload) => {
-        console.log(
-          `[Chats Realtime] Received participant change event for ${userId}:`,
+        logger.info(
+          "Chats Realtime",
+          `Received participant change event for ${userId}`,
           payload
         );
         onUpdate();
       }
     )
     .subscribe((status, err) => {
-      console.log(
-        `[Chats Realtime] User chats channel status: ${status}`,
+      logger.info(
+        "Chats Realtime",
+        `User chats channel status: ${status}`,
         err ? `Error: ${JSON.stringify(err)}` : ""
       );
     });
@@ -134,8 +140,9 @@ export function subscribeToUserChats(
   }
 
   return () => {
-    console.log(
-      `[Chats Realtime] Unsubscribing from user chats hub for: ${userId}`
+    logger.info(
+      "Chats Realtime",
+      `Unsubscribing from user chats hub for: ${userId}`
     );
     if (pollingInterval) {
       clearInterval(pollingInterval);

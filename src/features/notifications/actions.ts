@@ -14,6 +14,7 @@ import {
   NotificationsResult,
 } from "./queries";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -47,7 +48,7 @@ export async function getNotificationsAction(
 
     return { success: true, data: result };
   } catch (err) {
-    console.error("getNotificationsAction error:", err);
+    logger.error("getNotificationsAction error", err);
     return { success: false, error: "Failed to fetch notifications" };
   }
 }
@@ -81,7 +82,7 @@ export async function markNotificationAsReadAction(input: {
 
     return { success: true, data: { success: true } };
   } catch (err) {
-    console.error("markNotificationAsReadAction error:", err);
+    logger.error("markNotificationAsReadAction error", err);
     return { success: false, error: "Failed to mark notification as read" };
   }
 }
@@ -113,7 +114,7 @@ export async function markAllNotificationsAsReadAction(): Promise<
     revalidatePath("/feed");
     return { success: true, data: { count: updated.length } };
   } catch (err) {
-    console.error("markAllNotificationsAsReadAction error:", err);
+    logger.error("markAllNotificationsAsReadAction error", err);
     return { success: false, error: "Failed to mark all as read" };
   }
 }
@@ -136,7 +137,7 @@ export async function getUnreadCountAction(): Promise<
     const unreadCount = await getUnreadNotificationsCount(guard.user.user.id);
     return { success: true, data: { unreadCount } };
   } catch (err) {
-    console.error("getUnreadCountAction error:", err);
+    logger.error("getUnreadCountAction error", err);
     return { success: false, error: "Failed to get unread count" };
   }
 }

@@ -9,6 +9,7 @@ import { GenreChip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BookOpen, Loader2, Search, X } from "lucide-react";
+import { logger } from "@/lib/logger";
 
 export interface BrowseClientProps {
   initialItems: Title[];
@@ -113,7 +114,7 @@ export function BrowseClient({
       setExtraItems((prev) => [...prev, ...data.items]);
       setNextCursor(data.nextCursor);
     } catch (err) {
-      console.error("Error loading more titles:", err);
+      logger.error("Error loading more titles", err);
     } finally {
       setIsLoadingMore(false);
     }

@@ -6,6 +6,7 @@ import { User } from "@supabase/supabase-js";
 import { RESERVED_USERNAMES } from "@/lib/validation/auth";
 
 import { cache } from "react";
+import { logger } from "@/lib/logger";
 export {
   requireActiveUser,
   evaluateUserActiveStatus,
@@ -132,7 +133,7 @@ export const getCurrentUser = cache(
             }
           }
         } catch (dbErr) {
-          console.error("Error fetching user profile from database:", dbErr);
+          logger.error("Error fetching user profile from database", dbErr);
         }
       }
 

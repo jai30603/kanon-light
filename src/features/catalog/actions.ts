@@ -6,6 +6,7 @@ import { eq, and } from "drizzle-orm";
 import { requireActiveUser } from "@/lib/auth/active-user";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { logger } from "@/lib/logger";
 import {
   listTitlesWithTrailers,
   TrailersFilters,
@@ -23,7 +24,7 @@ export async function loadMoreTrailersAction(
     const data = await listTitlesWithTrailers(filters);
     return { success: true, data };
   } catch (err) {
-    console.error("Failed to load more trailers:", err);
+    logger.error("Failed to load more trailers", err);
     return { success: false, error: "Failed to load trailers." };
   }
 }
@@ -98,7 +99,7 @@ export async function toggleTitleFavoriteAction(input: unknown): Promise<{
     revalidatePath(`/title/${titleRow.slug}`);
     return { success: true, data: { isFavorite } };
   } catch (err) {
-    console.error("toggleTitleFavoriteAction error:", err);
+    logger.error("toggleTitleFavoriteAction error", err);
     return { success: false, error: "Failed to update favorite status." };
   }
 }

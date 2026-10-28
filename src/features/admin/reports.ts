@@ -13,6 +13,7 @@ import {
 } from "@/lib/validation/admin";
 import { eq, sql, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -153,7 +154,7 @@ export async function submitReportAction(
       },
     };
   } catch (err) {
-    console.error("submitReportAction error:", err);
+    logger.error("submitReportAction error", err);
     return {
       success: false,
       error: "Failed to submit report. Please try again.",
@@ -251,7 +252,7 @@ export async function listReportsAction(
       },
     };
   } catch (err) {
-    console.error("listReportsAction error:", err);
+    logger.error("listReportsAction error", err);
     return { success: false, error: "Failed to load reports." };
   }
 }
@@ -306,7 +307,7 @@ export async function resolveReportAction(
       data: { id: updated.id, status: updated.status },
     };
   } catch (err) {
-    console.error("resolveReportAction error:", err);
+    logger.error("resolveReportAction error", err);
     return { success: false, error: "Failed to resolve report." };
   }
 }
@@ -361,7 +362,7 @@ export async function dismissReportAction(
       data: { id: updated.id, status: updated.status },
     };
   } catch (err) {
-    console.error("dismissReportAction error:", err);
+    logger.error("dismissReportAction error", err);
     return { success: false, error: "Failed to dismiss report." };
   }
 }

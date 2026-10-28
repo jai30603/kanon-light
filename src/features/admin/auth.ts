@@ -3,6 +3,7 @@ import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 export interface ProfileRoleSubset {
   id?: string;
@@ -39,7 +40,7 @@ export async function isAdmin(
 
     return profile?.role === "admin";
   } catch (err) {
-    console.error("isAdmin lookup error:", err);
+    logger.error("isAdmin lookup error", err);
     return false;
   }
 }
@@ -73,7 +74,7 @@ export async function isUserSuspended(
 
     return profile?.isSuspended ?? false;
   } catch (err) {
-    console.error("isUserSuspended lookup error:", err);
+    logger.error("isUserSuspended lookup error", err);
     return false;
   }
 }

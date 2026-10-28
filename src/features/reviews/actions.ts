@@ -14,6 +14,7 @@ import { revalidatePath } from "next/cache";
 import { createNotification } from "@/features/notifications/queries";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -182,7 +183,7 @@ export async function createReviewAction(
       },
     };
   } catch (error) {
-    console.error("createReviewAction error:", error);
+    logger.error("createReviewAction error", error);
     return {
       success: false,
       error: "Failed to publish review. Please try again.",
@@ -255,7 +256,7 @@ export async function shareReviewToFeedAction(
       data: { shared: true },
     };
   } catch (err) {
-    console.error("shareReviewToFeedAction error:", err);
+    logger.error("shareReviewToFeedAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while sharing review.",
@@ -303,7 +304,7 @@ export async function deleteReviewAction(
 
     return { success: true, data: { deleted: true } };
   } catch (error) {
-    console.error("deleteReviewAction error:", error);
+    logger.error("deleteReviewAction error", error);
     return { success: false, error: "Failed to delete review." };
   }
 }
@@ -410,7 +411,7 @@ export async function toggleReviewLikeAction(
       },
     };
   } catch (error) {
-    console.error("toggleReviewLikeAction error:", error);
+    logger.error("toggleReviewLikeAction error", error);
     return { success: false, error: "Failed to update review like." };
   }
 }

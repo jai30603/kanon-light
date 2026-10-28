@@ -8,6 +8,7 @@ import { TypeBadge } from "@/components/ui/badge";
 import { Search, ArrowRight, Loader2, BookOpen } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
+import { logger } from "@/lib/logger";
 
 export interface SearchItem {
   id: string;
@@ -99,7 +100,7 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
         setResults(data);
         setSelectedIndex(0);
       } catch (err) {
-        console.error("Global search error:", err);
+        logger.error("Global search error", err);
         setResults([]);
         setSelectedIndex(0);
       } finally {

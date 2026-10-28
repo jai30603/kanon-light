@@ -15,6 +15,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp, sanitizeNextUrl } from "@/lib/server-utils";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { logger } from "@/lib/logger";
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -152,7 +153,7 @@ export async function signupAction(
   });
 
   if (error) {
-    console.error("Supabase signup error:", error.message);
+    logger.error("Supabase signup error", error.message);
     return {
       success: false,
       error: error.message || "Failed to create account. Please try again.",

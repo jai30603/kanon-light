@@ -37,6 +37,7 @@ import { listNews } from "@/features/news/queries";
 import { getSuggestedProfiles } from "@/features/follows/queries";
 import { isAdmin } from "@/features/admin/auth";
 import { validateDeepLinkParam } from "@/lib/validation/deep-links";
+import { logger } from "@/lib/logger";
 
 export default async function KanongramPage({
   searchParams,
@@ -87,7 +88,7 @@ export default async function KanongramPage({
       ? listMessageRequests(session.user.id)
       : Promise.resolve([]),
     listNews({ limit: 20 }).catch((err) => {
-      console.warn("Failed to load news (table may not be migrated yet):", err);
+      logger.warn("Failed to load news (table may not be migrated yet)", err);
       return { items: [], nextCursor: null, hasMore: false };
     }),
     getSuggestedProfiles(session?.user.id || null, 5),

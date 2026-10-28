@@ -44,6 +44,7 @@ import { SubmitNewsDialog } from "@/components/news/submit-news-dialog";
 import { KanongramRightRail } from "@/components/kanongram/kanongram-right-rail";
 import type { SuggestedProfile } from "@/features/follows/queries";
 import type { NewsItemDTO, ListNewsResult } from "@/features/news/queries";
+import { logger } from "@/lib/logger";
 import {
   loadMoreNewsAction,
   approveNewsItemAction,
@@ -191,7 +192,7 @@ export function KanongramClient({
         const data: KanongramUserItem[] = await res.json();
         setPeopleResults(data);
       } catch (err) {
-        console.error("People search error:", err);
+        logger.error("People search error", err);
         setPeopleResults([]);
       } finally {
         setIsSearchingPeople(false);
@@ -235,7 +236,7 @@ export function KanongramClient({
         setHasMore(res.data.hasMore);
       }
     } catch (err) {
-      console.error("Load more feed error:", err);
+      logger.error("Load more feed error", err);
     } finally {
       setIsLoadingMore(false);
     }
@@ -348,7 +349,7 @@ export function KanongramClient({
         setNewsHasMore(res.data.hasMore);
       }
     } catch (err) {
-      console.error("Load more news error:", err);
+      logger.error("Load more news error", err);
     } finally {
       setIsLoadingMoreNews(false);
     }

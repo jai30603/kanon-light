@@ -16,6 +16,7 @@ import * as schema from "@/db/schema";
 import { and, eq, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { resolvePostLikeNotification } from "./rules";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -83,7 +84,7 @@ export async function createTextPostAction(
       data: { postId: inserted.id },
     };
   } catch (err) {
-    console.error("createTextPostAction error:", err);
+    logger.error("createTextPostAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while publishing your post.",
@@ -139,7 +140,7 @@ export async function deleteTextPostAction(
       data: { deleted: true },
     };
   } catch (err) {
-    console.error("deleteTextPostAction error:", err);
+    logger.error("deleteTextPostAction error", err);
     return {
       success: false,
       error: "Failed to delete post.",
@@ -284,7 +285,7 @@ export async function togglePostLikeAction(
       },
     };
   } catch (err) {
-    console.error("togglePostLikeAction error:", err);
+    logger.error("togglePostLikeAction error", err);
     return {
       success: false,
       error: "Failed to update like status.",
@@ -377,7 +378,7 @@ export async function shareVerdictToFeedAction(input: {
       data: { postId: inserted.id },
     };
   } catch (err) {
-    console.error("shareVerdictToFeedAction error:", err);
+    logger.error("shareVerdictToFeedAction error", err);
     return {
       success: false,
       error: "Failed to share verdict to feed.",
@@ -414,7 +415,7 @@ export async function loadMoreFeedAction(
       data: result,
     };
   } catch (err) {
-    console.error("loadMoreFeedAction error:", err);
+    logger.error("loadMoreFeedAction error", err);
     return {
       success: false,
       error: "Failed to load more posts.",

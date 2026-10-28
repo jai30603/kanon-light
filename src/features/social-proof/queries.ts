@@ -4,6 +4,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, inArray, sql, notExists, or } from "drizzle-orm";
 import { getAppSetting } from "@/features/admin/settings";
+import { logger } from "@/lib/logger";
 import {
   filterAndRankSocialProofLikers,
   type RawSocialProofCandidate,
@@ -51,7 +52,7 @@ export async function getBatchSocialProof(params: {
       return {};
     }
   } catch (err) {
-    console.error("getBatchSocialProof admin switch lookup failed:", err);
+    logger.error("getBatchSocialProof admin switch lookup failed", err);
     return {};
   }
 
@@ -274,7 +275,7 @@ export async function getBatchSocialProof(params: {
 
     return result;
   } catch (err) {
-    console.error(`getBatchSocialProof error for surface ${surface}:`, err);
+    logger.error("getBatchSocialProof error for surface ${surface}", err);
     return {};
   }
 }

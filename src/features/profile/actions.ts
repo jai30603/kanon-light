@@ -15,6 +15,7 @@ import {
 } from "@/lib/validation/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logger } from "@/lib/logger";
 
 export interface ProfileActionResult<T = unknown> {
   success: boolean;
@@ -74,7 +75,7 @@ export async function updateProfileAction(
     revalidatePath(`/u/${user.user_metadata?.username || ""}`);
     return { success: true, message: "Profile updated successfully!" };
   } catch (error) {
-    console.error("Failed to update profile:", error);
+    logger.error("Failed to update profile", error);
     return {
       success: false,
       error: "Failed to update profile. Please try again.",
@@ -145,7 +146,7 @@ export async function updatePrivacyAction(
       message: "Privacy settings updated successfully.",
     };
   } catch (error) {
-    console.error("Failed to update privacy:", error);
+    logger.error("Failed to update privacy", error);
     return { success: false, error: "Failed to update privacy settings." };
   }
 }
@@ -358,7 +359,7 @@ export async function deleteAccountAction(
     );
 
     if (deleteError) {
-      console.error("Failed to delete user via admin API:", deleteError);
+      logger.error("Failed to delete user via admin API", deleteError);
       return {
         success: false,
         error: "Failed to delete account. Please try again.",
@@ -367,7 +368,7 @@ export async function deleteAccountAction(
 
     await supabase.auth.signOut();
   } catch (err) {
-    console.error("Account deletion exception:", err);
+    logger.error("Account deletion exception", err);
     return {
       success: false,
       error: "Failed to delete account due to a server error.",

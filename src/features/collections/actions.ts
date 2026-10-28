@@ -25,6 +25,7 @@ import { requireActiveUser } from "@/lib/auth/active-user";
 import { eq, and, or, sql, max, gt } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -94,7 +95,7 @@ export async function createCollectionAction(
       data: { collectionId: inserted.id },
     };
   } catch (err) {
-    console.error("createCollectionAction error:", err);
+    logger.error("createCollectionAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while creating collection.",
@@ -163,7 +164,7 @@ export async function updateCollectionAction(
       data: { updated: true },
     };
   } catch (err) {
-    console.error("updateCollectionAction error:", err);
+    logger.error("updateCollectionAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while updating collection.",
@@ -231,7 +232,7 @@ export async function deleteCollectionAction(
       data: { deleted: true },
     };
   } catch (err) {
-    console.error("deleteCollectionAction error:", err);
+    logger.error("deleteCollectionAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while deleting collection.",
@@ -332,7 +333,7 @@ export async function addTitleToCollectionAction(
       data: { added: true },
     };
   } catch (err) {
-    console.error("addTitleToCollectionAction error:", err);
+    logger.error("addTitleToCollectionAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while adding title.",
@@ -419,7 +420,7 @@ export async function removeTitleFromCollectionAction(
       data: { removed: true },
     };
   } catch (err) {
-    console.error("removeTitleFromCollectionAction error:", err);
+    logger.error("removeTitleFromCollectionAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while removing title.",
@@ -489,7 +490,7 @@ export async function reorderCollectionItemsAction(
       data: { reordered: true },
     };
   } catch (err) {
-    console.error("reorderCollectionItemsAction error:", err);
+    logger.error("reorderCollectionItemsAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while reordering collection.",
@@ -588,7 +589,7 @@ export async function shareCollectionAction(
       data: { postId: inserted.id },
     };
   } catch (err) {
-    console.error("shareCollectionAction error:", err);
+    logger.error("shareCollectionAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while sharing collection.",
@@ -651,7 +652,7 @@ export async function toggleCollectionDirectoryUnlistedAction(
 
     return { success: true, data: { unlisted } };
   } catch (err) {
-    console.error("toggleCollectionDirectoryUnlistedAction error:", err);
+    logger.error("toggleCollectionDirectoryUnlistedAction error", err);
     return {
       success: false,
       error: "Failed to update directory listing status.",
@@ -683,7 +684,7 @@ export async function loadCollectionsDirectoryAction(
 
     return { success: true, data: res };
   } catch (err) {
-    console.error("loadCollectionsDirectoryAction error:", err);
+    logger.error("loadCollectionsDirectoryAction error", err);
     return {
       success: false,
       error: "Failed to load directory collections.",
@@ -861,8 +862,8 @@ export async function toggleCollectionLikeAction(
             .onConflictDoNothing();
         }
       } catch (notifErr) {
-        console.error(
-          "Failed to dispatch collection_like notification:",
+        logger.error(
+          "Failed to dispatch collection_like notification",
           notifErr
         );
       }
@@ -876,7 +877,7 @@ export async function toggleCollectionLikeAction(
       data: { liked: txResult.liked, likeCount: txResult.likeCount },
     };
   } catch (err) {
-    console.error("toggleCollectionLikeAction error:", err);
+    logger.error("toggleCollectionLikeAction error", err);
     return { success: false, error: "Failed to update like status." };
   }
 }

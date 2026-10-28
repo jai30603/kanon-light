@@ -11,6 +11,7 @@ import {
 } from "@/lib/validation/admin";
 import { eq, sql, desc, or, ilike } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -131,7 +132,7 @@ export async function listCatalogTitlesAction(
       },
     };
   } catch (err) {
-    console.error("listCatalogTitlesAction error:", err);
+    logger.error("listCatalogTitlesAction error", err);
     return { success: false, error: "Failed to list catalog titles." };
   }
 }
@@ -207,7 +208,7 @@ export async function adminUpdateTitleAction(
       },
     };
   } catch (err) {
-    console.error("adminUpdateTitleAction error:", err);
+    logger.error("adminUpdateTitleAction error", err);
     return { success: false, error: "Failed to update title." };
   }
 }
@@ -278,7 +279,7 @@ export async function adminSetPublishableAction(
       },
     };
   } catch (err) {
-    console.error("adminSetPublishableAction error:", err);
+    logger.error("adminSetPublishableAction error", err);
     return { success: false, error: "Failed to update publishable state." };
   }
 }

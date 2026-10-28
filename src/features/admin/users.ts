@@ -7,6 +7,7 @@ import { isAdmin } from "./auth";
 import { suspendUserSchema, unsuspendUserSchema } from "@/lib/validation/admin";
 import { eq, sql, desc, or, ilike, inArray, isNull, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -152,7 +153,7 @@ export async function listUsersAction(
           suspensionsMap.set(s.userId, cur);
         }
       } catch (err) {
-        console.error("Failed to fetch user suspensions history:", err);
+        logger.error("Failed to fetch user suspensions history", err);
       }
     }
 
@@ -174,7 +175,7 @@ export async function listUsersAction(
       },
     };
   } catch (err) {
-    console.error("listUsersAction error:", err);
+    logger.error("listUsersAction error", err);
     return { success: false, error: "Failed to query users." };
   }
 }
@@ -265,7 +266,7 @@ export async function suspendUserAction(
       data: { userId, isSuspended: true },
     };
   } catch (err) {
-    console.error("suspendUserAction error:", err);
+    logger.error("suspendUserAction error", err);
     return { success: false, error: "Failed to suspend user." };
   }
 }
@@ -345,7 +346,7 @@ export async function unsuspendUserAction(
       data: { userId, isSuspended: false },
     };
   } catch (err) {
-    console.error("unsuspendUserAction error:", err);
+    logger.error("unsuspendUserAction error", err);
     return { success: false, error: "Failed to unsuspend user." };
   }
 }

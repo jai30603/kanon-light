@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { GeneratedCover } from "@/components/ui/generated-cover";
+import { logger } from "@/lib/logger";
 
 export interface ProfileClientViewProps {
   profile: UserProfile;
@@ -134,7 +135,7 @@ export function ProfileClientView({
         throw new Error(res.error || "Failed to toggle like");
       }
     } catch (err) {
-      console.error(err);
+      logger.error("[username]/profile-client", err);
       throw err;
     }
   };

@@ -12,6 +12,7 @@ import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/features/notifications/queries";
 import { requireActiveUser } from "@/lib/auth/active-user";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -163,7 +164,7 @@ export async function followUserAction(
       data: { status: followStatus },
     };
   } catch (err) {
-    console.error("followUserAction error:", err);
+    logger.error("followUserAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while following user.",
@@ -215,7 +216,7 @@ export async function unfollowUserAction(
       data: { unfollowed: true },
     };
   } catch (err) {
-    console.error("unfollowUserAction error:", err);
+    logger.error("unfollowUserAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while unfollowing.",
@@ -317,7 +318,7 @@ export async function respondFollowRequestAction(
       data: { accepted: accept },
     };
   } catch (err) {
-    console.error("respondFollowRequestAction error:", err);
+    logger.error("respondFollowRequestAction error", err);
     return {
       success: false,
       error: "An unexpected error occurred while responding to follow request.",

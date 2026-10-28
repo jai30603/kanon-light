@@ -3,6 +3,7 @@ import { searchUsers } from "@/features/profile/search";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/server-utils";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(payload);
   } catch (error) {
-    console.error("User Search API Route Error:", error);
+    logger.error("User Search API Route Error", error);
     return NextResponse.json(
       { error: "Failed to execute user search query" },
       { status: 500 }

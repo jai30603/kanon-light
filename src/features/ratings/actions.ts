@@ -7,6 +7,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { rateTitleSchema, removeRatingSchema } from "@/lib/validation/ratings";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -75,7 +76,7 @@ export async function rateTitleAction(
 
     return { success: true, data: { verdict } };
   } catch (error) {
-    console.error("rateTitleAction error:", error);
+    logger.error("rateTitleAction error", error);
     return {
       success: false,
       error: "Failed to submit rating. Please try again.",
@@ -118,7 +119,7 @@ export async function removeRatingAction(
 
     return { success: true, data: { removed: true } };
   } catch (error) {
-    console.error("removeRatingAction error:", error);
+    logger.error("removeRatingAction error", error);
     return { success: false, error: "Failed to remove rating." };
   }
 }

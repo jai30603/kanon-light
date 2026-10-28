@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { browseTitles } from "@/features/catalog/queries";
 import type { MediaType } from "@/lib/types";
+import { logger } from "@/lib/logger";
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(result);
   } catch (err) {
-    console.error("Browse API error:", err);
+    logger.error("Browse API error", err);
     return NextResponse.json(
       { error: "Failed to browse catalog" },
       { status: 500 }
