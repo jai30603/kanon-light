@@ -2,8 +2,17 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc, asc, count } from "drizzle-orm";
+import { eq, and, desc, asc, count, sql, inArray } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
+import { isDevUnpublishedMode } from "@/features/catalog/queries";
+import { getAppSetting } from "@/features/admin/settings";
+import {
+  decodeDirectoryCursor,
+  encodeDirectoryCursor,
+  type DirectorySort,
+} from "./rules";
+
+export type { DirectorySort };
 
 export interface CollectionSummary {
   id: string;
@@ -17,6 +26,8 @@ export interface CollectionSummary {
   commentCount?: number;
   commentsDisabled?: boolean;
   commentsAdminLocked?: boolean;
+  directoryUnlisted?: boolean;
+  adminHiddenFromDirectory?: boolean;
   createdAt: Date;
   updatedAt: Date;
   owner: {
@@ -145,6 +156,8 @@ export async function getCollectionDetail(
       commentCount: schema.collections.commentCount,
       commentsDisabled: schema.collections.commentsDisabled,
       commentsAdminLocked: schema.collections.commentsAdminLocked,
+      directoryUnlisted: schema.collections.directoryUnlisted,
+      adminHiddenFromDirectory: schema.collections.adminHiddenFromDirectory,
       createdAt: schema.collections.createdAt,
       updatedAt: schema.collections.updatedAt,
       ownerUsername: schema.profiles.username,
@@ -222,6 +235,8 @@ export async function getCollectionDetail(
     commentCount: col.commentCount ?? 0,
     commentsDisabled: col.commentsDisabled ?? false,
     commentsAdminLocked: col.commentsAdminLocked ?? false,
+    directoryUnlisted: col.directoryUnlisted ?? false,
+    adminHiddenFromDirectory: col.adminHiddenFromDirectory ?? false,
     createdAt: col.createdAt,
     updatedAt: col.updatedAt,
     owner: {
@@ -370,4 +385,409 @@ export async function getPublicCollectionsFeaturingTitle(
   );
 
   return results;
+}
+
+export interface DirectoryCollectionItemPreview {
+  titleId: string;
+  slug: string;
+  title: string;
+  type: MediaType;
+  year: number | null;
+  coverUrl: string | null;
+}
+
+export interface DirectoryCollectionCard {
+  id: string;
+  userId: string;
+  name: string;
+  description: string | null;
+  itemCount: number;
+  commentCount: number;
+  featuredAt: Date | null;
+  createdAt: Date;
+  owner: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarColor: string;
+  };
+  viewerFollowStatus?: "following" | "requested" | "follow" | "self";
+  previewItems: DirectoryCollectionItemPreview[];
+}
+
+export interface GetCollectionsDirectoryInput {
+  q?: string;
+  mediaType?: MediaType;
+  sort?: DirectorySort;
+  cursor?: string;
+  limit?: number;
+  viewerId?: string | null;
+}
+
+export interface GetCollectionsDirectoryResult {
+  collections: DirectoryCollectionCard[];
+  featuredCollections: DirectoryCollectionCard[];
+  nextCursor: string | null;
+  hasMore: boolean;
+  isGlobalEnabled: boolean;
+  unavailableError?: boolean;
+}
+
+/**
+ * Keyset-paginated directory listing for public collections.
+ * Only returns collections that are:
+ * - Public
+ * - Creator profile is public & not suspended
+ * - Not admin-hidden from directory
+ * - Not unlisted by owner
+ * - Not blocked by/from the viewer
+ * - Contain at least one visible rights-gated title
+ */
+export async function getCollectionsDirectory(
+  input: GetCollectionsDirectoryInput = {}
+): Promise<GetCollectionsDirectoryResult> {
+  const {
+    q,
+    mediaType,
+    sort = "newest",
+    cursor,
+    limit = 24,
+    viewerId = null,
+  } = input;
+
+  // 1. Global kill switch check
+  const settingRes = await getAppSetting<{ enabled: boolean }>(
+    "collections_directory_enabled",
+    { enabled: true }
+  );
+
+  if (!settingRes.success) {
+    return {
+      collections: [],
+      featuredCollections: [],
+      nextCursor: null,
+      hasMore: false,
+      isGlobalEnabled: false,
+      unavailableError: true,
+    };
+  }
+
+  if (!settingRes.value.enabled) {
+    return {
+      collections: [],
+      featuredCollections: [],
+      nextCursor: null,
+      hasMore: false,
+      isGlobalEnabled: false,
+    };
+  }
+
+  const showDevUnpublished = isDevUnpublishedMode();
+  const publishCheckSql = showDevUnpublished
+    ? sql`true`
+    : sql`t.is_publishable = true`;
+
+  // Base visibility conditions for any public directory collection
+  const baseConditions = [
+    eq(schema.collections.isPublic, true),
+    eq(schema.collections.directoryUnlisted, false),
+    eq(schema.collections.adminHiddenFromDirectory, false),
+    eq(schema.profiles.isPrivate, false),
+    eq(schema.profiles.isSuspended, false),
+    sql`EXISTS (
+      SELECT 1 FROM ${schema.collectionItems} ci
+      INNER JOIN ${schema.titles} t ON ci.title_id = t.id
+      WHERE ci.collection_id = ${schema.collections.id}
+        AND (${publishCheckSql})
+    )`,
+  ];
+
+  if (viewerId) {
+    baseConditions.push(
+      sql`NOT EXISTS (
+        SELECT 1 FROM ${schema.blocks} b
+        WHERE (b.blocker_id = ${viewerId}::uuid AND b.blocked_id = ${schema.collections.userId})
+           OR (b.blocker_id = ${schema.collections.userId} AND b.blocked_id = ${viewerId}::uuid)
+      )`
+    );
+  }
+
+  // Media type filter
+  if (mediaType) {
+    baseConditions.push(
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.collectionItems} ci
+        INNER JOIN ${schema.titles} t ON ci.title_id = t.id
+        WHERE ci.collection_id = ${schema.collections.id}
+          AND t.type = ${mediaType}
+          AND (${publishCheckSql})
+      )`
+    );
+  }
+
+  // Search filter (name, description, or creator username)
+  if (q && q.trim()) {
+    const searchPattern = `%${q.trim()}%`;
+    baseConditions.push(
+      sql`(${schema.collections.name} ILIKE ${searchPattern} OR ${schema.collections.description} ILIKE ${searchPattern} OR ${schema.profiles.username} ILIKE ${searchPattern})`
+    );
+  }
+
+  const visibleCountSql = sql<number>`(
+    SELECT count(*)::int
+    FROM ${schema.collectionItems} ci
+    INNER JOIN ${schema.titles} t ON ci.title_id = t.id
+    WHERE ci.collection_id = ${schema.collections.id}
+      AND (${publishCheckSql})
+  )`;
+
+  // Keyset cursor pagination condition
+  const decodedCursor = cursor ? decodeDirectoryCursor(cursor) : null;
+  const cursorConditions = [...baseConditions];
+
+  if (decodedCursor) {
+    if (sort === "titles" && typeof decodedCursor.titleCount === "number") {
+      cursorConditions.push(
+        sql`(${visibleCountSql} < ${decodedCursor.titleCount} OR (${visibleCountSql} = ${decodedCursor.titleCount} AND (${schema.collections.createdAt} < ${decodedCursor.createdAt}::timestamptz OR (${schema.collections.createdAt} = ${decodedCursor.createdAt}::timestamptz AND ${schema.collections.id} < ${decodedCursor.id}::uuid))))`
+      );
+    } else if (
+      sort === "discussed" &&
+      typeof decodedCursor.commentCount === "number"
+    ) {
+      cursorConditions.push(
+        sql`(${schema.collections.commentCount} < ${decodedCursor.commentCount} OR (${schema.collections.commentCount} = ${decodedCursor.commentCount} AND (${schema.collections.createdAt} < ${decodedCursor.createdAt}::timestamptz OR (${schema.collections.createdAt} = ${decodedCursor.createdAt}::timestamptz AND ${schema.collections.id} < ${decodedCursor.id}::uuid))))`
+      );
+    } else {
+      cursorConditions.push(
+        sql`(${schema.collections.createdAt} < ${decodedCursor.createdAt}::timestamptz OR (${schema.collections.createdAt} = ${decodedCursor.createdAt}::timestamptz AND ${schema.collections.id} < ${decodedCursor.id}::uuid))`
+      );
+    }
+  }
+
+  // Order by clause
+  let orderByClause = [
+    desc(schema.collections.createdAt),
+    desc(schema.collections.id),
+  ];
+  if (sort === "titles") {
+    orderByClause = [
+      desc(visibleCountSql),
+      desc(schema.collections.createdAt),
+      desc(schema.collections.id),
+    ];
+  } else if (sort === "discussed") {
+    orderByClause = [
+      desc(schema.collections.commentCount),
+      desc(schema.collections.createdAt),
+      desc(schema.collections.id),
+    ];
+  }
+
+  // Fetch limit + 1
+  const fetchLimit = limit + 1;
+  const rows = await db
+    .select({
+      id: schema.collections.id,
+      userId: schema.collections.userId,
+      name: schema.collections.name,
+      description: schema.collections.description,
+      commentCount: schema.collections.commentCount,
+      featuredAt: schema.collections.featuredAt,
+      createdAt: schema.collections.createdAt,
+      itemCount: visibleCountSql,
+      ownerUsername: schema.profiles.username,
+      ownerDisplayName: schema.profiles.displayName,
+      ownerAvatarColor: schema.profiles.avatarColor,
+    })
+    .from(schema.collections)
+    .innerJoin(
+      schema.profiles,
+      eq(schema.collections.userId, schema.profiles.id)
+    )
+    .where(and(...cursorConditions))
+    .orderBy(...orderByClause)
+    .limit(fetchLimit);
+
+  const hasMore = rows.length > limit;
+  const listRows = hasMore ? rows.slice(0, limit) : rows;
+
+  // Determine if featured strip should be fetched (only on initial default view)
+  const isDefaultView =
+    !q && !mediaType && (!sort || sort === "newest") && !cursor;
+
+  let featuredRows: typeof listRows = [];
+  if (isDefaultView) {
+    const featuredConditions = [
+      ...baseConditions,
+      sql`${schema.collections.featuredAt} IS NOT NULL`,
+    ];
+    featuredRows = await db
+      .select({
+        id: schema.collections.id,
+        userId: schema.collections.userId,
+        name: schema.collections.name,
+        description: schema.collections.description,
+        commentCount: schema.collections.commentCount,
+        featuredAt: schema.collections.featuredAt,
+        createdAt: schema.collections.createdAt,
+        itemCount: visibleCountSql,
+        ownerUsername: schema.profiles.username,
+        ownerDisplayName: schema.profiles.displayName,
+        ownerAvatarColor: schema.profiles.avatarColor,
+      })
+      .from(schema.collections)
+      .innerJoin(
+        schema.profiles,
+        eq(schema.collections.userId, schema.profiles.id)
+      )
+      .where(and(...featuredConditions))
+      .orderBy(desc(schema.collections.featuredAt))
+      .limit(6);
+  }
+
+  // Collect all unique collection IDs from main list and featured list
+  const allColIds = Array.from(
+    new Set([...listRows.map((r) => r.id), ...featuredRows.map((r) => r.id)])
+  );
+
+  // Batch fetch previews (up to 4 per collection)
+  const previewMap = new Map<string, DirectoryCollectionItemPreview[]>();
+  if (allColIds.length > 0) {
+    const previewRows = await db
+      .select({
+        collectionId: schema.collectionItems.collectionId,
+        titleId: schema.collectionItems.titleId,
+        slug: schema.titles.slug,
+        title: schema.titles.title,
+        type: schema.titles.type,
+        year: schema.titles.year,
+        coverUrl: schema.titles.coverSourceUrl,
+      })
+      .from(schema.collectionItems)
+      .innerJoin(
+        schema.titles,
+        eq(schema.collectionItems.titleId, schema.titles.id)
+      )
+      .where(
+        and(
+          inArray(schema.collectionItems.collectionId, allColIds),
+          publishCheckSql
+        )
+      )
+      .orderBy(
+        asc(schema.collectionItems.position),
+        asc(schema.collectionItems.addedAt)
+      );
+
+    for (const p of previewRows) {
+      const items = previewMap.get(p.collectionId) ?? [];
+      if (items.length < 4) {
+        items.push({
+          titleId: p.titleId,
+          slug: p.slug,
+          title: p.title,
+          type: p.type as MediaType,
+          year: p.year,
+          coverUrl: p.coverUrl,
+        });
+        previewMap.set(p.collectionId, items);
+      }
+    }
+  }
+
+  // Batch fetch follow states if viewer is logged in
+  const allUserIds = Array.from(
+    new Set([
+      ...listRows.map((r) => r.userId),
+      ...featuredRows.map((r) => r.userId),
+    ])
+  );
+
+  const followStatusMap = new Map<
+    string,
+    "following" | "requested" | "follow" | "self"
+  >();
+
+  if (viewerId && allUserIds.length > 0) {
+    const followRows = await db
+      .select({
+        followingId: schema.follows.followingId,
+        status: schema.follows.status,
+      })
+      .from(schema.follows)
+      .where(
+        and(
+          eq(schema.follows.followerId, viewerId),
+          inArray(schema.follows.followingId, allUserIds)
+        )
+      );
+
+    const dbFollowMap = new Map<string, string>();
+    for (const f of followRows) {
+      dbFollowMap.set(f.followingId, f.status);
+    }
+
+    for (const uId of allUserIds) {
+      if (uId === viewerId) {
+        followStatusMap.set(uId, "self");
+      } else {
+        const st = dbFollowMap.get(uId);
+        if (st === "accepted") {
+          followStatusMap.set(uId, "following");
+        } else if (st === "pending") {
+          followStatusMap.set(uId, "requested");
+        } else {
+          followStatusMap.set(uId, "follow");
+        }
+      }
+    }
+  }
+
+  const mapToCard = (
+    r: (typeof listRows)[number]
+  ): DirectoryCollectionCard => ({
+    id: r.id,
+    userId: r.userId,
+    name: r.name,
+    description: r.description,
+    itemCount: Number(r.itemCount || 0),
+    commentCount: r.commentCount || 0,
+    featuredAt: r.featuredAt,
+    createdAt: r.createdAt,
+    owner: {
+      id: r.userId,
+      username: r.ownerUsername,
+      displayName: r.ownerDisplayName,
+      avatarColor: r.ownerAvatarColor,
+    },
+    viewerFollowStatus: viewerId
+      ? followStatusMap.get(r.userId) || "follow"
+      : "follow",
+    previewItems: previewMap.get(r.id) || [],
+  });
+
+  const collections = listRows.map(mapToCard);
+  const featuredCollections = featuredRows.map(mapToCard);
+
+  // Compute next cursor
+  let nextCursor: string | null = null;
+  if (hasMore && listRows.length > 0) {
+    const lastItem = listRows[listRows.length - 1];
+    nextCursor = encodeDirectoryCursor({
+      id: lastItem.id,
+      createdAt: lastItem.createdAt.toISOString(),
+      titleCount:
+        sort === "titles" ? Number(lastItem.itemCount || 0) : undefined,
+      commentCount:
+        sort === "discussed" ? lastItem.commentCount || 0 : undefined,
+    });
+  }
+
+  return {
+    collections,
+    featuredCollections,
+    nextCursor,
+    hasMore,
+    isGlobalEnabled: true,
+  };
 }

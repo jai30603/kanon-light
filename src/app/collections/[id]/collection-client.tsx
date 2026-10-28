@@ -10,6 +10,7 @@ import {
   reorderCollectionItemsAction,
   deleteCollectionAction,
   updateCollectionAction,
+  toggleCollectionDirectoryUnlistedAction,
 } from "@/features/collections/actions";
 import { UserAvatar } from "@/components/ui/avatar";
 import { TypeBadge } from "@/components/ui/badge";
@@ -36,6 +37,7 @@ import {
   Loader2,
   Check,
   AlertCircle,
+  EyeOff,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
@@ -73,6 +75,30 @@ export function CollectionClient({
   const [editDesc, setEditDesc] = React.useState(collection.description || "");
   const [editPublic, setEditPublic] = React.useState(collection.isPublic);
   const [isSavingEdit, setIsSavingEdit] = React.useState(false);
+  const [isUnlisted, setIsUnlisted] = React.useState(
+    Boolean(collection.directoryUnlisted)
+  );
+  const [isTogglingUnlisted, setIsTogglingUnlisted] = React.useState(false);
+
+  const handleToggleUnlisted = async () => {
+    if (!isOwner || isTogglingUnlisted) return;
+    const nextState = !isUnlisted;
+    setIsTogglingUnlisted(true);
+    try {
+      const res = await toggleCollectionDirectoryUnlistedAction({
+        collectionId: collection.id,
+        unlisted: nextState,
+      });
+      if (res.success) {
+        setIsUnlisted(nextState);
+        router.refresh();
+      }
+    } catch (err) {
+      console.error("Toggle unlisted error:", err);
+    } finally {
+      setIsTogglingUnlisted(false);
+    }
+  };
 
   // Delete State
   const [showDeleteDialog, setShowDeleteDialog] = React.useState(false);
@@ -204,6 +230,13 @@ export function CollectionClient({
                 <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs">
                   <Lock className="h-3 w-3" />
                   <span>Private</span>
+                </span>
+              )}
+
+              {isOwner && isUnlisted && (
+                <span className="border-border bg-surface-2 text-muted inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs">
+                  <EyeOff className="h-3 w-3" />
+                  <span>Unlisted from Directory</span>
                 </span>
               )}
 
@@ -458,6 +491,39 @@ export function CollectionClient({
                 className="text-accent-fg font-mono text-xs font-semibold hover:opacity-80"
               >
                 {editPublic ? "Make Private" : "Make Public"}
+              </button>
+            </div>
+
+            {/* Unlist from Directory Toggle */}
+            <div className="border-border/60 bg-surface-2/40 flex items-center justify-between rounded-xl border p-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <EyeOff className="text-muted h-4 w-4" />
+                  <span className="text-text text-xs font-semibold">
+                    Unlist from Directory
+                  </span>
+                </div>
+                <p className="text-muted text-[11px]">
+                  Hide from public directory. Stays accessible via link and
+                  profile.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isTogglingUnlisted}
+                onClick={handleToggleUnlisted}
+                className={cn(
+                  "font-mono text-xs font-semibold transition-colors",
+                  isUnlisted
+                    ? "text-primary hover:opacity-80"
+                    : "text-muted hover:text-text"
+                )}
+              >
+                {isTogglingUnlisted
+                  ? "Updating..."
+                  : isUnlisted
+                    ? "Unlisted"
+                    : "List in Directory"}
               </button>
             </div>
 

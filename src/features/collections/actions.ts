@@ -12,7 +12,13 @@ import {
   removeTitleFromCollectionSchema,
   reorderCollectionItemsSchema,
   shareCollectionSchema,
+  toggleDirectoryUnlistedSchema,
+  loadCollectionsDirectorySchema,
 } from "@/lib/validation/social";
+import {
+  getCollectionsDirectory,
+  type GetCollectionsDirectoryResult,
+} from "./queries";
 import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
 import { eq, and, max, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -571,6 +577,105 @@ export async function shareCollectionAction(
     return {
       success: false,
       error: "An unexpected error occurred while sharing collection.",
+    };
+  }
+}
+
+/**
+ * Owner control: toggle unlisted status from directory.
+ * Collection remains accessible via direct link and profile.
+ */
+export async function toggleCollectionDirectoryUnlistedAction(
+  input: unknown
+): Promise<ActionResponse<{ unlisted: boolean }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return { success: false, error: "Authentication required." };
+    }
+
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
+    }
+
+    const parseResult = toggleDirectoryUnlistedSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid input.",
+      };
+    }
+
+    const { collectionId, unlisted } = parseResult.data;
+
+    // Verify ownership
+    const [existing] = await db
+      .select({ userId: schema.collections.userId })
+      .from(schema.collections)
+      .where(eq(schema.collections.id, collectionId))
+      .limit(1);
+
+    if (!existing) {
+      return { success: false, error: "Collection not found." };
+    }
+
+    if (existing.userId !== session.user.id) {
+      return {
+        success: false,
+        error: "Forbidden: You are not the owner of this collection.",
+      };
+    }
+
+    await db
+      .update(schema.collections)
+      .set({
+        directoryUnlisted: unlisted,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.collections.id, collectionId));
+
+    revalidatePath(`/collections/${collectionId}`);
+    revalidatePath("/collections");
+
+    return { success: true, data: { unlisted } };
+  } catch (err) {
+    console.error("toggleCollectionDirectoryUnlistedAction error:", err);
+    return {
+      success: false,
+      error: "Failed to update directory listing status.",
+    };
+  }
+}
+
+/**
+ * Server action to load directory collections with viewer session resolved.
+ */
+export async function loadCollectionsDirectoryAction(
+  input: unknown
+): Promise<ActionResponse<GetCollectionsDirectoryResult>> {
+  try {
+    const session = await getCurrentUser();
+    const parseResult = loadCollectionsDirectorySchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error:
+          parseResult.error.issues[0]?.message || "Invalid query parameters.",
+      };
+    }
+
+    const res = await getCollectionsDirectory({
+      ...parseResult.data,
+      viewerId: session?.user.id || null,
+    });
+
+    return { success: true, data: res };
+  } catch (err) {
+    console.error("loadCollectionsDirectoryAction error:", err);
+    return {
+      success: false,
+      error: "Failed to load directory collections.",
     };
   }
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getAdminStatsAction } from "@/features/admin/stats";
 import { getAppSetting } from "@/features/admin/settings";
 import { CommentsFeatureSwitch } from "./comments-feature-switch";
+import { CollectionsDirectoryFeatureSwitch } from "./collections-directory-feature-switch";
 import { Card } from "@/components/ui/card";
 import {
   Users,
@@ -17,9 +18,12 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const [statsRes, commentsSettingRes] = await Promise.all([
+  const [statsRes, commentsSettingRes, collectionsDirRes] = await Promise.all([
     getAdminStatsAction(),
     getAppSetting<{ enabled: boolean }>("comments_enabled", { enabled: true }),
+    getAppSetting<{ enabled: boolean }>("collections_directory_enabled", {
+      enabled: true,
+    }),
   ]);
 
   const stats = statsRes.data || {
@@ -33,6 +37,7 @@ export default async function AdminDashboardPage() {
   };
 
   const commentsEnabled = commentsSettingRes.value.enabled;
+  const collectionsDirEnabled = collectionsDirRes.value.enabled;
 
   return (
     <div className="space-y-6">
@@ -46,7 +51,12 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* Global Feature Switches */}
-      <CommentsFeatureSwitch initialEnabled={commentsEnabled} />
+      <div className="space-y-4">
+        <CommentsFeatureSwitch initialEnabled={commentsEnabled} />
+        <CollectionsDirectoryFeatureSwitch
+          initialEnabled={collectionsDirEnabled}
+        />
+      </div>
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

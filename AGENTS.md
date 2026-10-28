@@ -929,6 +929,30 @@ To enable Supabase Realtime for Chats in your Supabase project:
 
 ---
 
+## 18. Collections Directory (/collections)
+
+Public directory for discovering community-curated collections of anime, manga, and manhwa.
+
+- **Visibility & Invariant Rules (`isCollectionListable`)**: A collection is listed if and only if:
+  1. Global directory switch is enabled (`app_settings` key `collections_directory_enabled = {"enabled": true}`).
+  2. Collection is marked public (`is_public = true`).
+  3. Creator profile is public (`profiles.is_private = false`). Collections from private profiles never appear.
+  4. Creator is not suspended (`profiles.is_suspended = false`).
+  5. Not admin-hidden (`collections.admin_hidden_from_directory = false`).
+  6. Not unlisted by owner (`collections.directory_unlisted = false`).
+  7. No bidirectional block relationship between creator and the viewer.
+  8. Contains at least one visible rights-gated title (under `!isDevUnpublishedMode()`, only titles with `is_publishable = true` count toward counts and covers).
+- **Navigation & Layout**: Accessible at `/collections`, linked in the desktop sidebar between Browse and Kanongram/Library.
+- **Card Presentation**: 20px rounded matte card (`DirectoryCollectionCardComponent`) featuring a dynamic poster collage (up to 4 covers using rights-gated covers), collection name, description (clamped), title count, comment count, creator avatar linking to `/u/{username}`, and integrated `FollowButton` (reusing follow flow with Follow / Requested / Following states; hidden on own collections; routes to login if unauthenticated).
+- **Search, Filter & Sort**: Search by collection name, description, or creator username; filter by media type contained (`anime`, `manga`, `manhwa`, `novel`); keyset cursor pagination with 3 sort orders: Newest (`created_at DESC`), Most titles (`visible_item_count DESC`), and Most discussed (`comment_count DESC`), with 24 items per page and "Load more".
+- **Admin Featured Strip**: Top staff-curated strip showing up to 6 collections ordered by `featured_at DESC`. Automatically hidden when empty or when search/filter/sort is active.
+- **Owner & Admin Controls**:
+  - Owner: "Unlist from directory" toggle on `/collections/[id]` via `toggleCollectionDirectoryUnlistedAction` (guarded by ownership and suspension checks). Unlisted collections remain accessible by link and profile.
+  - Admin: Hide from directory and Feature/Unfeature controls on `/admin/content` (server-enforced max 6 featured limit), plus global feature kill switch on `/admin` dashboard.
+- **Security & Performance**: Zero client DB policies (server-only reads/writes via Drizzle connection pool). Batched preview covers (1 query) and follow statuses (1 query), resulting in 3-5 total queries per page load with zero N+1 overhead.
+
+---
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

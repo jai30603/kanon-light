@@ -105,3 +105,16 @@ export const feedQuerySchema = z.object({
   cursor: z.string().optional().nullable(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
+
+export const toggleDirectoryUnlistedSchema = z.object({
+  collectionId: z.string().uuid("Invalid collection ID format"),
+  unlisted: z.boolean(),
+});
+
+export const loadCollectionsDirectorySchema = z.object({
+  q: z.string().max(100).optional(),
+  mediaType: z.enum(["anime", "manga", "manhwa", "novel"]).optional(),
+  sort: z.enum(["newest", "titles", "discussed"]).default("newest"),
+  cursor: z.string().max(500).optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(24),
+});

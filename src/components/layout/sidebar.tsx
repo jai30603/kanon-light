@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import {
   Compass,
   Grid,
+  FolderHeart,
   Rss,
   Bookmark,
   ShieldCheck,
@@ -73,6 +74,7 @@ function SidebarInner({
   const navLinks = [
     { label: "Overview", href: "/", icon: Compass, exact: true },
     { label: "Browse", href: "/browse", icon: Grid },
+    { label: "Collections", href: "/collections", icon: FolderHeart },
     {
       label: "Kanongram",
       href: "/kanongram",
