@@ -2,10 +2,9 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
+import { requireActiveUser } from "@/lib/auth/active-user";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { rateTitleSchema, removeRatingSchema } from "@/lib/validation/ratings";
-import { assertCanPerformAction } from "@/features/admin/auth";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -13,24 +12,22 @@ export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 export async function rateTitleAction(
   input: unknown
 ): Promise<ActionResponse<{ verdict: number }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to rate titles.",
+        error: guard.error,
+        code: guard.code,
       };
     }
-
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     const parseResult = rateTitleSchema.safeParse(input);
     if (!parseResult.success) {
@@ -90,10 +87,11 @@ export async function removeRatingAction(
   input: unknown
 ): Promise<ActionResponse<{ removed: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
+    const session = guard.user;
 
     const parseResult = removeRatingSchema.safeParse(input);
     if (!parseResult.success) {

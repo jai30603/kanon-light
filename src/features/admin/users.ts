@@ -5,13 +5,22 @@ import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isAdmin } from "./auth";
 import { suspendUserSchema, unsuspendUserSchema } from "@/lib/validation/admin";
-import { eq, sql, desc, or, ilike } from "drizzle-orm";
+import { eq, sql, desc, or, ilike, inArray, isNull, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+}
+
+export interface UserSuspensionHistoryItem {
+  id: string;
+  reason: string;
+  suspendedAt: Date;
+  suspendedBy: string;
+  liftedAt: Date | null;
+  liftedBy: string | null;
 }
 
 export interface AdminUserRow {
@@ -23,6 +32,9 @@ export interface AdminUserRow {
   isPrivate: boolean;
   role: string;
   isSuspended: boolean;
+  activeSuspensionReason?: string | null;
+  activeSuspensionAt?: Date | null;
+  suspensionHistory?: UserSuspensionHistoryItem[];
   createdAt: Date;
 }
 
@@ -103,10 +115,61 @@ export async function listUsersAction(
       .limit(limit)
       .offset(offset);
 
+    // Query active suspensions and history for returned users
+    const userIds = rows.map((r) => r.id);
+    const suspensionsMap = new Map<
+      string,
+      {
+        activeReason?: string;
+        activeAt?: Date;
+        history: UserSuspensionHistoryItem[];
+      }
+    >();
+
+    if (userIds.length > 0) {
+      try {
+        const allSuspensions = await db
+          .select()
+          .from(schema.userSuspensions)
+          .where(inArray(schema.userSuspensions.userId, userIds))
+          .orderBy(desc(schema.userSuspensions.suspendedAt));
+
+        for (const s of allSuspensions) {
+          const item: UserSuspensionHistoryItem = {
+            id: s.id,
+            reason: s.reason,
+            suspendedAt: s.suspendedAt,
+            suspendedBy: s.suspendedBy,
+            liftedAt: s.liftedAt,
+            liftedBy: s.liftedBy,
+          };
+          const cur = suspensionsMap.get(s.userId) || { history: [] };
+          if (!s.liftedAt && !cur.activeReason) {
+            cur.activeReason = s.reason;
+            cur.activeAt = s.suspendedAt;
+          }
+          cur.history.push(item);
+          suspensionsMap.set(s.userId, cur);
+        }
+      } catch (err) {
+        console.error("Failed to fetch user suspensions history:", err);
+      }
+    }
+
+    const enrichedUsers: AdminUserRow[] = rows.map((r) => {
+      const susInfo = suspensionsMap.get(r.id);
+      return {
+        ...r,
+        activeSuspensionReason: susInfo?.activeReason ?? null,
+        activeSuspensionAt: susInfo?.activeAt ?? null,
+        suspensionHistory: susInfo?.history ?? [],
+      };
+    });
+
     return {
       success: true,
       data: {
-        users: rows,
+        users: enrichedUsers,
         total: countResult?.count ?? 0,
       },
     };
@@ -144,7 +207,7 @@ export async function suspendUserAction(
     };
   }
 
-  const { userId } = parsed.data;
+  const { userId, reason } = parsed.data;
 
   // Cannot suspend self
   if (userId === session.user.id) {
@@ -177,6 +240,15 @@ export async function suspendUserAction(
   }
 
   try {
+    // 1. Record in user_suspensions history table
+    await db.insert(schema.userSuspensions).values({
+      userId,
+      reason,
+      suspendedBy: session.user.id,
+      suspendedAt: new Date(),
+    });
+
+    // 2. Set fast flag on profiles
     await db
       .update(schema.profiles)
       .set({
@@ -242,6 +314,21 @@ export async function unsuspendUserAction(
   }
 
   try {
+    // 1. Mark active suspension as lifted
+    await db
+      .update(schema.userSuspensions)
+      .set({
+        liftedAt: new Date(),
+        liftedBy: session.user.id,
+      })
+      .where(
+        and(
+          eq(schema.userSuspensions.userId, userId),
+          isNull(schema.userSuspensions.liftedAt)
+        )
+      );
+
+    // 2. Clear fast flag on profiles
     await db
       .update(schema.profiles)
       .set({

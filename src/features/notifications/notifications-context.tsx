@@ -88,6 +88,10 @@ export function NotificationsProvider({
         return;
       }
       const res = await getUnreadCountAction();
+      if ((res as { code?: string }).code === "suspended") {
+        router.replace("/suspended");
+        return;
+      }
       if (isMounted && res.success && res.data) {
         setUnreadCount(res.data.unreadCount);
       }
@@ -111,7 +115,7 @@ export function NotificationsProvider({
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       clearInterval(interval);
     };
-  }, [currentUser]);
+  }, [currentUser, router]);
 
   // 2. Fetch notifications list when inbox opens
   const refresh = React.useCallback(async () => {
@@ -119,6 +123,10 @@ export function NotificationsProvider({
     setIsLoading(true);
     try {
       const res = await getNotificationsAction({ limit: 20 });
+      if ((res as { code?: string }).code === "suspended") {
+        router.replace("/suspended");
+        return;
+      }
       if (res.success && res.data) {
         setNotifications(res.data.notifications);
         setNextCursor(res.data.nextCursor);
@@ -131,7 +139,7 @@ export function NotificationsProvider({
     } finally {
       setIsLoading(false);
     }
-  }, [currentUser]);
+  }, [currentUser, router]);
 
   const handleSetIsOpen = React.useCallback(
     (open: boolean) => {
@@ -152,6 +160,10 @@ export function NotificationsProvider({
         cursor: nextCursor,
         limit: 20,
       });
+      if ((res as { code?: string }).code === "suspended") {
+        router.replace("/suspended");
+        return;
+      }
       if (res.success && res.data) {
         setNotifications((prev) => [...prev, ...res.data!.notifications]);
         setNextCursor(res.data.nextCursor);
@@ -162,7 +174,7 @@ export function NotificationsProvider({
     } finally {
       setIsLoading(false);
     }
-  }, [currentUser, isLoading, hasMore, nextCursor]);
+  }, [currentUser, isLoading, hasMore, nextCursor, router]);
 
   // 4. Mark single notification as read
   const markAsRead = React.useCallback(async (notificationId: string) => {

@@ -30,6 +30,7 @@ import {
   Loader2,
   Lock,
   Globe,
+  History,
 } from "lucide-react";
 
 export interface UsersClientProps {
@@ -58,6 +59,9 @@ export function UsersClient({
   );
   const [suspendReason, setSuspendReason] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [historyTarget, setHistoryTarget] = React.useState<AdminUserRow | null>(
+    null
+  );
 
   const fetchUsers = React.useCallback(
     async (query: string, status: "all" | "active" | "suspended") => {
@@ -95,11 +99,21 @@ export function UsersClient({
 
   const handleConfirmSuspend = async () => {
     if (!suspendTarget) return;
+    const trimmedReason = suspendReason.trim();
+    if (trimmedReason.length < 5 || trimmedReason.length > 500) {
+      toast({
+        title: "Invalid Reason",
+        description: "Reason must be between 5 and 500 characters.",
+        type: "danger",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await suspendUserAction({
         userId: suspendTarget.id,
-        reason: suspendReason.trim() || undefined,
+        reason: trimmedReason,
       });
 
       if (res.success) {
@@ -109,7 +123,25 @@ export function UsersClient({
         });
         setUsers((prev) =>
           prev.map((u) =>
-            u.id === suspendTarget.id ? { ...u, isSuspended: true } : u
+            u.id === suspendTarget.id
+              ? {
+                  ...u,
+                  isSuspended: true,
+                  activeSuspensionReason: trimmedReason,
+                  activeSuspensionAt: new Date(),
+                  suspensionHistory: [
+                    {
+                      id: "new",
+                      reason: trimmedReason,
+                      suspendedAt: new Date(),
+                      suspendedBy: currentAdminId,
+                      liftedAt: null,
+                      liftedBy: null,
+                    },
+                    ...(u.suspensionHistory || []),
+                  ],
+                }
+              : u
           )
         );
         setSuspendTarget(null);
@@ -290,9 +322,19 @@ export function UsersClient({
 
                     <td className="px-4 py-3">
                       {u.isSuspended ? (
-                        <span className="border-danger/40 bg-danger/10 text-danger inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold">
-                          Suspended
-                        </span>
+                        <div className="space-y-1">
+                          <span className="border-danger/40 bg-danger/10 text-danger inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold">
+                            Suspended
+                          </span>
+                          {u.activeSuspensionReason && (
+                            <p
+                              className="text-muted line-clamp-1 max-w-[200px] text-[10px]"
+                              title={u.activeSuspensionReason}
+                            >
+                              {u.activeSuspensionReason}
+                            </p>
+                          )}
+                        </div>
                       ) : (
                         <span className="border-success/40 bg-success/10 text-success inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold">
                           Active
@@ -310,6 +352,19 @@ export function UsersClient({
 
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        {u.suspensionHistory &&
+                          u.suspensionHistory.length > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setHistoryTarget(u)}
+                              title="View suspension history"
+                              className="hover:bg-surface-2 text-muted hover:text-text h-7 w-7 rounded-full p-1.5 transition-colors"
+                            >
+                              <History className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+
                         <Link
                           href={`/u/${u.username}`}
                           target="_blank"
@@ -376,19 +431,25 @@ export function UsersClient({
           </DialogHeader>
 
           <div className="mt-4 space-y-2">
-            <label
-              htmlFor="suspend-reason"
-              className="text-text-secondary text-xs font-medium"
-            >
-              Reason (Optional, max 500 characters)
-            </label>
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="suspend-reason"
+                className="text-text-secondary text-xs font-medium"
+              >
+                Reason (Required, 5-500 characters)
+              </label>
+              <span className="text-muted font-mono text-[10px]">
+                {suspendReason.length}/500
+              </span>
+            </div>
             <Textarea
               id="suspend-reason"
               value={suspendReason}
               onChange={(e) => setSuspendReason(e.target.value)}
+              minLength={5}
               maxLength={500}
               rows={3}
-              placeholder="Internal record of why this user was suspended..."
+              placeholder="Explain why this account is being suspended..."
               className="border-border bg-surface-2 text-text placeholder:text-muted rounded-xl text-xs"
             />
           </div>
@@ -398,7 +459,10 @@ export function UsersClient({
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => setSuspendTarget(null)}
+              onClick={() => {
+                setSuspendTarget(null);
+                setSuspendReason("");
+              }}
               disabled={isSubmitting}
               className="rounded-full text-xs"
             >
@@ -409,7 +473,11 @@ export function UsersClient({
               variant="primary"
               size="sm"
               onClick={handleConfirmSuspend}
-              disabled={isSubmitting}
+              disabled={
+                isSubmitting ||
+                suspendReason.trim().length < 5 ||
+                suspendReason.trim().length > 500
+              }
               className="bg-danger hover:bg-danger/90 rounded-full text-xs text-white"
             >
               {isSubmitting ? (
@@ -420,6 +488,87 @@ export function UsersClient({
               ) : (
                 "Confirm Suspension"
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Suspension History Dialog */}
+      <Dialog
+        open={Boolean(historyTarget)}
+        onOpenChange={(open) => !open && setHistoryTarget(null)}
+      >
+        <DialogContent className="border-border bg-surface max-w-lg rounded-[var(--radius-card)] border p-6 shadow-xl">
+          <DialogHeader className="space-y-1">
+            <DialogTitle className="font-heading text-text text-base font-bold">
+              Suspension History: @{historyTarget?.username}
+            </DialogTitle>
+            <DialogDescription className="text-muted text-xs">
+              Audit log of all suspensions and lift events for this account.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-4 max-h-[60vh] space-y-3 overflow-y-auto">
+            {!historyTarget?.suspensionHistory ||
+            historyTarget.suspensionHistory.length === 0 ? (
+              <p className="text-muted py-4 text-center text-xs">
+                No past suspension records found.
+              </p>
+            ) : (
+              historyTarget.suspensionHistory.map((s, idx) => (
+                <div
+                  key={s.id || idx}
+                  className="border-border/60 bg-surface-2 space-y-2 rounded-xl border p-3.5 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={
+                        !s.liftedAt
+                          ? "border-danger/40 bg-danger/10 text-danger inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold"
+                          : "border-success/40 bg-success/10 text-success inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold"
+                      }
+                    >
+                      {!s.liftedAt ? "Active Suspension" : "Lifted"}
+                    </span>
+                    <span className="text-muted font-mono text-[10px]">
+                      {new Date(s.suspendedAt).toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+
+                  <p className="text-text leading-relaxed whitespace-pre-wrap">
+                    {s.reason}
+                  </p>
+
+                  {s.liftedAt && (
+                    <div className="border-border/40 text-muted border-t pt-2 text-[10px]">
+                      Lifted on{" "}
+                      {new Date(s.liftedAt).toLocaleDateString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
+          <DialogFooter className="mt-4 flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setHistoryTarget(null)}
+              className="rounded-full text-xs"
+            >
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

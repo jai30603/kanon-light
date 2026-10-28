@@ -6,6 +6,15 @@ import { User } from "@supabase/supabase-js";
 import { RESERVED_USERNAMES } from "@/lib/validation/auth";
 
 import { cache } from "react";
+export {
+  requireActiveUser,
+  evaluateUserActiveStatus,
+  isSuspensionPathAllowlisted,
+  SUSPENSION_ALLOWLISTED_ACTIONS,
+  type SuspensionAllowlistedAction,
+  type RequireActiveUserOptions,
+  type RequireActiveUserResult,
+} from "./active-user";
 
 export interface CurrentUserSession {
   user: User;

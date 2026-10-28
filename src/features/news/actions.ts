@@ -11,7 +11,8 @@ import {
   type SubmitAdminNewsInput,
 } from "@/lib/validation/news";
 import { eq, desc } from "drizzle-orm";
-import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
+import { isAdmin } from "@/features/admin/auth";
+import { requireActiveUser } from "@/lib/auth/active-user";
 export async function approveNewsItemAction(
   newsItemId: string
 ): Promise<ActionResponse<{ id: string; status: string }>> {
@@ -35,6 +36,7 @@ export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 /**
@@ -45,15 +47,11 @@ export interface ActionResponse<T = unknown> {
 export async function submitUserNewsAction(
   input: SubmitUserNewsInput
 ): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required to submit news." };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
-
-  const canPerform = await assertCanPerformAction(session.user.id);
-  if (!canPerform.allowed) {
-    return { success: false, error: canPerform.error };
-  }
+  const session = guard.user;
 
   // 1. Validate payload
   const parsed = submitUserNewsSchema.safeParse(input);
@@ -126,10 +124,11 @@ export async function submitUserNewsAction(
 export async function submitAdminNewsAction(
   input: SubmitAdminNewsInput
 ): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   // Fetch profile to verify username
   const [profile] = await db

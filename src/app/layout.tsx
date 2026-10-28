@@ -8,7 +8,10 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { Footer } from "@/components/layout/footer";
 import { GlobalSearch } from "@/components/layout/global-search";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { isSuspensionPathAllowlisted } from "@/lib/auth/active-user";
 import { SessionUser } from "@/lib/types";
 import "./globals.css";
 
@@ -71,7 +74,41 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headerList = await headers();
+  const pathname = headerList.get("x-pathname") || "";
+
   const session = await getCurrentUser();
+
+  // Page enforcement: suspended users are redirected to /suspended (except allowlisted paths)
+  if (session?.profile.isSuspended) {
+    if (!isSuspensionPathAllowlisted(pathname)) {
+      redirect("/suspended");
+    }
+  }
+
+  // Suspended view: no app navigation
+  if (session?.profile.isSuspended || pathname === "/suspended") {
+    return (
+      <html lang="en" suppressHydrationWarning>
+        <body
+          className={`${inter.variable} ${sora.variable} bg-background text-text flex min-h-screen font-sans antialiased`}
+        >
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="dark"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <ToastProvider>
+              <main className="flex min-h-screen flex-1 flex-col items-center justify-center p-4">
+                {children}
+              </main>
+            </ToastProvider>
+          </ThemeProvider>
+        </body>
+      </html>
+    );
+  }
 
   const currentUser: SessionUser | null = session
     ? {

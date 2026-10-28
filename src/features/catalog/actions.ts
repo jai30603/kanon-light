@@ -3,8 +3,7 @@
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-import { getCurrentUser } from "@/lib/auth/get-user";
-import { assertCanPerformAction } from "@/features/admin/auth";
+import { requireActiveUser } from "@/lib/auth/active-user";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
@@ -39,17 +38,12 @@ export async function toggleTitleFavoriteAction(input: unknown): Promise<{
   error?: string;
 }> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to favorite titles.",
+        error: guard.error,
       };
-    }
-
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
     }
 
     const parseResult = toggleTitleFavoriteSchema.safeParse(input);
@@ -79,7 +73,7 @@ export async function toggleTitleFavoriteAction(input: unknown): Promise<{
       .where(
         and(
           eq(schema.titleFavorites.titleId, titleId),
-          eq(schema.titleFavorites.userId, session.user.id)
+          eq(schema.titleFavorites.userId, guard.user.user.id)
         )
       )
       .limit(1);
@@ -95,7 +89,7 @@ export async function toggleTitleFavoriteAction(input: unknown): Promise<{
         .insert(schema.titleFavorites)
         .values({
           titleId,
-          userId: session.user.id,
+          userId: guard.user.user.id,
         })
         .onConflictDoNothing();
       isFavorite = true;

@@ -3,8 +3,9 @@
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { requireActiveUser } from "@/lib/auth/active-user";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
+import { isAdmin } from "@/features/admin/auth";
 import { getAppSetting } from "@/features/admin/settings";
 import {
   createCommentSchema,
@@ -35,6 +36,7 @@ export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 /**
@@ -44,16 +46,11 @@ export async function createCommentAction(
   input: unknown
 ): Promise<ActionResponse<{ commentId: string }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
-
-    // 1. Suspension check
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     // 2. Validate input schema
     const parseResult = createCommentSchema.safeParse(input);
@@ -292,10 +289,13 @@ export async function deleteCommentAction(
   input: unknown
 ): Promise<ActionResponse<{ deleted: boolean; tombstoned: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser({
+      allowlistedAction: "delete_comment",
+    });
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
+    const session = guard.user;
 
     const parseResult = deleteCommentSchema.safeParse(input);
     if (!parseResult.success) {
@@ -422,16 +422,11 @@ export async function toggleCommentsDisabledAction(
   input: unknown
 ): Promise<ActionResponse<{ disabled: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
-
-    // Suspension check: suspended users cannot modify discussion toggles
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     const parseResult = toggleCommentsDisabledSchema.safeParse(input);
     if (!parseResult.success) {
@@ -501,15 +496,12 @@ export async function toggleCommentsAdminLockedAction(
   input: unknown
 ): Promise<ActionResponse<{ locked: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
+    const session = guard.user;
 
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
     const callerIsAdmin = await isAdmin(session.user.id);
     if (!callerIsAdmin) {
       return { success: false, error: "Admin access required." };

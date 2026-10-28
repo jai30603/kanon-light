@@ -836,23 +836,31 @@ To enable Supabase Realtime for Chats in your Supabase project:
   - Drops all INSERT/UPDATE/DELETE/ALL policies across all public tables for client roles (`anon`, `authenticated`).
   - Guarantees that client connections cannot tamper with privileged columns (`role`, `is_suspended`), follow relationships, counters, or moderation locks. All database writes are strictly performed via server actions through the direct backend pool.
 
-### User Suspension Architecture
+### User Suspension Architecture (Phase 16 Redesign)
 
-- Flagged via `profiles.is_suspended = true`.
-- Suspended users maintain read-only access (login, browsing, viewing content), but are strictly forbidden from all write/content-creation operations.
-- Enforced at server action boundaries via `assertCanPerformAction(profile)`.
-- All audited content-creation actions:
-  - `createReviewAction` (`src/features/reviews/actions.ts`)
-  - `rateTitleAction` (`src/features/ratings/actions.ts`)
-  - `createTextPostAction` (`src/features/feed/actions.ts`)
-  - `startDirectConversationAction` (`src/features/chats/actions.ts`)
-  - `createGroupChatAction` (`src/features/chats/actions.ts`)
-  - `sendMessageAction` (`src/features/chats/actions.ts`)
-  - `sharePostToConversationAction` (`src/features/chats/actions.ts`)
-  - `followUserAction` (`src/features/follows/actions.ts`)
-  - `submitUserNewsAction` (`src/features/news/actions.ts`)
-  - `createCollectionAction` (`src/features/collections/actions.ts`)
-- UI surfaces a prominent "Account suspended" badge on the user's public profile page (`/u/[username]`).
+- **Audit & Schema (`drizzle/0022_user_suspensions.sql`)**:
+  - `user_suspensions` tracks full historical audit log of suspensions: `id`, `user_id`, `reason` (5-500 chars), `suspended_by`, `suspended_at`, `lifted_at`, `lifted_by`.
+  - Active suspension is uniquely indexed where `lifted_at IS NULL`.
+  - `profiles.is_suspended` is maintained synchronously as a fast lookup flag.
+  - RLS enabled; no client policies (service-role only).
+- **Central Action Guard (`requireActiveUser` in `src/lib/auth`)**:
+  - All mutating server actions enforce `requireActiveUser()`. Returns `{ ok: true, user }` or `{ ok: false, error, code: 'unauthenticated' | 'suspended' }`.
+  - Explicit allowlist of operations a suspended user MAY perform:
+    - `logout` (`logoutAction`, `logoutAllDevicesAction`)
+    - `delete_review` (`deleteReviewAction`)
+    - `delete_post` (`deleteTextPostAction`)
+    - `delete_comment` (`deleteCommentAction`)
+    - `delete_collection` (`deleteCollectionAction`)
+    - `read_suspended` (`/suspended`)
+  - Any other mutating operation or content creation is blocked server-side with code `'suspended'`.
+- **Node-Runtime Route Protection & `/suspended` Flow**:
+  - Edge middleware sets `x-pathname` header; `RootLayout` inspects `session.profile.isSuspended` and redirects suspended users to `/suspended` (bypassing only `/suspended`, `/login`, `/logout`, `/auth/callback`, `/account-deleted`, and static assets). Zero edge DB hits.
+  - `/suspended` page renders in isolation without app shell chrome (no sidebar, header, or search), displaying active suspension reason, date, placeholder support contact (`support@kanonlight.local`), and an active "Log out" button.
+  - Active open tabs receive `{ code: 'suspended' }` via notification polling or action responses, immediately redirecting to `/suspended`. Non-suspended visitors to `/suspended` are redirected to `/`.
+- **Admin Moderation Flow (`/admin/users`)**:
+  - Suspending requires a reason (5-500 chars) via `suspendUserSchema`.
+  - Admin users page displays active reason and full historical suspension log.
+  - Admins cannot suspend themselves or other admins. Unsuspending updates `lifted_at`/`lifted_by` and clears `profiles.is_suspended`.
 
 ### Catalog Admin Lock
 

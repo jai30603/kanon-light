@@ -3,8 +3,8 @@
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { getCurrentUser } from "@/lib/auth/get-user";
-import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
+import { requireActiveUser } from "@/lib/auth/active-user";
+import { isAdmin } from "@/features/admin/auth";
 import { revalidatePath } from "next/cache";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
@@ -52,15 +52,12 @@ export async function updateAppSettingAction(
   input: unknown
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error };
     }
+    const session = guard.user;
 
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
     const callerIsAdmin = await isAdmin(session.user.id);
     if (!callerIsAdmin) {
       return { success: false, error: "Admin access required." };

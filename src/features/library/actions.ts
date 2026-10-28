@@ -2,7 +2,7 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
+import { requireActiveUser } from "@/lib/auth/active-user";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   setLibraryStatusSchema,
@@ -15,19 +15,22 @@ export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 export async function setLibraryStatusAction(
   input: unknown
 ): Promise<ActionResponse<{ status: string; progress?: number | null }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to update library status.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = setLibraryStatusSchema.safeParse(input);
     if (!parseResult.success) {
@@ -87,10 +90,11 @@ export async function removeFromLibraryAction(
   input: unknown
 ): Promise<ActionResponse<{ removed: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
+    const session = guard.user;
 
     const parseResult = removeFromLibrarySchema.safeParse(input);
     if (!parseResult.success) {

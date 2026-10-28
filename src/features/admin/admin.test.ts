@@ -307,10 +307,9 @@ describe("Phase 14: Admin Dashboard & Role System", () => {
     it("allows authenticated non-suspended user to submit a report", async () => {
       vi.mocked(getCurrentUser).mockResolvedValue({
         user: { id: "reporter-user-id" },
+        profile: { isSuspended: false },
       } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
 
-      // Caller is not suspended
-      mockDb.limit.mockResolvedValueOnce([{ isSuspended: false }] as never);
       mockDb.returning.mockResolvedValueOnce([
         { id: "123e4567-e89b-12d3-a456-426614174000", status: "pending" },
       ] as never);
@@ -328,9 +327,8 @@ describe("Phase 14: Admin Dashboard & Role System", () => {
     it("blocks suspended users from submitting reports", async () => {
       vi.mocked(getCurrentUser).mockResolvedValue({
         user: { id: "suspended-reporter-id" },
+        profile: { isSuspended: true },
       } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
-
-      mockDb.limit.mockResolvedValueOnce([{ isSuspended: true }] as never);
 
       const res = await submitReportAction({
         targetType: "post",

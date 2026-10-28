@@ -23,12 +23,14 @@ import {
 } from "./queries";
 import { shouldNotifyMessageRecipient } from "./rules";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
+import { isAdmin } from "@/features/admin/auth";
+import { requireActiveUser } from "@/lib/auth/active-user";
 
 export interface ChatActionResult<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 /**
@@ -39,15 +41,11 @@ export async function startDirectConversationAction(
 ): Promise<
   ChatActionResult<{ conversationId: string; status: "pending" | "accepted" }>
 > {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "You must be signed in to send messages." };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
-
-  const canPerform = await assertCanPerformAction(session.user.id);
-  if (!canPerform.allowed) {
-    return { success: false, error: canPerform.error };
-  }
+  const session = guard.user;
 
   const parseRes = startDirectConversationSchema.safeParse(rawInput);
   if (!parseRes.success) {
@@ -209,10 +207,11 @@ export async function startDirectConversationAction(
 export async function acceptMessageRequestAction(
   conversationId: string
 ): Promise<ChatActionResult> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   const [res] = await db
     .update(schema.conversationParticipants)
@@ -242,10 +241,11 @@ export async function acceptMessageRequestAction(
 export async function declineMessageRequestAction(
   conversationId: string
 ): Promise<ChatActionResult> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   // Delete the conversation row (which cascades to messages and participants)
   // Only allowed if current user is a pending participant
@@ -278,15 +278,11 @@ export async function declineMessageRequestAction(
 export async function createGroupChatAction(
   rawInput: unknown
 ): Promise<ChatActionResult<{ conversationId: string }>> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "You must be signed in to create groups." };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
-
-  const canPerform = await assertCanPerformAction(session.user.id);
-  if (!canPerform.allowed) {
-    return { success: false, error: canPerform.error };
-  }
+  const session = guard.user;
 
   const parseRes = createGroupChatSchema.safeParse(rawInput);
   if (!parseRes.success) {
@@ -385,10 +381,11 @@ export async function createGroupChatAction(
 export async function addGroupMemberAction(
   rawInput: unknown
 ): Promise<ChatActionResult> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   const parseRes = addGroupMemberSchema.safeParse(rawInput);
   if (!parseRes.success) {
@@ -491,10 +488,11 @@ export async function addGroupMemberAction(
 export async function leaveGroupChatAction(
   conversationId: string
 ): Promise<ChatActionResult> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   const currentUserId = session.user.id;
 
@@ -541,10 +539,11 @@ export async function leaveGroupChatAction(
 export async function removeGroupMemberAction(
   rawInput: unknown
 ): Promise<ChatActionResult> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   const parseRes = removeGroupMemberSchema.safeParse(rawInput);
   if (!parseRes.success) {
@@ -598,15 +597,11 @@ export async function removeGroupMemberAction(
 export async function sendMessageAction(
   rawInput: unknown
 ): Promise<ChatActionResult<{ messageId: string; createdAt: string }>> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "You must be signed in to send messages." };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
-
-  const canPerform = await assertCanPerformAction(session.user.id);
-  if (!canPerform.allowed) {
-    return { success: false, error: canPerform.error };
-  }
+  const session = guard.user;
 
   const parseRes = sendMessageSchema.safeParse(rawInput);
   if (!parseRes.success) {
@@ -862,10 +857,11 @@ async function dispatchMessageNotifications(
 export async function markConversationReadAction(
   conversationId: string
 ): Promise<ChatActionResult> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   await db
     .update(schema.conversationParticipants)
@@ -904,10 +900,11 @@ export async function markConversationReadAction(
 export async function blockUserAction(
   rawInput: unknown
 ): Promise<ChatActionResult> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   const parseRes = blockUserSchema.safeParse(rawInput);
   if (!parseRes.success) {
@@ -968,10 +965,11 @@ export async function blockUserAction(
 export async function unblockUserAction(
   rawInput: unknown
 ): Promise<ChatActionResult> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   const parseRes = blockUserSchema.safeParse(rawInput);
   if (!parseRes.success) {
@@ -1095,15 +1093,11 @@ export async function getConversationAction(
 export async function sharePostToConversationAction(
   rawInput: unknown
 ): Promise<ChatActionResult<{ messageId: string; createdAt: string }>> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "You must be signed in to share posts." };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
-
-  const canPerform = await assertCanPerformAction(session.user.id);
-  if (!canPerform.allowed) {
-    return { success: false, error: canPerform.error };
-  }
+  const session = guard.user;
 
   const parseRes = sharePostToConversationSchema.safeParse(rawInput);
   if (!parseRes.success) {
@@ -1259,10 +1253,11 @@ export async function listShareableConversationsAction(): Promise<
 export async function deleteMessageAction(
   rawInput: unknown
 ): Promise<ChatActionResult<{ deleted: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required." };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
+  const session = guard.user;
 
   const messageId =
     typeof rawInput === "string"

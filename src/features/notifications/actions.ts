@@ -3,7 +3,7 @@
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-import { getCurrentUser } from "@/lib/auth/get-user";
+import { requireActiveUser } from "@/lib/auth/active-user";
 import {
   markNotificationReadSchema,
   notificationsQuerySchema,
@@ -19,6 +19,7 @@ export interface ActionResult<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 /**
@@ -33,13 +34,13 @@ export async function getNotificationsAction(
       return { success: false, error: "Invalid query parameters" };
     }
 
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required" };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
 
     const result = await getNotifications({
-      recipientId: session.user.id,
+      recipientId: guard.user.user.id,
       cursor: parsed.data.cursor,
       limit: parsed.data.limit,
     });
@@ -63,9 +64,9 @@ export async function markNotificationAsReadAction(input: {
       return { success: false, error: "Invalid notification ID" };
     }
 
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required" };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
 
     await db
@@ -74,7 +75,7 @@ export async function markNotificationAsReadAction(input: {
       .where(
         and(
           eq(schema.notifications.id, parsed.data.notificationId),
-          eq(schema.notifications.recipientId, session.user.id)
+          eq(schema.notifications.recipientId, guard.user.user.id)
         )
       );
 
@@ -92,9 +93,9 @@ export async function markAllNotificationsAsReadAction(): Promise<
   ActionResult<{ count: number }>
 > {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required" };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
 
     const updated = await db
@@ -102,7 +103,7 @@ export async function markAllNotificationsAsReadAction(): Promise<
       .set({ isRead: true })
       .where(
         and(
-          eq(schema.notifications.recipientId, session.user.id),
+          eq(schema.notifications.recipientId, guard.user.user.id),
           eq(schema.notifications.isRead, false)
         )
       )
@@ -124,12 +125,15 @@ export async function getUnreadCountAction(): Promise<
   ActionResult<{ unreadCount: number }>
 > {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      if (guard.code === "suspended") {
+        return { success: false, error: guard.error, code: "suspended" };
+      }
       return { success: true, data: { unreadCount: 0 } };
     }
 
-    const unreadCount = await getUnreadNotificationsCount(session.user.id);
+    const unreadCount = await getUnreadNotificationsCount(guard.user.user.id);
     return { success: true, data: { unreadCount } };
   } catch (err) {
     console.error("getUnreadCountAction error:", err);

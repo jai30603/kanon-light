@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { requireActiveUser } from "@/lib/auth";
 import {
   updateProfileSchema,
   updatePrivacySchema,
@@ -30,17 +31,14 @@ export async function updateProfileAction(
   prevState: ProfileActionResult | null,
   formData: FormData
 ): Promise<ProfileActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  const auth = await requireActiveUser();
+  if (!auth.ok) {
     return {
       success: false,
-      error: "You must be logged in to update your profile.",
+      error: auth.error,
     };
   }
+  const user = auth.user.user;
 
   const rawData = {
     displayName: formData.get("displayName") || "",
@@ -91,17 +89,14 @@ export async function updatePrivacyAction(
   prevState: ProfileActionResult | null,
   formData: FormData
 ): Promise<ProfileActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  const auth = await requireActiveUser();
+  if (!auth.ok) {
     return {
       success: false,
-      error: "You must be logged in to update privacy settings.",
+      error: auth.error,
     };
   }
+  const user = auth.user.user;
 
   const rawData: Record<string, boolean> = {};
   if (formData.has("isPrivate")) {
@@ -162,13 +157,9 @@ export async function changeEmailAction(
   prevState: ProfileActionResult | null,
   formData: FormData
 ): Promise<ProfileActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { success: false, error: "You must be logged in." };
+  const auth = await requireActiveUser();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const rawData = {
@@ -185,6 +176,7 @@ export async function changeEmailAction(
   }
 
   const { newEmail } = parsed.data;
+  const supabase = await createClient();
 
   const { error } = await supabase.auth.updateUser({
     email: newEmail,
@@ -211,13 +203,17 @@ export async function changePasswordAction(
   prevState: ProfileActionResult | null,
   formData: FormData
 ): Promise<ProfileActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const auth = await requireActiveUser();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const user = auth.user.user;
 
-  if (!user || !user.email) {
-    return { success: false, error: "You must be logged in." };
+  if (!user.email) {
+    return {
+      success: false,
+      error: "You must be logged in with a valid email.",
+    };
   }
 
   const rawData = {
@@ -236,6 +232,7 @@ export async function changePasswordAction(
   }
 
   const { currentPassword, newPassword } = parsed.data;
+  const supabase = await createClient();
 
   // Verify current password first
   const { error: verifyError } = await supabase.auth.signInWithPassword({
@@ -273,6 +270,10 @@ export async function changePasswordAction(
  * Signs user out of all sessions/devices.
  */
 export async function logoutAllDevicesAction(): Promise<void> {
+  const auth = await requireActiveUser({ allowlistedAction: "logout" });
+  if (!auth.ok && auth.code === "unauthenticated") {
+    redirect("/login");
+  }
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "global" });
   redirect("/login");
@@ -286,15 +287,19 @@ export async function deleteAccountAction(
   prevState: ProfileActionResult | null,
   formData: FormData
 ): Promise<ProfileActionResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user || !user.email) {
+  const auth = await requireActiveUser();
+  if (!auth.ok) {
     return {
       success: false,
-      error: "You must be logged in to perform this action.",
+      error: auth.error,
+    };
+  }
+  const user = auth.user.user;
+
+  if (!user.email) {
+    return {
+      success: false,
+      error: "You must be logged in with a valid email.",
     };
   }
 
@@ -313,6 +318,7 @@ export async function deleteAccountAction(
   }
 
   const { usernameConfirmation, password } = parsed.data;
+  const supabase = await createClient();
 
   // Verify username match
   const expectedUsername = user.user_metadata?.username;

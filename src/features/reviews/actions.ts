@@ -2,7 +2,6 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   createReviewSchema,
@@ -13,12 +12,14 @@ import {
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/features/notifications/queries";
-import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
+import { isAdmin } from "@/features/admin/auth";
+import { requireActiveUser } from "@/lib/auth/active-user";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 export async function createReviewAction(
@@ -27,18 +28,15 @@ export async function createReviewAction(
   ActionResponse<{ reviewId: string; verdict: number; sharedToFeed: boolean }>
 > {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to post a review.",
+        error: guard.error,
+        code: guard.code,
       };
     }
-
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     const parseResult = createReviewSchema.safeParse(input);
     if (!parseResult.success) {
@@ -199,10 +197,11 @@ export async function shareReviewToFeedAction(
   input: unknown
 ): Promise<ActionResponse<{ shared: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
+    const session = guard.user;
 
     const parseResult = shareReviewToFeedSchema.safeParse(input);
     if (!parseResult.success) {
@@ -268,10 +267,13 @@ export async function deleteReviewAction(
   input: unknown
 ): Promise<ActionResponse<{ deleted: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser({
+      allowlistedAction: "delete_review",
+    });
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
+    const session = guard.user;
 
     const parseResult = deleteReviewSchema.safeParse(input);
     if (!parseResult.success) {
@@ -310,13 +312,15 @@ export async function toggleReviewLikeAction(
   input: unknown
 ): Promise<ActionResponse<{ liked: boolean; likeCount: number }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to like reviews.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = toggleReviewLikeSchema.safeParse(input);
     if (!parseResult.success) {

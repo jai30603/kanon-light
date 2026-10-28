@@ -19,7 +19,8 @@ import {
   getCollectionsDirectory,
   type GetCollectionsDirectoryResult,
 } from "./queries";
-import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
+import { isAdmin } from "@/features/admin/auth";
+import { requireActiveUser } from "@/lib/auth/active-user";
 import { eq, and, or, sql, max, gt } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -28,6 +29,7 @@ export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 /**
@@ -37,18 +39,15 @@ export async function createCollectionAction(
   input: unknown
 ): Promise<ActionResponse<{ collectionId: string }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to create collections.",
+        error: guard.error,
+        code: guard.code,
       };
     }
-
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     const parseResult = createCollectionSchema.safeParse(input);
     if (!parseResult.success) {
@@ -109,13 +108,15 @@ export async function updateCollectionAction(
   input: unknown
 ): Promise<ActionResponse<{ updated: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = updateCollectionSchema.safeParse(input);
     if (!parseResult.success) {
@@ -176,13 +177,17 @@ export async function deleteCollectionAction(
   input: unknown
 ): Promise<ActionResponse<{ deleted: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser({
+      allowlistedAction: "delete_collection",
+    });
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = deleteCollectionSchema.safeParse(input);
     if (!parseResult.success) {
@@ -240,13 +245,15 @@ export async function addTitleToCollectionAction(
   input: unknown
 ): Promise<ActionResponse<{ added: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = addTitleToCollectionSchema.safeParse(input);
     if (!parseResult.success) {
@@ -339,13 +346,15 @@ export async function removeTitleFromCollectionAction(
   input: unknown
 ): Promise<ActionResponse<{ removed: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = removeTitleFromCollectionSchema.safeParse(input);
     if (!parseResult.success) {
@@ -424,13 +433,15 @@ export async function reorderCollectionItemsAction(
   input: unknown
 ): Promise<ActionResponse<{ reordered: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = reorderCollectionItemsSchema.safeParse(input);
     if (!parseResult.success) {
@@ -492,13 +503,15 @@ export async function shareCollectionAction(
   input: unknown
 ): Promise<ActionResponse<{ postId: string }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = shareCollectionSchema.safeParse(input);
     if (!parseResult.success) {
@@ -590,15 +603,11 @@ export async function toggleCollectionDirectoryUnlistedAction(
   input: unknown
 ): Promise<ActionResponse<{ unlisted: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
-      return { success: false, error: "Authentication required." };
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error, code: guard.code };
     }
-
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     const parseResult = toggleDirectoryUnlistedSchema.safeParse(input);
     if (!parseResult.success) {
@@ -694,18 +703,15 @@ export async function toggleCollectionLikeAction(
   input: unknown
 ): Promise<ActionResponse<{ liked: boolean; likeCount: number }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to like collections.",
+        error: guard.error,
+        code: guard.code,
       };
     }
-
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     const parseResult = toggleCollectionLikeSchema.safeParse(input);
     if (!parseResult.success) {

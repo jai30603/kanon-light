@@ -3,8 +3,9 @@
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { requireActiveUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { isAdmin, isUserSuspended } from "./auth";
+import { isAdmin } from "./auth";
 import {
   submitReportSchema,
   moderateReportSchema,
@@ -47,22 +48,14 @@ export interface AdminReportRow {
 export async function submitReportAction(
   input: SubmitReportInput
 ): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
+  const auth = await requireActiveUser();
+  if (!auth.ok) {
     return {
       success: false,
-      error: "Authentication required to submit reports.",
+      error: auth.error,
     };
   }
-
-  // Suspended users cannot submit reports
-  const suspended = await isUserSuspended(session.user.id);
-  if (suspended) {
-    return {
-      success: false,
-      error: "Account suspended. You cannot submit reports.",
-    };
-  }
+  const user = auth.user.user;
 
   const parsed = submitReportSchema.safeParse(input);
   if (!parsed.success) {
@@ -74,7 +67,7 @@ export async function submitReportAction(
 
   // Rate limit: 10 reports per hour per user
   const rateLimitResult = await checkRateLimit({
-    key: `report_submission:${session.user.id}`,
+    key: `report_submission:${user.id}`,
     maxAttempts: 10,
     windowMs: 60 * 60 * 1000,
   });
@@ -118,7 +111,7 @@ export async function submitReportAction(
     const vis = await verifyCommentTargetVisibility({
       targetType,
       targetId,
-      viewerId: session.user.id,
+      viewerId: user.id,
     });
 
     if (!vis.canView) {
@@ -128,10 +121,7 @@ export async function submitReportAction(
       };
     }
 
-    const blockStatus = await checkBlockStatus(
-      session.user.id,
-      comment.authorId
-    );
+    const blockStatus = await checkBlockStatus(user.id, comment.authorId);
     if (blockStatus.isBlocked) {
       return {
         success: false,
@@ -144,7 +134,7 @@ export async function submitReportAction(
     const [inserted] = await db
       .insert(schema.reports)
       .values({
-        reporterId: session.user.id,
+        reporterId: user.id,
         targetType: parsed.data.targetType,
         targetId: parsed.data.targetId,
         reason: parsed.data.reason,

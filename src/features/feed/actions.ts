@@ -9,7 +9,8 @@ import {
   togglePostLikeSchema,
 } from "@/lib/validation/social";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
+import { isAdmin } from "@/features/admin/auth";
+import { requireActiveUser } from "@/lib/auth/active-user";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt } from "drizzle-orm";
@@ -20,6 +21,7 @@ export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 /**
@@ -29,18 +31,15 @@ export async function createTextPostAction(
   input: unknown
 ): Promise<ActionResponse<{ postId: string }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to publish a post.",
+        error: guard.error,
+        code: guard.code,
       };
     }
-
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     const parseResult = createTextPostSchema.safeParse(input);
     if (!parseResult.success) {
@@ -99,13 +98,17 @@ export async function deleteTextPostAction(
   input: unknown
 ): Promise<ActionResponse<{ deleted: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser({
+      allowlistedAction: "delete_post",
+    });
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = deleteTextPostSchema.safeParse(input);
     if (!parseResult.success) {
@@ -151,13 +154,15 @@ export async function togglePostLikeAction(
   input: unknown
 ): Promise<ActionResponse<{ liked: boolean; likeCount: number }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to like posts.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = togglePostLikeSchema.safeParse(input);
     if (!parseResult.success) {
@@ -294,13 +299,15 @@ export async function shareVerdictToFeedAction(input: {
   titleId: string;
 }): Promise<ActionResponse<{ postId: string }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to share to feed.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const { titleId } = input;
     if (!titleId) {

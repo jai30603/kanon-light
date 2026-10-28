@@ -2,7 +2,6 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   followUserSchema,
@@ -12,12 +11,13 @@ import {
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/features/notifications/queries";
-import { assertCanPerformAction } from "@/features/admin/auth";
+import { requireActiveUser } from "@/lib/auth/active-user";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: "unauthenticated" | "suspended";
 }
 
 /**
@@ -27,18 +27,15 @@ export async function followUserAction(
   input: unknown
 ): Promise<ActionResponse<{ status: "pending" | "accepted" }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required to follow users.",
+        error: guard.error,
+        code: guard.code,
       };
     }
-
-    const canPerform = await assertCanPerformAction(session.user.id);
-    if (!canPerform.allowed) {
-      return { success: false, error: canPerform.error };
-    }
+    const session = guard.user;
 
     const parseResult = followUserSchema.safeParse(input);
     if (!parseResult.success) {
@@ -173,13 +170,15 @@ export async function unfollowUserAction(
   input: unknown
 ): Promise<ActionResponse<{ unfollowed: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = unfollowUserSchema.safeParse(input);
     if (!parseResult.success) {
@@ -223,13 +222,15 @@ export async function respondFollowRequestAction(
   input: unknown
 ): Promise<ActionResponse<{ accepted: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session) {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: "Authentication required.",
+        error: guard.error,
+        code: guard.code,
       };
     }
+    const session = guard.user;
 
     const parseResult = respondFollowRequestSchema.safeParse(input);
     if (!parseResult.success) {
