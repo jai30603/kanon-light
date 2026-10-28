@@ -49,4 +49,3 @@ describe("Deep Link Parameter Validation (validateDeepLinkParam)", () => {
     expect(validateDeepLinkParam(["invalid-first", validUuid])).toBeNull();
   });
 });
-

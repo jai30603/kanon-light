@@ -27,4 +27,3 @@ export function validateDeepLinkParam(raw: unknown): string | null {
   const result = uuidSchema.safeParse(trimmed);
   return result.success ? result.data : null;
 }
-

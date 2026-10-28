@@ -7,6 +7,9 @@ export const appSettingSchemas = {
   comments_enabled: z.object({
     enabled: z.boolean(),
   }),
+  collections_directory_enabled: z.object({
+    enabled: z.boolean(),
+  }),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;

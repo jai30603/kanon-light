@@ -1,6 +1,7 @@
 import {
   boolean,
   check,
+  index,
   integer,
   pgTable,
   text,
@@ -47,29 +48,41 @@ export const follows = pgTable(
 );
 
 // 2. Collections Table
-export const collections = pgTable("collections", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => profiles.id, { onDelete: "cascade" }),
-  name: text("name").notNull(), // max 60 chars
-  description: text("description"), // max 300 chars
-  isPublic: boolean("is_public").notNull().default(true),
-  coverTitleId: uuid("cover_title_id").references(() => titles.id, {
-    onDelete: "set null",
-  }),
-  commentCount: integer("comment_count").notNull().default(0),
-  commentsDisabled: boolean("comments_disabled").notNull().default(false),
-  commentsAdminLocked: boolean("comments_admin_locked")
-    .notNull()
-    .default(false),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export const collections = pgTable(
+  "collections",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    name: text("name").notNull(), // max 60 chars
+    description: text("description"), // max 300 chars
+    isPublic: boolean("is_public").notNull().default(true),
+    coverTitleId: uuid("cover_title_id").references(() => titles.id, {
+      onDelete: "set null",
+    }),
+    commentCount: integer("comment_count").notNull().default(0),
+    commentsDisabled: boolean("comments_disabled").notNull().default(false),
+    commentsAdminLocked: boolean("comments_admin_locked")
+      .notNull()
+      .default(false),
+    directoryUnlisted: boolean("directory_unlisted").notNull().default(false),
+    adminHiddenFromDirectory: boolean("admin_hidden_from_directory")
+      .notNull()
+      .default(false),
+    featuredAt: timestamp("featured_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("collections_user_id_idx").on(table.userId),
+    index("collections_featured_at_idx").on(table.featuredAt),
+  ]
+);
 
 // 3. Collection Items Table (ordered entries inside collections)
 export const collectionItems = pgTable(
