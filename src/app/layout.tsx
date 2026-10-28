@@ -39,7 +39,14 @@ export const viewport: Viewport = {
   ],
 };
 
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL ||
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(appUrl),
   title: "Kanon Light — Social Media for Anime, Manga & Manhwa Fans",
   description:
     "Track your anime, manga, and manhwa library, share ratings and reviews, and connect with fellow fans.",
