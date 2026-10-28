@@ -2,24 +2,78 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { FolderHeart, MessageSquare, Star } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { FolderHeart, MessageSquare, Star, Heart } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { UserAvatar } from "@/components/ui/avatar";
 import { FollowButton } from "@/components/profile/follow-button";
+import { SocialProofBadge } from "@/components/social/social-proof-badge";
+import { toggleCollectionLikeAction } from "@/features/collections/actions";
+import { useToast } from "@/components/ui/toast";
 import type { DirectoryCollectionCard } from "@/features/collections/queries";
+import type { SocialProofDisplay } from "@/features/social-proof/rules";
+import { cn } from "@/lib/utils";
 
 export interface DirectoryCollectionCardProps {
   collection: DirectoryCollectionCard;
   currentUserId?: string | null;
   isFeatured?: boolean;
+  socialProof?: SocialProofDisplay | null;
 }
 
 export function DirectoryCollectionCardComponent({
   collection,
   currentUserId,
   isFeatured = false,
+  socialProof,
 }: DirectoryCollectionCardProps) {
+  const router = useRouter();
+  const { toast } = useToast();
   const { previewItems } = collection;
+
+  const [isLiked, setIsLiked] = React.useState(
+    Boolean(collection.viewerHasLiked)
+  );
+  const [likeCount, setLikeCount] = React.useState(collection.likeCount ?? 0);
+  const [isLiking, setIsLiking] = React.useState(false);
+
+  const handleLike = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!currentUserId) {
+      router.push("/login?next=/collections");
+      return;
+    }
+    if (isLiking) return;
+    const nextLiked = !isLiked;
+    setIsLiked(nextLiked);
+    setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
+    setIsLiking(true);
+
+    try {
+      const res = await toggleCollectionLikeAction({
+        collectionId: collection.id,
+      });
+      if (res.success && res.data) {
+        setIsLiked(res.data.liked);
+        setLikeCount(res.data.likeCount);
+      } else {
+        setIsLiked(!nextLiked);
+        setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+        toast({
+          title: "Action Failed",
+          description: res.error || "Failed to update like status.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setIsLiked(!nextLiked);
+      setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+      toast({ title: "Network error", type: "danger" });
+    } finally {
+      setIsLiking(false);
+    }
+  };
 
   return (
     <article className="border-border bg-surface-2 group hover:border-border/80 flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border transition-all duration-200">
@@ -165,8 +219,27 @@ export function DirectoryCollectionCardComponent({
             </p>
           )}
 
-          {/* Metadata counts */}
-          <div className="text-muted flex items-center gap-3 pt-1 font-mono text-[11px]">
+          {/* Metadata counts & Likes */}
+          <div className="text-muted flex flex-wrap items-center gap-3 pt-1 font-mono text-[11px]">
+            <button
+              type="button"
+              onClick={handleLike}
+              disabled={isLiking}
+              aria-label={isLiked ? "Unlike collection" : "Like collection"}
+              className={cn(
+                "focus-visible:ring-ring hover:text-danger flex min-h-[36px] items-center gap-1 rounded px-1 transition-colors focus:outline-none focus-visible:ring-1",
+                isLiked ? "text-danger font-semibold" : "text-muted"
+              )}
+            >
+              <Heart
+                className={cn(
+                  "h-3.5 w-3.5",
+                  isLiked && "text-danger fill-current"
+                )}
+              />
+              <span>{likeCount}</span>
+            </button>
+
             <div className="flex items-center gap-1">
               <FolderHeart className="text-accent-fg h-3.5 w-3.5" />
               <span>
@@ -183,6 +256,13 @@ export function DirectoryCollectionCardComponent({
               </span>
             </div>
           </div>
+
+          {/* Social Proof Badge */}
+          {socialProof && (
+            <div className="border-border/40 border-t pt-2">
+              <SocialProofBadge proof={socialProof} />
+            </div>
+          )}
         </div>
       </div>
 

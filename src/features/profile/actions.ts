@@ -103,27 +103,43 @@ export async function updatePrivacyAction(
     };
   }
 
-  const rawData = {
-    isPrivate:
+  const rawData: Record<string, boolean> = {};
+  if (formData.has("isPrivate")) {
+    rawData.isPrivate =
       formData.get("isPrivate") === "true" ||
-      formData.get("isPrivate") === "on",
-  };
+      formData.get("isPrivate") === "on";
+  }
+  if (formData.has("shareLikesWithFollowers")) {
+    rawData.shareLikesWithFollowers =
+      formData.get("shareLikesWithFollowers") === "true" ||
+      formData.get("shareLikesWithFollowers") === "on";
+  }
 
   const parsed = updatePrivacySchema.safeParse(rawData);
-  if (!parsed.success) {
+  if (!parsed.success || Object.keys(parsed.data).length === 0) {
     return { success: false, error: "Invalid privacy setting." };
   }
 
-  const { isPrivate } = parsed.data;
+  const updateFields: {
+    isPrivate?: boolean;
+    shareLikesWithFollowers?: boolean;
+    updatedAt: Date;
+  } = {
+    updatedAt: new Date(),
+  };
+
+  if (parsed.data.isPrivate !== undefined) {
+    updateFields.isPrivate = parsed.data.isPrivate;
+  }
+  if (parsed.data.shareLikesWithFollowers !== undefined) {
+    updateFields.shareLikesWithFollowers = parsed.data.shareLikesWithFollowers;
+  }
 
   try {
     if (process.env.DATABASE_URL) {
       await db
         .update(profiles)
-        .set({
-          isPrivate,
-          updatedAt: new Date(),
-        })
+        .set(updateFields)
         .where(eq(profiles.id, user.id));
     }
 
@@ -131,7 +147,7 @@ export async function updatePrivacyAction(
     revalidatePath(`/u/${user.user_metadata?.username || ""}`);
     return {
       success: true,
-      message: `Profile visibility updated to ${isPrivate ? "Private" : "Public"}.`,
+      message: "Privacy settings updated successfully.",
     };
   } catch (error) {
     console.error("Failed to update privacy:", error);

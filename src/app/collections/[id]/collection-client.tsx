@@ -46,10 +46,14 @@ import {
   Eye,
   Star,
   ShieldCheck,
+  Heart,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 import { CommentsSection } from "@/components/comments/comments-section";
+import { SocialProofBadge } from "@/components/social/social-proof-badge";
+import type { SocialProofDisplay } from "@/features/social-proof/rules";
+import { toggleCollectionLikeAction } from "@/features/collections/actions";
 
 export interface CollectionClientProps {
   collection: CollectionDetail;
@@ -62,12 +66,14 @@ export interface CollectionClientProps {
     role?: string;
     isSuspended?: boolean;
   } | null;
+  socialProof?: SocialProofDisplay | null;
 }
 
 export function CollectionClient({
   collection,
   currentUserId,
   currentUser,
+  socialProof,
 }: CollectionClientProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -75,6 +81,48 @@ export function CollectionClient({
   const isAdmin = currentUser?.role === "admin";
 
   const [items, setItems] = React.useState(collection.items);
+  const [isLiked, setIsLiked] = React.useState(
+    Boolean(collection.viewerHasLiked)
+  );
+  const [likeCount, setLikeCount] = React.useState(collection.likeCount ?? 0);
+  const [isLiking, setIsLiking] = React.useState(false);
+
+  const handleToggleLike = async () => {
+    if (!currentUserId) {
+      router.push(`/login?next=/collections/${collection.id}`);
+      return;
+    }
+    if (isLiking) return;
+    const nextLiked = !isLiked;
+    setIsLiked(nextLiked);
+    setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
+    setIsLiking(true);
+
+    try {
+      const res = await toggleCollectionLikeAction({
+        collectionId: collection.id,
+      });
+      if (res.success && res.data) {
+        setIsLiked(res.data.liked);
+        setLikeCount(res.data.likeCount);
+      } else {
+        setIsLiked(!nextLiked);
+        setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+        toast({
+          title: "Action Failed",
+          description: res.error || "Failed to update like.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setIsLiked(!nextLiked);
+      setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+      toast({ title: "Network error", type: "danger" });
+    } finally {
+      setIsLiking(false);
+    }
+  };
+
   const [isSharing, setIsSharing] = React.useState(false);
   const [shareSuccess, setShareSuccess] = React.useState(false);
   const [shareError, setShareError] = React.useState<string | null>(null);
@@ -373,53 +421,82 @@ export function CollectionClient({
                   {collection.owner.displayName || collection.owner.username}
                 </span>
               </Link>
+
+              {/* Social Proof for Collection */}
+              {socialProof && (
+                <div className="pt-2">
+                  <SocialProofBadge proof={socialProof} />
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Owner Actions */}
-          {isOwner && (
-            <div className="flex flex-wrap items-center gap-2">
-              {collection.isPublic && items.length > 0 && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleShareToFeed}
-                  disabled={isSharing || shareSuccess}
-                  className="shadow-sm"
-                >
-                  {isSharing ? (
-                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  ) : shareSuccess ? (
-                    <Check className="mr-1.5 h-3.5 w-3.5" />
-                  ) : (
-                    <Share2 className="mr-1.5 h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {shareSuccess ? "Shared to Feed!" : "Share to Feed"}
-                  </span>
-                </Button>
+          {/* Action Buttons: Like, Share, Edit */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={isLiked ? "destructive" : "outline"}
+              size="sm"
+              onClick={handleToggleLike}
+              disabled={isLiking}
+              aria-label={isLiked ? "Unlike collection" : "Like collection"}
+              className={cn(
+                "min-h-[36px] gap-1.5 rounded-full text-xs font-semibold",
+                isLiked && "border-rose bg-rose text-white"
               )}
+            >
+              <Heart
+                className={cn(
+                  "h-3.5 w-3.5",
+                  isLiked && "fill-current text-white"
+                )}
+              />
+              <span>{likeCount}</span>
+            </Button>
 
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowEditDialog(true)}
-                className="bg-surface-2 border-border"
-              >
-                <Edit2 className="mr-1.5 h-3.5 w-3.5" />
-                <span>Edit</span>
-              </Button>
+            {isOwner && (
+              <>
+                {collection.isPublic && items.length > 0 && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={handleShareToFeed}
+                    disabled={isSharing || shareSuccess}
+                    className="shadow-sm"
+                  >
+                    {isSharing ? (
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    ) : shareSuccess ? (
+                      <Check className="mr-1.5 h-3.5 w-3.5" />
+                    ) : (
+                      <Share2 className="mr-1.5 h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {shareSuccess ? "Shared to Feed!" : "Share to Feed"}
+                    </span>
+                  </Button>
+                )}
 
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowDeleteDialog(true)}
-                className="hover:border-danger/40 hover:text-danger bg-surface-2 border-border"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowEditDialog(true)}
+                  className="bg-surface-2 border-border"
+                >
+                  <Edit2 className="mr-1.5 h-3.5 w-3.5" />
+                  <span>Edit</span>
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowDeleteDialog(true)}
+                  className="hover:border-danger/40 hover:text-danger bg-surface-2 border-border"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Admin Directory Controls Toolbar */}

@@ -953,6 +953,43 @@ Public directory for discovering community-curated collections of anime, manga, 
 
 ---
 
+## 19. Social Proof: "Liked by people you follow"
+
+Server-rendered social proof display surfacing likes and favorites from accounts the viewer follows across all discovery and feed surfaces.
+
+- **Storage & Actions**:
+  - **Title Favorites (`title_favorites`)**: Composite PK `(user_id, title_id)` tracking user favorites. Toggled via `toggleTitleFavoriteAction` with auth and suspension verification.
+  - **Collection Likes (`collection_likes`)**: Composite PK `(user_id, collection_id)` tracking collection likes. Toggled via `toggleCollectionLikeAction` with auth, suspension, and collection visibility checks. Atomically maintains `collections.like_count` via SQL increment/decrement expressions.
+  - **Collection Like Notifications**: Generates a `collection_like` notification to the collection owner with deduplication on `(recipient_id, actor_id, collection_id)`. Suppressed if self-like or if either user has blocked the other.
+- **Privacy Controls**:
+  - `profiles.share_likes_with_followers`: Boolean column (default `true`) allowing users to opt out of broadcasting their likes and favorites to followers. Toggleable in `/settings` under the Privacy tab.
+- **Global Kill Switch**:
+  - `social_proof_enabled`: Admin setting stored in `app_settings` (`{"enabled": boolean}`). Toggleable in `/admin` dashboard. When disabled or in error states, queries gracefully short-circuit to empty maps with zero visible UI impact.
+- **Batch Query Architecture (`getBatchSocialProof`)**:
+  - Single batched SQL query per surface (`title_favorites`, `collection_likes`, `review_likes`, `post_likes`) per page load, avoiding all N+1 overhead.
+  - Returns `Record<targetId, SocialProofDisplay>`.
+  - Invariants strictly enforced:
+    1. Viewer must follow the liker with `status = 'accepted'`.
+    2. Liker must not be suspended (`is_suspended = false`).
+    3. Liker must have `share_likes_with_followers = true`.
+    4. Private profile likers are only eligible if the viewer is an accepted follower.
+    5. Viewer is never included in their own social proof (no self-attribution).
+    6. Excluded if any bidirectional block exists between viewer and liker.
+- **Display Component (`SocialProofBadge`)**:
+  - Stack of up to 3 miniature avatars with deterministic colors and high contrast borders.
+  - Accessible label adhering strictly to:
+    - 1 follower: "Liked by @a" / "Favorited by @a"
+    - 2 followers: "Liked by @a and @b"
+    - 3 followers: "Liked by @a, @b and @c"
+    - 4+ followers: "Liked by @a, @b and N others you follow"
+  - Interactive profile links linking directly to `/u/{username}`.
+  - Embedded seamlessly across:
+    - `/title/[slug]` (Title favorites & review cards)
+    - `/collections` directory cards & `/collections/[id]` detail page
+    - Kanongram feed post cards (`PostCardShell` across review, collection share, verdict share, text post, and badge)
+
+---
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

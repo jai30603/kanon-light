@@ -3,6 +3,7 @@ import { getAdminStatsAction } from "@/features/admin/stats";
 import { getAppSetting } from "@/features/admin/settings";
 import { CommentsFeatureSwitch } from "./comments-feature-switch";
 import { CollectionsDirectoryFeatureSwitch } from "./collections-directory-feature-switch";
+import { SocialProofFeatureSwitch } from "./social-proof-feature-switch";
 import { Card } from "@/components/ui/card";
 import {
   Users,
@@ -18,13 +19,19 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const [statsRes, commentsSettingRes, collectionsDirRes] = await Promise.all([
-    getAdminStatsAction(),
-    getAppSetting<{ enabled: boolean }>("comments_enabled", { enabled: true }),
-    getAppSetting<{ enabled: boolean }>("collections_directory_enabled", {
-      enabled: true,
-    }),
-  ]);
+  const [statsRes, commentsSettingRes, collectionsDirRes, socialProofRes] =
+    await Promise.all([
+      getAdminStatsAction(),
+      getAppSetting<{ enabled: boolean }>("comments_enabled", {
+        enabled: true,
+      }),
+      getAppSetting<{ enabled: boolean }>("collections_directory_enabled", {
+        enabled: true,
+      }),
+      getAppSetting<{ enabled: boolean }>("social_proof_enabled", {
+        enabled: true,
+      }),
+    ]);
 
   const stats = statsRes.data || {
     totalUsers: 0,
@@ -38,6 +45,7 @@ export default async function AdminDashboardPage() {
 
   const commentsEnabled = commentsSettingRes.value.enabled;
   const collectionsDirEnabled = collectionsDirRes.value.enabled;
+  const socialProofEnabled = socialProofRes.value.enabled;
 
   return (
     <div className="space-y-6">
@@ -56,6 +64,7 @@ export default async function AdminDashboardPage() {
         <CollectionsDirectoryFeatureSwitch
           initialEnabled={collectionsDirEnabled}
         />
+        <SocialProofFeatureSwitch initialEnabled={socialProofEnabled} />
       </div>
 
       {/* Metrics Grid */}

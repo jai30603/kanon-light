@@ -2,6 +2,7 @@ import * as React from "react";
 import { Metadata } from "next";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getCollectionsDirectory } from "@/features/collections/queries";
+import { getBatchSocialProof } from "@/features/social-proof/queries";
 import { DirectoryClient } from "@/components/collections/directory-client";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FolderHeart, AlertTriangle } from "lucide-react";
@@ -80,6 +81,20 @@ export default async function CollectionsDirectoryPage({
     );
   }
 
+  const allColIds = Array.from(
+    new Set([
+      ...directoryRes.collections.map((c) => c.id),
+      ...directoryRes.featuredCollections.map((c) => c.id),
+    ])
+  );
+
+  const socialProofMap = await getBatchSocialProof({
+    surface: "collection_likes",
+    targetIds: allColIds,
+    viewerId: session?.user.id,
+    verb: "Liked",
+  });
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <DirectoryClient
@@ -92,6 +107,7 @@ export default async function CollectionsDirectoryPage({
         initialQuery={q || ""}
         initialMediaType={mediaType}
         initialSort={sort}
+        socialProofMap={socialProofMap}
       />
     </div>
   );

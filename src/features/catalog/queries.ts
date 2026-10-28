@@ -826,3 +826,28 @@ export async function listNewReleaseTrailers(
   const relationsMap = await fetchTitleRelations(titleIds);
   return rows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
 }
+
+/**
+ * Returns whether a user has favorited a specific title.
+ */
+export async function getUserTitleFavorite(
+  titleId: string,
+  userId?: string | null
+): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const [row] = await db
+      .select({ id: schema.titleFavorites.id })
+      .from(schema.titleFavorites)
+      .where(
+        and(
+          eq(schema.titleFavorites.titleId, titleId),
+          eq(schema.titleFavorites.userId, userId)
+        )
+      )
+      .limit(1);
+    return Boolean(row);
+  } catch {
+    return false;
+  }
+}

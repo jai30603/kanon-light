@@ -47,6 +47,9 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
 
   // Privacy tab state
   const [isPrivate, setIsPrivate] = React.useState(user.isPrivate ?? false);
+  const [shareLikesWithFollowers, setShareLikesWithFollowers] = React.useState(
+    user.shareLikesWithFollowers ?? true
+  );
   const [privacyPending, setPrivacyPending] = React.useState(false);
 
   // Email change state
@@ -126,6 +129,43 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
       }
     } catch {
       setIsPrivate(!newPrivacyState);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        type: "danger",
+      });
+    } finally {
+      setPrivacyPending(false);
+    }
+  }
+
+  // Handle Share Likes Toggle
+  async function handleUpdateShareLikes(newState: boolean) {
+    setShareLikesWithFollowers(newState);
+    setPrivacyPending(true);
+
+    const formData = new FormData();
+    formData.set("shareLikesWithFollowers", String(newState));
+
+    try {
+      const res = await updatePrivacyAction(null, formData);
+      if (res.success) {
+        toast({
+          title: "Privacy Updated",
+          description: "Your like sharing preference has been saved.",
+          type: "success",
+        });
+        router.refresh();
+      } else {
+        setShareLikesWithFollowers(!newState);
+        toast({
+          title: "Update Failed",
+          description: res.error || "Failed to update preference.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setShareLikesWithFollowers(!newState);
       toast({
         title: "Error",
         description: "An unexpected error occurred.",
@@ -624,6 +664,32 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
                 />
                 <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
               </label>
+            </div>
+
+            <div className="border-border border-t pt-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <h2 className="text-text text-sm font-semibold">
+                    Share Likes & Favorites with Followers
+                  </h2>
+                  <p className="text-text-secondary max-w-md text-xs">
+                    Allow people you follow to see when you&apos;ve liked or
+                    favorited titles, reviews, collections, and feed posts. If
+                    turned off, your likes will never appear in their
+                    &ldquo;Liked by people you follow&rdquo; recommendations.
+                  </p>
+                </div>
+                <label className="relative inline-flex cursor-pointer items-center select-none">
+                  <input
+                    type="checkbox"
+                    checked={shareLikesWithFollowers}
+                    disabled={privacyPending}
+                    onChange={(e) => handleUpdateShareLikes(e.target.checked)}
+                    className="peer sr-only"
+                  />
+                  <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+                </label>
+              </div>
             </div>
           </div>
         </TabsContent>

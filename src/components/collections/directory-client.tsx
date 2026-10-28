@@ -19,6 +19,7 @@ import type {
   DirectoryCollectionCard,
   DirectorySort,
 } from "@/features/collections/queries";
+import type { SocialProofDisplay } from "@/features/social-proof/rules";
 import type { MediaType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +32,7 @@ export interface DirectoryClientProps {
   initialQuery?: string;
   initialMediaType?: MediaType;
   initialSort?: DirectorySort;
+  socialProofMap?: Record<string, SocialProofDisplay>;
 }
 
 const MEDIA_TYPES: Array<{ value: MediaType | "all"; label: string }> = [
@@ -56,6 +58,7 @@ export function DirectoryClient({
   initialQuery = "",
   initialMediaType,
   initialSort = "newest",
+  socialProofMap,
 }: DirectoryClientProps) {
   const router = useRouter();
 
@@ -281,6 +284,7 @@ export function DirectoryClient({
                 collection={col}
                 currentUserId={currentUserId}
                 isFeatured
+                socialProof={socialProofMap?.[col.id]}
               />
             ))}
           </div>
@@ -328,6 +332,7 @@ export function DirectoryClient({
                 key={col.id}
                 collection={col}
                 currentUserId={currentUserId}
+                socialProof={socialProofMap?.[col.id]}
               />
             ))}
           </div>

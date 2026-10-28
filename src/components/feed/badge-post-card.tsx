@@ -53,6 +53,7 @@ export function BadgePostCard({
       author={post.author}
       createdAt={post.createdAt}
       postType="badge"
+      socialProof={post.socialProof}
       footerExtra={
         <LikeButton
           hasLiked={hasLiked}

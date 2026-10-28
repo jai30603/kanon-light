@@ -165,6 +165,7 @@ export function VerdictSharePostCard({
       createdAt={post.createdAt}
       postType="verdict_share"
       footerExtra={footerExtra}
+      socialProof={post.socialProof}
       footerCta={{
         label: "Explore Title & Rate",
         href: `/title/${verdictShare.titleSlug}`,

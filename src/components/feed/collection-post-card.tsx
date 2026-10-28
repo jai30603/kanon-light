@@ -163,6 +163,7 @@ export function CollectionPostCard({
       createdAt={post.createdAt}
       postType="collection_share"
       footerExtra={footerExtra}
+      socialProof={post.socialProof}
       footerCta={{
         label: "View Full Collection",
         href: `/collections/${collection.id}`,

@@ -92,6 +92,7 @@ export interface SessionUser {
   initials: string;
   avatarColor: string;
   isPrivate?: boolean;
+  shareLikesWithFollowers?: boolean;
   role?: string;
 }
 

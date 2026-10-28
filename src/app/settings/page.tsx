@@ -26,6 +26,7 @@ export default async function SettingsPage() {
       .toUpperCase(),
     avatarColor: session.profile.avatarColor,
     isPrivate: session.profile.isPrivate,
+    shareLikesWithFollowers: session.profile.shareLikesWithFollowers,
     role: session.profile.role,
   };
 

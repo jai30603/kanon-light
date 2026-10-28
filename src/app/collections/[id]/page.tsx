@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getCollectionDetail } from "@/features/collections/queries";
+import { getBatchSocialProof } from "@/features/social-proof/queries";
 import { CollectionClient } from "./collection-client";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,14 @@ export default async function CollectionPage({ params }: PageProps) {
     notFound();
   }
 
+  const socialProofMap = await getBatchSocialProof({
+    surface: "collection_likes",
+    targetIds: [collection.id],
+    viewerId: session?.user.id,
+    verb: "Liked",
+  });
+  const socialProof = socialProofMap[collection.id] || null;
+
   const currentUser = session
     ? {
         id: session.user.id,
@@ -56,6 +65,7 @@ export default async function CollectionPage({ params }: PageProps) {
         collection={collection}
         currentUserId={session?.user.id || null}
         currentUser={currentUser}
+        socialProof={socialProof}
       />
     </div>
   );

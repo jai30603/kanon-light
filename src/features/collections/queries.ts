@@ -57,6 +57,8 @@ export interface CollectionItemDetail {
 
 export interface CollectionDetail extends CollectionSummary {
   items: CollectionItemDetail[];
+  viewerHasLiked?: boolean;
+  likeCount?: number;
 }
 
 /**
@@ -174,6 +176,7 @@ export async function getCollectionDetail(
       isPublic: schema.collections.isPublic,
       coverTitleId: schema.collections.coverTitleId,
       coverTitleSlug: schema.titles.slug,
+      likeCount: schema.collections.likeCount,
       commentCount: schema.collections.commentCount,
       commentsDisabled: schema.collections.commentsDisabled,
       commentsAdminLocked: schema.collections.commentsAdminLocked,
@@ -253,6 +256,21 @@ export async function getCollectionDetail(
     },
   }));
 
+  let viewerHasLiked = false;
+  if (viewerId) {
+    const [likeRow] = await db
+      .select({ id: schema.collectionLikes.id })
+      .from(schema.collectionLikes)
+      .where(
+        and(
+          eq(schema.collectionLikes.collectionId, collectionId),
+          eq(schema.collectionLikes.userId, viewerId)
+        )
+      )
+      .limit(1);
+    viewerHasLiked = Boolean(likeRow);
+  }
+
   return {
     id: col.id,
     userId: col.userId,
@@ -262,6 +280,8 @@ export async function getCollectionDetail(
     coverTitleId: col.coverTitleId,
     coverTitleSlug: col.coverTitleSlug,
     itemCount: items.length,
+    likeCount: col.likeCount ?? 0,
+    viewerHasLiked,
     commentCount: col.commentCount ?? 0,
     commentsDisabled: col.commentsDisabled ?? false,
     commentsAdminLocked: col.commentsAdminLocked ?? false,
@@ -433,7 +453,9 @@ export interface DirectoryCollectionCard {
   name: string;
   description: string | null;
   itemCount: number;
+  likeCount: number;
   commentCount: number;
+  viewerHasLiked?: boolean;
   featuredAt: Date | null;
   createdAt: Date;
   owner: {
@@ -623,6 +645,7 @@ export async function getCollectionsDirectory(
       userId: schema.collections.userId,
       name: schema.collections.name,
       description: schema.collections.description,
+      likeCount: schema.collections.likeCount,
       commentCount: schema.collections.commentCount,
       featuredAt: schema.collections.featuredAt,
       createdAt: schema.collections.createdAt,
@@ -659,6 +682,7 @@ export async function getCollectionsDirectory(
         userId: schema.collections.userId,
         name: schema.collections.name,
         description: schema.collections.description,
+        likeCount: schema.collections.likeCount,
         commentCount: schema.collections.commentCount,
         featuredAt: schema.collections.featuredAt,
         createdAt: schema.collections.createdAt,
@@ -775,6 +799,23 @@ export async function getCollectionsDirectory(
     }
   }
 
+  // Batch fetch liked status if viewer is logged in
+  const viewerLikedSet = new Set<string>();
+  if (viewerId && allColIds.length > 0) {
+    const likedRows = await db
+      .select({ collectionId: schema.collectionLikes.collectionId })
+      .from(schema.collectionLikes)
+      .where(
+        and(
+          eq(schema.collectionLikes.userId, viewerId),
+          inArray(schema.collectionLikes.collectionId, allColIds)
+        )
+      );
+    for (const l of likedRows) {
+      viewerLikedSet.add(l.collectionId);
+    }
+  }
+
   const mapToCard = (
     r: (typeof listRows)[number]
   ): DirectoryCollectionCard => ({
@@ -783,7 +824,9 @@ export async function getCollectionsDirectory(
     name: r.name,
     description: r.description,
     itemCount: Number(r.itemCount || 0),
+    likeCount: r.likeCount || 0,
     commentCount: r.commentCount || 0,
+    viewerHasLiked: viewerLikedSet.has(r.id),
     featuredAt: r.featuredAt,
     createdAt: r.createdAt,
     owner: {

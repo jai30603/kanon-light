@@ -30,6 +30,9 @@ import {
   deleteReviewAction,
   toggleReviewLikeAction,
 } from "@/features/reviews/actions";
+import { toggleTitleFavoriteAction } from "@/features/catalog/actions";
+import { SocialProofBadge } from "@/components/social/social-proof-badge";
+import type { SocialProofDisplay } from "@/features/social-proof/rules";
 import type { VerdictSummary } from "@/features/ratings/queries";
 import {
   Heart,
@@ -82,6 +85,9 @@ export interface TitleClientViewProps {
   relatedTitles: Title[];
   initialUserCollections?: UserCollectionItem[];
   featuredInCollections?: PublicFeaturedCollection[];
+  initialIsFavorite?: boolean;
+  titleSocialProof?: SocialProofDisplay | null;
+  reviewsSocialProof?: Record<string, SocialProofDisplay>;
 }
 
 const subscribeToReducedMotion = (callback: () => void) => {
@@ -108,6 +114,9 @@ export function TitleClientView({
   relatedTitles,
   initialUserCollections = [],
   featuredInCollections = [],
+  initialIsFavorite = false,
+  titleSocialProof = null,
+  reviewsSocialProof = {},
 }: TitleClientViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -127,7 +136,49 @@ export function TitleClientView({
   );
   const [libraryStatus, setLibraryStatus] =
     React.useState<LibraryStatus | null>(initialLibraryStatus);
-  const [isFavorite, setIsFavorite] = React.useState(false);
+  const [isFavorite, setIsFavorite] = React.useState(
+    Boolean(initialIsFavorite)
+  );
+  const [isTogglingFavorite, setIsTogglingFavorite] = React.useState(false);
+
+  const handleToggleFavorite = async () => {
+    if (!currentUser) {
+      router.push(`/login?next=/title/${title.slug}`);
+      return;
+    }
+    if (isTogglingFavorite) return;
+    const nextFav = !isFavorite;
+    setIsFavorite(nextFav);
+    setIsTogglingFavorite(true);
+
+    try {
+      const res = await toggleTitleFavoriteAction({ titleId: title.id });
+      if (res.success && res.data) {
+        setIsFavorite(res.data.isFavorite);
+        toast({
+          title: res.data.isFavorite
+            ? "Added to Favorites"
+            : "Removed from Favorites",
+          description: res.data.isFavorite
+            ? `"${title.title}" added to your favorites.`
+            : `"${title.title}" removed from your favorites.`,
+          type: "success",
+        });
+      } else {
+        setIsFavorite(!nextFav);
+        toast({
+          title: "Action Failed",
+          description: res.error || "Failed to update favorite.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setIsFavorite(!nextFav);
+      toast({ title: "Network error", type: "danger" });
+    } finally {
+      setIsTogglingFavorite(false);
+    }
+  };
   const [isShareOpen, setIsShareOpen] = React.useState(false);
   const [reviews, setReviews] =
     React.useState<Array<Review & { isLikedByViewer?: boolean }>>(
@@ -606,7 +657,8 @@ export function TitleClientView({
                   type="button"
                   variant={isFavorite ? "destructive" : "outline"}
                   size="default"
-                  onClick={() => setIsFavorite(!isFavorite)}
+                  onClick={handleToggleFavorite}
+                  disabled={isTogglingFavorite}
                   aria-label={
                     isFavorite ? "Remove from favorites" : "Add to favorites"
                   }
@@ -636,6 +688,13 @@ export function TitleClientView({
                   <span>Share</span>
                 </Button>
               </div>
+
+              {/* Title Favorites Social Proof Badge */}
+              {titleSocialProof && (
+                <div className="pt-2">
+                  <SocialProofBadge proof={titleSocialProof} verb="Favorited" />
+                </div>
+              )}
 
               {/* Add to Collection Modal */}
               <AddToCollectionDialog
@@ -908,6 +967,7 @@ export function TitleClientView({
                       key={rev.id}
                       review={rev}
                       currentUser={currentUser}
+                      socialProof={reviewsSocialProof?.[rev.id]}
                       isOwner={Boolean(
                         currentUser && currentUser.username === rev.username
                       )}

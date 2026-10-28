@@ -181,6 +181,7 @@ export function TextPostCard({
       createdAt={post.createdAt}
       postType="text_post"
       footerExtra={footerExtra}
+      socialProof={post.socialProof}
     >
       <p className="text-text text-sm leading-relaxed whitespace-pre-wrap sm:text-base">
         {textPost?.body}

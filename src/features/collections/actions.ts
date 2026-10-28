@@ -20,7 +20,8 @@ import {
   type GetCollectionsDirectoryResult,
 } from "./queries";
 import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
-import { eq, and, max, gt } from "drizzle-orm";
+import { eq, and, or, sql, max, gt } from "drizzle-orm";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
 export interface ActionResponse<T = unknown> {
@@ -677,5 +678,166 @@ export async function loadCollectionsDirectoryAction(
       success: false,
       error: "Failed to load directory collections.",
     };
+  }
+}
+
+export const toggleCollectionLikeSchema = z.object({
+  collectionId: z.string().uuid(),
+});
+
+/**
+ * Server action to toggle a like on a collection.
+ * Enforces authentication, suspension check, and visibility.
+ * Dispatches collection_like notification to the owner if not self and not blocked.
+ */
+export async function toggleCollectionLikeAction(
+  input: unknown
+): Promise<ActionResponse<{ liked: boolean; likeCount: number }>> {
+  try {
+    const session = await getCurrentUser();
+    if (!session) {
+      return {
+        success: false,
+        error: "Authentication required to like collections.",
+      };
+    }
+
+    const canPerform = await assertCanPerformAction(session.user.id);
+    if (!canPerform.allowed) {
+      return { success: false, error: canPerform.error };
+    }
+
+    const parseResult = toggleCollectionLikeSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid collection ID.",
+      };
+    }
+
+    const { collectionId } = parseResult.data;
+
+    // Check collection exists and is visible
+    const [collection] = await db
+      .select({
+        id: schema.collections.id,
+        userId: schema.collections.userId,
+        isPublic: schema.collections.isPublic,
+        likeCount: schema.collections.likeCount,
+      })
+      .from(schema.collections)
+      .where(eq(schema.collections.id, collectionId))
+      .limit(1);
+
+    if (!collection) {
+      return { success: false, error: "Collection not found." };
+    }
+
+    if (!collection.isPublic && collection.userId !== session.user.id) {
+      const callerIsAdmin = await isAdmin(session.user.id);
+      if (!callerIsAdmin) {
+        return { success: false, error: "Forbidden: Collection is private." };
+      }
+    }
+
+    // Check existing like
+    const [existing] = await db
+      .select({ id: schema.collectionLikes.id })
+      .from(schema.collectionLikes)
+      .where(
+        and(
+          eq(schema.collectionLikes.collectionId, collectionId),
+          eq(schema.collectionLikes.userId, session.user.id)
+        )
+      )
+      .limit(1);
+
+    let liked: boolean;
+    let nextCount: number;
+
+    if (existing) {
+      // Unlike
+      await db
+        .delete(schema.collectionLikes)
+        .where(eq(schema.collectionLikes.id, existing.id));
+
+      await db
+        .update(schema.collections)
+        .set({
+          likeCount: sql`GREATEST(0, ${schema.collections.likeCount} - 1)`,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.collections.id, collectionId));
+
+      liked = false;
+      nextCount = Math.max(0, (collection.likeCount ?? 1) - 1);
+    } else {
+      // Like
+      await db
+        .insert(schema.collectionLikes)
+        .values({
+          collectionId,
+          userId: session.user.id,
+        })
+        .onConflictDoNothing();
+
+      await db
+        .update(schema.collections)
+        .set({
+          likeCount: sql`${schema.collections.likeCount} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.collections.id, collectionId));
+
+      liked = true;
+      nextCount = (collection.likeCount ?? 0) + 1;
+
+      // Notify collection owner if not self and not blocked
+      if (collection.userId !== session.user.id) {
+        try {
+          const [isBlocked] = await db
+            .select({ id: schema.blocks.id })
+            .from(schema.blocks)
+            .where(
+              or(
+                and(
+                  eq(schema.blocks.blockerId, session.user.id),
+                  eq(schema.blocks.blockedId, collection.userId)
+                ),
+                and(
+                  eq(schema.blocks.blockerId, collection.userId),
+                  eq(schema.blocks.blockedId, session.user.id)
+                )
+              )
+            )
+            .limit(1);
+
+          if (!isBlocked) {
+            await db
+              .insert(schema.notifications)
+              .values({
+                recipientId: collection.userId,
+                actorId: session.user.id,
+                type: "collection_like",
+                collectionId: collection.id,
+              })
+              .onConflictDoNothing();
+          }
+        } catch (notifErr) {
+          console.error(
+            "Failed to dispatch collection_like notification:",
+            notifErr
+          );
+        }
+      }
+    }
+
+    revalidatePath(`/collections/${collectionId}`);
+    revalidatePath("/collections");
+
+    return { success: true, data: { liked, likeCount: nextCount } };
+  } catch (err) {
+    console.error("toggleCollectionLikeAction error:", err);
+    return { success: false, error: "Failed to update like status." };
   }
 }

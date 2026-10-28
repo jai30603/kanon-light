@@ -4,7 +4,9 @@ import {
   getTitleBySlug,
   getRelatedTitles,
   isDevUnpublishedMode,
+  getUserTitleFavorite,
 } from "@/features/catalog/queries";
+import { getBatchSocialProof } from "@/features/social-proof/queries";
 import {
   getUserRating,
   getTitleVerdictSummary,
@@ -109,6 +111,8 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     reviewsResult,
     userCollections,
     featuredCollections,
+    initialIsFavorite,
+    titleSocialProofMap,
   ] = await Promise.all([
     getRelatedTitles(title.id, 6),
     getUserRating(title.id, session?.user.id),
@@ -122,7 +126,16 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
       ? getUserCollectionsForTitle(session.user.id, title.id)
       : Promise.resolve([]),
     getPublicCollectionsFeaturingTitle(title.id, 5),
+    getUserTitleFavorite(title.id, session?.user.id),
+    getBatchSocialProof({
+      surface: "title_favorites",
+      targetIds: [title.id],
+      viewerId: session?.user.id,
+      verb: "Favorited",
+    }),
   ]);
+
+  const titleSocialProof = titleSocialProofMap[title.id] || null;
 
   let initialReviews = reviewsResult.items;
   if (targetReviewId && !initialReviews.some((r) => r.id === targetReviewId)) {
@@ -133,6 +146,14 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
       initialReviews = [singleReview, ...initialReviews];
     }
   }
+
+  const reviewIds = initialReviews.map((r) => r.id);
+  const reviewsSocialProof = await getBatchSocialProof({
+    surface: "review_likes",
+    targetIds: reviewIds,
+    viewerId: session?.user.id,
+    verb: "Liked",
+  });
 
   return (
     <div className="flex flex-1 flex-col">
@@ -153,6 +174,9 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
         relatedTitles={related}
         initialUserCollections={userCollections}
         featuredInCollections={featuredCollections}
+        initialIsFavorite={initialIsFavorite}
+        titleSocialProof={titleSocialProof}
+        reviewsSocialProof={reviewsSocialProof}
       />
     </div>
   );

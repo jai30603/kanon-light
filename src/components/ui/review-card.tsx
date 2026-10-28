@@ -12,6 +12,8 @@ import { ReportDialog } from "@/components/reports/report-dialog";
 import { useToast } from "@/components/ui/toast";
 import { CommentsSection } from "@/components/comments/comments-section";
 import { validateDeepLinkParam } from "@/lib/validation/deep-links";
+import { SocialProofBadge } from "@/components/social/social-proof-badge";
+import type { SocialProofDisplay } from "@/features/social-proof/rules";
 
 export interface ReviewCardProps {
   review: Review & { isLikedByViewer?: boolean };
@@ -29,6 +31,7 @@ export interface ReviewCardProps {
   onToggleLike?: (reviewId: string) => Promise<void> | void;
   onLike?: () => Promise<void> | void;
   onDelete?: () => Promise<void> | void;
+  socialProof?: SocialProofDisplay | null;
 }
 
 export function ReviewCard({
@@ -40,6 +43,7 @@ export function ReviewCard({
   onToggleLike,
   onLike,
   onDelete,
+  socialProof,
 }: ReviewCardProps) {
   const { toast } = useToast();
   const [isSpoilerHidden, setIsSpoilerHidden] = React.useState(
@@ -245,6 +249,13 @@ export function ReviewCard({
           )}
         </div>
       </div>
+
+      {/* Social Proof Badge */}
+      {socialProof && (
+        <div className="border-border/40 border-t pt-2">
+          <SocialProofBadge proof={socialProof} />
+        </div>
+      )}
 
       {/* Expandable Comments Section */}
       <CommentsSection

@@ -4,6 +4,8 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, or, desc, sql, inArray } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
+import { getBatchSocialProof } from "@/features/social-proof/queries";
+import type { SocialProofDisplay } from "@/features/social-proof/rules";
 
 export interface FeedAuthor {
   id: string;
@@ -92,6 +94,7 @@ export interface FeedPost {
   badge?: BadgeFeedPayload;
   verdictShare?: VerdictShareFeedPayload;
   textPost?: TextPostFeedPayload;
+  socialProof?: SocialProofDisplay | null;
 }
 
 export interface FeedResult {
@@ -572,6 +575,43 @@ export async function getGlobalFeed(options: {
           viewerHasLiked: userPostLikes.has(raw.id),
         },
       });
+    }
+  }
+
+  // 6. Batch resolve social proof for feed posts if viewer is authenticated
+  if (viewerId && posts.length > 0) {
+    const reviewIdsForProof = posts
+      .filter((p) => p.postType === "review" && p.review?.id)
+      .map((p) => p.review!.id);
+    const postIdsForProof = posts
+      .filter((p) => p.postType !== "review")
+      .map((p) => p.id);
+
+    const [reviewProofMap, postProofMap] = await Promise.all([
+      reviewIdsForProof.length > 0
+        ? getBatchSocialProof({
+            surface: "review_likes",
+            targetIds: reviewIdsForProof,
+            viewerId,
+            verb: "Liked",
+          })
+        : Promise.resolve({} as Record<string, SocialProofDisplay>),
+      postIdsForProof.length > 0
+        ? getBatchSocialProof({
+            surface: "post_likes",
+            targetIds: postIdsForProof,
+            viewerId,
+            verb: "Liked",
+          })
+        : Promise.resolve({} as Record<string, SocialProofDisplay>),
+    ]);
+
+    for (const post of posts) {
+      if (post.postType === "review" && post.review) {
+        post.socialProof = reviewProofMap[post.review.id] || null;
+      } else {
+        post.socialProof = postProofMap[post.id] || null;
+      }
     }
   }
 

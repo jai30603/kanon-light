@@ -156,6 +156,7 @@ export function ReviewPostCard({
       createdAt={post.createdAt}
       postType="review"
       footerExtra={likeButton}
+      socialProof={post.socialProof}
       footerCta={{
         label: "Explore Title & Rate",
         href: `/title/${review.titleSlug}`,

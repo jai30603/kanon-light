@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import { SharePostDialog } from "./share-post-dialog";
 import { ReportDialog } from "@/components/reports/report-dialog";
+import { SocialProofBadge } from "@/components/social/social-proof-badge";
+import type { SocialProofDisplay } from "@/features/social-proof/rules";
 
 export type FeedPostType =
   "review" | "verdict_share" | "collection_share" | "badge" | "text_post";
@@ -36,6 +38,7 @@ export interface PostCardShellProps {
     icon?: React.ReactNode;
   };
   footerExtra?: React.ReactNode;
+  socialProof?: SocialProofDisplay | null;
   children: React.ReactNode;
   className?: string;
 }
@@ -115,6 +118,7 @@ export function PostCardShell({
   postType,
   footerCta,
   footerExtra,
+  socialProof,
   children,
   className,
 }: PostCardShellProps) {
@@ -156,6 +160,12 @@ export function PostCardShell({
 
         {/* Type-Specific Content Slot */}
         <div>{children}</div>
+
+        {socialProof && (
+          <div className="pt-1">
+            <SocialProofBadge proof={socialProof} />
+          </div>
+        )}
 
         {/* Standardized Footer: Action Controls + Universal Share + Primary CTA */}
         {(footerExtra || footerCta || postId) && (
