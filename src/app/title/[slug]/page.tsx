@@ -14,6 +14,7 @@ import {
   getTitleReviews,
   getSingleTitleReview,
 } from "@/features/reviews/queries";
+import { validateDeepLinkParam } from "@/lib/validation/deep-links";
 import {
   getUserCollectionsForTitle,
   getPublicCollectionsFeaturingTitle,
@@ -27,7 +28,7 @@ export const revalidate = 0;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ review?: string }>;
+  searchParams?: Promise<{ review?: string | string[] }>;
 }
 
 export async function generateMetadata({
@@ -75,7 +76,8 @@ export async function generateMetadata({
 
 export default async function TitlePage({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  const { review: targetReviewId } = (await searchParams) || {};
+  const resolvedSearchParams = (await searchParams) || {};
+  const targetReviewId = validateDeepLinkParam(resolvedSearchParams.review);
   const result = await getTitleBySlug(slug);
 
   if (!result) {

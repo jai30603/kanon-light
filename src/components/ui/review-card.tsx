@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { useToast } from "@/components/ui/toast";
 import { CommentsSection } from "@/components/comments/comments-section";
+import { validateDeepLinkParam } from "@/lib/validation/deep-links";
 
 export interface ReviewCardProps {
   review: Review & { isLikedByViewer?: boolean };
@@ -49,7 +50,8 @@ export function ReviewCard({
   const [isReportOpen, setIsReportOpen] = React.useState(false);
 
   const searchParams = useSearchParams();
-  const isTargeted = searchParams?.get("review") === review.id;
+  const targetedReviewId = validateDeepLinkParam(searchParams?.get("review"));
+  const isTargeted = targetedReviewId === review.id;
 
   React.useEffect(() => {
     if (isTargeted) {

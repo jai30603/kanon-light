@@ -18,6 +18,7 @@ import {
   UserCheck,
   Heart,
   MessageSquare,
+  MessageSquarePlus,
   Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -172,6 +173,11 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
             notifications.map((n) => {
               const actorName =
                 n.actor?.displayName || n.actor?.username || "Someone";
+              const isMsgRequest =
+                n.type === "message" &&
+                Boolean(
+                  n.isMessageRequest || n.linkUrl?.includes("view=requests")
+                );
 
               return (
                 <div
@@ -199,8 +205,11 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                           "bg-rose text-white",
                         (n.type === "comment" ||
                           n.type === "reply" ||
-                          n.type === "message") &&
-                          "bg-cyan text-black"
+                          (n.type === "message" && !isMsgRequest)) &&
+                          "bg-cyan text-black",
+                        n.type === "message" &&
+                          isMsgRequest &&
+                          "bg-amber text-black"
                       )}
                     >
                       {n.type === "follow_request" && (
@@ -217,8 +226,11 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                       )}
                       {(n.type === "comment" ||
                         n.type === "reply" ||
-                        n.type === "message") && (
+                        (n.type === "message" && !isMsgRequest)) && (
                         <MessageSquare className="h-2.5 w-2.5" />
+                      )}
+                      {n.type === "message" && isMsgRequest && (
+                        <MessageSquarePlus className="h-2.5 w-2.5" />
                       )}
                     </div>
                   </div>
@@ -257,7 +269,13 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                       {n.type === "reply" && (
                         <span>replied to your comment.</span>
                       )}
-                      {n.type === "message" && <span>sent you a message.</span>}
+                      {n.type === "message" && (
+                        <span>
+                          {isMsgRequest
+                            ? "sent you a message request."
+                            : "sent you a message."}
+                        </span>
+                      )}
                     </p>
 
                     <span className="text-muted block font-mono text-[10px]">

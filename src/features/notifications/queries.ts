@@ -29,6 +29,7 @@ export interface NotificationItem {
   postId?: string | null;
   collectionId?: string | null;
   conversationId?: string | null;
+  isMessageRequest?: boolean;
   linkUrl?: string | null;
 }
 
@@ -247,6 +248,7 @@ export async function getNotifications(options: {
       postId: r.postId,
       conversationId: r.conversationId,
       collectionId: r.commentCollectionId ?? null,
+      isMessageRequest,
       linkUrl,
     };
   });

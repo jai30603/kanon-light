@@ -14,6 +14,7 @@ import {
   toggleCommentsDisabledAction,
 } from "@/features/comments/actions";
 import { resolveCommentSectionState } from "@/features/comments/ui-helpers";
+import { validateDeepLinkParam } from "@/lib/validation/deep-links";
 import { CommentComposer } from "./comment-composer";
 import { CommentCard } from "./comment-card";
 import {
@@ -58,7 +59,7 @@ export function CommentsSection({
 }: CommentsSectionProps) {
   const searchParams = useSearchParams();
   const shouldAutoOpen = autoOpen || searchParams?.get("comments") === "open";
-  const targetedCommentId = searchParams?.get("comment");
+  const targetedCommentId = validateDeepLinkParam(searchParams?.get("comment"));
 
   const [isOpen, setIsOpen] = React.useState(shouldAutoOpen);
   const [comments, setComments] = React.useState<CommentItem[]>([]);

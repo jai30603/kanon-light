@@ -36,16 +36,18 @@ import {
 import { listNews } from "@/features/news/queries";
 import { getSuggestedProfiles } from "@/features/follows/queries";
 import { isAdmin } from "@/features/admin/auth";
+import { validateDeepLinkParam } from "@/lib/validation/deep-links";
 
 export default async function KanongramPage({
   searchParams,
 }: KanongramPageProps) {
   const params = await searchParams;
   const session = await getCurrentUser();
+  const targetChatId = validateDeepLinkParam(params.chat);
   const initialTab =
     params.view === "requests"
       ? "chats"
-      : params.chat
+      : targetChatId
         ? "chats"
         : params.tab || "community";
   const initialSubTab = params.view === "requests" ? "requests" : "chats";
@@ -117,7 +119,7 @@ export default async function KanongramPage({
           initialNewsData={newsData}
           suggestedUsers={suggestedUsersData}
           isAdmin={isUserAnAdmin}
-          initialChatId={params.chat}
+          initialChatId={targetChatId}
           initialSubTab={initialSubTab}
         />
       </div>

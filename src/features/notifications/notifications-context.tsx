@@ -317,7 +317,7 @@ export function NotificationsProvider({
                   };
                   break;
 
-                case "message":
+                case "message": {
                   // Suppress toast if the incoming message belongs to the conversation currently open and visible in ChatHub
                   if (
                     latest.conversationId &&
@@ -325,8 +325,14 @@ export function NotificationsProvider({
                   ) {
                     return;
                   }
-                  toastTitle = "New Message";
-                  toastDesc = `${actorName} sent you a message.`;
+                  const isMsgRequest = Boolean(
+                    latest.isMessageRequest ||
+                    latest.linkUrl?.includes("view=requests")
+                  );
+                  toastTitle = isMsgRequest ? "Message Request" : "New Message";
+                  toastDesc = isMsgRequest
+                    ? `${actorName} sent you a message request.`
+                    : `${actorName} sent you a message.`;
                   onClick = () => {
                     if (latest.linkUrl) {
                       router.push(latest.linkUrl);
@@ -337,6 +343,7 @@ export function NotificationsProvider({
                     }
                   };
                   break;
+                }
               }
 
               toast({

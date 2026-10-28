@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
@@ -122,8 +123,15 @@ export async function startDirectConversationAction(
         body: firstMessage,
       });
 
-      dispatchMessageNotifications(convId, currentUserId).catch((err) => {
-        console.error("Failed to dispatch message notifications:", err);
+      after(async () => {
+        try {
+          await dispatchMessageNotifications(convId, currentUserId);
+        } catch (err) {
+          console.error(
+            `[dispatchMessageNotifications] after() callback failed for conversationId ${convId}:`,
+            err
+          );
+        }
       });
 
       return {
@@ -175,8 +183,15 @@ export async function startDirectConversationAction(
     body: firstMessage,
   });
 
-  dispatchMessageNotifications(newConv.id, currentUserId).catch((err) => {
-    console.error("Failed to dispatch message notifications:", err);
+  after(async () => {
+    try {
+      await dispatchMessageNotifications(newConv.id, currentUserId);
+    } catch (err) {
+      console.error(
+        `[dispatchMessageNotifications] after() callback failed for conversationId ${newConv.id}:`,
+        err
+      );
+    }
   });
 
   return {
@@ -700,9 +715,16 @@ export async function sendMessageAction(
     .set({ updatedAt: newMsg.createdAt })
     .where(eq(schema.conversations.id, conversationId));
 
-  // Dispatch notifications asynchronously so send response is not delayed
-  dispatchMessageNotifications(conversationId, currentUserId).catch((err) => {
-    console.error("Failed to dispatch message notifications:", err);
+  // Dispatch notifications asynchronously via after() so send response is not delayed
+  after(async () => {
+    try {
+      await dispatchMessageNotifications(conversationId, currentUserId);
+    } catch (err) {
+      console.error(
+        `[dispatchMessageNotifications] after() callback failed for conversationId ${conversationId}:`,
+        err
+      );
+    }
   });
 
   return {
@@ -818,16 +840,19 @@ async function dispatchMessageNotifications(
     await db.execute(sql`
       INSERT INTO ${schema.notifications} (recipient_id, actor_id, type, conversation_id)
       SELECT
-        cp.user_id,
+        ${schema.conversationParticipants.userId},
         ${senderId}::uuid,
         'message',
         ${conversationId}::uuid
-      FROM ${schema.conversationParticipants} cp
-      WHERE cp.conversation_id = ${conversationId}::uuid
+      FROM ${schema.conversationParticipants}
+      WHERE ${schema.conversationParticipants.conversationId} = ${conversationId}::uuid
         AND (${sql.join(matchBranches, sql` OR `)})
     `);
   } catch (err) {
-    console.error("Failed to dispatch message notifications:", err);
+    console.error(
+      `[dispatchMessageNotifications] Failed for conversationId ${conversationId}:`,
+      err
+    );
   }
 }
 
@@ -1189,8 +1214,15 @@ export async function sharePostToConversationAction(
     .set({ updatedAt: newMsg.createdAt })
     .where(eq(schema.conversations.id, conversationId));
 
-  dispatchMessageNotifications(conversationId, currentUserId).catch((err) => {
-    console.error("Failed to dispatch message notifications:", err);
+  after(async () => {
+    try {
+      await dispatchMessageNotifications(conversationId, currentUserId);
+    } catch (err) {
+      console.error(
+        `[dispatchMessageNotifications] after() callback failed for conversationId ${conversationId}:`,
+        err
+      );
+    }
   });
 
   return {
