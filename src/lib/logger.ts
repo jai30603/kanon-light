@@ -104,7 +104,7 @@ export const logger = {
   error(scopeOrErr: unknown, errOrDetails?: unknown, details?: unknown) {
     let scope: string;
     let err: unknown;
-    let extra = details;
+    const extra = details;
 
     if (errOrDetails !== undefined) {
       scope = typeof scopeOrErr === "string" ? scopeOrErr : "app";
@@ -133,7 +133,7 @@ export const logger = {
   warn(scopeOrMessage: unknown, messageOrDetails?: unknown, details?: unknown) {
     let scope: string;
     let msg: unknown;
-    let extra = details;
+    const extra = details;
 
     if (messageOrDetails !== undefined) {
       scope = typeof scopeOrMessage === "string" ? scopeOrMessage : "app";
@@ -158,7 +158,7 @@ export const logger = {
   info(scopeOrMessage: unknown, messageOrDetails?: unknown, details?: unknown) {
     let scope: string;
     let msg: unknown;
-    let extra = details;
+    const extra = details;
 
     if (messageOrDetails !== undefined) {
       scope = typeof scopeOrMessage === "string" ? scopeOrMessage : "app";
