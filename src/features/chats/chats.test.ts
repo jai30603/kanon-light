@@ -11,6 +11,7 @@ import {
   unblockUserSchema,
   sharePostToConversationSchema,
 } from "@/lib/validation/chats";
+import { shouldNotifyMessageRecipient } from "./rules";
 
 describe("Phase 10: Chats & Blocking Validation & Business Rules", () => {
   const userA = "11111111-1111-4111-8111-111111111111";
@@ -807,6 +808,83 @@ describe("Phase 10: Chats & Blocking Validation & Business Rules", () => {
       expect(blockedFollowerVisibility.fallbackReason).toBe(
         "This post isn't available"
       );
+    });
+  });
+
+  describe("6. Message Notifications (shouldNotifyMessageRecipient)", () => {
+    const senderId = userA;
+    const recipientId = userB;
+
+    it("suppresses notification to the sender themselves", () => {
+      const result = shouldNotifyMessageRecipient({
+        senderId,
+        recipientId: senderId,
+        recipientStatus: "accepted",
+        isBlocked: false,
+        isSuspended: false,
+        isMuted: false,
+      });
+      expect(result).toBe(false);
+    });
+
+    it("suppresses notification to pending participants (message requests)", () => {
+      const result = shouldNotifyMessageRecipient({
+        senderId,
+        recipientId,
+        recipientStatus: "pending",
+        isBlocked: false,
+        isSuspended: false,
+        isMuted: false,
+      });
+      expect(result).toBe(false);
+    });
+
+    it("suppresses notification when either party has blocked the other", () => {
+      const result = shouldNotifyMessageRecipient({
+        senderId,
+        recipientId,
+        recipientStatus: "accepted",
+        isBlocked: true,
+        isSuspended: false,
+        isMuted: false,
+      });
+      expect(result).toBe(false);
+    });
+
+    it("suppresses notification to suspended recipients", () => {
+      const result = shouldNotifyMessageRecipient({
+        senderId,
+        recipientId,
+        recipientStatus: "accepted",
+        isBlocked: false,
+        isSuspended: true,
+        isMuted: false,
+      });
+      expect(result).toBe(false);
+    });
+
+    it("suppresses notification to muted recipients", () => {
+      const result = shouldNotifyMessageRecipient({
+        senderId,
+        recipientId,
+        recipientStatus: "accepted",
+        isBlocked: false,
+        isSuspended: false,
+        isMuted: true,
+      });
+      expect(result).toBe(false);
+    });
+
+    it("delivers notification to valid, active, unblocked, non-suspended, unmuted participant", () => {
+      const result = shouldNotifyMessageRecipient({
+        senderId,
+        recipientId,
+        recipientStatus: "accepted",
+        isBlocked: false,
+        isSuspended: false,
+        isMuted: false,
+      });
+      expect(result).toBe(true);
     });
   });
 });

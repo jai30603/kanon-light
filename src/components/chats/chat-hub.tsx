@@ -93,6 +93,15 @@ export function ChatHub({
       (initialConversations.length > 0 ? initialConversations[0].id : null)
   );
 
+  const [prevInitialActiveId, setPrevInitialActiveId] =
+    React.useState(initialActiveId);
+  if (initialActiveId !== prevInitialActiveId) {
+    setPrevInitialActiveId(initialActiveId);
+    if (initialActiveId) {
+      setActiveConvId(initialActiveId);
+    }
+  }
+
   const [activeConv, setActiveConv] =
     React.useState<ConversationSummary | null>(null);
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
@@ -196,12 +205,21 @@ export function ChatHub({
           };
           return [...prev, completeMsg];
         });
+
+        if (newMsg.senderId && newMsg.senderId !== currentUserId) {
+          markConversationReadAction(activeConvId).catch((err) => {
+            console.error("Failed to mark conversation as read:", err);
+          });
+        }
       },
       onPollingRefetch: async () => {
         // Polling fallback every 4s
         const res = await getConversationMessagesAction(activeConvId);
         if (res.success && res.data) {
           setMessages(res.data.messages);
+          markConversationReadAction(activeConvId).catch((err) => {
+            console.error("Failed to mark conversation as read:", err);
+          });
         }
       },
     });

@@ -61,7 +61,7 @@ export function NotificationsProvider({
   const [isLoading, setIsLoading] = React.useState(false);
   const [isInitialLoaded, setIsInitialLoaded] = React.useState(false);
 
-  // 1. Initial unread count fetch
+  // 1. Initial unread count fetch & light polling fallback
   React.useEffect(() => {
     let isMounted = true;
 
@@ -70,16 +70,35 @@ export function NotificationsProvider({
     }
 
     async function fetchCount() {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
       const res = await getUnreadCountAction();
       if (isMounted && res.success && res.data) {
         setUnreadCount(res.data.unreadCount);
       }
     }
 
+    // Immediate initial fetch
     fetchCount();
+
+    // Light refresh when tab becomes visible and every 60s while visible
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        fetchCount();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    const interval = setInterval(fetchCount, 60000);
 
     return () => {
       isMounted = false;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      clearInterval(interval);
     };
   }, [currentUser]);
 
@@ -255,6 +274,48 @@ export function NotificationsProvider({
                   onClick = () => {
                     if (latest.title?.slug) {
                       router.push(`/title/${latest.title.slug}`);
+                    }
+                  };
+                  break;
+
+                case "post_like":
+                  toastTitle = "Post Liked";
+                  toastDesc = `${actorName} liked your post on Kanongram.`;
+                  onClick = () => {
+                    router.push("/kanongram");
+                  };
+                  break;
+
+                case "comment":
+                  toastTitle = "New Comment";
+                  toastDesc = `${actorName} commented on your ${latest.collectionId ? "collection" : "review"}.`;
+                  onClick = () => {
+                    if (latest.linkUrl) {
+                      router.push(latest.linkUrl);
+                    }
+                  };
+                  break;
+
+                case "reply":
+                  toastTitle = "New Reply";
+                  toastDesc = `${actorName} replied to your comment.`;
+                  onClick = () => {
+                    if (latest.linkUrl) {
+                      router.push(latest.linkUrl);
+                    }
+                  };
+                  break;
+
+                case "message":
+                  toastTitle = "New Message";
+                  toastDesc = `${actorName} sent you a message.`;
+                  onClick = () => {
+                    if (latest.linkUrl) {
+                      router.push(latest.linkUrl);
+                    } else if (latest.conversationId) {
+                      router.push(`/kanongram?chat=${latest.conversationId}`);
+                    } else {
+                      router.push("/kanongram");
                     }
                   };
                   break;

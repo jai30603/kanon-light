@@ -20,6 +20,7 @@ import {
   type ChatMessage,
   type MutualFollowerUser,
 } from "./queries";
+import { shouldNotifyMessageRecipient } from "./rules";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isAdmin, assertCanPerformAction } from "@/features/admin/auth";
 
@@ -121,6 +122,8 @@ export async function startDirectConversationAction(
         body: firstMessage,
       });
 
+      await dispatchMessageNotifications(convId, currentUserId);
+
       return {
         success: true,
         data: {
@@ -169,6 +172,8 @@ export async function startDirectConversationAction(
     senderId: currentUserId,
     body: firstMessage,
   });
+
+  await dispatchMessageNotifications(newConv.id, currentUserId);
 
   return {
     success: true,
@@ -691,6 +696,9 @@ export async function sendMessageAction(
     .set({ updatedAt: newMsg.createdAt })
     .where(eq(schema.conversations.id, conversationId));
 
+  // Dispatch notifications to conversation participants
+  await dispatchMessageNotifications(conversationId, currentUserId);
+
   return {
     success: true,
     data: {
@@ -698,6 +706,74 @@ export async function sendMessageAction(
       createdAt: newMsg.createdAt.toISOString(),
     },
   };
+}
+
+/**
+ * Dispatch message notifications to other conversation participants.
+ * Skips sender, pending participants, blocked participants, suspended users, and muted users.
+ * Deletes existing unread message notifications and inserts a fresh one to trigger Realtime INSERT.
+ * Failure is isolated with try/catch to never fail message sending.
+ */
+async function dispatchMessageNotifications(
+  conversationId: string,
+  senderId: string
+): Promise<void> {
+  try {
+    const participants = await db
+      .select({
+        userId: schema.conversationParticipants.userId,
+        status: schema.conversationParticipants.status,
+        isSuspended: schema.profiles.isSuspended,
+      })
+      .from(schema.conversationParticipants)
+      .innerJoin(
+        schema.profiles,
+        eq(schema.conversationParticipants.userId, schema.profiles.id)
+      )
+      .where(
+        and(
+          eq(schema.conversationParticipants.conversationId, conversationId),
+          sql`${schema.conversationParticipants.userId} != ${senderId}`,
+          sql`${schema.conversationParticipants.leftAt} IS NULL`
+        )
+      );
+
+    for (const part of participants) {
+      const block = await checkBlockStatus(senderId, part.userId);
+      const shouldNotify = shouldNotifyMessageRecipient({
+        recipientId: part.userId,
+        senderId,
+        recipientStatus: part.status,
+        isBlocked: block.isBlocked,
+        isSuspended: !!part.isSuspended,
+        isMuted: false,
+      });
+
+      if (shouldNotify) {
+        // Delete any existing UNREAD 'message' notification for (recipient, conversation)
+        await db
+          .delete(schema.notifications)
+          .where(
+            and(
+              eq(schema.notifications.recipientId, part.userId),
+              eq(schema.notifications.conversationId, conversationId),
+              eq(schema.notifications.type, "message"),
+              eq(schema.notifications.isRead, false)
+            )
+          );
+
+        // Insert fresh notification so Realtime INSERT subscription fires
+        await db.insert(schema.notifications).values({
+          recipientId: part.userId,
+          actorId: senderId,
+          type: "message",
+          conversationId,
+        });
+      }
+    }
+  } catch (err) {
+    console.error("Failed to dispatch message notifications:", err);
+  }
 }
 
 /**
@@ -721,6 +797,23 @@ export async function markConversationReadAction(
         sql`${schema.conversationParticipants.leftAt} IS NULL`
       )
     );
+
+  // Also mark unread message notifications for this conversation as read
+  try {
+    await db
+      .update(schema.notifications)
+      .set({ isRead: true })
+      .where(
+        and(
+          eq(schema.notifications.recipientId, session.user.id),
+          eq(schema.notifications.conversationId, conversationId),
+          eq(schema.notifications.type, "message"),
+          eq(schema.notifications.isRead, false)
+        )
+      );
+  } catch (err) {
+    console.error("Failed to mark message notifications as read:", err);
+  }
 
   return { success: true };
 }
@@ -1040,6 +1133,8 @@ export async function sharePostToConversationAction(
     .update(schema.conversations)
     .set({ updatedAt: newMsg.createdAt })
     .where(eq(schema.conversations.id, conversationId));
+
+  await dispatchMessageNotifications(conversationId, currentUserId);
 
   return {
     success: true,

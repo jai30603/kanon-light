@@ -24,6 +24,7 @@ interface KanongramPageProps {
     tab?: string;
     type?: string;
     cursor?: string;
+    chat?: string;
   }>;
 }
 
@@ -40,7 +41,7 @@ export default async function KanongramPage({
 }: KanongramPageProps) {
   const params = await searchParams;
   const session = await getCurrentUser();
-  const initialTab = params.tab || "community";
+  const initialTab = params.chat ? "chats" : params.tab || "community";
   const currentTrailerType = params.type || "all";
   const showDevBanner = isDevUnpublishedMode();
   const isUserAnAdmin = session?.user ? await isAdmin(session.user.id) : false;
@@ -109,6 +110,7 @@ export default async function KanongramPage({
           initialNewsData={newsData}
           suggestedUsers={suggestedUsersData}
           isAdmin={isUserAnAdmin}
+          initialChatId={params.chat}
         />
       </div>
     </div>

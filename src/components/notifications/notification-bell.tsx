@@ -90,6 +90,15 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
           router.push(`/title/${n.title.slug}`);
         }
         break;
+      case "message":
+        if (n.linkUrl) {
+          router.push(n.linkUrl);
+        } else if (n.conversationId) {
+          router.push(`/kanongram?chat=${n.conversationId}`);
+        } else {
+          router.push("/kanongram");
+        }
+        break;
     }
   };
 
@@ -188,7 +197,9 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                         n.type === "new_follower" && "bg-primary text-black",
                         (n.type === "review_like" || n.type === "post_like") &&
                           "bg-rose text-white",
-                        (n.type === "comment" || n.type === "reply") &&
+                        (n.type === "comment" ||
+                          n.type === "reply" ||
+                          n.type === "message") &&
                           "bg-cyan text-black"
                       )}
                     >
@@ -204,7 +215,9 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                       {(n.type === "review_like" || n.type === "post_like") && (
                         <Heart className="h-2.5 w-2.5 fill-current" />
                       )}
-                      {(n.type === "comment" || n.type === "reply") && (
+                      {(n.type === "comment" ||
+                        n.type === "reply" ||
+                        n.type === "message") && (
                         <MessageSquare className="h-2.5 w-2.5" />
                       )}
                     </div>
@@ -244,6 +257,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                       {n.type === "reply" && (
                         <span>replied to your comment.</span>
                       )}
+                      {n.type === "message" && <span>sent you a message.</span>}
                     </p>
 
                     <span className="text-muted block font-mono text-[10px]">
