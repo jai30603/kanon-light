@@ -7,6 +7,7 @@ import { isAdmin } from "./auth";
 import {
   adminUpdateTitleSchema,
   adminSetPublishableSchema,
+  listCatalogTitlesSchema,
   type AdminUpdateTitleInput,
 } from "@/lib/validation/admin";
 import { eq, sql, desc, or, ilike } from "drizzle-orm";
@@ -43,13 +44,7 @@ export interface AdminCatalogTitleRow {
  * List catalog titles with publishable and admin-locked status.
  */
 export async function listCatalogTitlesAction(
-  options: {
-    query?: string;
-    type?: string;
-    publishable?: boolean;
-    page?: number;
-    limit?: number;
-  } = {}
+  options: unknown = {}
 ): Promise<ActionResponse<{ titles: AdminCatalogTitleRow[]; total: number }>> {
   const session = await getCurrentUser();
   if (!session?.user) {
@@ -64,23 +59,30 @@ export async function listCatalogTitlesAction(
     };
   }
 
-  const page = Math.max(options.page ?? 1, 1);
-  const limit = Math.min(Math.max(options.limit ?? 20, 1), 100);
+  const parseResult = listCatalogTitlesSchema.safeParse(options);
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: "Invalid catalog query parameters.",
+    };
+  }
+
+  const { page, limit, type, publishable, query } = parseResult.data;
   const offset = (page - 1) * limit;
 
   try {
     const conditions = [];
 
-    if (options.type && options.type !== "all") {
-      conditions.push(eq(schema.titles.type, options.type));
+    if (type && type !== "all") {
+      conditions.push(eq(schema.titles.type, type));
     }
 
-    if (typeof options.publishable === "boolean") {
-      conditions.push(eq(schema.titles.isPublishable, options.publishable));
+    if (typeof publishable === "boolean") {
+      conditions.push(eq(schema.titles.isPublishable, publishable));
     }
 
-    if (options.query && options.query.trim().length > 0) {
-      const q = `%${options.query.trim()}%`;
+    if (query && query.trim().length > 0) {
+      const q = `%${query.trim()}%`;
       conditions.push(
         or(ilike(schema.titles.title, q), ilike(schema.titles.slug, q))
       );

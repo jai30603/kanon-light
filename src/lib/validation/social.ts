@@ -118,3 +118,7 @@ export const loadCollectionsDirectorySchema = z.object({
   cursor: z.string().max(500).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(24),
 });
+
+export const shareVerdictToFeedSchema = z.object({
+  titleId: z.string().uuid("Invalid title ID format."),
+});

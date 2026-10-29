@@ -25,6 +25,7 @@ import { shouldNotifyMessageRecipient } from "./rules";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
+import { z } from "zod";
 import { logger } from "@/lib/logger";
 
 export interface ChatActionResult<T = unknown> {
@@ -1072,15 +1073,20 @@ export async function getConversationMessagesAction(
     nextCursor: string | null;
   }>
 > {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
+  }
+
+  const uuidParsed = z.string().uuid().safeParse(conversationId);
+  if (!uuidParsed.success) {
+    return { success: false, error: "Invalid conversation ID format." };
   }
 
   const { getConversationMessages } = await import("./queries");
   const res = await getConversationMessages(
-    conversationId,
-    session.user.id,
+    uuidParsed.data,
+    guard.user.user.id,
     cursor
   );
 
@@ -1093,13 +1099,13 @@ export async function getConversationMessagesAction(
 export async function listConversationsAction(): Promise<
   ChatActionResult<ConversationSummary[]>
 > {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
 
   const { listConversations } = await import("./queries");
-  const res = await listConversations(session.user.id);
+  const res = await listConversations(guard.user.user.id);
   return { success: true, data: res };
 }
 
@@ -1109,13 +1115,13 @@ export async function listConversationsAction(): Promise<
 export async function listMessageRequestsAction(): Promise<
   ChatActionResult<ConversationSummary[]>
 > {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
 
   const { listMessageRequests } = await import("./queries");
-  const res = await listMessageRequests(session.user.id);
+  const res = await listMessageRequests(guard.user.user.id);
   return { success: true, data: res };
 }
 
@@ -1125,13 +1131,13 @@ export async function listMessageRequestsAction(): Promise<
 export async function listMutualFollowersAction(): Promise<
   ChatActionResult<MutualFollowerUser[]>
 > {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
   }
 
   const { listMutualFollowers } = await import("./queries");
-  const res = await listMutualFollowers(session.user.id);
+  const res = await listMutualFollowers(guard.user.user.id);
   return { success: true, data: res };
 }
 
@@ -1141,13 +1147,18 @@ export async function listMutualFollowersAction(): Promise<
 export async function getConversationAction(
   conversationId: string
 ): Promise<ChatActionResult<ConversationSummary | null>> {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error, code: guard.code };
+  }
+
+  const uuidParsed = z.string().uuid().safeParse(conversationId);
+  if (!uuidParsed.success) {
+    return { success: false, error: "Invalid conversation ID format." };
   }
 
   const { getConversation } = await import("./queries");
-  const res = await getConversation(conversationId, session.user.id);
+  const res = await getConversation(uuidParsed.data, guard.user.user.id);
   return { success: true, data: res };
 }
 

@@ -62,6 +62,27 @@ export const adminSetPublishableSchema = z.object({
   isPublishable: z.boolean(),
 });
 
+export const listCatalogTitlesSchema = z.object({
+  query: z.string().max(200).optional(),
+  type: z.string().max(50).optional(),
+  publishable: z.boolean().optional(),
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(100).default(20),
+});
+
+export const listReportsSchema = z.object({
+  status: z.enum(["pending", "resolved", "dismissed", "all"]).optional(),
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(100).default(20),
+});
+
+export const listUsersSchema = z.object({
+  query: z.string().max(200).optional(),
+  status: z.enum(["all", "active", "suspended"]).optional(),
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(100).default(20),
+});
+
 export type SuspendUserInput = z.infer<typeof suspendUserSchema>;
 export type UnsuspendUserInput = z.infer<typeof unsuspendUserSchema>;
 export type SubmitReportInput = z.infer<typeof submitReportSchema>;

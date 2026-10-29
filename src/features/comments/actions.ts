@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { requireActiveUser } from "@/lib/auth/active-user";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isAdmin } from "@/features/admin/auth";
-import { getAppSetting } from "@/features/admin/settings";
+import { getAppSetting } from "@/features/admin/settings-query";
 import {
   createCommentSchema,
   deleteCommentSchema,

@@ -9,6 +9,7 @@ import { isAdmin } from "./auth";
 import {
   submitReportSchema,
   moderateReportSchema,
+  listReportsSchema,
   type SubmitReportInput,
 } from "@/lib/validation/admin";
 import { eq, sql, desc } from "drizzle-orm";
@@ -166,11 +167,7 @@ export async function submitReportAction(
  * List reports for admin review.
  */
 export async function listReportsAction(
-  options: {
-    status?: "pending" | "resolved" | "dismissed" | "all";
-    page?: number;
-    limit?: number;
-  } = {}
+  options: unknown = {}
 ): Promise<ActionResponse<{ reports: AdminReportRow[]; total: number }>> {
   const session = await getCurrentUser();
   if (!session?.user) {
@@ -185,14 +182,21 @@ export async function listReportsAction(
     };
   }
 
-  const page = Math.max(options.page ?? 1, 1);
-  const limit = Math.min(Math.max(options.limit ?? 20, 1), 100);
+  const parseResult = listReportsSchema.safeParse(options);
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: "Invalid reports query parameters.",
+    };
+  }
+
+  const { page, limit, status } = parseResult.data;
   const offset = (page - 1) * limit;
 
   try {
     const statusFilter =
-      options.status && options.status !== "all"
-        ? eq(schema.reports.status, options.status)
+      status && status !== "all"
+        ? eq(schema.reports.status, status)
         : undefined;
 
     const [countResult] = await db

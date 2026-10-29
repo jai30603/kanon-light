@@ -1,9 +1,9 @@
-"use server";
+import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, inArray, sql, notExists, or } from "drizzle-orm";
-import { getAppSetting } from "@/features/admin/settings";
+import { getAppSetting } from "@/features/admin/settings-query";
 import { logger } from "@/lib/logger";
 import {
   filterAndRankSocialProofLikers,

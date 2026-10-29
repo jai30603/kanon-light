@@ -5,7 +5,7 @@ import * as schema from "@/db/schema";
 import { eq, and, desc, asc, count, sql, inArray } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
-import { getAppSetting } from "@/features/admin/settings";
+import { getAppSetting } from "@/features/admin/settings-query";
 import {
   decodeDirectoryCursor,
   encodeDirectoryCursor,

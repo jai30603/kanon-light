@@ -4,7 +4,11 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isAdmin } from "./auth";
-import { suspendUserSchema, unsuspendUserSchema } from "@/lib/validation/admin";
+import {
+  suspendUserSchema,
+  unsuspendUserSchema,
+  listUsersSchema,
+} from "@/lib/validation/admin";
 import { eq, sql, desc, or, ilike, inArray, isNull, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
@@ -43,12 +47,7 @@ export interface AdminUserRow {
  * Admin action to list and search users with full admin metadata (role, suspended state).
  */
 export async function listUsersAction(
-  options: {
-    query?: string;
-    status?: "all" | "active" | "suspended";
-    page?: number;
-    limit?: number;
-  } = {}
+  options: unknown = {}
 ): Promise<ActionResponse<{ users: AdminUserRow[]; total: number }>> {
   const session = await getCurrentUser();
   if (!session?.user) {
@@ -63,21 +62,28 @@ export async function listUsersAction(
     };
   }
 
-  const page = Math.max(options.page ?? 1, 1);
-  const limit = Math.min(Math.max(options.limit ?? 20, 1), 100);
+  const parseResult = listUsersSchema.safeParse(options);
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: "Invalid users query parameters.",
+    };
+  }
+
+  const { page, limit, status, query } = parseResult.data;
   const offset = (page - 1) * limit;
 
   try {
     const conditions = [];
 
-    if (options.status === "suspended") {
+    if (status === "suspended") {
       conditions.push(eq(schema.profiles.isSuspended, true));
-    } else if (options.status === "active") {
+    } else if (status === "active") {
       conditions.push(eq(schema.profiles.isSuspended, false));
     }
 
-    if (options.query && options.query.trim().length > 0) {
-      const q = `%${options.query.trim()}%`;
+    if (query && query.trim().length > 0) {
+      const q = `%${query.trim()}%`;
       conditions.push(
         or(
           ilike(schema.profiles.username, q),

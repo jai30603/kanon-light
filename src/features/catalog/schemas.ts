@@ -7,3 +7,9 @@ export const toggleTitleFavoriteSchema = z.object({
 export type ToggleTitleFavoriteInput = z.infer<
   typeof toggleTitleFavoriteSchema
 >;
+
+export const trailersFiltersSchema = z.object({
+  cursor: z.string().optional(),
+  type: z.enum(["anime", "manga", "manhwa", "novel"]).optional(),
+  limit: z.number().int().min(1).max(50).optional(),
+});

@@ -11,13 +11,20 @@ import {
   TrailersFilters,
   TrailersResult,
 } from "./queries";
-import { toggleTitleFavoriteSchema } from "./schemas";
+import { toggleTitleFavoriteSchema, trailersFiltersSchema } from "./schemas";
 
 export async function loadMoreTrailersAction(
   filters: TrailersFilters
 ): Promise<{ success: boolean; data?: TrailersResult; error?: string }> {
   try {
-    const data = await listTitlesWithTrailers(filters);
+    const parseResult = trailersFiltersSchema.safeParse(filters);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: "Invalid trailer filters.",
+      };
+    }
+    const data = await listTitlesWithTrailers(parseResult.data);
     return { success: true, data };
   } catch (err) {
     logger.error("Failed to load more trailers", err);

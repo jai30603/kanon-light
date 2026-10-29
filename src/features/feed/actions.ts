@@ -7,6 +7,7 @@ import {
   createTextPostSchema,
   deleteTextPostSchema,
   togglePostLikeSchema,
+  shareVerdictToFeedSchema,
 } from "@/lib/validation/social";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isAdmin } from "@/features/admin/auth";
@@ -296,9 +297,9 @@ export async function togglePostLikeAction(
 /**
  * Server action to share a title's verdict to the global community feed
  */
-export async function shareVerdictToFeedAction(input: {
-  titleId: string;
-}): Promise<ActionResponse<{ postId: string }>> {
+export async function shareVerdictToFeedAction(
+  input: unknown
+): Promise<ActionResponse<{ postId: string }>> {
   try {
     const guard = await requireActiveUser();
     if (!guard.ok) {
@@ -310,13 +311,16 @@ export async function shareVerdictToFeedAction(input: {
     }
     const session = guard.user;
 
-    const { titleId } = input;
-    if (!titleId) {
+    const parseResult = shareVerdictToFeedSchema.safeParse(input);
+    if (!parseResult.success) {
       return {
         success: false,
-        error: "Title ID is required.",
+        error:
+          parseResult.error.issues[0]?.message ||
+          "Invalid verdict share parameters.",
       };
     }
+    const { titleId } = parseResult.data;
 
     // 1. Must have rated before sharing
     const ratingRow = await db

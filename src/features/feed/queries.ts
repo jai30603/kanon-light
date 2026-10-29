@@ -6,7 +6,7 @@ import { eq, and, or, desc, sql, inArray } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
-import { getAppSetting } from "@/features/admin/settings";
+import { getAppSetting } from "@/features/admin/settings-query";
 import {
   parseGuestFeedPreviewCount,
   DEFAULT_GUEST_FEED_PREVIEW_COUNT,

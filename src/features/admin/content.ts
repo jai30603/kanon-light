@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isCollectionListable } from "@/features/collections/rules";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
-import { getAppSetting } from "./settings";
+import { getAppSetting } from "./settings-query";
 import { deleteReviewAction } from "@/features/reviews/actions";
 import { deleteTextPostAction } from "@/features/feed/actions";
 import { deleteCollectionAction } from "@/features/collections/actions";

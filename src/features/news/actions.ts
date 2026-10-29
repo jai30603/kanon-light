@@ -7,6 +7,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import {
   submitUserNewsSchema,
   submitAdminNewsSchema,
+  loadMoreNewsSchema,
   type SubmitUserNewsInput,
   type SubmitAdminNewsInput,
 } from "@/lib/validation/news";
@@ -261,14 +262,21 @@ export async function listPendingSubmissionsAction(): Promise<
 /**
  * Client-callable action to load more news items with keyset cursor pagination.
  */
-export async function loadMoreNewsAction(options: {
-  sourceFilter?: "all" | "aggregated" | "community";
-  cursor: string;
-  limit?: number;
-}): Promise<ActionResponse<import("./queries").ListNewsResult>> {
+export async function loadMoreNewsAction(
+  options: unknown
+): Promise<ActionResponse<import("./queries").ListNewsResult>> {
   try {
+    const parseResult = loadMoreNewsSchema.safeParse(options);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error:
+          parseResult.error.issues[0]?.message ||
+          "Invalid news pagination parameters.",
+      };
+    }
     const { listNews } = await import("./queries");
-    const result = await listNews(options);
+    const result = await listNews(parseResult.data);
     return { success: true, data: result };
   } catch (err) {
     return {

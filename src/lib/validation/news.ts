@@ -48,5 +48,11 @@ export const moderateNewsItemSchema = z.object({
   id: z.string().uuid("Invalid news item ID."),
 });
 
+export const loadMoreNewsSchema = z.object({
+  sourceFilter: z.enum(["all", "aggregated", "community"]).optional(),
+  cursor: z.string().min(1, "Cursor is required."),
+  limit: z.number().int().min(1).max(50).optional(),
+});
+
 export type SubmitUserNewsInput = z.input<typeof submitUserNewsSchema>;
 export type SubmitAdminNewsInput = z.input<typeof submitAdminNewsSchema>;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAdminStatsAction } from "@/features/admin/stats";
-import { getAppSetting } from "@/features/admin/settings";
+import { getAppSetting } from "@/features/admin/settings-query";
 import { CommentsFeatureSwitch } from "./comments-feature-switch";
 import { CollectionsDirectoryFeatureSwitch } from "./collections-directory-feature-switch";
 import { SocialProofFeatureSwitch } from "./social-proof-feature-switch";
