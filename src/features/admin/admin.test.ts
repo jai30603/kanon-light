@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { isAdmin, isUserSuspended, assertCanPerformAction } from "./auth";
+import {
+  isAdmin,
+  isUserSuspended,
+  assertCanPerformAction,
+  requireAdmin,
+} from "./auth";
 import {
   suspendUserAction,
   unsuspendUserAction,
@@ -138,6 +143,63 @@ describe("Phase 14: Admin Dashboard & Role System", () => {
       const res = await assertCanPerformAction("no-profile-user-id");
       expect(res.allowed).toBe(true);
       expect(res.error).toBeUndefined();
+    });
+  });
+
+  describe("2.1. requireAdmin Guard Security & Suspension Verification", () => {
+    it("rejects unauthenticated callers when session is null", async () => {
+      vi.mocked(getCurrentUser).mockResolvedValueOnce(null);
+      const res = await requireAdmin();
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error).toBe("Authentication required.");
+      }
+    });
+
+    it("rejects callers whose DB role is 'user'", async () => {
+      vi.mocked(getCurrentUser).mockResolvedValueOnce({
+        user: { id: "user-123" },
+      } as never);
+      mockDb.limit.mockResolvedValueOnce([
+        { role: "user", isSuspended: false },
+      ] as never);
+
+      const res = await requireAdmin();
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error).toBe("Forbidden: Administrative access required.");
+      }
+    });
+
+    it("strictly rejects suspended admin accounts from accessing admin endpoints", async () => {
+      vi.mocked(getCurrentUser).mockResolvedValueOnce({
+        user: { id: "admin-suspended-id" },
+      } as never);
+      mockDb.limit.mockResolvedValueOnce([
+        { role: "admin", isSuspended: true },
+      ] as never);
+
+      const res = await requireAdmin();
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error).toBe(
+          "Account suspended. Administrative access blocked."
+        );
+      }
+    });
+
+    it("authorizes active non-suspended admin accounts based on DB query", async () => {
+      const session = { user: { id: "admin-active-id" } };
+      vi.mocked(getCurrentUser).mockResolvedValueOnce(session as never);
+      mockDb.limit.mockResolvedValueOnce([
+        { role: "admin", isSuspended: false },
+      ] as never);
+
+      const res = await requireAdmin();
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.user).toEqual(session);
+      }
     });
   });
 

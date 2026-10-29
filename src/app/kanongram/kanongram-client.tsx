@@ -49,10 +49,12 @@ import { useRequireAuth } from "@/hooks/use-require-auth";
 import { logger } from "@/lib/logger";
 import {
   loadMoreNewsAction,
-  approveNewsItemAction,
-  rejectNewsItemAction,
   listPendingSubmissionsAction,
 } from "@/features/news/actions";
+import {
+  approveNewsItemAction,
+  rejectNewsItemAction,
+} from "@/features/admin/news";
 
 export interface KanongramUserItem {
   id: string;

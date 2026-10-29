@@ -13,36 +13,6 @@ import {
 import { eq, desc } from "drizzle-orm";
 import { requireAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
-export async function approveNewsItemAction(
-  newsItemId: string
-): Promise<ActionResponse<{ id: string; status: string }>> {
-  const auth = await requireAdmin();
-  if (!auth.ok) {
-    return { success: false, error: auth.error };
-  }
-  const { approveNewsItemAction: fn } = await import("@/features/admin/news");
-  return fn(newsItemId);
-}
-
-export async function rejectNewsItemAction(
-  newsItemId: string
-): Promise<ActionResponse<{ id: string; status: string }>> {
-  const auth = await requireAdmin();
-  if (!auth.ok) {
-    return { success: false, error: auth.error };
-  }
-  const { rejectNewsItemAction: fn } = await import("@/features/admin/news");
-  return fn(newsItemId);
-}
-
-export async function listPendingNewsAction() {
-  const auth = await requireAdmin();
-  if (!auth.ok) {
-    return { success: false, error: auth.error };
-  }
-  const { listPendingNewsAction: fn } = await import("@/features/admin/news");
-  return fn();
-}
 
 export interface ActionResponse<T = unknown> {
   success: boolean;

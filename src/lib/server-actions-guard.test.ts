@@ -30,6 +30,184 @@ export interface ServerActionInfo {
   line: number;
   name: string;
   firstAuthCall: "requireActiveUser" | "requireAdmin" | "getUser" | "none";
+  guardVerification?: {
+    isAssigned: boolean;
+    varName?: string;
+    hasOkCheck: boolean;
+    hasSideEffectsBeforeCheck: boolean;
+    error?: string;
+  };
+}
+
+export function verifyGuardCheck(fnNode: ts.Node): {
+  isAssigned: boolean;
+  varName?: string;
+  hasOkCheck: boolean;
+  hasSideEffectsBeforeCheck: boolean;
+  error?: string;
+} {
+  let authCall: ts.CallExpression | null = null;
+  function findAuth(node: ts.Node) {
+    if (authCall) return;
+    if (ts.isCallExpression(node)) {
+      let name: string | null = null;
+      if (ts.isIdentifier(node.expression)) {
+        name = node.expression.text;
+      } else if (ts.isPropertyAccessExpression(node.expression)) {
+        name = node.expression.name.text;
+      }
+      if (name === "requireActiveUser" || name === "requireAdmin") {
+        authCall = node;
+        return;
+      }
+    }
+    ts.forEachChild(node, findAuth);
+  }
+  findAuth(fnNode);
+
+  if (!authCall) {
+    return {
+      isAssigned: true,
+      hasOkCheck: true,
+      hasSideEffectsBeforeCheck: false,
+    };
+  }
+
+  let curr: ts.Node = authCall;
+  let varDecl: ts.VariableDeclaration | null = null;
+  while (curr.parent) {
+    if (ts.isVariableDeclaration(curr.parent)) {
+      varDecl = curr.parent;
+      break;
+    }
+    if (ts.isStatement(curr.parent) && !ts.isVariableStatement(curr.parent)) {
+      break;
+    }
+    curr = curr.parent;
+  }
+
+  if (!varDecl || !ts.isIdentifier(varDecl.name)) {
+    return {
+      isAssigned: false,
+      hasOkCheck: false,
+      hasSideEffectsBeforeCheck: false,
+      error:
+        "Call to requireActiveUser/requireAdmin is not assigned to a variable",
+    };
+  }
+
+  const varName = varDecl.name.text;
+
+  let varStatement: ts.VariableStatement | null = null;
+  let block: ts.Block | null = null;
+  curr = varDecl;
+  while (curr.parent) {
+    if (ts.isVariableStatement(curr.parent)) {
+      varStatement = curr.parent;
+      if (ts.isBlock(varStatement.parent)) {
+        block = varStatement.parent;
+      }
+      break;
+    }
+    curr = curr.parent;
+  }
+
+  if (!varStatement || !block) {
+    return {
+      isAssigned: true,
+      varName,
+      hasOkCheck: false,
+      hasSideEffectsBeforeCheck: false,
+      error: `Could not find containing statement block for variable "${varName}"`,
+    };
+  }
+
+  const declIndex = block.statements.indexOf(varStatement);
+  let hasOkCheck = false;
+  let hasSideEffectsBeforeCheck = false;
+
+  function hasDbAccessOrSideEffects(node: ts.Node): boolean {
+    let sideEffect = false;
+    function checkNode(n: ts.Node) {
+      if (sideEffect) return;
+      if (ts.isCallExpression(n)) {
+        if (ts.isPropertyAccessExpression(n.expression)) {
+          if (
+            ts.isIdentifier(n.expression.expression) &&
+            n.expression.expression.text === "db"
+          ) {
+            sideEffect = true;
+            return;
+          }
+        }
+      }
+      ts.forEachChild(n, checkNode);
+    }
+    checkNode(node);
+    return sideEffect;
+  }
+
+  function conditionChecksOk(expr: ts.Expression, name: string): boolean {
+    let found = false;
+    function walk(n: ts.Node) {
+      if (found) return;
+      if (
+        ts.isPropertyAccessExpression(n) &&
+        ts.isIdentifier(n.expression) &&
+        n.expression.text === name &&
+        n.name.text === "ok"
+      ) {
+        found = true;
+        return;
+      }
+      ts.forEachChild(n, walk);
+    }
+    walk(expr);
+    return found;
+  }
+
+  for (let i = declIndex + 1; i < block.statements.length; i++) {
+    const stmt = block.statements[i];
+
+    if (ts.isIfStatement(stmt)) {
+      if (conditionChecksOk(stmt.expression, varName)) {
+        hasOkCheck = true;
+        break;
+      }
+    }
+
+    if (hasDbAccessOrSideEffects(stmt)) {
+      hasSideEffectsBeforeCheck = true;
+      break;
+    }
+  }
+
+  if (hasSideEffectsBeforeCheck) {
+    return {
+      isAssigned: true,
+      varName,
+      hasOkCheck: false,
+      hasSideEffectsBeforeCheck: true,
+      error: `Database access or side effects detected before checking ${varName}.ok`,
+    };
+  }
+
+  if (!hasOkCheck) {
+    return {
+      isAssigned: true,
+      varName,
+      hasOkCheck: false,
+      hasSideEffectsBeforeCheck: false,
+      error: `Variable "${varName}" is never checked for .ok in an if statement`,
+    };
+  }
+
+  return {
+    isAssigned: true,
+    varName,
+    hasOkCheck: true,
+    hasSideEffectsBeforeCheck: false,
+  };
 }
 
 export function findFirstAuthCall(
@@ -97,11 +275,17 @@ export function scanExportedServerActions(
           node.getStart()
         );
         const firstAuthCall = findFirstAuthCall(node);
+        const guardVerification =
+          firstAuthCall === "requireActiveUser" ||
+          firstAuthCall === "requireAdmin"
+            ? verifyGuardCheck(node)
+            : undefined;
         actions.push({
           file: filePath,
           line: line + 1,
           name: node.name.text,
           firstAuthCall,
+          guardVerification,
         });
       }
     } else if (ts.isVariableStatement(node)) {
@@ -122,11 +306,17 @@ export function scanExportedServerActions(
               decl.getStart()
             );
             const firstAuthCall = findFirstAuthCall(decl.initializer);
+            const guardVerification =
+              firstAuthCall === "requireActiveUser" ||
+              firstAuthCall === "requireAdmin"
+                ? verifyGuardCheck(decl.initializer)
+                : undefined;
             actions.push({
               file: filePath,
               line: line + 1,
               name: decl.name.text,
               firstAuthCall,
+              guardVerification,
             });
           }
         }
@@ -506,6 +696,13 @@ describe("Server Actions Guard (Next.js invalid-use-server-value)", () => {
               ...action,
               reason: `Action has firstAuthCall="${action.firstAuthCall}" and is not listed in PUBLIC_ACTIONS allowlist`,
             });
+          } else if (isAuthed && !action.guardVerification?.hasOkCheck) {
+            unauthenticatedActions.push({
+              ...action,
+              reason:
+                action.guardVerification?.error ||
+                "Auth guard result was not assigned to a variable or .ok was not checked before side effects",
+            });
           }
         }
       }
@@ -546,6 +743,100 @@ describe("Server Actions Guard (Next.js invalid-use-server-value)", () => {
 
       expect(isAuthed).toBe(false);
       expect(isPublic).toBe(false);
+    });
+
+    it("fails when requireActiveUser/requireAdmin call is unassigned (ignored result)", () => {
+      const code = `
+        "use server";
+        export async function unassignedAction() {
+          await requireActiveUser();
+          return { done: true };
+        }
+      `;
+      const actions = scanExportedServerActions(
+        code,
+        "src/features/example/actions.ts"
+      );
+      expect(actions).toHaveLength(1);
+      expect(actions[0].firstAuthCall).toBe("requireActiveUser");
+      expect(actions[0].guardVerification?.isAssigned).toBe(false);
+      expect(actions[0].guardVerification?.hasOkCheck).toBe(false);
+      expect(actions[0].guardVerification?.error).toContain(
+        "not assigned to a variable"
+      );
+    });
+
+    it("fails when guard variable is assigned but .ok is never checked", () => {
+      const code = `
+        "use server";
+        export async function uncheckedAction() {
+          const guard = await requireActiveUser();
+          return { done: true };
+        }
+      `;
+      const actions = scanExportedServerActions(
+        code,
+        "src/features/example/actions.ts"
+      );
+      expect(actions).toHaveLength(1);
+      expect(actions[0].firstAuthCall).toBe("requireActiveUser");
+      expect(actions[0].guardVerification?.isAssigned).toBe(true);
+      expect(actions[0].guardVerification?.hasOkCheck).toBe(false);
+      expect(actions[0].guardVerification?.error).toContain(
+        "is never checked for .ok"
+      );
+    });
+
+    it("fails when database access occurs before the guard .ok check", () => {
+      const code = `
+        "use server";
+        export async function prematureDbAccessAction() {
+          const guard = await requireActiveUser();
+          await db.select().from(schema.users);
+          if (!guard.ok) return { error: guard.error };
+          return { done: true };
+        }
+      `;
+      const actions = scanExportedServerActions(
+        code,
+        "src/features/example/actions.ts"
+      );
+      expect(actions).toHaveLength(1);
+      expect(actions[0].firstAuthCall).toBe("requireActiveUser");
+      expect(actions[0].guardVerification?.isAssigned).toBe(true);
+      expect(actions[0].guardVerification?.hasOkCheck).toBe(false);
+      expect(actions[0].guardVerification?.hasSideEffectsBeforeCheck).toBe(
+        true
+      );
+      expect(actions[0].guardVerification?.error).toContain(
+        "Database access or side effects detected before checking"
+      );
+    });
+
+    it("passes when guard is assigned and .ok is checked before side effects", () => {
+      const code = `
+        "use server";
+        export async function validGuardedAction() {
+          const guard = await requireActiveUser();
+          if (!guard.ok) {
+            return { success: false, error: guard.error };
+          }
+          await db.select().from(schema.users);
+          return { success: true };
+        }
+      `;
+      const actions = scanExportedServerActions(
+        code,
+        "src/features/example/actions.ts"
+      );
+      expect(actions).toHaveLength(1);
+      expect(actions[0].firstAuthCall).toBe("requireActiveUser");
+      expect(actions[0].guardVerification?.isAssigned).toBe(true);
+      expect(actions[0].guardVerification?.hasOkCheck).toBe(true);
+      expect(actions[0].guardVerification?.hasSideEffectsBeforeCheck).toBe(
+        false
+      );
+      expect(actions[0].guardVerification?.error).toBeUndefined();
     });
   });
 });

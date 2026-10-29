@@ -99,7 +99,8 @@ export async function assertCanPerformAction(
 
 /**
  * Convenience assertion helper for admin-only actions.
- * Verifies session and confirms database-backed admin role.
+ * Verifies session, confirms database-backed admin role, and blocks suspended admins.
+ * Takes no parameters to ensure credentials and roles are never client-supplied.
  */
 export async function requireAdmin(): Promise<
   { ok: true; user: CurrentUserSession } | { ok: false; error: string }
@@ -108,9 +109,31 @@ export async function requireAdmin(): Promise<
   if (!session?.user) {
     return { ok: false, error: "Authentication required." };
   }
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return { ok: false, error: "Forbidden: Administrative access required." };
+
+  try {
+    const [profile] = await db
+      .select({
+        role: schema.profiles.role,
+        isSuspended: schema.profiles.isSuspended,
+      })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.id, session.user.id))
+      .limit(1);
+
+    if (!profile || profile.role !== "admin") {
+      return { ok: false, error: "Forbidden: Administrative access required." };
+    }
+
+    if (profile.isSuspended) {
+      return {
+        ok: false,
+        error: "Account suspended. Administrative access blocked.",
+      };
+    }
+
+    return { ok: true, user: session };
+  } catch (err) {
+    logger.error("requireAdmin lookup error", err);
+    return { ok: false, error: "Authentication check failed." };
   }
-  return { ok: true, user: session };
 }

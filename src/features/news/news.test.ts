@@ -7,10 +7,12 @@ import {
 import {
   submitUserNewsAction,
   submitAdminNewsAction,
-  approveNewsItemAction,
-  rejectNewsItemAction,
   listPendingSubmissionsAction,
 } from "@/features/news/actions";
+import {
+  approveNewsItemAction,
+  rejectNewsItemAction,
+} from "@/features/admin/news";
 import { isAdmin } from "@/features/admin/auth";
 
 // Mock dependencies for server action tests
