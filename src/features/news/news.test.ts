@@ -22,10 +22,28 @@ vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn(),
 }));
 
-vi.mock("@/features/admin/auth", () => ({
-  isAdmin: vi.fn(),
-  assertCanPerformAction: vi.fn().mockResolvedValue({ allowed: true }),
-}));
+vi.mock("@/features/admin/auth", () => {
+  const isAdmin = vi.fn();
+  return {
+    isAdmin,
+    assertCanPerformAction: vi.fn().mockResolvedValue({ allowed: true }),
+    requireAdmin: vi.fn(async () => {
+      const { getCurrentUser } = await import("@/lib/auth/get-user");
+      const session = await getCurrentUser();
+      if (!session?.user) {
+        return { ok: false, error: "Authentication required." };
+      }
+      const admin = await isAdmin(session.user.id);
+      if (!admin) {
+        return {
+          ok: false,
+          error: "Forbidden: Administrative access required.",
+        };
+      }
+      return { ok: true, user: session };
+    }),
+  };
+});
 
 const { mockDb } = vi.hoisted(() => {
   const mockDb = {

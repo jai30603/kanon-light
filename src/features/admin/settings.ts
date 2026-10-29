@@ -2,8 +2,7 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { requireActiveUser } from "@/lib/auth/active-user";
-import { isAdmin } from "@/features/admin/auth";
+import { requireAdmin } from "@/features/admin/auth";
 import { revalidatePath } from "next/cache";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
@@ -17,16 +16,11 @@ export async function updateAppSettingAction(
   input: unknown
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const guard = await requireActiveUser();
-    if (!guard.ok) {
-      return { success: false, error: guard.error };
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
-    const session = guard.user;
-
-    const callerIsAdmin = await isAdmin(session.user.id);
-    if (!callerIsAdmin) {
-      return { success: false, error: "Admin access required." };
-    }
+    const session = auth.user;
 
     const parseResult = updateAppSettingSchema.safeParse(input);
     if (!parseResult.success) {

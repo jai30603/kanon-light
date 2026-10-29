@@ -1,7 +1,6 @@
 "use server";
 
-import { getCurrentUser } from "@/lib/auth/get-user";
-import { isAdmin } from "./auth";
+import { requireAdmin } from "./auth";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, or, isNotNull, sql } from "drizzle-orm";
@@ -28,17 +27,9 @@ export interface ActionResponse<T = unknown> {
 export async function adminDeleteReview(
   reviewId: string
 ): Promise<ActionResponse<{ deleted: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   return deleteReviewAction({ reviewId });
@@ -50,17 +41,9 @@ export async function adminDeleteReview(
 export async function adminDeletePost(
   postId: string
 ): Promise<ActionResponse<{ deleted: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   return deleteTextPostAction({ postId });
@@ -72,17 +55,9 @@ export async function adminDeletePost(
 export async function adminDeleteCollection(
   collectionId: string
 ): Promise<ActionResponse<{ deleted: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   return deleteCollectionAction({ collectionId });
@@ -94,17 +69,9 @@ export async function adminDeleteCollection(
 export async function adminDeleteMessage(
   messageId: string
 ): Promise<ActionResponse<{ deleted: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const res = await deleteMessageAction({ messageId });
@@ -121,17 +88,9 @@ export async function adminDeleteMessage(
 export async function adminDeleteComment(
   commentId: string
 ): Promise<ActionResponse<{ deleted: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const { deleteCommentAction } = await import("@/features/comments/actions");
@@ -150,17 +109,9 @@ export async function adminToggleReviewCommentsLock(
   reviewId: string,
   locked: boolean
 ): Promise<ActionResponse<{ locked: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const { toggleCommentsAdminLockedAction } =
@@ -179,17 +130,9 @@ export async function adminToggleCollectionCommentsLock(
   collectionId: string,
   locked: boolean
 ): Promise<ActionResponse<{ locked: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const { toggleCommentsAdminLockedAction } =
@@ -209,17 +152,9 @@ export async function adminToggleCollectionDirectoryHidden(
   hidden: boolean
 ): Promise<ActionResponse<{ hidden: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session?.user) {
-      return { success: false, error: "Authentication required." };
-    }
-
-    const callerIsAdmin = await isAdmin(session.user.id);
-    if (!callerIsAdmin) {
-      return {
-        success: false,
-        error: "Forbidden: Administrative access required.",
-      };
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
 
     const uuidParsed = z.string().uuid().safeParse(collectionId);
@@ -267,17 +202,9 @@ export async function adminToggleCollectionFeatured(
   featured: boolean
 ): Promise<ActionResponse<{ featured: boolean }>> {
   try {
-    const session = await getCurrentUser();
-    if (!session?.user) {
-      return { success: false, error: "Authentication required." };
-    }
-
-    const callerIsAdmin = await isAdmin(session.user.id);
-    if (!callerIsAdmin) {
-      return {
-        success: false,
-        error: "Forbidden: Administrative access required.",
-      };
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
 
     const uuidParsed = z.string().uuid().safeParse(collectionId);

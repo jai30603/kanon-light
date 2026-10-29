@@ -4,7 +4,6 @@ import { after } from "next/server";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import { getCurrentUser } from "@/lib/auth/get-user";
 import {
   startDirectConversationSchema,
   sendMessageSchema,
@@ -1323,10 +1322,11 @@ export async function sharePostToConversationAction(
 export async function listShareableConversationsAction(): Promise<
   ChatActionResult<ConversationSummary[]>
 > {
-  const session = await getCurrentUser();
-  if (!session) {
-    return { success: false, error: "Authentication required" };
+  const guard = await requireActiveUser();
+  if (!guard.ok) {
+    return { success: false, error: guard.error };
   }
+  const session = guard.user;
 
   const { listConversations } = await import("./queries");
   const allConvs = await listConversations(session.user.id);

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { logger } from "@/lib/logger";
+import { getCurrentUser, type CurrentUserSession } from "@/lib/auth/get-user";
 
 export interface ProfileRoleSubset {
   id?: string;
@@ -94,4 +95,22 @@ export async function assertCanPerformAction(
     };
   }
   return { allowed: true };
+}
+
+/**
+ * Convenience assertion helper for admin-only actions.
+ * Verifies session and confirms database-backed admin role.
+ */
+export async function requireAdmin(): Promise<
+  { ok: true; user: CurrentUserSession } | { ok: false; error: string }
+> {
+  const session = await getCurrentUser();
+  if (!session?.user) {
+    return { ok: false, error: "Authentication required." };
+  }
+  const callerIsAdmin = await isAdmin(session.user.id);
+  if (!callerIsAdmin) {
+    return { ok: false, error: "Forbidden: Administrative access required." };
+  }
+  return { ok: true, user: session };
 }

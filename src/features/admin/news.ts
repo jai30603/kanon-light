@@ -2,8 +2,7 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
-import { isAdmin } from "./auth";
+import { requireAdmin } from "./auth";
 import { moderateNewsItemSchema } from "@/lib/validation/news";
 import { eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -31,17 +30,9 @@ export async function listPendingNewsAction(): Promise<
     }>
   >
 > {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   try {
@@ -73,17 +64,9 @@ export async function listPendingNewsAction(): Promise<
 export async function approveNewsItemAction(
   newsItemId: string
 ): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const parsed = moderateNewsItemSchema.safeParse({ id: newsItemId });
@@ -128,17 +111,9 @@ export async function approveNewsItemAction(
 export async function rejectNewsItemAction(
   newsItemId: string
 ): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const parsed = moderateNewsItemSchema.safeParse({ id: newsItemId });

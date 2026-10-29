@@ -2,7 +2,6 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   submitUserNewsSchema,
@@ -12,11 +11,15 @@ import {
   type SubmitAdminNewsInput,
 } from "@/lib/validation/news";
 import { eq, desc } from "drizzle-orm";
-import { isAdmin } from "@/features/admin/auth";
+import { requireAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
 export async function approveNewsItemAction(
   newsItemId: string
 ): Promise<ActionResponse<{ id: string; status: string }>> {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
   const { approveNewsItemAction: fn } = await import("@/features/admin/news");
   return fn(newsItemId);
 }
@@ -24,11 +27,19 @@ export async function approveNewsItemAction(
 export async function rejectNewsItemAction(
   newsItemId: string
 ): Promise<ActionResponse<{ id: string; status: string }>> {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
   const { rejectNewsItemAction: fn } = await import("@/features/admin/news");
   return fn(newsItemId);
 }
 
 export async function listPendingNewsAction() {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
   const { listPendingNewsAction: fn } = await import("@/features/admin/news");
   return fn();
 }
@@ -125,11 +136,11 @@ export async function submitUserNewsAction(
 export async function submitAdminNewsAction(
   input: SubmitAdminNewsInput
 ): Promise<ActionResponse<{ id: string; status: string }>> {
-  const guard = await requireActiveUser();
-  if (!guard.ok) {
-    return { success: false, error: guard.error, code: guard.code };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
-  const session = guard.user;
+  const session = auth.user;
 
   // Fetch profile to verify username
   const [profile] = await db
@@ -140,14 +151,6 @@ export async function submitAdminNewsAction(
     .from(schema.profiles)
     .where(eq(schema.profiles.id, session.user.id))
     .limit(1);
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
-  }
 
   const parsed = submitAdminNewsSchema.safeParse(input);
   if (!parsed.success) {
@@ -204,17 +207,9 @@ export async function listPendingSubmissionsAction(): Promise<
     }>
   >
 > {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const rows = await db

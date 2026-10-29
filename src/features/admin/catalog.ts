@@ -2,8 +2,7 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
-import { isAdmin } from "./auth";
+import { requireAdmin } from "./auth";
 import {
   adminUpdateTitleSchema,
   adminSetPublishableSchema,
@@ -46,17 +45,9 @@ export interface AdminCatalogTitleRow {
 export async function listCatalogTitlesAction(
   options: unknown = {}
 ): Promise<ActionResponse<{ titles: AdminCatalogTitleRow[]; total: number }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const parseResult = listCatalogTitlesSchema.safeParse(options);
@@ -147,17 +138,9 @@ export async function adminUpdateTitleAction(
 ): Promise<
   ActionResponse<{ id: string; slug: string; isAdminLocked: boolean }>
 > {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const parsed = adminUpdateTitleSchema.safeParse(input);
@@ -222,17 +205,9 @@ export async function adminSetPublishableAction(
   titleId: string,
   isPublishable: boolean
 ): Promise<ActionResponse<{ id: string; isPublishable: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const parsed = adminSetPublishableSchema.safeParse({

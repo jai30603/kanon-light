@@ -2,8 +2,7 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
-import { isAdmin } from "./auth";
+import { requireAdmin } from "./auth";
 import { sql, eq } from "drizzle-orm";
 import { logger } from "@/lib/logger";
 
@@ -25,17 +24,9 @@ export async function getAdminStatsAction(): Promise<{
   data?: AdminStats;
   error?: string;
 }> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   try {

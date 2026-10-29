@@ -2,10 +2,9 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
 import { requireActiveUser } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { isAdmin } from "./auth";
+import { requireAdmin } from "./auth";
 import {
   submitReportSchema,
   moderateReportSchema,
@@ -169,17 +168,9 @@ export async function submitReportAction(
 export async function listReportsAction(
   options: unknown = {}
 ): Promise<ActionResponse<{ reports: AdminReportRow[]; total: number }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const parseResult = listReportsSchema.safeParse(options);
@@ -267,18 +258,11 @@ export async function listReportsAction(
 export async function resolveReportAction(
   reportId: string
 ): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
-  }
+  const session = auth.user;
 
   const parsed = moderateReportSchema.safeParse({ reportId });
   if (!parsed.success) {
@@ -322,18 +306,11 @@ export async function resolveReportAction(
 export async function dismissReportAction(
   reportId: string
 ): Promise<ActionResponse<{ id: string; status: string }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
-  }
+  const session = auth.user;
 
   const parsed = moderateReportSchema.safeParse({ reportId });
   if (!parsed.success) {

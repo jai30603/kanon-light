@@ -2,8 +2,7 @@
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth/get-user";
-import { isAdmin } from "./auth";
+import { requireAdmin } from "./auth";
 import {
   suspendUserSchema,
   unsuspendUserSchema,
@@ -49,17 +48,9 @@ export interface AdminUserRow {
 export async function listUsersAction(
   options: unknown = {}
 ): Promise<ActionResponse<{ users: AdminUserRow[]; total: number }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
-  }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
 
   const parseResult = listUsersSchema.safeParse(options);
@@ -193,18 +184,11 @@ export async function listUsersAction(
 export async function suspendUserAction(
   input: unknown
 ): Promise<ActionResponse<{ userId: string; isSuspended: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
-  }
+  const session = auth.user;
 
   const parsed = suspendUserSchema.safeParse(input);
   if (!parsed.success) {
@@ -284,18 +268,11 @@ export async function suspendUserAction(
 export async function unsuspendUserAction(
   input: unknown
 ): Promise<ActionResponse<{ userId: string; isSuspended: boolean }>> {
-  const session = await getCurrentUser();
-  if (!session?.user) {
-    return { success: false, error: "Authentication required." };
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
-
-  const callerIsAdmin = await isAdmin(session.user.id);
-  if (!callerIsAdmin) {
-    return {
-      success: false,
-      error: "Forbidden: Administrative access required.",
-    };
-  }
+  const session = auth.user;
 
   const parsed = unsuspendUserSchema.safeParse(input);
   if (!parsed.success) {

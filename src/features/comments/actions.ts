@@ -5,7 +5,7 @@ import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { requireActiveUser } from "@/lib/auth/active-user";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { isAdmin } from "@/features/admin/auth";
+import { isAdmin, requireAdmin } from "@/features/admin/auth";
 import { getAppSetting } from "@/features/admin/settings-query";
 import {
   createCommentSchema,
@@ -497,15 +497,9 @@ export async function toggleCommentsAdminLockedAction(
   input: unknown
 ): Promise<ActionResponse<{ locked: boolean }>> {
   try {
-    const guard = await requireActiveUser();
-    if (!guard.ok) {
-      return { success: false, error: guard.error, code: guard.code };
-    }
-    const session = guard.user;
-
-    const callerIsAdmin = await isAdmin(session.user.id);
-    if (!callerIsAdmin) {
-      return { success: false, error: "Admin access required." };
+    const auth = await requireAdmin();
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
     }
 
     const parseResult = toggleCommentsAdminLockedSchema.safeParse(input);
