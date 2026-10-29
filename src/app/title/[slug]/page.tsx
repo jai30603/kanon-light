@@ -5,6 +5,7 @@ import {
   getRelatedTitles,
   isDevUnpublishedMode,
   getUserTitleFavorite,
+  getTitleFavoritesCount,
 } from "@/features/catalog/queries";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import {
@@ -112,6 +113,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     userCollections,
     featuredCollections,
     initialIsFavorite,
+    initialFavoritesCount,
     titleSocialProofMap,
   ] = await Promise.all([
     getRelatedTitles(title.id, 6),
@@ -127,6 +129,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
       : Promise.resolve([]),
     getPublicCollectionsFeaturingTitle(title.id, 5),
     getUserTitleFavorite(title.id, session?.user.id),
+    getTitleFavoritesCount(title.id),
     getBatchSocialProof({
       surface: "title_favorites",
       targetIds: [title.id],
@@ -175,6 +178,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
         initialUserCollections={userCollections}
         featuredInCollections={featuredCollections}
         initialIsFavorite={initialIsFavorite}
+        initialFavoritesCount={initialFavoritesCount}
         titleSocialProof={titleSocialProof}
         reviewsSocialProof={reviewsSocialProof}
       />

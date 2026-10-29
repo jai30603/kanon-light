@@ -3,6 +3,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, desc, asc, sql, inArray, count } from "drizzle-orm";
 import type { Title, MediaType } from "@/lib/types";
+import { logger } from "@/lib/logger";
 
 export function isDevUnpublishedMode(): boolean {
   return (
@@ -849,5 +850,31 @@ export async function getUserTitleFavorite(
     return Boolean(row);
   } catch {
     return false;
+  }
+}
+
+/**
+ * Returns the count of active (non-suspended) users who favorited this title.
+ */
+export async function getTitleFavoritesCount(titleId: string): Promise<number> {
+  try {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(schema.titleFavorites)
+      .innerJoin(
+        schema.profiles,
+        eq(schema.titleFavorites.userId, schema.profiles.id)
+      )
+      .where(
+        and(
+          eq(schema.titleFavorites.titleId, titleId),
+          eq(schema.profiles.isSuspended, false)
+        )
+      );
+
+    return row?.count ?? 0;
+  } catch (err) {
+    logger.error("getTitleFavoritesCount error", err);
+    return 0;
   }
 }

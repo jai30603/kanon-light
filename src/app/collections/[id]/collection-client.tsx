@@ -50,7 +50,7 @@ import {
   Heart,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
-import { cn } from "@/lib/utils";
+import { cn, formatCompactCount } from "@/lib/utils";
 import { CommentsSection } from "@/components/comments/comments-section";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
@@ -436,25 +436,34 @@ export function CollectionClient({
 
           {/* Action Buttons: Like, Share, Edit */}
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant={isLiked ? "destructive" : "outline"}
-              size="sm"
-              onClick={handleToggleLike}
-              disabled={isLiking}
-              aria-label={isLiked ? "Unlike collection" : "Like collection"}
-              className={cn(
-                "min-h-[36px] gap-1.5 rounded-full text-xs font-semibold",
-                isLiked && "border-rose bg-rose text-white"
-              )}
-            >
-              <Heart
-                className={cn(
-                  "h-3.5 w-3.5",
-                  isLiked && "fill-current text-white"
-                )}
-              />
-              <span>{likeCount}</span>
-            </Button>
+            {(() => {
+              const formattedLikes = formatCompactCount(likeCount);
+              const showLikes = likeCount > 0;
+              const fullLikesText = `${likeCount.toLocaleString()} ${likeCount === 1 ? "like" : "likes"}`;
+              return (
+                <Button
+                  type="button"
+                  variant={isLiked ? "destructive" : "outline"}
+                  size="sm"
+                  onClick={handleToggleLike}
+                  disabled={isLiking}
+                  title={fullLikesText}
+                  aria-label={`${isLiked ? "Unlike collection" : "Like collection"}${showLikes ? ` (${fullLikesText})` : ""}`}
+                  className={cn(
+                    "min-h-[36px] gap-1.5 rounded-full text-xs font-semibold",
+                    isLiked && "border-rose bg-rose text-white"
+                  )}
+                >
+                  <Heart
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      isLiked && "fill-current text-white"
+                    )}
+                  />
+                  {showLikes && <span>{formattedLikes}</span>}
+                </Button>
+              );
+            })()}
 
             {isOwner && (
               <>

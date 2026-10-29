@@ -18,7 +18,7 @@ import { FollowListDialog } from "@/components/profile/follow-list-dialog";
 import { FollowRequestsDialog } from "@/components/profile/follow-requests-dialog";
 import { CreateCollectionDialog } from "@/components/collections/create-collection-dialog";
 import { useToast } from "@/components/ui/toast";
-import { cn } from "@/lib/utils";
+import { cn, formatCompactCount } from "@/lib/utils";
 import {
   FollowUserItem,
   PendingFollowRequest,
@@ -391,10 +391,12 @@ export function ProfileClientView({
                     <button
                       type="button"
                       onClick={() => setShowFollowers(true)}
+                      title={`${followCounts.followersCount.toLocaleString()} followers`}
+                      aria-label={`${followCounts.followersCount.toLocaleString()} followers`}
                       className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
                     >
                       <span className="text-text group-hover:text-accent-fg font-mono font-bold">
-                        {followCounts.followersCount}
+                        {formatCompactCount(followCounts.followersCount)}
                       </span>
                       <span className="text-muted group-hover:text-text">
                         Followers
@@ -404,10 +406,12 @@ export function ProfileClientView({
                     <button
                       type="button"
                       onClick={() => setShowFollowing(true)}
+                      title={`${followCounts.followingCount.toLocaleString()} following`}
+                      aria-label={`${followCounts.followingCount.toLocaleString()} following`}
                       className="group flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
                     >
                       <span className="text-text group-hover:text-accent-fg font-mono font-bold">
-                        {followCounts.followingCount}
+                        {formatCompactCount(followCounts.followingCount)}
                       </span>
                       <span className="text-muted group-hover:text-text">
                         Following
@@ -432,8 +436,11 @@ export function ProfileClientView({
                   <Tv className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-text font-mono text-base font-bold">
-                    {profile.stats.animeWatched}
+                  <div
+                    className="text-text font-mono text-base font-bold"
+                    title={profile.stats.animeWatched.toLocaleString()}
+                  >
+                    {formatCompactCount(profile.stats.animeWatched)}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
                     Anime Watched
@@ -446,8 +453,11 @@ export function ProfileClientView({
                   <BookOpen className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-text font-mono text-base font-bold">
-                    {profile.stats.mangaRead}
+                  <div
+                    className="text-text font-mono text-base font-bold"
+                    title={profile.stats.mangaRead.toLocaleString()}
+                  >
+                    {formatCompactCount(profile.stats.mangaRead)}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
                     Manga Read
@@ -460,8 +470,11 @@ export function ProfileClientView({
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-text font-mono text-base font-bold">
-                    {profile.stats.manhwaRead}
+                  <div
+                    className="text-text font-mono text-base font-bold"
+                    title={profile.stats.manhwaRead.toLocaleString()}
+                  >
+                    {formatCompactCount(profile.stats.manhwaRead)}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
                     Manhwa Read
@@ -474,8 +487,11 @@ export function ProfileClientView({
                   <MessageSquare className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-text font-mono text-base font-bold">
-                    {profile.stats.totalReviews}
+                  <div
+                    className="text-text font-mono text-base font-bold"
+                    title={profile.stats.totalReviews.toLocaleString()}
+                  >
+                    {formatCompactCount(profile.stats.totalReviews)}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
                     Verdicts Logged

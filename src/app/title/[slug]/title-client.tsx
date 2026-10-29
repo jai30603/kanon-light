@@ -60,7 +60,7 @@ import {
   Play,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
-import { cn, cleanSynopsis } from "@/lib/utils";
+import { cn, cleanSynopsis, formatCompactCount } from "@/lib/utils";
 import {
   AddToCollectionDialog,
   UserCollectionItem,
@@ -87,6 +87,7 @@ export interface TitleClientViewProps {
   initialUserCollections?: UserCollectionItem[];
   featuredInCollections?: PublicFeaturedCollection[];
   initialIsFavorite?: boolean;
+  initialFavoritesCount?: number;
   titleSocialProof?: SocialProofDisplay | null;
   reviewsSocialProof?: Record<string, SocialProofDisplay>;
 }
@@ -116,6 +117,7 @@ export function TitleClientView({
   initialUserCollections = [],
   featuredInCollections = [],
   initialIsFavorite = false,
+  initialFavoritesCount = 0,
   titleSocialProof = null,
   reviewsSocialProof = {},
 }: TitleClientViewProps) {
@@ -140,6 +142,9 @@ export function TitleClientView({
   const [isFavorite, setIsFavorite] = React.useState(
     Boolean(initialIsFavorite)
   );
+  const [favoritesCount, setFavoritesCount] = React.useState(
+    initialFavoritesCount
+  );
   const [isTogglingFavorite, setIsTogglingFavorite] = React.useState(false);
 
   const handleToggleFavorite = () => {
@@ -147,6 +152,7 @@ export function TitleClientView({
       if (isTogglingFavorite) return;
       const nextFav = !isFavorite;
       setIsFavorite(nextFav);
+      setFavoritesCount((prev) => (nextFav ? prev + 1 : Math.max(0, prev - 1)));
       setIsTogglingFavorite(true);
 
       try {
@@ -164,6 +170,9 @@ export function TitleClientView({
           });
         } else {
           setIsFavorite(!nextFav);
+          setFavoritesCount((prev) =>
+            nextFav ? Math.max(0, prev - 1) : prev + 1
+          );
           toast({
             title: "Action Failed",
             description: res.error || "Failed to update favorite.",
@@ -172,6 +181,9 @@ export function TitleClientView({
         }
       } catch {
         setIsFavorite(!nextFav);
+        setFavoritesCount((prev) =>
+          nextFav ? Math.max(0, prev - 1) : prev + 1
+        );
         toast({ title: "Network error", type: "danger" });
       } finally {
         setIsTogglingFavorite(false);
@@ -614,28 +626,45 @@ export function TitleClientView({
                 </Button>
 
                 {/* Favorite Toggle Button */}
-                <Button
-                  type="button"
-                  variant={isFavorite ? "destructive" : "outline"}
-                  size="default"
-                  onClick={handleToggleFavorite}
-                  disabled={isTogglingFavorite}
-                  aria-label={
-                    isFavorite ? "Remove from favorites" : "Add to favorites"
-                  }
-                  className={cn(
-                    "min-h-[36px]",
-                    isFavorite && "border-rose bg-rose text-white"
-                  )}
-                >
-                  <Heart
-                    className={cn(
-                      "h-4 w-4",
-                      isFavorite && "fill-current text-white"
-                    )}
-                  />
-                  <span>{isFavorite ? "Favorited" : "Favorite"}</span>
-                </Button>
+                {(() => {
+                  const formattedFavs = formatCompactCount(favoritesCount);
+                  const showFavsCount = favoritesCount > 0;
+                  const fullFavsText = `${favoritesCount.toLocaleString()} ${favoritesCount === 1 ? "favorite" : "favorites"}`;
+                  return (
+                    <Button
+                      type="button"
+                      variant={isFavorite ? "destructive" : "outline"}
+                      size="default"
+                      onClick={handleToggleFavorite}
+                      disabled={isTogglingFavorite}
+                      title={fullFavsText}
+                      aria-label={
+                        isFavorite
+                          ? `Remove from favorites${showFavsCount ? ` (${fullFavsText})` : ""}`
+                          : `Add to favorites${showFavsCount ? ` (${fullFavsText})` : ""}`
+                      }
+                      className={cn(
+                        "min-h-[36px] gap-1.5",
+                        isFavorite && "border-rose bg-rose text-white"
+                      )}
+                    >
+                      <Heart
+                        className={cn(
+                          "h-4 w-4",
+                          isFavorite && "fill-current text-white"
+                        )}
+                      />
+                      <span>
+                        {isFavorite ? "Favorited" : "Favorite"}
+                        {showFavsCount && (
+                          <span className="ml-1 font-mono text-xs tabular-nums opacity-90">
+                            ({formattedFavs})
+                          </span>
+                        )}
+                      </span>
+                    </Button>
+                  );
+                })()}
 
                 {/* Share Button */}
                 <Button

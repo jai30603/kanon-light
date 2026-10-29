@@ -7,7 +7,7 @@ import { Review } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { VerdictBadge } from "@/components/ui/badge";
 import { Heart, AlertTriangle, Eye, EyeOff, Trash2, Flag } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatCompactCount } from "@/lib/utils";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { useToast } from "@/components/ui/toast";
 import { CommentsSection } from "@/components/comments/comments-section";
@@ -199,22 +199,35 @@ export function ReviewCard({
       {/* Actions: Likes, Report, Delete */}
       <div className="text-muted border-border/40 flex items-center justify-between border-t pt-2 text-xs">
         <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={handleLike}
-            disabled={isOwner}
-            aria-label={liked ? "Unlike review" : "Like review"}
-            className={cn(
-              "focus-visible:ring-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
-              isOwner && "cursor-not-allowed opacity-60",
-              liked ? "text-danger font-medium" : "hover:text-text"
-            )}
-          >
-            <Heart
-              className={cn("h-3.5 w-3.5", liked && "fill-danger text-danger")}
-            />
-            <span className="font-mono">{likesCount}</span>
-          </button>
+          {(() => {
+            const formattedLikes = formatCompactCount(likesCount);
+            const showLikes = likesCount > 0;
+            const fullLikesText = `${likesCount.toLocaleString()} ${likesCount === 1 ? "like" : "likes"}`;
+            return (
+              <button
+                type="button"
+                onClick={handleLike}
+                disabled={isOwner}
+                title={fullLikesText}
+                aria-label={`${liked ? "Unlike review" : "Like review"}${showLikes ? ` (${fullLikesText})` : ""}`}
+                className={cn(
+                  "focus-visible:ring-ring inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-1 transition-colors focus-visible:ring-1 focus-visible:outline-none",
+                  isOwner && "cursor-not-allowed opacity-60",
+                  liked ? "text-danger font-medium" : "hover:text-text"
+                )}
+              >
+                <Heart
+                  className={cn(
+                    "h-3.5 w-3.5",
+                    liked && "fill-danger text-danger"
+                  )}
+                />
+                {showLikes && (
+                  <span className="font-mono">{formattedLikes}</span>
+                )}
+              </button>
+            );
+          })()}
         </div>
 
         <div className="flex items-center gap-1.5">

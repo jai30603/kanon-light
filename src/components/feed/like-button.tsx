@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Heart } from "lucide-react";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { useRequireAuth } from "@/hooks/use-require-auth";
-import { cn } from "@/lib/utils";
+import { cn, formatCompactCount } from "@/lib/utils";
 
 export interface LikeButtonProps {
   hasLiked: boolean;
@@ -52,6 +52,10 @@ export function LikeButton({
     });
   };
 
+  const formattedCount = formatCompactCount(likeCount);
+  const showCount = likeCount > 0;
+  const fullCountText = `${likeCount.toLocaleString()} ${likeCount === 1 ? "like" : "likes"}`;
+
   return (
     <button
       type="button"
@@ -65,7 +69,11 @@ export function LikeButton({
         disabled && "cursor-default opacity-70",
         className
       )}
-      aria-label={ariaLabel || (hasLiked ? "Unlike post" : "Like post")}
+      title={fullCountText}
+      aria-label={
+        ariaLabel ||
+        `${hasLiked ? "Unlike post" : "Like post"}${showCount ? ` (${fullCountText})` : ""}`
+      }
     >
       {/* Icon Container with Spring Pop & Burst Flourish */}
       <span className="relative flex items-center justify-center">
@@ -131,16 +139,18 @@ export function LikeButton({
         </AnimatePresence>
       </span>
 
-      {/* Numerical count with spring tick */}
-      <motion.span
-        key={likeCount}
-        initial={prefersReduced ? false : { y: -3, opacity: 0.7 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 500, damping: 25 }}
-        className="font-mono text-xs tabular-nums"
-      >
-        {likeCount}
-      </motion.span>
+      {/* Numerical count with spring tick (hidden when 0) */}
+      {showCount && (
+        <motion.span
+          key={likeCount}
+          initial={prefersReduced ? false : { y: -3, opacity: 0.7 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 500, damping: 25 }}
+          className="font-mono text-xs tabular-nums"
+        >
+          {formattedCount}
+        </motion.span>
+      )}
     </button>
   );
 }

@@ -39,7 +39,7 @@ import {
   TabTransition,
   usePrefersReducedMotion,
 } from "@/components/motion";
-import { cn } from "@/lib/utils";
+import { cn, formatCompactCount } from "@/lib/utils";
 import { NewsCard } from "@/components/news/news-card";
 import { SubmitNewsDialog } from "@/components/news/submit-news-dialog";
 import { KanongramRightRail } from "@/components/kanongram/kanongram-right-rail";
@@ -1100,8 +1100,11 @@ export function KanongramClient({
                                   {user.bio}
                                 </p>
                               )}
-                              <div className="text-muted font-mono text-[11px]">
-                                {user.followerCount}{" "}
+                              <div
+                                className="text-muted font-mono text-[11px]"
+                                title={`${user.followerCount.toLocaleString()} followers`}
+                              >
+                                {formatCompactCount(user.followerCount)}{" "}
                                 {user.followerCount === 1
                                   ? "follower"
                                   : "followers"}

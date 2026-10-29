@@ -12,7 +12,7 @@ import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useToast } from "@/components/ui/toast";
 import type { DirectoryCollectionCard } from "@/features/collections/queries";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
-import { cn } from "@/lib/utils";
+import { cn, formatCompactCount } from "@/lib/utils";
 
 export interface DirectoryCollectionCardProps {
   collection: DirectoryCollectionCard;
@@ -221,24 +221,32 @@ export function DirectoryCollectionCardComponent({
 
           {/* Metadata counts & Likes */}
           <div className="text-muted flex flex-wrap items-center gap-3 pt-1 font-mono text-[11px]">
-            <button
-              type="button"
-              onClick={handleLike}
-              disabled={isLiking}
-              aria-label={isLiked ? "Unlike collection" : "Like collection"}
-              className={cn(
-                "focus-visible:ring-ring hover:text-danger flex min-h-[36px] items-center gap-1 rounded px-1 transition-colors focus:outline-none focus-visible:ring-1",
-                isLiked ? "text-danger font-semibold" : "text-muted"
-              )}
-            >
-              <Heart
-                className={cn(
-                  "h-3.5 w-3.5",
-                  isLiked && "text-danger fill-current"
-                )}
-              />
-              <span>{likeCount}</span>
-            </button>
+            {(() => {
+              const formattedLikes = formatCompactCount(likeCount);
+              const showLikes = likeCount > 0;
+              const fullLikesText = `${likeCount.toLocaleString()} ${likeCount === 1 ? "like" : "likes"}`;
+              return (
+                <button
+                  type="button"
+                  onClick={handleLike}
+                  disabled={isLiking}
+                  title={fullLikesText}
+                  aria-label={`${isLiked ? "Unlike collection" : "Like collection"}${showLikes ? ` (${fullLikesText})` : ""}`}
+                  className={cn(
+                    "focus-visible:ring-ring hover:text-danger flex min-h-[36px] items-center gap-1 rounded px-1 transition-colors focus:outline-none focus-visible:ring-1",
+                    isLiked ? "text-danger font-semibold" : "text-muted"
+                  )}
+                >
+                  <Heart
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      isLiked && "text-danger fill-current"
+                    )}
+                  />
+                  {showLikes && <span>{formattedLikes}</span>}
+                </button>
+              );
+            })()}
 
             <div className="flex items-center gap-1">
               <FolderHeart className="text-accent-fg h-3.5 w-3.5" />

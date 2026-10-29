@@ -113,3 +113,21 @@ export function formatRelativeTime(date: Date | string): string {
     day: "numeric",
   });
 }
+
+const compactFormatter = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/**
+ * Pure formatting helper for social metric counts (likes, favorites, followers).
+ * - 0 to 999 rendered as-is (e.g. "0", "999")
+ * - Thousands/Millions compact notation with at most 1 decimal and trailing ".0" dropped (e.g. "1.2K", "12K", "120K", "1.2M")
+ * - Negatives, NaN, and non-numbers safely clamped to "0"
+ */
+export function formatCompactCount(n: number | null | undefined): string {
+  if (typeof n !== "number" || isNaN(n) || n <= 0) {
+    return "0";
+  }
+  return compactFormatter.format(n);
+}
