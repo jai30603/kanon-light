@@ -75,6 +75,7 @@ describe("Structured Logger: Redaction & Formatting Rules", () => {
 
   it("formats string errors safely", () => {
     expect(formatError("Something went wrong")).toEqual({
+      name: "Error",
       message: "Something went wrong",
     });
   });
@@ -89,6 +90,33 @@ describe("Structured Logger: Redaction & Formatting Rules", () => {
     const firstArg = spy.mock.calls[0]?.[0];
     expect(firstArg).toContain("[TestScope]");
     expect(firstArg).toContain("Test error message");
+
+    spy.mockRestore();
+  });
+
+  it("strips query params and cause params from Drizzle and database errors", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const fakeDrizzleError = new Error(
+      'Failed query: select * from "comments" where email = $1 and body = $2 params: ["user@example.com", "sensitive comment body"]'
+    );
+    fakeDrizzleError.name = "DrizzleError";
+    (fakeDrizzleError as unknown as { cause: unknown }).cause = {
+      params: ["user@example.com", "sensitive comment body"],
+    };
+
+    logger.error("Database", fakeDrizzleError);
+
+    expect(spy).toHaveBeenCalled();
+    const calls = spy.mock.calls.flat().join(" ");
+
+    expect(calls).toContain("DrizzleError");
+    expect(calls).toContain(
+      'Failed query: select * from "comments" where email = $1 and body = $2'
+    );
+    expect(calls).not.toContain("user@example.com");
+    expect(calls).not.toContain("sensitive comment body");
+    expect(calls).not.toContain("params:");
 
     spy.mockRestore();
   });

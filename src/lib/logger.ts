@@ -21,6 +21,7 @@ const SENSITIVE_KEY_PATTERNS = [
   /request[-_]?body/i,
   /^user$/i,
   /^profile$/i,
+  /^params$/i,
 ];
 
 function isSensitiveKey(key: string): boolean {
@@ -60,8 +61,8 @@ export function sanitize(value: unknown, seen = new WeakSet()): unknown {
   if (value instanceof Error) {
     return {
       name: value.name,
-      message: value.message,
-      stack: value.stack,
+      message: stripParams(value.message),
+      stack: value.stack ? stripParams(value.stack) : undefined,
     };
   }
 
@@ -76,24 +77,62 @@ export function sanitize(value: unknown, seen = new WeakSet()): unknown {
   return output;
 }
 
-export function formatError(err: unknown): { message: string; stack?: string } {
+/**
+ * Strips 'params:' and any following query parameter values from error strings and stack traces.
+ */
+export function stripParams(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(
+      /(\s*--\s*)?\bparams\s*:[\s\S]*?(?=\n\s*at\b|\n\s*Caused by\b|$)/gi,
+      ""
+    )
+    .replace(/(\s*--\s*)?\bparams\s*:[\s\S]*$/i, "")
+    .trim();
+}
+
+export function formatError(err: unknown): {
+  name: string;
+  message: string;
+  stack?: string;
+} {
   if (err instanceof Error) {
+    const name = err.name || "Error";
+    const cleanMsg = stripParams(err.message);
+    const cleanStack = err.stack ? stripParams(err.stack) : undefined;
     return {
-      message: err.message,
-      stack: err.stack,
+      name,
+      message: cleanMsg,
+      stack: cleanStack,
     };
   }
   if (typeof err === "string") {
-    return { message: err };
+    return {
+      name: "Error",
+      message: stripParams(err),
+    };
   }
   if (err && typeof err === "object") {
-    // If an object has a message property, extract it
-    const msg = (err as Record<string, unknown>).message;
-    if (typeof msg === "string") {
-      return { message: msg };
-    }
+    const errorObj = err as Record<string, unknown>;
+    const name = typeof errorObj.name === "string" ? errorObj.name : "Error";
+    const msg =
+      typeof errorObj.message === "string"
+        ? stripParams(errorObj.message)
+        : String(err);
+    const stack =
+      typeof errorObj.stack === "string"
+        ? stripParams(errorObj.stack)
+        : undefined;
+    return {
+      name,
+      message: msg,
+      stack,
+    };
   }
-  return { message: String(err) };
+  return {
+    name: "Error",
+    message: String(err),
+  };
 }
 
 function formatPrefix(level: string, scope: string): string {
@@ -114,19 +153,25 @@ export const logger = {
       err = scopeOrErr;
     }
 
-    const { message, stack } = formatError(err);
+    const { name, message, stack } = formatError(err);
     const prefix = formatPrefix("error", scope);
+    const header = !message
+      ? name
+      : message.startsWith(`${name}:`) || message === name
+        ? message
+        : `${name}: ${message}`;
+
     if (extra !== undefined) {
       const cleanDetails = sanitize(extra);
       if (stack) {
-        console.error(`${prefix} ${message}`, cleanDetails, `\n${stack}`);
+        console.error(`${prefix} ${header}`, cleanDetails, `\n${stack}`);
       } else {
-        console.error(`${prefix} ${message}`, cleanDetails);
+        console.error(`${prefix} ${header}`, cleanDetails);
       }
     } else if (stack) {
-      console.error(`${prefix} ${message}\n${stack}`);
+      console.error(`${prefix} ${header}\n${stack}`);
     } else {
-      console.error(`${prefix} ${message}`);
+      console.error(`${prefix} ${header}`);
     }
   },
 
