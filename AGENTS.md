@@ -35,8 +35,9 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 24. [Comments on Reviews & Collections Architecture (Phase 15)](#24-comments-on-reviews--collections-architecture-phase-15)
 25. [Collections Directory (/collections)](#25-collections-directory-collections)
 26. [Social Proof: "Liked by people you follow"](#26-social-proof-liked-by-people-you-follow)
-27. [Known Follow-ups & Deferred Items](#27-known-follow-ups--deferred-items)
-28. [Verification Commands](#28-verification-commands)
+27. [Guest Experience & Action Gating Architecture](#27-guest-experience--action-gating-architecture)
+28. [Known Follow-ups & Deferred Items](#28-known-follow-ups--deferred-items)
+29. [Verification Commands](#29-verification-commands)
 
 ---
 
@@ -711,7 +712,30 @@ Server-rendered social proof display surfacing likes and favorites from accounts
 
 ---
 
-## 27. Known Follow-ups & Deferred Items
+## 27. Guest Experience & Action Gating Architecture
+
+- **Core Principle**: Logged-out visitors ("guests") can freely browse public catalog, reviews, collections, trailers, news, and title details. Anything personal, interactive, member-only, or discovery-focused is hidden or prompts authentication.
+- **Navigation & Surfaces**:
+  - Desktop sidebar, mobile tab bar, and header hide personal destinations: Library, Chats, Settings, Notifications, Create/Post buttons, and People/User discovery.
+  - Sidebar footer renders persistent "Log in" and "Sign up" buttons for guests.
+  - Mobile bottom navigation displays Home, Browse, Kanongram, Collections, and Trailers (Library hidden for guests).
+  - Kanongram tabs: "Chats" and "People" tabs are completely hidden from guests on desktop and mobile. Server fallback redirects direct URL attempts (`/kanongram?tab=chats` or `?tab=people`) to `community`.
+  - Kanongram right rail: "Suggested People" card is hidden from guests. "Submit News" triggers the auth modal.
+- **Action Gating (`useRequireAuth`)**:
+  - All interactive buttons (like/favorite reviews, posts, titles, collections; rating selector; library status; write review; comment/reply; share post; follow user; report) intercept clicks via `useRequireAuth` before firing server actions.
+  - Interception opens a modal "Log in to continue" dialog offering Log in and Sign up links with the safe current path as `next=`.
+  - **Redirect Safety**: The `next=` parameter is validated and sanitized on both client and server (login action, signup action, auth callback) using `sanitizeNextParam` / `sanitizeNextUrl`. Rejects external hostnames, schemes (`javascript:`, `data:`), protocol-relative prefixes (`//`, `/\`), encoded bypasses (`%2F%2F`, `%5C`), and falls back to `/`.
+- **Kanongram Feed Preview Limit**:
+  - Guests view at most $N$ posts (default 4; configurable 0–20 via `guest_feed_preview_count` in `app_settings` / `/admin`).
+  - Enforced strictly on the server: `getGlobalFeed` limits SQL queries to $N$, completely ignores any guest-supplied cursor, and always returns `nextCursor: null`.
+  - `loadMoreFeedAction` blocks guest pagination server-side, returning `{ posts: [], nextCursor: null, hasMore: false, isGuestLocked: true }`.
+  - Lock panel ("Log in to see more" with Log in / Sign up buttons) is displayed only to guests when more posts exist than the configured preview limit.
+- **User Discovery Protection**:
+  - `/api/search/users` enforces `canPerformUserSearch(viewerId)`, returning empty `[]` for all guest queries.
+
+---
+
+## 28. Known Follow-ups & Deferred Items
 
 - **[RESOLVED] Full Light Mode QA**: Completed full audit across all 9 routes and all accent palettes. Fixed primary button foreground contrast (`text-primary-foreground`), notification badge contrast, decoupled type badges, and card borders.
 - **[RESOLVED] Card Redesigns**: Redesigned `TitleCard`, `ReviewPostCard`, and `CollectionPostCard` with `GeneratedCover`, refined typography hierarchy, and smooth spoiler blur reveals.
@@ -724,7 +748,7 @@ Server-rendered social proof display surfacing likes and favorites from accounts
 
 ---
 
-## 28. Verification Commands
+## 29. Verification Commands
 
 Always run these five commands locally before handing off work:
 

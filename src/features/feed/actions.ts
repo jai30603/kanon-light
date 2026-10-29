@@ -404,6 +404,18 @@ export async function loadMoreFeedAction(
     const { cursor, limit } = parseResult.data;
     const session = await getCurrentUser();
 
+    if (!session?.user.id) {
+      return {
+        success: true,
+        data: {
+          posts: [],
+          nextCursor: null,
+          hasMore: false,
+          isGuestLocked: true,
+        },
+      };
+    }
+
     const result = await getGlobalFeed({
       cursor,
       limit,

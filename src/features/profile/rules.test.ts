@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { canViewFullSuspendedProfile, isUserSearchable } from "./rules";
+import {
+  canViewFullSuspendedProfile,
+  isUserSearchable,
+  canPerformUserSearch,
+} from "./rules";
 
 describe("Profile Visibility: canViewFullSuspendedProfile", () => {
   it("allows all viewers to see full profile when target is not suspended", () => {
@@ -91,6 +95,22 @@ describe("User Discovery: isUserSearchable filter condition", () => {
 
   it("permits suspended users in search results when viewer is an administrator", () => {
     expect(isUserSearchable({ isSuspended: true, isAdminViewer: true })).toBe(
+      true
+    );
+  });
+});
+
+describe("User Discovery: canPerformUserSearch guest gate", () => {
+  it("returns false for guests and unauthenticated viewers", () => {
+    expect(canPerformUserSearch(null)).toBe(false);
+    expect(canPerformUserSearch(undefined)).toBe(false);
+    expect(canPerformUserSearch("")).toBe(false);
+    expect(canPerformUserSearch("   ")).toBe(false);
+  });
+
+  it("returns true for authenticated user IDs", () => {
+    expect(canPerformUserSearch("user-123")).toBe(true);
+    expect(canPerformUserSearch("00000000-0000-0000-0000-000000000001")).toBe(
       true
     );
   });

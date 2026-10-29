@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { searchUsers } from "@/features/profile/search";
+import { canPerformUserSearch } from "@/features/profile/rules";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/server-utils";
 import { getCurrentUser } from "@/lib/auth/get-user";
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
     }
 
     const currentUser = await getCurrentUser();
-    if (!currentUser) {
+    if (!currentUser || !canPerformUserSearch(currentUser.user.id)) {
       return NextResponse.json([]);
     }
 

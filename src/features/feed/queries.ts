@@ -6,6 +6,12 @@ import { eq, and, or, desc, sql, inArray } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
+import { getAppSetting } from "@/features/admin/settings";
+import {
+  parseGuestFeedPreviewCount,
+  DEFAULT_GUEST_FEED_PREVIEW_COUNT,
+  shouldShowGuestFeedLock,
+} from "./rules";
 
 export interface FeedAuthor {
   id: string;
@@ -101,6 +107,7 @@ export interface FeedResult {
   posts: FeedPost[];
   nextCursor: string | null;
   hasMore: boolean;
+  isGuestLocked?: boolean;
 }
 
 /**
@@ -149,8 +156,24 @@ export async function getGlobalFeed(options: {
   limit?: number;
   viewerId?: string | null;
 }): Promise<FeedResult> {
-  const limit = Math.min(Math.max(options.limit || 20, 1), 50);
   const { viewerId, cursor } = options;
+
+  let guestPreviewLimit = DEFAULT_GUEST_FEED_PREVIEW_COUNT;
+  if (!viewerId) {
+    try {
+      const settingRes = await getAppSetting<number | { count: number }>(
+        "guest_feed_preview_count",
+        DEFAULT_GUEST_FEED_PREVIEW_COUNT
+      );
+      guestPreviewLimit = parseGuestFeedPreviewCount(settingRes.value);
+    } catch {
+      guestPreviewLimit = DEFAULT_GUEST_FEED_PREVIEW_COUNT;
+    }
+  }
+
+  const limit = !viewerId
+    ? guestPreviewLimit
+    : Math.min(Math.max(options.limit || 20, 1), 50);
 
   // 1. Build visibility conditions according to the Public Timeline rule:
   //    - Public profiles: visible to anyone (logged in or logged out)
@@ -184,6 +207,24 @@ export async function getGlobalFeed(options: {
     );
   }
 
+  // If viewer is a guest and limit is 0, check if any public posts exist for lock panel
+  if (!viewerId && limit === 0) {
+    const anyPublicPost = await db
+      .select({ id: schema.posts.id })
+      .from(schema.posts)
+      .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+      .where(visibilityCondition)
+      .limit(1);
+
+    const hasAnyPosts = anyPublicPost.length > 0;
+    return {
+      posts: [],
+      nextCursor: null,
+      hasMore: hasAnyPosts,
+      isGuestLocked: hasAnyPosts,
+    };
+  }
+
   // Follower and own-post priority tier expression:
   // 1 = Viewer's own post OR Followed user (accepted)
   // 0 = All other visible posts
@@ -200,10 +241,11 @@ export async function getGlobalFeed(options: {
       END`
     : sql<number>`0`;
 
-  // 2. Build cursor filter if provided
+  // 2. Build cursor filter if provided (guest-supplied cursor is strictly ignored on server)
+  const effectiveCursor = viewerId ? cursor : null;
   let cursorCondition = undefined;
-  if (cursor) {
-    const parsedCursor = decodeCursor(cursor);
+  if (effectiveCursor) {
+    const parsedCursor = decodeCursor(effectiveCursor);
     if (parsedCursor) {
       if (viewerId) {
         // Keyset condition across (tier DESC, createdAt DESC, id DESC):
@@ -616,8 +658,13 @@ export async function getGlobalFeed(options: {
   }
 
   const lastPost = pagePosts[pagePosts.length - 1];
+  const isGuestLocked = shouldShowGuestFeedLock({
+    isGuest: !viewerId,
+    hasMorePostsThanLimit: hasMore,
+  });
+
   const nextCursor =
-    hasMore && lastPost
+    viewerId && hasMore && lastPost
       ? encodeCursor(
           lastPost.createdAt,
           lastPost.id,
@@ -629,6 +676,7 @@ export async function getGlobalFeed(options: {
     posts,
     nextCursor,
     hasMore,
+    isGuestLocked,
   };
 }
 

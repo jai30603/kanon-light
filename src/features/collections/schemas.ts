@@ -7,4 +7,3 @@ export const toggleCollectionLikeSchema = z.object({
 export type ToggleCollectionLikeInput = z.infer<
   typeof toggleCollectionLikeSchema
 >;
-

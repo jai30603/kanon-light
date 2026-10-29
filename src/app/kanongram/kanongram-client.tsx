@@ -14,6 +14,7 @@ import { TrailersClient } from "@/app/trailers/trailers-client";
 import { ChatHub } from "@/components/chats/chat-hub";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { Title } from "@/lib/types";
 import { TrailersResult } from "@/features/catalog/queries";
@@ -97,7 +98,7 @@ export function KanongramClient({
   initialSubTab = "chats",
 }: KanongramClientProps) {
   const { toast } = useToast();
-  const { requireAuth, openAuthDialog } = useRequireAuth();
+  const { requireAuth } = useRequireAuth();
   const prefersReduced = usePrefersReducedMotion();
   const [activeTab, setActiveTab] = React.useState<TabType>(
     initialTab === "news" ||
@@ -150,7 +151,6 @@ export function KanongramClient({
 
   const handleTabChange = (tab: TabType) => {
     if (!currentUserId && (tab === "people" || tab === "chats")) {
-      openAuthDialog(`/kanongram?tab=${tab}`);
       return;
     }
     setActiveTab(tab);
@@ -638,31 +638,64 @@ export function KanongramClient({
 
               {/* Post Feed List */}
               {filteredPosts.length === 0 ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center">
-                  <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-2xl">
-                    <MessageSquare className="h-6 w-6" />
+                !currentUserId && initialData.isGuestLocked ? (
+                  <Card className="border-border bg-surface-2 rounded-[var(--radius-card)] p-8 text-center shadow-md">
+                    <div className="bg-accent-soft border-primary/30 text-accent-fg mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border">
+                      <Lock className="h-6 w-6" />
+                    </div>
+                    <h3 className="font-heading text-text text-lg font-bold">
+                      Log in to see more
+                    </h3>
+                    <p className="text-muted mx-auto mt-2 max-w-sm text-xs leading-relaxed">
+                      Sign in or create an account to view the full community
+                      timeline and personalized updates from people you follow.
+                    </p>
+                    <div className="mt-5 flex items-center justify-center gap-3">
+                      <Button
+                        asChild
+                        variant="primary"
+                        size="default"
+                        className="rounded-full px-6"
+                      >
+                        <Link href="/login?next=/kanongram">Log In</Link>
+                      </Button>
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="default"
+                        className="rounded-full px-6"
+                      >
+                        <Link href="/signup?next=/kanongram">Sign Up</Link>
+                      </Button>
+                    </div>
+                  </Card>
+                ) : (
+                  <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center">
+                    <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-2xl">
+                      <MessageSquare className="h-6 w-6" />
+                    </div>
+                    <h3 className="font-heading text-text text-base font-bold">
+                      No timeline posts found
+                    </h3>
+                    <p className="text-muted mt-1 max-w-sm text-xs">
+                      {feedFilter === "all"
+                        ? "Be the first to share an update, review, or collection with the community!"
+                        : `No items matching the '${feedFilter}' filter yet.`}
+                    </p>
+                    {currentUserId && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setIsCreateOpen(true)}
+                        className="mt-4 gap-1.5 text-xs"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Create First Post</span>
+                      </Button>
+                    )}
                   </div>
-                  <h3 className="font-heading text-text text-base font-bold">
-                    No timeline posts found
-                  </h3>
-                  <p className="text-muted mt-1 max-w-sm text-xs">
-                    {feedFilter === "all"
-                      ? "Be the first to share an update, review, or collection with the community!"
-                      : `No items matching the '${feedFilter}' filter yet.`}
-                  </p>
-                  {currentUserId && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsCreateOpen(true)}
-                      className="mt-4 gap-1.5 text-xs"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Create First Post</span>
-                    </Button>
-                  )}
-                </div>
+                )
               ) : (
                 <>
                   <StaggerList className="space-y-4">
@@ -748,6 +781,41 @@ export function KanongramClient({
                         )}
                       </Button>
                     </div>
+                  )}
+
+                  {/* Guest Lock Panel: Shown only for guests, only when more posts exist than the limit */}
+                  {!currentUserId && initialData.isGuestLocked && (
+                    <Card className="border-border bg-surface-2 mt-6 rounded-[var(--radius-card)] p-8 text-center shadow-md">
+                      <div className="bg-accent-soft border-primary/30 text-accent-fg mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border">
+                        <Lock className="h-6 w-6" />
+                      </div>
+                      <h3 className="font-heading text-text text-lg font-bold">
+                        Log in to see more
+                      </h3>
+                      <p className="text-muted mx-auto mt-2 max-w-sm text-xs leading-relaxed">
+                        Sign in or create an account to view the full community
+                        timeline and personalized updates from people you
+                        follow.
+                      </p>
+                      <div className="mt-5 flex items-center justify-center gap-3">
+                        <Button
+                          asChild
+                          variant="primary"
+                          size="default"
+                          className="rounded-full px-6"
+                        >
+                          <Link href="/login?next=/kanongram">Log In</Link>
+                        </Button>
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="default"
+                          className="rounded-full px-6"
+                        >
+                          <Link href="/signup?next=/kanongram">Sign Up</Link>
+                        </Button>
+                      </div>
+                    </Card>
                   )}
                 </>
               )}

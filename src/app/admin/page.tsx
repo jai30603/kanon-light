@@ -4,6 +4,11 @@ import { getAppSetting } from "@/features/admin/settings";
 import { CommentsFeatureSwitch } from "./comments-feature-switch";
 import { CollectionsDirectoryFeatureSwitch } from "./collections-directory-feature-switch";
 import { SocialProofFeatureSwitch } from "./social-proof-feature-switch";
+import { GuestFeedPreviewSetting } from "./guest-feed-preview-setting";
+import {
+  parseGuestFeedPreviewCount,
+  DEFAULT_GUEST_FEED_PREVIEW_COUNT,
+} from "@/features/feed/rules";
 import { Card } from "@/components/ui/card";
 import {
   Users,
@@ -19,19 +24,28 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const [statsRes, commentsSettingRes, collectionsDirRes, socialProofRes] =
-    await Promise.all([
-      getAdminStatsAction(),
-      getAppSetting<{ enabled: boolean }>("comments_enabled", {
-        enabled: true,
-      }),
-      getAppSetting<{ enabled: boolean }>("collections_directory_enabled", {
-        enabled: true,
-      }),
-      getAppSetting<{ enabled: boolean }>("social_proof_enabled", {
-        enabled: true,
-      }),
-    ]);
+  const [
+    statsRes,
+    commentsSettingRes,
+    collectionsDirRes,
+    socialProofRes,
+    guestFeedRes,
+  ] = await Promise.all([
+    getAdminStatsAction(),
+    getAppSetting<{ enabled: boolean }>("comments_enabled", {
+      enabled: true,
+    }),
+    getAppSetting<{ enabled: boolean }>("collections_directory_enabled", {
+      enabled: true,
+    }),
+    getAppSetting<{ enabled: boolean }>("social_proof_enabled", {
+      enabled: true,
+    }),
+    getAppSetting<number | { count: number }>(
+      "guest_feed_preview_count",
+      DEFAULT_GUEST_FEED_PREVIEW_COUNT
+    ),
+  ]);
 
   const stats = statsRes.data || {
     totalUsers: 0,
@@ -46,6 +60,7 @@ export default async function AdminDashboardPage() {
   const commentsEnabled = commentsSettingRes.value.enabled;
   const collectionsDirEnabled = collectionsDirRes.value.enabled;
   const socialProofEnabled = socialProofRes.value.enabled;
+  const guestFeedPreviewCount = parseGuestFeedPreviewCount(guestFeedRes.value);
 
   return (
     <div className="space-y-6">
@@ -65,6 +80,7 @@ export default async function AdminDashboardPage() {
           initialEnabled={collectionsDirEnabled}
         />
         <SocialProofFeatureSwitch initialEnabled={socialProofEnabled} />
+        <GuestFeedPreviewSetting initialCount={guestFeedPreviewCount} />
       </div>
 
       {/* Metrics Grid */}

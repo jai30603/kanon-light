@@ -41,3 +41,11 @@ export function isUserSearchable(params: IsUserSearchableParams): boolean {
   }
   return !params.isSuspended;
 }
+
+/**
+ * Pure rule: user discovery and search is gated to authenticated members only.
+ * Logged-out guests receive empty results.
+ */
+export function canPerformUserSearch(viewerId?: string | null): boolean {
+  return typeof viewerId === "string" && viewerId.trim().length > 0;
+}

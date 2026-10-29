@@ -13,6 +13,12 @@ export const appSettingSchemas = {
   social_proof_enabled: z.object({
     enabled: z.boolean(),
   }),
+  guest_feed_preview_count: z.union([
+    z.number().int().min(0).max(20),
+    z.object({
+      count: z.number().int().min(0).max(20),
+    }),
+  ]),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;
