@@ -3,11 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  Settings,
-  ChevronDown,
-  LogIn,
-} from "lucide-react";
+import { Settings, ChevronDown, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getSidebarNavLinks,

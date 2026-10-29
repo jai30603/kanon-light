@@ -541,6 +541,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **Client Write Lock Architecture (`drizzle/0016_lock_client_writes.sql`)**:
   - Drops all INSERT/UPDATE/DELETE/ALL policies across all public tables for client roles (`anon`, `authenticated`).
   - Guarantees that client connections cannot tamper with privileged columns (`role`, `is_suspended`), follow relationships, counters, or moderation locks. All database writes are strictly performed via server actions through the direct backend pool.
+  - **Server Action Export Rule**: Files with `"use server"` must export async functions only (or compile-time types/interfaces). Non-async exports (e.g. schemas, objects, sync helper functions) must live in companion modules (such as `schemas.ts`, `rules.ts`, or validation modules) to prevent Next.js runtime error `"A 'use server' file can only export async functions, found object"`. Enforced via vitest guard test `src/lib/server-actions-guard.test.ts`.
 
 ### User Suspension Architecture (Phase 16 Redesign)
 

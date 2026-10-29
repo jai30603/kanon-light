@@ -20,10 +20,10 @@ import {
   getCollectionsDirectory,
   type GetCollectionsDirectoryResult,
 } from "./queries";
+import { toggleCollectionLikeSchema } from "./schemas";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
 import { eq, and, or, sql, max, gt } from "drizzle-orm";
-import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
 
@@ -691,10 +691,6 @@ export async function loadCollectionsDirectoryAction(
     };
   }
 }
-
-export const toggleCollectionLikeSchema = z.object({
-  collectionId: z.string().uuid(),
-});
 
 /**
  * Server action to toggle a like on a collection.

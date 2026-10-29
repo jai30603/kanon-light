@@ -5,17 +5,13 @@ import * as schema from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { requireActiveUser } from "@/lib/auth/active-user";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { logger } from "@/lib/logger";
 import {
   listTitlesWithTrailers,
   TrailersFilters,
   TrailersResult,
 } from "./queries";
-
-export const toggleTitleFavoriteSchema = z.object({
-  titleId: z.string().uuid(),
-});
+import { toggleTitleFavoriteSchema } from "./schemas";
 
 export async function loadMoreTrailersAction(
   filters: TrailersFilters
