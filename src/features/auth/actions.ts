@@ -12,7 +12,11 @@ import {
   usernameSchema,
 } from "@/lib/validation/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { getClientIp, sanitizeNextUrl } from "@/lib/server-utils";
+import {
+  getClientIp,
+  sanitizeNextUrl,
+  sanitizeNextParam,
+} from "@/lib/server-utils";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { logger } from "@/lib/logger";
@@ -139,12 +143,18 @@ export async function signupAction(
     process.env.NEXT_PUBLIC_SITE_URL ||
     "http://localhost:3000";
 
+  const rawNext = formData.get("next") as string | null;
+  const safeNext = sanitizeNextParam(rawNext);
+  const emailRedirectTo = safeNext
+    ? `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`
+    : `${origin}/auth/callback`;
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${origin}/auth/callback`,
+      emailRedirectTo,
       data: {
         username: username.toLowerCase(),
         display_name: username,

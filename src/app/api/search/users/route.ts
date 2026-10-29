@@ -43,10 +43,13 @@ export async function GET(request: NextRequest) {
     }
 
     const currentUser = await getCurrentUser();
+    if (!currentUser) {
+      return NextResponse.json([]);
+    }
 
     const results = await searchUsers(query, {
       limit: isNaN(limit) ? 10 : limit,
-      excludeUserId: currentUser?.user.id,
+      excludeUserId: currentUser.user.id,
     });
 
     // Sanitized output payload (never leak email or sensitive columns)

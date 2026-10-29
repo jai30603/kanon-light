@@ -29,7 +29,8 @@ export function KanongramRightRail({
   currentUserId,
   onTabChange,
 }: KanongramRightRailProps) {
-  const hasSuggested = suggestedUsers && suggestedUsers.length > 0;
+  const hasSuggested =
+    Boolean(currentUserId) && suggestedUsers && suggestedUsers.length > 0;
   const hasTrailers = newReleases && newReleases.length > 0;
   const hasNews = newsItems && newsItems.length > 0;
 

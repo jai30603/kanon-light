@@ -22,6 +22,7 @@ import {
 import { formatCommentRelativeTime } from "@/features/comments/ui-helpers";
 import { ReplyItemView } from "./reply-item";
 import { ReplyComposer } from "./comment-composer";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 
 export interface CommentCardProps {
   comment: CommentItem;
@@ -57,6 +58,7 @@ export function CommentCard({
   onReplyCreated,
   onReplyDeleted,
 }: CommentCardProps) {
+  const { requireAuth } = useRequireAuth();
   const [isSpoilerRevealed, setIsSpoilerRevealed] = React.useState(false);
 
   // Reply Composer State
@@ -93,8 +95,10 @@ export function CommentCard({
     id: string;
     author: { username: string };
   }) => {
-    setReplyingTo({ commentId: target.id, username: target.author.username });
-    setShowReplies(true);
+    requireAuth(() => {
+      setReplyingTo({ commentId: target.id, username: target.author.username });
+      setShowReplies(true);
+    });
   };
 
   const toggleRepliesThread = async () => {

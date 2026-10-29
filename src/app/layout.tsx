@@ -3,6 +3,7 @@ import { Inter, Sora } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { NotificationsProvider } from "@/features/notifications/notifications-context";
+import { RequireAuthProvider } from "@/components/auth/require-auth-context";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
@@ -143,22 +144,24 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <ToastProvider>
-            <NotificationsProvider currentUser={currentUser}>
-              <GlobalSearch>
-                <div className="flex min-h-screen w-full">
-                  {/* Left Sidebar (Desktop full + Tablet icon-only, hidden on mobile) */}
-                  <Sidebar currentUser={currentUser} />
+            <RequireAuthProvider isAuthenticated={!!currentUser}>
+              <NotificationsProvider currentUser={currentUser}>
+                <GlobalSearch>
+                  <div className="flex min-h-screen w-full">
+                    {/* Left Sidebar (Desktop full + Tablet icon-only, hidden on mobile) */}
+                    <Sidebar currentUser={currentUser} />
 
-                  {/* Main Column & Content Shell */}
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <Header currentUser={currentUser} />
-                    <main className="flex-1 pb-20 md:pb-6">{children}</main>
-                    <Footer />
+                    {/* Main Column & Content Shell */}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <Header currentUser={currentUser} />
+                      <main className="flex-1 pb-20 md:pb-6">{children}</main>
+                      <Footer />
+                    </div>
                   </div>
-                </div>
-                <MobileTabBar currentUser={currentUser} />
-              </GlobalSearch>
-            </NotificationsProvider>
+                  <MobileTabBar currentUser={currentUser} />
+                </GlobalSearch>
+              </NotificationsProvider>
+            </RequireAuthProvider>
           </ToastProvider>
         </ThemeProvider>
       </body>

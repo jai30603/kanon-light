@@ -3,10 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Grid, Bookmark, User, LogIn, Rss } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "@/lib/types";
+import { getMobileTabs } from "@/features/navigation/rules";
 
 export interface MobileTabBarProps {
   currentUser?: SessionUser | null;
@@ -15,22 +15,7 @@ export interface MobileTabBarProps {
 export function MobileTabBar({ currentUser }: MobileTabBarProps) {
   const pathname = usePathname();
 
-  const profileHref = currentUser ? `/u/${currentUser.username}` : "/login";
-  const profileLabel = currentUser ? "Profile" : "Log In";
-  const ProfileIcon = currentUser ? User : LogIn;
-
-  const tabs = [
-    { label: "Explore", href: "/", icon: Compass, exact: true },
-    { label: "Browse", href: "/browse", icon: Grid },
-    {
-      label: "Kanongram",
-      href: "/kanongram",
-      icon: Rss,
-      imageIcon: "/kanongram-icon.png",
-    },
-    { label: "Library", href: "/library", icon: Bookmark },
-    { label: profileLabel, href: profileHref, icon: ProfileIcon },
-  ];
+  const tabs = getMobileTabs(Boolean(currentUser), currentUser?.username);
 
   return (
     <nav

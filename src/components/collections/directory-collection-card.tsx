@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FolderHeart, MessageSquare, Star, Heart } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { UserAvatar } from "@/components/ui/avatar";
 import { FollowButton } from "@/components/profile/follow-button";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
 import { toggleCollectionLikeAction } from "@/features/collections/actions";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useToast } from "@/components/ui/toast";
 import type { DirectoryCollectionCard } from "@/features/collections/queries";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
@@ -27,8 +27,8 @@ export function DirectoryCollectionCardComponent({
   isFeatured = false,
   socialProof,
 }: DirectoryCollectionCardProps) {
-  const router = useRouter();
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const { previewItems } = collection;
 
   const [isLiked, setIsLiked] = React.useState(
@@ -40,39 +40,39 @@ export function DirectoryCollectionCardComponent({
   const handleLike = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!currentUserId) {
-      router.push("/login?next=/collections");
-      return;
-    }
-    if (isLiking) return;
-    const nextLiked = !isLiked;
-    setIsLiked(nextLiked);
-    setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
-    setIsLiking(true);
+    requireAuth(async () => {
+      if (isLiking) return;
+      const nextLiked = !isLiked;
+      setIsLiked(nextLiked);
+      setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
+      setIsLiking(true);
 
-    try {
-      const res = await toggleCollectionLikeAction({
-        collectionId: collection.id,
-      });
-      if (res.success && res.data) {
-        setIsLiked(res.data.liked);
-        setLikeCount(res.data.likeCount);
-      } else {
+      try {
+        const res = await toggleCollectionLikeAction({
+          collectionId: collection.id,
+        });
+        if (res.success && res.data) {
+          setIsLiked(res.data.liked);
+          setLikeCount(res.data.likeCount);
+        } else {
+          setIsLiked(!nextLiked);
+          setLikeCount((prev) =>
+            nextLiked ? Math.max(0, prev - 1) : prev + 1
+          );
+          toast({
+            title: "Action Failed",
+            description: res.error || "Failed to update like status.",
+            type: "danger",
+          });
+        }
+      } catch {
         setIsLiked(!nextLiked);
         setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
-        toast({
-          title: "Action Failed",
-          description: res.error || "Failed to update like status.",
-          type: "danger",
-        });
+        toast({ title: "Network error", type: "danger" });
+      } finally {
+        setIsLiking(false);
       }
-    } catch {
-      setIsLiked(!nextLiked);
-      setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
-      toast({ title: "Network error", type: "danger" });
-    } finally {
-      setIsLiking(false);
-    }
+    }, "/collections");
   };
 
   return (

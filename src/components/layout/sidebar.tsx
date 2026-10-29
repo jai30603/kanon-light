@@ -4,19 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  Compass,
-  Grid,
-  FolderHeart,
-  Rss,
-  Bookmark,
-  ShieldCheck,
   Settings,
   ChevronDown,
-  MessageCircle,
-  Users,
-  Tv,
-  Newspaper,
+  LogIn,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  getSidebarNavLinks,
+  getKanongramSubLinks,
+} from "@/features/navigation/rules";
 import { BrandLogo, BrandMark } from "@/components/ui/brand-logo";
 import {
   Tooltip,
@@ -31,29 +27,6 @@ export interface SidebarProps {
   currentUser?: SessionUser | UserProfile | null;
 }
 
-const kanongramSubLinks = [
-  { label: "Community", tab: "community", href: "/kanongram", icon: Rss },
-  {
-    label: "Chats",
-    tab: "chats",
-    href: "/kanongram?tab=chats",
-    icon: MessageCircle,
-  },
-  {
-    label: "People",
-    tab: "people",
-    href: "/kanongram?tab=people",
-    icon: Users,
-  },
-  {
-    label: "Trailers",
-    tab: "trailers",
-    href: "/kanongram?tab=trailers",
-    icon: Tv,
-  },
-  { label: "News", tab: "news", href: "/kanongram?tab=news", icon: Newspaper },
-];
-
 function SidebarInner({
   currentUser,
   currentTab,
@@ -63,6 +36,7 @@ function SidebarInner({
 }) {
   const pathname = usePathname();
   const isAdmin = currentUser?.role === "admin";
+  const isAuthenticated = Boolean(currentUser);
   const isKanongram = pathname.startsWith("/kanongram");
 
   const [userToggledOpen, setUserToggledOpen] = React.useState<boolean | null>(
@@ -71,19 +45,8 @@ function SidebarInner({
   // Default to open if on Kanongram or unless user manually collapsed
   const isKanongramOpen = userToggledOpen !== null ? userToggledOpen : true;
 
-  const navLinks = [
-    { label: "Overview", href: "/", icon: Compass, exact: true },
-    { label: "Browse", href: "/browse", icon: Grid },
-    { label: "Collections", href: "/collections", icon: FolderHeart },
-    {
-      label: "Kanongram",
-      href: "/kanongram",
-      icon: Rss,
-      isKanongramGroup: true,
-    },
-    { label: "Library", href: "/library", icon: Bookmark },
-    ...(isAdmin ? [{ label: "Admin", href: "/admin", icon: ShieldCheck }] : []),
-  ];
+  const navLinks = getSidebarNavLinks(isAuthenticated, isAdmin);
+  const kanongramSubLinks = getKanongramSubLinks(isAuthenticated);
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -238,23 +201,68 @@ function SidebarInner({
           </nav>
         </div>
 
-        {/* Sidebar Bottom: Secondary Links (Settings) */}
-        <div className="border-border/60 flex flex-col gap-1 border-t pt-3">
-          <Link
-            href="/settings"
-            className={cn(
-              "focus-visible:ring-ring flex items-center transition-all focus:outline-none focus-visible:ring-2",
-              "md:h-10 md:w-10 md:justify-center md:rounded-full",
-              "lg:h-10 lg:w-full lg:justify-start lg:gap-3.5 lg:px-4",
-              pathname.startsWith("/settings")
-                ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                : "text-text-secondary hover:bg-surface-2 hover:text-text font-medium"
-            )}
-            aria-label="Settings"
-          >
-            <Settings className="h-5 w-5 shrink-0" />
-            <span className="hidden text-sm lg:inline">Settings</span>
-          </Link>
+        {/* Sidebar Bottom: Settings (Auth) or Log In / Sign Up (Guest) */}
+        <div className="border-border/60 flex flex-col gap-2 border-t pt-3">
+          {currentUser ? (
+            <Link
+              href="/settings"
+              className={cn(
+                "focus-visible:ring-ring flex items-center transition-all focus:outline-none focus-visible:ring-2",
+                "md:h-10 md:w-10 md:justify-center md:rounded-full",
+                "lg:h-10 lg:w-full lg:justify-start lg:gap-3.5 lg:px-4",
+                pathname.startsWith("/settings")
+                  ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                  : "text-text-secondary hover:bg-surface-2 hover:text-text font-medium"
+              )}
+              aria-label="Settings"
+            >
+              <Settings className="h-5 w-5 shrink-0" />
+              <span className="hidden text-sm lg:inline">Settings</span>
+            </Link>
+          ) : (
+            <>
+              {/* Tablet Icon Button for Log in */}
+              <div className="flex flex-col items-center gap-2 lg:hidden">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href={`/login?next=${encodeURIComponent(pathname)}`}
+                      className="text-text-secondary hover:bg-surface-2 hover:text-text focus-visible:ring-ring flex h-10 w-10 items-center justify-center rounded-full transition-all focus:outline-none focus-visible:ring-2"
+                      aria-label="Log In"
+                    >
+                      <LogIn className="h-5 w-5" />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Log In</TooltipContent>
+                </Tooltip>
+              </div>
+
+              {/* Desktop Auth Buttons */}
+              <div className="hidden flex-col gap-2 lg:flex">
+                <Button
+                  asChild
+                  variant="primary"
+                  size="sm"
+                  className="w-full rounded-full font-semibold shadow-xs"
+                >
+                  <Link href={`/login?next=${encodeURIComponent(pathname)}`}>
+                    <LogIn className="mr-2 h-4 w-4" />
+                    Log In
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="w-full rounded-full font-medium"
+                >
+                  <Link href={`/signup?next=${encodeURIComponent(pathname)}`}>
+                    Sign Up
+                  </Link>
+                </Button>
+              </div>
+            </>
+          )}
         </div>
       </aside>
     </TooltipProvider>

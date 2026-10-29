@@ -4,6 +4,7 @@ import * as React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Heart } from "lucide-react";
 import { usePrefersReducedMotion } from "@/components/motion";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { cn } from "@/lib/utils";
 
 export interface LikeButtonProps {
@@ -35,6 +36,7 @@ export function LikeButton({
   ariaLabel,
   className,
 }: LikeButtonProps) {
+  const { requireAuth } = useRequireAuth();
   const prefersReduced = usePrefersReducedMotion();
   const [showBurst, setShowBurst] = React.useState(false);
 
@@ -42,10 +44,12 @@ export function LikeButton({
     e.stopPropagation();
     if (disabled) return;
 
-    if (!hasLiked && !prefersReduced) {
-      setShowBurst(true);
-    }
-    onToggle();
+    requireAuth(() => {
+      if (!hasLiked && !prefersReduced) {
+        setShowBurst(true);
+      }
+      onToggle();
+    });
   };
 
   return (

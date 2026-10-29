@@ -8,13 +8,14 @@ export function cn(...inputs: ClassValue[]) {
 /**
  * Validates and sanitizes internal redirect URLs.
  * Ensures the target URL starts with a single "/" and does NOT:
- * - Start with "//" (protocol-relative URL)
+ * - Start with "//" or "/\" (protocol-relative or Windows-style evasion)
  * - Contain schemes (http:, https:, javascript:, data:, etc.)
  * - Contain backslashes or carriage/control characters
+ * - Contain encoded bypasses (%2F%2F, %5C, etc.)
  *
- * If invalid, safely falls back to "/".
+ * If invalid, empty, or external, safely falls back to "/".
  */
-export function sanitizeNextUrl(next: string | null | undefined): string {
+export function sanitizeNextParam(next: string | null | undefined): string {
   if (!next || typeof next !== "string") {
     return "/";
   }
@@ -40,8 +41,27 @@ export function sanitizeNextUrl(next: string | null | undefined): string {
     return "/";
   }
 
+  // Check URL-decoded variants to block %2F%2F, %5C, etc.
+  try {
+    const decoded = decodeURIComponent(trimmed);
+    if (
+      !decoded.startsWith("/") ||
+      decoded.startsWith("//") ||
+      decoded.startsWith("/\\") ||
+      decoded.includes("\\") ||
+      /[\r\n\t\0]/.test(decoded) ||
+      /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(decoded)
+    ) {
+      return "/";
+    }
+  } catch {
+    return "/";
+  }
+
   return trimmed;
 }
+
+export const sanitizeNextUrl = sanitizeNextParam;
 
 /**
  * Strips trailing attribution artifacts (e.g. "[Written by MAL Rewrite]", "(Source: ...)")

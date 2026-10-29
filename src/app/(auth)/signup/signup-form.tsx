@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   signupAction,
   checkUsernameAvailabilityAction,
@@ -12,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Check, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export function SignupForm() {
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next");
   const [state, setState] = React.useState<ActionResult | null>(null);
   const [isPending, setIsPending] = React.useState(false);
   const [showPassword, setShowPassword] = React.useState(false);
@@ -53,6 +56,9 @@ export function SignupForm() {
     setState(null);
 
     const formData = new FormData(e.currentTarget);
+    if (next) {
+      formData.set("next", next);
+    }
     try {
       const res = await signupAction(state, formData);
       setState(res);
@@ -295,7 +301,7 @@ export function SignupForm() {
       <p className="text-text-secondary pt-2 text-center text-xs">
         Already have an account?{" "}
         <Link
-          href="/login"
+          href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
           className="text-accent-fg font-medium hover:underline"
         >
           Log in

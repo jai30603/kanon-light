@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +11,7 @@ import { UserCheck, UserPlus, Clock, Loader2 } from "lucide-react";
 import { usePrefersReducedMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { logger } from "@/lib/logger";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 
 export interface FollowButtonProps {
   targetUserId: string;
@@ -34,8 +34,8 @@ export function FollowButton({
   className,
   size = "default",
 }: FollowButtonProps) {
-  const router = useRouter();
   const prefersReduced = usePrefersReducedMotion();
+  const { requireAuth } = useRequireAuth();
   const [isFollowing, setIsFollowing] = React.useState(initialIsFollowing);
   const [isPending, setIsPending] = React.useState(initialIsPending);
   const [isLoading, setIsLoading] = React.useState(false);
@@ -46,43 +46,40 @@ export function FollowButton({
     return null;
   }
 
-  const handleFollowClick = async (e: React.MouseEvent) => {
+  const handleFollowClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if (!currentUserId) {
-      router.push(`/login?redirect=/u/${targetUsername}`);
-      return;
-    }
+    requireAuth(async () => {
+      setIsLoading(true);
 
-    setIsLoading(true);
-
-    try {
-      if (isFollowing || isPending) {
-        // Unfollow or Cancel Request
-        const res = await unfollowUserAction({ targetUserId });
-        if (res.success) {
-          setIsFollowing(false);
-          setIsPending(false);
-        }
-      } else {
-        // Follow
-        const res = await followUserAction({ targetUserId });
-        if (res.success && res.data) {
-          if (res.data.status === "accepted") {
-            setIsFollowing(true);
-            setIsPending(false);
-          } else {
+      try {
+        if (isFollowing || isPending) {
+          // Unfollow or Cancel Request
+          const res = await unfollowUserAction({ targetUserId });
+          if (res.success) {
             setIsFollowing(false);
-            setIsPending(true);
+            setIsPending(false);
+          }
+        } else {
+          // Follow
+          const res = await followUserAction({ targetUserId });
+          if (res.success && res.data) {
+            if (res.data.status === "accepted") {
+              setIsFollowing(true);
+              setIsPending(false);
+            } else {
+              setIsFollowing(false);
+              setIsPending(true);
+            }
           }
         }
+      } catch (err) {
+        logger.error("Follow error", err);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (err) {
-      logger.error("Follow error", err);
-    } finally {
-      setIsLoading(false);
-    }
+    }, `/u/${targetUsername}`);
   };
 
   const stateKey = isLoading

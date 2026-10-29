@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { SharePostDialog } from "./share-post-dialog";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
@@ -122,6 +123,7 @@ export function PostCardShell({
   children,
   className,
 }: PostCardShellProps) {
+  const { requireAuth } = useRequireAuth();
   const [isShareOpen, setIsShareOpen] = React.useState(false);
   const [isReportOpen, setIsReportOpen] = React.useState(false);
 
@@ -179,7 +181,7 @@ export function PostCardShell({
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.94 }}
                     transition={{ type: "spring", stiffness: 450, damping: 20 }}
-                    onClick={() => setIsShareOpen(true)}
+                    onClick={() => requireAuth(() => setIsShareOpen(true))}
                     className="hover:bg-surface-2 text-muted hover:text-text border-border/60 flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
                     aria-label="Share post"
                   >
@@ -197,7 +199,7 @@ export function PostCardShell({
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.94 }}
                     transition={{ type: "spring", stiffness: 450, damping: 20 }}
-                    onClick={() => setIsReportOpen(true)}
+                    onClick={() => requireAuth(() => setIsReportOpen(true))}
                     className="hover:bg-surface-2 text-muted hover:text-danger flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1 text-xs font-semibold transition-colors"
                     aria-label="Report post"
                     title="Report post"

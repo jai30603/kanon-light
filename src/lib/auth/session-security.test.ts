@@ -1,41 +1,54 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeNextUrl } from "../utils";
+import { sanitizeNextUrl, sanitizeNextParam } from "../utils";
 import { updateProfileSchema, deleteAccountSchema } from "../validation/auth";
 
 describe("Session Security & Redirect Validation", () => {
-  describe("sanitizeNextUrl", () => {
+  describe("sanitizeNextParam & sanitizeNextUrl", () => {
     it("should accept valid internal paths", () => {
-      expect(sanitizeNextUrl("/settings")).toBe("/settings");
-      expect(sanitizeNextUrl("/library")).toBe("/library");
-      expect(sanitizeNextUrl("/u/testuser")).toBe("/u/testuser");
-      expect(sanitizeNextUrl("/title/frieren?tab=reviews")).toBe(
+      expect(sanitizeNextParam("/settings")).toBe("/settings");
+      expect(sanitizeNextParam("/library")).toBe("/library");
+      expect(sanitizeNextParam("/u/testuser")).toBe("/u/testuser");
+      expect(sanitizeNextParam("/title/frieren?tab=reviews")).toBe(
         "/title/frieren?tab=reviews"
       );
     });
 
-    it("should reject protocol-relative URLs (//)", () => {
-      expect(sanitizeNextUrl("//attacker.com")).toBe("/");
-      expect(sanitizeNextUrl("//attacker.com/evil")).toBe("/");
-      expect(sanitizeNextUrl("/\\attacker.com")).toBe("/");
+    it("should reject protocol-relative URLs (// and /\\)", () => {
+      expect(sanitizeNextParam("//evil.com")).toBe("/");
+      expect(sanitizeNextParam("//evil.com/phish")).toBe("/");
+      expect(sanitizeNextParam("/\\evil.com")).toBe("/");
+      expect(sanitizeNextParam("/\\evil.com/something")).toBe("/");
     });
 
-    it("should reject external URLs with schemes", () => {
-      expect(sanitizeNextUrl("https://evil.com")).toBe("/");
-      expect(sanitizeNextUrl("http://evil.com/phish")).toBe("/");
-      expect(sanitizeNextUrl("javascript:alert(1)")).toBe("/");
-      expect(sanitizeNextUrl("data:text/html,evil")).toBe("/");
+    it("should reject external URLs with schemes (https:, http:, javascript:, data:)", () => {
+      expect(sanitizeNextParam("https://evil.com")).toBe("/");
+      expect(sanitizeNextParam("http://evil.com/phish")).toBe("/");
+      expect(sanitizeNextParam("javascript:alert(1)")).toBe("/");
+      expect(sanitizeNextParam("data:text/html,evil")).toBe("/");
     });
 
     it("should reject paths with backslashes or invalid control characters", () => {
-      expect(sanitizeNextUrl("/settings\\evil")).toBe("/");
-      expect(sanitizeNextUrl("/settings\r\nevil")).toBe("/");
+      expect(sanitizeNextParam("/settings\\evil")).toBe("/");
+      expect(sanitizeNextParam("/settings\r\nevil")).toBe("/");
+      expect(sanitizeNextParam("/profile\0evil")).toBe("/");
+    });
+
+    it("should reject URL-encoded bypass variants (%2F%2F, %5C)", () => {
+      expect(sanitizeNextParam("%2F%2Fevil.com")).toBe("/");
+      expect(sanitizeNextParam("/%2Fevil.com")).toBe("/");
+      expect(sanitizeNextParam("%5Cevil.com")).toBe("/");
+      expect(sanitizeNextParam("/%5Cevil.com")).toBe("/");
+      expect(sanitizeNextParam("/safe%5Cevil")).toBe("/");
     });
 
     it("should fallback to / for null, undefined or empty strings", () => {
+      expect(sanitizeNextParam(null)).toBe("/");
+      expect(sanitizeNextParam(undefined)).toBe("/");
+      expect(sanitizeNextParam("")).toBe("/");
+      expect(sanitizeNextParam("   ")).toBe("/");
       expect(sanitizeNextUrl(null)).toBe("/");
-      expect(sanitizeNextUrl(undefined)).toBe("/");
-      expect(sanitizeNextUrl("")).toBe("/");
-      expect(sanitizeNextUrl("   ")).toBe("/");
+      expect(sanitizeNextUrl("//evil.com")).toBe("/");
+      expect(sanitizeNextUrl("/valid")).toBe("/valid");
     });
   });
 

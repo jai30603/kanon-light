@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-export { sanitizeNextUrl } from "@/lib/utils";
+export { sanitizeNextUrl, sanitizeNextParam } from "@/lib/utils";
 
 /**
  * Extracts client IP safely from request headers:

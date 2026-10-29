@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Title, Review, LibraryStatus, SessionUser } from "@/lib/types";
 import { TypeBadge, GenreChip } from "@/components/ui/badge";
 import { TitleRow } from "@/components/ui/title-row";
@@ -15,6 +15,7 @@ import { StatusSelect } from "@/components/ui/status-select";
 import { ReviewCard } from "@/components/ui/review-card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { Textarea } from "@/components/ui/textarea";
 import { VERDICT_CONFIG, VerdictLevel } from "@/lib/verdict-config";
 import {
@@ -119,7 +120,6 @@ export function TitleClientView({
   reviewsSocialProof = {},
 }: TitleClientViewProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const [showCollectionDialog, setShowCollectionDialog] = React.useState(false);
   const [showShareDialog, setShowShareDialog] = React.useState(false);
   const [showTrailerModal, setShowTrailerModal] = React.useState(false);
@@ -130,6 +130,7 @@ export function TitleClientView({
   );
   const [isSynopsisExpanded, setIsSynopsisExpanded] = React.useState(false);
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
 
   const [userVerdict, setUserVerdict] = React.useState<VerdictLevel | null>(
     initialUserRating
@@ -141,43 +142,41 @@ export function TitleClientView({
   );
   const [isTogglingFavorite, setIsTogglingFavorite] = React.useState(false);
 
-  const handleToggleFavorite = async () => {
-    if (!currentUser) {
-      router.push(`/login?next=/title/${title.slug}`);
-      return;
-    }
-    if (isTogglingFavorite) return;
-    const nextFav = !isFavorite;
-    setIsFavorite(nextFav);
-    setIsTogglingFavorite(true);
+  const handleToggleFavorite = () => {
+    requireAuth(async () => {
+      if (isTogglingFavorite) return;
+      const nextFav = !isFavorite;
+      setIsFavorite(nextFav);
+      setIsTogglingFavorite(true);
 
-    try {
-      const res = await toggleTitleFavoriteAction({ titleId: title.id });
-      if (res.success && res.data) {
-        setIsFavorite(res.data.isFavorite);
-        toast({
-          title: res.data.isFavorite
-            ? "Added to Favorites"
-            : "Removed from Favorites",
-          description: res.data.isFavorite
-            ? `"${title.title}" added to your favorites.`
-            : `"${title.title}" removed from your favorites.`,
-          type: "success",
-        });
-      } else {
+      try {
+        const res = await toggleTitleFavoriteAction({ titleId: title.id });
+        if (res.success && res.data) {
+          setIsFavorite(res.data.isFavorite);
+          toast({
+            title: res.data.isFavorite
+              ? "Added to Favorites"
+              : "Removed from Favorites",
+            description: res.data.isFavorite
+              ? `"${title.title}" added to your favorites.`
+              : `"${title.title}" removed from your favorites.`,
+            type: "success",
+          });
+        } else {
+          setIsFavorite(!nextFav);
+          toast({
+            title: "Action Failed",
+            description: res.error || "Failed to update favorite.",
+            type: "danger",
+          });
+        }
+      } catch {
         setIsFavorite(!nextFav);
-        toast({
-          title: "Action Failed",
-          description: res.error || "Failed to update favorite.",
-          type: "danger",
-        });
+        toast({ title: "Network error", type: "danger" });
+      } finally {
+        setIsTogglingFavorite(false);
       }
-    } catch {
-      setIsFavorite(!nextFav);
-      toast({ title: "Network error", type: "danger" });
-    } finally {
-      setIsTogglingFavorite(false);
-    }
+    });
   };
   const [isShareOpen, setIsShareOpen] = React.useState(false);
   const [reviews, setReviews] =
@@ -219,55 +218,51 @@ export function TitleClientView({
   }, [title.externalIds]);
 
   // Handler: Rating Title
-  const handleSelectVerdict = async (verdict: VerdictLevel) => {
-    if (!currentUser) {
-      toast({
-        title: "Login Required",
-        description: "Please sign in to rate titles on Kanon.",
-        type: "danger",
+  const handleSelectVerdict = (verdict: VerdictLevel) => {
+    requireAuth(async () => {
+      const previousVerdict = userVerdict;
+      setUserVerdict(verdict);
+      setReviewVerdict(verdict);
+
+      // Optimistic Summary update
+      setSummary((prev) => {
+        const next = { ...prev };
+        if (previousVerdict) {
+          if (previousVerdict === 1)
+            next.v1Count = Math.max(0, next.v1Count - 1);
+          if (previousVerdict === 2)
+            next.v2Count = Math.max(0, next.v2Count - 1);
+          if (previousVerdict === 3)
+            next.v3Count = Math.max(0, next.v3Count - 1);
+          if (previousVerdict === 4)
+            next.v4Count = Math.max(0, next.v4Count - 1);
+        } else {
+          next.totalCount += 1;
+        }
+        if (verdict === 1) next.v1Count += 1;
+        if (verdict === 2) next.v2Count += 1;
+        if (verdict === 3) next.v3Count += 1;
+        if (verdict === 4) next.v4Count += 1;
+        return next;
       });
-      router.push(`/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
 
-    const previousVerdict = userVerdict;
-    setUserVerdict(verdict);
-    setReviewVerdict(verdict);
-
-    // Optimistic Summary update
-    setSummary((prev) => {
-      const next = { ...prev };
-      if (previousVerdict) {
-        if (previousVerdict === 1) next.v1Count = Math.max(0, next.v1Count - 1);
-        if (previousVerdict === 2) next.v2Count = Math.max(0, next.v2Count - 1);
-        if (previousVerdict === 3) next.v3Count = Math.max(0, next.v3Count - 1);
-        if (previousVerdict === 4) next.v4Count = Math.max(0, next.v4Count - 1);
+      const res = await rateTitleAction({ titleId: title.id, verdict });
+      if (!res.success) {
+        setUserVerdict(previousVerdict);
+        setSummary(initialSummary);
+        toast({
+          title: "Failed to submit rating",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
       } else {
-        next.totalCount += 1;
+        toast({
+          title: "Verdict Recorded",
+          description: `You rated this title as ${VERDICT_CONFIG[verdict].label}.`,
+          type: "success",
+        });
       }
-      if (verdict === 1) next.v1Count += 1;
-      if (verdict === 2) next.v2Count += 1;
-      if (verdict === 3) next.v3Count += 1;
-      if (verdict === 4) next.v4Count += 1;
-      return next;
     });
-
-    const res = await rateTitleAction({ titleId: title.id, verdict });
-    if (!res.success) {
-      setUserVerdict(previousVerdict);
-      setSummary(initialSummary);
-      toast({
-        title: "Failed to submit rating",
-        description: res.error || "Please try again.",
-        type: "danger",
-      });
-    } else {
-      toast({
-        title: "Verdict Recorded",
-        description: `You rated this title as ${VERDICT_CONFIG[verdict].label}.`,
-        type: "success",
-      });
-    }
   };
 
   const handleRemoveRating = async () => {
@@ -306,110 +301,94 @@ export function TitleClientView({
   };
 
   // Handler: Library Status
-  const handleStatusChange = async (status: LibraryStatus | null) => {
-    if (!currentUser) {
-      toast({
-        title: "Login Required",
-        description: "Please sign in to track titles in your library.",
-        type: "danger",
-      });
-      router.push(`/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
+  const handleStatusChange = (status: LibraryStatus | null) => {
+    requireAuth(async () => {
+      const previous = libraryStatus;
+      setLibraryStatus(status);
 
-    const previous = libraryStatus;
-    setLibraryStatus(status);
-
-    if (status === null) {
-      const res = await removeFromLibraryAction({ titleId: title.id });
-      if (!res.success) {
-        setLibraryStatus(previous);
-        toast({
-          title: "Failed to update library",
-          description: res.error || "Please try again.",
-          type: "danger",
-        });
+      if (status === null) {
+        const res = await removeFromLibraryAction({ titleId: title.id });
+        if (!res.success) {
+          setLibraryStatus(previous);
+          toast({
+            title: "Failed to update library",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        } else {
+          toast({
+            title: "Removed from Library",
+            description: "This title was removed from your library tracking.",
+            type: "info",
+          });
+        }
       } else {
-        toast({
-          title: "Removed from Library",
-          description: "This title was removed from your library tracking.",
-          type: "info",
+        const res = await setLibraryStatusAction({
+          titleId: title.id,
+          status,
         });
+        if (!res.success) {
+          setLibraryStatus(previous);
+          toast({
+            title: "Failed to update library",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        } else {
+          toast({
+            title: "Library Updated",
+            description: `Status changed to ${status.replace("_", " ")}.`,
+            type: "success",
+          });
+        }
       }
-    } else {
-      const res = await setLibraryStatusAction({
-        titleId: title.id,
-        status,
-      });
-      if (!res.success) {
-        setLibraryStatus(previous);
-        toast({
-          title: "Failed to update library",
-          description: res.error || "Please try again.",
-          type: "danger",
-        });
-      } else {
-        toast({
-          title: "Library Updated",
-          description: `Status changed to ${status.replace("_", " ")}.`,
-          type: "success",
-        });
-      }
-    }
+    });
   };
 
   // Handler: Submit Inline Review
-  const handleSaveReview = async (e: React.FormEvent) => {
+  const handleSaveReview = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewBody.trim()) return;
 
-    if (!currentUser) {
-      toast({
-        title: "Login Required",
-        description: "Please sign in to write and publish reviews.",
-        type: "danger",
-      });
-      router.push(`/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
+    requireAuth(async () => {
+      setIsSubmittingReview(true);
 
-    setIsSubmittingReview(true);
+      try {
+        const res = await createReviewAction({
+          titleId: title.id,
+          body: reviewBody.trim(),
+          containsSpoilers: reviewSpoiler,
+          verdict: reviewVerdict,
+          shareToFeed: reviewShareToFeed,
+        });
 
-    try {
-      const res = await createReviewAction({
-        titleId: title.id,
-        body: reviewBody.trim(),
-        containsSpoilers: reviewSpoiler,
-        verdict: reviewVerdict,
-        shareToFeed: reviewShareToFeed,
-      });
-
-      if (!res.success) {
+        if (!res.success) {
+          toast({
+            title: "Could not publish review",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        } else {
+          setUserVerdict(reviewVerdict);
+          toast({
+            title: existingUserReview ? "Review Updated" : "Review Published",
+            description: reviewShareToFeed
+              ? "Your review is live and shared to Community feed."
+              : "Your review is live on this title page.",
+            type: "success",
+          });
+          router.refresh();
+        }
+      } catch {
         toast({
-          title: "Could not publish review",
-          description: res.error || "Please try again.",
+          title: "Error",
+          description: "An unexpected error occurred while saving your review.",
           type: "danger",
         });
-      } else {
-        setUserVerdict(reviewVerdict);
-        toast({
-          title: existingUserReview ? "Review Updated" : "Review Published",
-          description: reviewShareToFeed
-            ? "Your review is live and shared to Community feed."
-            : "Your review is live on this title page.",
-          type: "success",
-        });
-        router.refresh();
+      } finally {
+        setIsSubmittingReview(false);
       }
-    } catch {
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred while saving your review.",
-        type: "danger",
-      });
-    } finally {
-      setIsSubmittingReview(false);
-    }
+    });
   };
 
   // Handler: Delete Review
@@ -440,52 +419,44 @@ export function TitleClientView({
   };
 
   // Handler: Toggle Review Like
-  const handleToggleLike = async (reviewId: string) => {
-    if (!currentUser) {
-      toast({
-        title: "Login Required",
-        description: "Please sign in to like reviews.",
-        type: "danger",
-      });
-      router.push(`/login?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
+  const handleToggleLike = (reviewId: string) => {
+    requireAuth(async () => {
+      const targetRev = reviews.find((r) => r.id === reviewId);
+      if (targetRev && currentUser?.username === targetRev.username) {
+        toast({
+          title: "Action Not Allowed",
+          description: "You cannot like your own post.",
+          type: "danger",
+        });
+        return;
+      }
 
-    const targetRev = reviews.find((r) => r.id === reviewId);
-    if (targetRev && currentUser.username === targetRev.username) {
-      toast({
-        title: "Action Not Allowed",
-        description: "You cannot like your own post.",
-        type: "danger",
-      });
-      return;
-    }
+      setReviews((prev) =>
+        prev.map((rev) => {
+          if (rev.id === reviewId) {
+            const isCurrentlyLiked = rev.isLikedByViewer ?? false;
+            return {
+              ...rev,
+              isLikedByViewer: !isCurrentlyLiked,
+              likes: isCurrentlyLiked
+                ? Math.max(0, rev.likes - 1)
+                : rev.likes + 1,
+            };
+          }
+          return rev;
+        })
+      );
 
-    setReviews((prev) =>
-      prev.map((rev) => {
-        if (rev.id === reviewId) {
-          const isCurrentlyLiked = rev.isLikedByViewer ?? false;
-          return {
-            ...rev,
-            isLikedByViewer: !isCurrentlyLiked,
-            likes: isCurrentlyLiked
-              ? Math.max(0, rev.likes - 1)
-              : rev.likes + 1,
-          };
-        }
-        return rev;
-      })
-    );
-
-    const res = await toggleReviewLikeAction({ reviewId });
-    if (!res.success) {
-      router.refresh();
-      toast({
-        title: "Could not update like",
-        description: res.error || "Please try again.",
-        type: "danger",
-      });
-    }
+      const res = await toggleReviewLikeAction({ reviewId });
+      if (!res.success) {
+        router.refresh();
+        toast({
+          title: "Could not update like",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
+      }
+    });
   };
 
   const isAnime = title.type === "anime";
@@ -632,19 +603,9 @@ export function TitleClientView({
                   variant="outline"
                   size="default"
                   onClick={() => {
-                    if (!currentUser) {
-                      toast({
-                        title: "Login Required",
-                        description:
-                          "Please sign in to add titles to your collections.",
-                        type: "danger",
-                      });
-                      router.push(
-                        `/login?next=${encodeURIComponent(pathname)}`
-                      );
-                      return;
-                    }
-                    setShowCollectionDialog(true);
+                    requireAuth(() => {
+                      setShowCollectionDialog(true);
+                    });
                   }}
                   className="min-h-[36px]"
                 >

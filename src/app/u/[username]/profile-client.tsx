@@ -47,6 +47,7 @@ import {
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { logger } from "@/lib/logger";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 
 export interface ProfileClientViewProps {
   profile: UserProfile;
@@ -84,6 +85,7 @@ export function ProfileClientView({
 }: ProfileClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const [selectedVerdictFilter, setSelectedVerdictFilter] =
     React.useState<string>("all");
   const [isBlocked, setIsBlocked] = React.useState(initialIsBlockedByMe);
@@ -120,24 +122,29 @@ export function ProfileClientView({
   ];
 
   const handleToggleLike = async (reviewId: string) => {
-    if (isOwner) {
-      toast({
-        title: "Action Not Allowed",
-        description: "You cannot like your own post.",
-        type: "danger",
-      });
-      return;
-    }
+    return new Promise<void>((resolve, reject) => {
+      requireAuth(async () => {
+        if (isOwner) {
+          toast({
+            title: "Action Not Allowed",
+            description: "You cannot like your own post.",
+            type: "danger",
+          });
+          return;
+        }
 
-    try {
-      const res = await toggleReviewLikeAction({ reviewId });
-      if (!res.success) {
-        throw new Error(res.error || "Failed to toggle like");
-      }
-    } catch (err) {
-      logger.error("[username]/profile-client", err);
-      throw err;
-    }
+        try {
+          const res = await toggleReviewLikeAction({ reviewId });
+          if (!res.success) {
+            throw new Error(res.error || "Failed to toggle like");
+          }
+          resolve();
+        } catch (err) {
+          logger.error("[username]/profile-client", err);
+          reject(err);
+        }
+      }, `/u/${profile.username}`);
+    });
   };
 
   const handleBlockToggle = async () => {
@@ -311,11 +318,11 @@ export function ProfileClientView({
                     ))}
 
                   {/* Report Button (for non-owners) */}
-                  {!isOwner && currentUserId && (
+                  {!isOwner && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setShowReport(true)}
+                      onClick={() => requireAuth(() => setShowReport(true))}
                       className="text-muted hover:text-danger hover:bg-danger/10 gap-1.5 text-xs"
                       title="Report user"
                     >

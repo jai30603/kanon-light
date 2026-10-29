@@ -44,6 +44,7 @@ import { SubmitNewsDialog } from "@/components/news/submit-news-dialog";
 import { KanongramRightRail } from "@/components/kanongram/kanongram-right-rail";
 import type { SuggestedProfile } from "@/features/follows/queries";
 import type { NewsItemDTO, ListNewsResult } from "@/features/news/queries";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { logger } from "@/lib/logger";
 import {
   loadMoreNewsAction,
@@ -96,6 +97,7 @@ export function KanongramClient({
   initialSubTab = "chats",
 }: KanongramClientProps) {
   const { toast } = useToast();
+  const { requireAuth, openAuthDialog } = useRequireAuth();
   const prefersReduced = usePrefersReducedMotion();
   const [activeTab, setActiveTab] = React.useState<TabType>(
     initialTab === "news" ||
@@ -147,6 +149,10 @@ export function KanongramClient({
   const [hasSearchedPeople, setHasSearchedPeople] = React.useState(false);
 
   const handleTabChange = (tab: TabType) => {
+    if (!currentUserId && (tab === "people" || tab === "chats")) {
+      openAuthDialog(`/kanongram?tab=${tab}`);
+      return;
+    }
     setActiveTab(tab);
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -422,36 +428,38 @@ export function KanongramClient({
             <span className="relative z-10">News</span>
           </button>
 
-          {/* People */}
-          <button
-            type="button"
-            onClick={() => handleTabChange("people")}
-            className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
-              activeTab === "people"
-                ? "text-text font-bold"
-                : "text-muted hover:text-text hover:bg-surface-2/50"
-            )}
-          >
-            {activeTab === "people" && (
-              <motion.div
-                layoutId={
-                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
-                }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
-                transition={{ type: "spring", stiffness: 450, damping: 32 }}
-              />
-            )}
-            <motion.div
-              whileTap={{ scale: 0.82, rotate: -6 }}
-              whileHover={{ scale: 1.15 }}
-              transition={{ type: "spring", stiffness: 500, damping: 15 }}
-              className="relative z-10 shrink-0"
+          {/* People (Authenticated only) */}
+          {currentUserId && (
+            <button
+              type="button"
+              onClick={() => handleTabChange("people")}
+              className={cn(
+                "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
+                activeTab === "people"
+                  ? "text-text font-bold"
+                  : "text-muted hover:text-text hover:bg-surface-2/50"
+              )}
             >
-              <Users className="h-3.5 w-3.5" />
-            </motion.div>
-            <span className="relative z-10">People</span>
-          </button>
+              {activeTab === "people" && (
+                <motion.div
+                  layoutId={
+                    prefersReduced ? undefined : "kanongram-mobile-active-pill"
+                  }
+                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
+              )}
+              <motion.div
+                whileTap={{ scale: 0.82, rotate: -6 }}
+                whileHover={{ scale: 1.15 }}
+                transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                className="relative z-10 shrink-0"
+              >
+                <Users className="h-3.5 w-3.5" />
+              </motion.div>
+              <span className="relative z-10">People</span>
+            </button>
+          )}
 
           {/* Trailers */}
           <button
@@ -487,45 +495,47 @@ export function KanongramClient({
             )}
           </button>
 
-          {/* Chats */}
-          <button
-            type="button"
-            onClick={() => handleTabChange("chats")}
-            className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
-              activeTab === "chats"
-                ? "text-text font-bold"
-                : "text-muted hover:text-text hover:bg-surface-2/50"
-            )}
-          >
-            {activeTab === "chats" && (
-              <motion.div
-                layoutId={
-                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
-                }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
-                transition={{ type: "spring", stiffness: 450, damping: 32 }}
-              />
-            )}
-            <motion.div
-              whileTap={{ scale: 0.82, rotate: -6 }}
-              whileHover={{ scale: 1.15 }}
-              transition={{ type: "spring", stiffness: 500, damping: 15 }}
-              className="relative z-10 shrink-0"
+          {/* Chats (Authenticated only) */}
+          {currentUserId && (
+            <button
+              type="button"
+              onClick={() => handleTabChange("chats")}
+              className={cn(
+                "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
+                activeTab === "chats"
+                  ? "text-text font-bold"
+                  : "text-muted hover:text-text hover:bg-surface-2/50"
+              )}
             >
-              <MessageCircle className="text-accent-fg h-3.5 w-3.5" />
-            </motion.div>
-            <span className="relative z-10">Chats</span>
-            {initialRequests.length > 0 ? (
-              <span className="border-accent-fg/40 bg-accent-soft text-accent-fg py-0.2 relative z-10 rounded-full px-1.5 font-mono text-[8px] font-bold">
-                {initialRequests.length}
-              </span>
-            ) : (
-              initialConversations.some((c) => c.isUnread) && (
-                <span className="bg-primary relative z-10 h-1.5 w-1.5 rounded-full" />
-              )
-            )}
-          </button>
+              {activeTab === "chats" && (
+                <motion.div
+                  layoutId={
+                    prefersReduced ? undefined : "kanongram-mobile-active-pill"
+                  }
+                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
+                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                />
+              )}
+              <motion.div
+                whileTap={{ scale: 0.82, rotate: -6 }}
+                whileHover={{ scale: 1.15 }}
+                transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                className="relative z-10 shrink-0"
+              >
+                <MessageCircle className="text-accent-fg h-3.5 w-3.5" />
+              </motion.div>
+              <span className="relative z-10">Chats</span>
+              {initialRequests.length > 0 ? (
+                <span className="border-accent-fg/40 bg-accent-soft text-accent-fg py-0.2 relative z-10 rounded-full px-1.5 font-mono text-[8px] font-bold">
+                  {initialRequests.length}
+                </span>
+              ) : (
+                initialConversations.some((c) => c.isUnread) && (
+                  <span className="bg-primary relative z-10 h-1.5 w-1.5 rounded-full" />
+                )
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -542,27 +552,19 @@ export function KanongramClient({
                     Timeline Activity
                   </span>
 
-                  {/* Desktop Create Button */}
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={() => {
-                      if (!currentUserId) {
-                        toast({
-                          title: "Login Required",
-                          description: "Please sign in to post updates.",
-                          type: "danger",
-                        });
-                        return;
-                      }
-                      setIsCreateOpen(true);
-                    }}
-                    className="gap-1.5 font-semibold sm:hidden"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Post</span>
-                  </Button>
+                  {/* Mobile Create Button (Auth only) */}
+                  {currentUserId && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setIsCreateOpen(true)}
+                      className="gap-1.5 font-semibold sm:hidden"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Post</span>
+                    </Button>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
@@ -618,27 +620,19 @@ export function KanongramClient({
                     </button>
                   </div>
 
-                  {/* Desktop Create Button */}
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    onClick={() => {
-                      if (!currentUserId) {
-                        toast({
-                          title: "Login Required",
-                          description: "Please sign in to post updates.",
-                          type: "danger",
-                        });
-                        return;
-                      }
-                      setIsCreateOpen(true);
-                    }}
-                    className="hidden gap-1.5 font-semibold sm:inline-flex"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Create Post</span>
-                  </Button>
+                  {/* Desktop Create Button (Auth only) */}
+                  {currentUserId && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setIsCreateOpen(true)}
+                      className="hidden gap-1.5 font-semibold sm:inline-flex"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Create Post</span>
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -778,17 +772,7 @@ export function KanongramClient({
                     type="button"
                     variant="primary"
                     size="sm"
-                    onClick={() => {
-                      if (!currentUserId) {
-                        toast({
-                          title: "Login Required",
-                          description: "Please sign in to submit news.",
-                          type: "danger",
-                        });
-                        return;
-                      }
-                      setIsSubmitNewsOpen(true);
-                    }}
+                    onClick={() => requireAuth(() => setIsSubmitNewsOpen(true))}
                     className="gap-1.5 font-semibold sm:hidden"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -864,17 +848,7 @@ export function KanongramClient({
                     type="button"
                     variant="primary"
                     size="sm"
-                    onClick={() => {
-                      if (!currentUserId) {
-                        toast({
-                          title: "Login Required",
-                          description: "Please sign in to submit news.",
-                          type: "danger",
-                        });
-                        return;
-                      }
-                      setIsSubmitNewsOpen(true);
-                    }}
+                    onClick={() => requireAuth(() => setIsSubmitNewsOpen(true))}
                     className="hidden gap-1.5 font-semibold sm:inline-flex"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -1117,25 +1091,17 @@ export function KanongramClient({
         />
       )}
 
-      {/* Mobile Floating Action Button (FAB) */}
-      <button
-        type="button"
-        onClick={() => {
-          if (!currentUserId) {
-            toast({
-              title: "Login Required",
-              description: "Please sign in to post updates.",
-              type: "danger",
-            });
-            return;
-          }
-          setIsCreateOpen(true);
-        }}
-        className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary/40 focus:ring-ring/50 fixed right-5 bottom-20 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border shadow-xl transition-transform hover:scale-105 focus:ring-2 focus:outline-none active:scale-95 sm:hidden"
-        aria-label="Create new post"
-      >
-        <Plus className="h-6 w-6" />
-      </button>
+      {/* Mobile Floating Action Button (FAB, Auth only) */}
+      {currentUserId && (
+        <button
+          type="button"
+          onClick={() => setIsCreateOpen(true)}
+          className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary/40 focus:ring-ring/50 fixed right-5 bottom-20 z-40 flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border shadow-xl transition-transform hover:scale-105 focus:ring-2 focus:outline-none active:scale-95 sm:hidden"
+          aria-label="Create new post"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
 
       {/* Unified Create Post Dialog */}
       <CreatePostDialog

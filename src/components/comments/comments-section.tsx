@@ -15,6 +15,7 @@ import {
 } from "@/features/comments/actions";
 import { resolveCommentSectionState } from "@/features/comments/ui-helpers";
 import { validateDeepLinkParam } from "@/lib/validation/deep-links";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { CommentComposer } from "./comment-composer";
 import { CommentCard } from "./comment-card";
 import {
@@ -57,6 +58,7 @@ export function CommentsSection({
   onCommentCountChange,
   className,
 }: CommentsSectionProps) {
+  const { requireAuth } = useRequireAuth();
   const searchParams = useSearchParams();
   const shouldAutoOpen = autoOpen || searchParams?.get("comments") === "open";
   const targetedCommentId = validateDeepLinkParam(searchParams?.get("comment"));
@@ -407,7 +409,9 @@ export function CommentsSection({
                   }
                   highlightId={highlightId}
                   onDelete={() => setDeletingComment(comment)}
-                  onReport={() => setReportingCommentId(comment.id)}
+                  onReport={() =>
+                    requireAuth(() => setReportingCommentId(comment.id))
+                  }
                   onReplyCreated={() => {
                     setComments((prev) =>
                       prev.map((c) =>

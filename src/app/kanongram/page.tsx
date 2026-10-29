@@ -37,6 +37,7 @@ import { listNews } from "@/features/news/queries";
 import { getSuggestedProfiles } from "@/features/follows/queries";
 import { isAdmin } from "@/features/admin/auth";
 import { validateDeepLinkParam } from "@/lib/validation/deep-links";
+import { isKanongramTabAllowed } from "@/features/navigation/rules";
 import { logger } from "@/lib/logger";
 
 export default async function KanongramPage({
@@ -44,13 +45,21 @@ export default async function KanongramPage({
 }: KanongramPageProps) {
   const params = await searchParams;
   const session = await getCurrentUser();
+  const isAuthenticated = Boolean(session?.user);
   const targetChatId = validateDeepLinkParam(params.chat);
-  const initialTab =
+
+  let initialTab =
     params.view === "requests"
       ? "chats"
       : targetChatId
         ? "chats"
         : params.tab || "community";
+
+  // Server-side guest fallback: redirect chats/people tabs to community for logged-out visitors
+  if (!isAuthenticated && !isKanongramTabAllowed(initialTab, false)) {
+    initialTab = "community";
+  }
+
   const initialSubTab = params.view === "requests" ? "requests" : "chats";
   const currentTrailerType = params.type || "all";
   const showDevBanner = isDevUnpublishedMode();
@@ -91,7 +100,9 @@ export default async function KanongramPage({
       logger.warn("Failed to load news (table may not be migrated yet)", err);
       return { items: [], nextCursor: null, hasMore: false };
     }),
-    getSuggestedProfiles(session?.user.id || null, 5),
+    isAuthenticated && session?.user.id
+      ? getSuggestedProfiles(session.user.id, 5)
+      : Promise.resolve([]),
   ]);
 
   return (

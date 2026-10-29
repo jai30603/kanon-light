@@ -171,7 +171,7 @@ export function LoginForm() {
       <p className="text-text-secondary pt-2 text-center text-xs">
         Don&apos;t have an account?{" "}
         <Link
-          href="/signup"
+          href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
           className="text-accent-fg font-medium hover:underline"
         >
           Sign up

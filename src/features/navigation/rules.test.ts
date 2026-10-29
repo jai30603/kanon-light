@@ -1,0 +1,113 @@
+import { describe, it, expect } from "vitest";
+import {
+  getSidebarNavLinks,
+  getKanongramSubLinks,
+  getMobileTabs,
+  isKanongramTabAllowed,
+} from "./rules";
+
+describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
+  describe("Desktop Sidebar Navigation", () => {
+    it("hides Library and Admin for guests", () => {
+      const links = getSidebarNavLinks(false);
+      const labels = links.map((l) => l.label);
+
+      expect(labels).toContain("Overview");
+      expect(labels).toContain("Browse");
+      expect(labels).toContain("Collections");
+      expect(labels).toContain("Kanongram");
+      expect(labels).not.toContain("Library");
+      expect(labels).not.toContain("Admin");
+    });
+
+    it("shows Library for authenticated users and Admin only for admins", () => {
+      const userLinks = getSidebarNavLinks(true, false);
+      const userLabels = userLinks.map((l) => l.label);
+      expect(userLabels).toContain("Library");
+      expect(userLabels).not.toContain("Admin");
+
+      const adminLinks = getSidebarNavLinks(true, true);
+      const adminLabels = adminLinks.map((l) => l.label);
+      expect(adminLabels).toContain("Library");
+      expect(adminLabels).toContain("Admin");
+    });
+  });
+
+  describe("Kanongram Sub-Navigation", () => {
+    it("hides Chats and People for guests while preserving Community, Trailers, and News", () => {
+      const subLinks = getKanongramSubLinks(false);
+      const tabs = subLinks.map((s) => s.tab);
+
+      expect(tabs).toEqual(["community", "trailers", "news"]);
+      expect(tabs).not.toContain("chats");
+      expect(tabs).not.toContain("people");
+    });
+
+    it("shows all 5 sub-sections for authenticated users", () => {
+      const subLinks = getKanongramSubLinks(true);
+      const tabs = subLinks.map((s) => s.tab);
+
+      expect(tabs).toEqual([
+        "community",
+        "chats",
+        "people",
+        "trailers",
+        "news",
+      ]);
+    });
+  });
+
+  describe("Mobile Tab Bar", () => {
+    it("hides Library and shows Collections + Log In for guests", () => {
+      const tabs = getMobileTabs(false);
+      const labels = tabs.map((t) => t.label);
+
+      expect(labels).toEqual([
+        "Explore",
+        "Browse",
+        "Collections",
+        "Kanongram",
+        "Log In",
+      ]);
+      expect(labels).not.toContain("Library");
+      expect(labels).not.toContain("Profile");
+    });
+
+    it("shows Library and Profile for authenticated users", () => {
+      const tabs = getMobileTabs(true, "alex");
+      const labels = tabs.map((t) => t.label);
+
+      expect(labels).toEqual([
+        "Explore",
+        "Browse",
+        "Kanongram",
+        "Library",
+        "Profile",
+      ]);
+      expect(tabs.find((t) => t.label === "Profile")?.href).toBe("/u/alex");
+    });
+  });
+
+  describe("Kanongram Tab Access Guard", () => {
+    it("allows community, news, and trailers for guests", () => {
+      expect(isKanongramTabAllowed("community", false)).toBe(true);
+      expect(isKanongramTabAllowed("trailers", false)).toBe(true);
+      expect(isKanongramTabAllowed("news", false)).toBe(true);
+      expect(isKanongramTabAllowed(null, false)).toBe(true);
+    });
+
+    it("blocks chats and people for guests", () => {
+      expect(isKanongramTabAllowed("chats", false)).toBe(false);
+      expect(isKanongramTabAllowed("people", false)).toBe(false);
+      expect(isKanongramTabAllowed("CHATS", false)).toBe(false);
+      expect(isKanongramTabAllowed("People ", false)).toBe(false);
+    });
+
+    it("allows all tabs for authenticated users", () => {
+      expect(isKanongramTabAllowed("chats", true)).toBe(true);
+      expect(isKanongramTabAllowed("people", true)).toBe(true);
+      expect(isKanongramTabAllowed("community", true)).toBe(true);
+    });
+  });
+});
+

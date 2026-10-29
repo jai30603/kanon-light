@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   AlertCircle,
   Lock,
@@ -19,6 +18,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { CommentSectionComposerState } from "@/features/comments/ui-helpers";
 
 interface CommentStateNoticeProps {
@@ -26,6 +26,8 @@ interface CommentStateNoticeProps {
 }
 
 export function CommentStateNotice({ state }: CommentStateNoticeProps) {
+  const { openAuthDialog } = useRequireAuth();
+
   if (state === "global_paused") {
     return (
       <div className="text-muted flex items-center gap-2.5 text-xs">
@@ -61,12 +63,13 @@ export function CommentStateNotice({ state }: CommentStateNoticeProps) {
         <span className="text-muted">
           Join the discussion to leave a comment.
         </span>
-        <Link
-          href="/login"
-          className="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-ring inline-flex min-h-[44px] items-center rounded-full px-4 font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        <button
+          type="button"
+          onClick={() => openAuthDialog()}
+          className="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-ring inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-4 font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           Log in to comment
-        </Link>
+        </button>
       </div>
     );
   }

@@ -17,6 +17,7 @@ import {
   adminToggleCollectionFeatured,
 } from "@/features/admin/content";
 import { useToast } from "@/components/ui/toast";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { UserAvatar } from "@/components/ui/avatar";
 import { TypeBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,7 @@ export function CollectionClient({
 }: CollectionClientProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const isOwner = currentUserId === collection.userId;
   const isAdmin = currentUser?.role === "admin";
 
@@ -88,40 +90,40 @@ export function CollectionClient({
   const [likeCount, setLikeCount] = React.useState(collection.likeCount ?? 0);
   const [isLiking, setIsLiking] = React.useState(false);
 
-  const handleToggleLike = async () => {
-    if (!currentUserId) {
-      router.push(`/login?next=/collections/${collection.id}`);
-      return;
-    }
-    if (isLiking) return;
-    const nextLiked = !isLiked;
-    setIsLiked(nextLiked);
-    setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
-    setIsLiking(true);
+  const handleToggleLike = () => {
+    requireAuth(async () => {
+      if (isLiking) return;
+      const nextLiked = !isLiked;
+      setIsLiked(nextLiked);
+      setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
+      setIsLiking(true);
 
-    try {
-      const res = await toggleCollectionLikeAction({
-        collectionId: collection.id,
-      });
-      if (res.success && res.data) {
-        setIsLiked(res.data.liked);
-        setLikeCount(res.data.likeCount);
-      } else {
+      try {
+        const res = await toggleCollectionLikeAction({
+          collectionId: collection.id,
+        });
+        if (res.success && res.data) {
+          setIsLiked(res.data.liked);
+          setLikeCount(res.data.likeCount);
+        } else {
+          setIsLiked(!nextLiked);
+          setLikeCount((prev) =>
+            nextLiked ? Math.max(0, prev - 1) : prev + 1
+          );
+          toast({
+            title: "Action Failed",
+            description: res.error || "Failed to update like.",
+            type: "danger",
+          });
+        }
+      } catch {
         setIsLiked(!nextLiked);
         setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
-        toast({
-          title: "Action Failed",
-          description: res.error || "Failed to update like.",
-          type: "danger",
-        });
+        toast({ title: "Network error", type: "danger" });
+      } finally {
+        setIsLiking(false);
       }
-    } catch {
-      setIsLiked(!nextLiked);
-      setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
-      toast({ title: "Network error", type: "danger" });
-    } finally {
-      setIsLiking(false);
-    }
+    }, `/collections/${collection.id}`);
   };
 
   const [isSharing, setIsSharing] = React.useState(false);
