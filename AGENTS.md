@@ -22,7 +22,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - [12.1 Kanongram Hub Architecture & Sticky Sidebar Navigation](#121-kanongram-hub-architecture--sticky-sidebar-navigation)
     - [12.2 Trailers Browsing & "New Releases" Tracking (`trailer_first_seen_at`)](#122-trailers-browsing--new-releases-tracking-trailer_first_seen_at)
 13. [Content Security Policy (CSP) & Security Boundaries](#13-content-security-policy-csp--security-boundaries)
-14. [Database Migrations (0000–0023)](#14-database-migrations-00000023)
+14. [Database Migrations (0000–0024)](#14-database-migrations-00000024)
 15. [NOT-BUILDING-YET List (Strict Prohibition)](#15-not-building-yet-list-strict-prohibition)
 16. ["Where to Watch / Where to Read" & Streaming Links Architecture](#16-where-to-watch--where-to-read--streaming-links-architecture)
 17. [Verdict Share & Social Export Architecture](#17-verdict-share--social-export-architecture)
@@ -402,10 +402,13 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **Unified Hub Layout**: Kanongram serves as the centralized social and media discovery hub for Kanon Light.
 - **Desktop Sticky Sidebar**: On viewports `>= 1024px`, Kanongram renders a persistent left sidebar containing:
   1. **Community (Default/Home)**: Global timeline activity (text updates, reviews, collections, verdict shares).
-  2. **People**: Member and critic profile discovery with debounced trigram search.
-  3. **Trailers**: Dedicated anime and manga PVs section with inline expand-in-place video playback.
-  4. **Groups**: Mutual-follow group chats (Phase 10).
-  5. **Chats**: 1-on-1 direct messaging and conversation threads (Phase 10).
+  2. **Chats**: 1-on-1 direct messaging and mutual-follow group chats (Phase 10).
+  3. **People**: Member and critic profile discovery with debounced trigram search.
+  4. **Trailers**: Dedicated anime and manga PVs section with inline expand-in-place video playback.
+  5. **News**: Curated & approved anime/manga news feed with aggregated ANN dispatches and community submissions (Phase 13).
+- **Disambiguation on Groups (Club Groups vs Group Chats)**:
+  - **Club Groups (Removed)**: The legacy Phase 9 club groups feature with standalone forums/pages (`groups` table) was completely removed in migration `0007_remove_club_groups.sql` in favor of universal Timeline Text Posts. There are no club groups or separate group page routes.
+  - **Group Chats (Phase 10, Live)**: Multi-user direct message conversations (`conversations.type = 'group'`) gated strictly to mutual-follow relationships (all invited members must mutually follow the creator, up to 10 participants). They live entirely inside the **Chats** tab (`/kanongram?tab=chats`) via `ChatHub` and `NewChatDialog`.
 - **Mobile Responsive Pattern**: On viewports `< 1024px`, an ergonomic horizontal scrollable tab row displays all sections with clean touch targets without layout clutter.
 
 ### 12.2 Trailers Browsing & "New Releases" Tracking (`trailer_first_seen_at`)
@@ -435,9 +438,9 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ---
 
-## 14. Database Migrations (0000–0023)
+## 14. Database Migrations (0000–0024)
 
-- Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0023_suspended_by_set_null.sql`).
+- Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0024_avatar_color_default.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
 - **NO AUTO-APPLY / NO SCRIPTS**: AI agents and automated scripts MUST NEVER run migrations directly against the database or execute helper scripts (no `drizzle-kit push`, no `drizzle-kit migrate`, no `apply-migration-*.ts`). Migration files are prepared as static SQL artifacts in `drizzle/` and handed off to the user to review and run in the Supabase SQL Editor.
 - **APPLIED MIGRATIONS ARE NEVER EDITED**: Once applied to any live database, a migration file is immutable. Any fixes, column alterations, or constraint updates strictly go into a new incremented numbered file (e.g. `0023_suspended_by_set_null.sql`).
@@ -480,7 +483,8 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 ## 18. Direct Messages, Mutual Groups & User Blocking Architecture (Phase 10)
 
 - **1-on-1 Direct Messages**: Instant conversation creation between followers; direct message requests for non-followers.
-- **Mutual-Follow Group Chats**: Group creation gated strictly by mutual follow relationships.
+- **Mutual-Follow Group Chats**: Multi-user group conversations gated strictly by mutual-follow relationships (all invited members must mutually follow the creator, up to 10 participants). Group chats live inside the Chats hub (`conversations.type = 'group'`).
+- **Clarification on Groups**: Kanon Light does not feature standalone club groups, forums, or group page routes (legacy club groups were removed and dropped in migration `0007_remove_club_groups.sql`). All group functionality refers exclusively to mutual-follow group chats within the messaging system.
 - **Asymmetric User Blocking (`blocks`)**: Blocks prevent messaging, comments, follows, and interactions between parties.
 - **Real-Time Delivery & Fallback**: Dual-layer architecture combining Supabase Realtime channel subscriptions with a resilient 4-second polling fallback.
 
