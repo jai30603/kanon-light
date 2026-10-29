@@ -29,4 +29,21 @@ describe("Avatar Contrast & Theme Safety", () => {
     expect(getThemeSafeAvatarColor(null)).toBe("text-text");
     expect(getThemeSafeAvatarColor(undefined)).toBe("text-text");
   });
+
+  it("falls back to safe default for unknown or legacy avatar color tokens", () => {
+    // Legacy text-brand-orange should safely resolve to text-accent-fg (canonical text-primary mapping)
+    expect(getThemeSafeAvatarColor("text-brand-orange")).toBe("text-accent-fg");
+    // Arbitrary unknown token should safely resolve to text-accent-fg
+    expect(getThemeSafeAvatarColor("text-unknown-nonexistent")).toBe(
+      "text-accent-fg"
+    );
+  });
+
+  it("preserves explicit neutral tokens (text-muted, text-text, text-text-secondary)", () => {
+    expect(getThemeSafeAvatarColor("text-muted")).toBe("text-muted");
+    expect(getThemeSafeAvatarColor("text-text")).toBe("text-text");
+    expect(getThemeSafeAvatarColor("text-text-secondary")).toBe(
+      "text-text-secondary"
+    );
+  });
 });

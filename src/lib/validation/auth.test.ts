@@ -7,6 +7,7 @@ import {
   resetPasswordSchema,
   changePasswordSchema,
   deleteAccountSchema,
+  updateProfileSchema,
   RESERVED_USERNAMES,
 } from "./auth";
 
@@ -140,6 +141,41 @@ describe("Auth Validation Schemas", () => {
           password: "mypassword",
         }).success
       ).toBe(false);
+    });
+  });
+
+  describe("Update Profile schema", () => {
+    it("should accept valid avatar color tokens", () => {
+      const result = updateProfileSchema.safeParse({
+        displayName: "Valid User",
+        bio: "Just a bio",
+        avatarColor: "text-cyan",
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.avatarColor).toBe("text-cyan");
+      }
+    });
+
+    it("should accept legacy 'text-brand-orange' and transform it to 'text-primary'", () => {
+      const result = updateProfileSchema.safeParse({
+        displayName: "Legacy User",
+        bio: "Legacy profile",
+        avatarColor: "text-brand-orange",
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.avatarColor).toBe("text-primary");
+      }
+    });
+
+    it("should reject completely invalid avatar color tokens", () => {
+      const result = updateProfileSchema.safeParse({
+        displayName: "Bad User",
+        bio: "Bio",
+        avatarColor: "text-neon-invalid",
+      });
+      expect(result.success).toBe(false);
     });
   });
 });

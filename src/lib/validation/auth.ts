@@ -103,6 +103,7 @@ export const updateProfileSchema = z.object({
     .or(z.literal("")),
   avatarColor: z
     .string()
+    .transform((val) => (val === "text-brand-orange" ? "text-primary" : val))
     .refine((val) => AVATAR_COLOR_TOKENS.includes(val as AvatarColorToken), {
       message: "Please select a valid avatar color",
     }),

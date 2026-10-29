@@ -36,7 +36,19 @@ export const AVATAR_COLOR_MAP: Record<string, string> = {
 
 export function getThemeSafeAvatarColor(color?: string | null): string {
   if (!color) return "text-text";
-  return AVATAR_COLOR_MAP[color] ?? color;
+  if (color in AVATAR_COLOR_MAP) {
+    return AVATAR_COLOR_MAP[color];
+  }
+  // Allow intentional neutral text classes to pass through
+  if (
+    color === "text-muted" ||
+    color === "text-text" ||
+    color === "text-text-secondary"
+  ) {
+    return color;
+  }
+  // Safe default for any unknown or legacy token (e.g. text-brand-orange)
+  return AVATAR_COLOR_MAP["text-primary"];
 }
 
 export function getUserColor(identifier: string) {
