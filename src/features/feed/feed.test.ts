@@ -899,5 +899,97 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(res.data?.hasMore).toBe(false);
       expect(res.data?.isGuestLocked).toBe(true);
     });
+
+    it("evaluates shouldShowCaughtUpMarker rules", async () => {
+      const { shouldShowCaughtUpMarker } = await import("./rules");
+
+      // Shown only on following tab with !hasMore and postCount > 0 for non-guests
+      expect(
+        shouldShowCaughtUpMarker({
+          feedTab: "following",
+          hasMore: false,
+          postCount: 5,
+          isGuest: false,
+        })
+      ).toBe(true);
+
+      // Not shown on discover tab
+      expect(
+        shouldShowCaughtUpMarker({
+          feedTab: "discover",
+          hasMore: false,
+          postCount: 5,
+          isGuest: false,
+        })
+      ).toBe(false);
+
+      // Not shown if more posts are available to load
+      expect(
+        shouldShowCaughtUpMarker({
+          feedTab: "following",
+          hasMore: true,
+          postCount: 5,
+          isGuest: false,
+        })
+      ).toBe(false);
+
+      // Not shown if 0 posts (handled by empty state instead)
+      expect(
+        shouldShowCaughtUpMarker({
+          feedTab: "following",
+          hasMore: false,
+          postCount: 0,
+          isGuest: false,
+        })
+      ).toBe(false);
+
+      // Not shown for guests
+      expect(
+        shouldShowCaughtUpMarker({
+          feedTab: "following",
+          hasMore: false,
+          postCount: 5,
+          isGuest: true,
+        })
+      ).toBe(false);
+    });
+
+    it("caps new posts count between 0 and 99", async () => {
+      const { capNewPostsCount } = await import("./rules");
+
+      expect(capNewPostsCount(0)).toBe(0);
+      expect(capNewPostsCount(-5)).toBe(0);
+      expect(capNewPostsCount(NaN)).toBe(0);
+      expect(capNewPostsCount(12)).toBe(12);
+      expect(capNewPostsCount(99)).toBe(99);
+      expect(capNewPostsCount(100)).toBe(99);
+      expect(capNewPostsCount(500)).toBe(99);
+    });
+
+    it("validates newPostsCountQuerySchema parameters", async () => {
+      const { newPostsCountQuerySchema } =
+        await import("@/lib/validation/social");
+
+      const valid = newPostsCountQuerySchema.safeParse({
+        feedTab: "following",
+        newestPostCreatedAt: "2026-10-30T12:00:00.000Z",
+        newestPostId: "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d",
+      });
+      expect(valid.success).toBe(true);
+
+      const badDate = newPostsCountQuerySchema.safeParse({
+        feedTab: "following",
+        newestPostCreatedAt: "not-a-date",
+        newestPostId: "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d",
+      });
+      expect(badDate.success).toBe(false);
+
+      const badUuid = newPostsCountQuerySchema.safeParse({
+        feedTab: "following",
+        newestPostCreatedAt: "2026-10-30T12:00:00.000Z",
+        newestPostId: "not-a-uuid",
+      });
+      expect(badUuid.success).toBe(false);
+    });
   });
 });

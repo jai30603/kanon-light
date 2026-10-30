@@ -42,10 +42,7 @@ import { validateDeepLinkParam } from "@/lib/validation/deep-links";
 import { isKanongramTabAllowed } from "@/features/navigation/rules";
 import { getAppSetting } from "@/features/admin/settings-query";
 import { hasAcceptedFollows } from "@/features/feed/queries";
-import {
-  resolveFeedTab,
-  type FeedPostTypeFilter,
-} from "@/features/feed/rules";
+import { resolveFeedTab, type FeedPostTypeFilter } from "@/features/feed/rules";
 import { logger } from "@/lib/logger";
 
 export default async function KanongramPage({

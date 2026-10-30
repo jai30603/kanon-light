@@ -3,8 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { FeedPost, FeedResult } from "@/features/feed/queries";
-import { FeedTab, FeedPostTypeFilter } from "@/features/feed/rules";
-import { loadMoreFeedAction } from "@/features/feed/actions";
+import {
+  FeedTab,
+  FeedPostTypeFilter,
+  shouldShowCaughtUpMarker,
+} from "@/features/feed/rules";
+import {
+  loadMoreFeedAction,
+  getNewPostsCountAction,
+} from "@/features/feed/actions";
 import { ReviewPostCard } from "@/components/feed/review-post-card";
 import { TextPostCard } from "@/components/feed/text-post-card";
 import { CollectionPostCard } from "@/components/feed/collection-post-card";
@@ -32,6 +39,8 @@ import {
   Plus,
   Tv,
   Newspaper,
+  CheckCircle2,
+  ArrowUp,
 } from "lucide-react";
 import { motion } from "motion/react";
 import {
@@ -129,6 +138,8 @@ export function KanongramClient({
   const [hasMore, setHasMore] = React.useState(initialData.hasMore);
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const [isFilterLoading, setIsFilterLoading] = React.useState(false);
+  const [newPostsCount, setNewPostsCount] = React.useState<number>(0);
+  const lastNewPostsPollRef = React.useRef<number>(0);
 
   // News State
   const [newsItems, setNewsItems] = React.useState<NewsItemDTO[]>(
@@ -218,7 +229,67 @@ export function KanongramClient({
     return () => clearTimeout(timer);
   }, [peopleQuery]);
 
+  // Poll for new posts when window gains focus (visibilitychange), throttled to at most once per 60s
+  React.useEffect(() => {
+    if (!currentUserId) return;
+
+    const checkNewPosts = async () => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastNewPostsPollRef.current < 60_000) return;
+      lastNewPostsPollRef.current = now;
+
+      // Find the newest post currently displayed
+      const newestPost = posts[0];
+      if (!newestPost) return;
+
+      try {
+        const res = await getNewPostsCountAction({
+          feedTab,
+          newestPostCreatedAt: new Date(newestPost.createdAt).toISOString(),
+          newestPostId: newestPost.id,
+        });
+
+        if (res.success && res.data && res.data.count > 0) {
+          setNewPostsCount(res.data.count);
+        }
+      } catch (err) {
+        logger.error("Failed to check for new posts", err);
+      }
+    };
+
+    document.addEventListener("visibilitychange", checkNewPosts);
+    return () => {
+      document.removeEventListener("visibilitychange", checkNewPosts);
+    };
+  }, [currentUserId, feedTab, posts]);
+
+  const handleRefreshNewPosts = async () => {
+    setNewPostsCount(0);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    setIsFilterLoading(true);
+    try {
+      const res = await loadMoreFeedAction({
+        feedTab,
+        postType: feedFilter,
+        limit: 15,
+      });
+      if (res.success && res.data) {
+        setPosts(res.data.posts);
+        setNextCursor(res.data.nextCursor);
+        setHasMore(res.data.hasMore);
+      }
+    } catch (err) {
+      logger.error("Failed to refresh feed with new posts", err);
+    } finally {
+      setIsFilterLoading(false);
+    }
+  };
+
   const handlePostCreated = (newPost: FeedPost) => {
+    setNewPostsCount(0);
     setPosts((prev) => [newPost, ...prev]);
   };
 
@@ -228,6 +299,7 @@ export function KanongramClient({
 
   const handleFeedTabChange = async (newTab: FeedTab) => {
     if (newTab === feedTab) return;
+    setNewPostsCount(0);
     setFeedTab(newTab);
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -256,6 +328,7 @@ export function KanongramClient({
 
   const handleFilterChange = async (newFilter: FeedPostTypeFilter) => {
     if (newFilter === feedFilter) return;
+    setNewPostsCount(0);
     setFeedFilter(newFilter);
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -833,6 +906,24 @@ export function KanongramClient({
                 )
               ) : (
                 <>
+                  {/* Floating New Posts Pill */}
+                  {newPostsCount > 0 && (
+                    <div className="pointer-events-none sticky top-16 z-30 flex justify-center py-2">
+                      <button
+                        type="button"
+                        onClick={handleRefreshNewPosts}
+                        className="bg-primary text-primary-foreground hover:bg-primary-hover animate-in fade-in slide-in-from-top-2 pointer-events-auto flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-md transition-transform duration-200 active:scale-95"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                        <span>
+                          {newPostsCount >= 99
+                            ? "99+ new posts"
+                            : `${newPostsCount} new posts`}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
                   <StaggerList className="space-y-4">
                     {posts.map((post) => {
                       let cardContent = null;
@@ -916,6 +1007,38 @@ export function KanongramClient({
                         )}
                       </Button>
                     </div>
+                  )}
+
+                  {/* "You're all caught up" Marker (Following tab end of list) */}
+                  {shouldShowCaughtUpMarker({
+                    feedTab,
+                    hasMore,
+                    postCount: posts.length,
+                    isGuest: !currentUserId,
+                  }) && (
+                    <Card className="border-border bg-surface-2 mt-6 rounded-[var(--radius-card)] p-6 text-center shadow-xs">
+                      <div className="bg-accent-soft border-primary/30 text-accent-fg mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border">
+                        <CheckCircle2 className="h-5 w-5" />
+                      </div>
+                      <h3 className="font-heading text-text text-base font-bold">
+                        You&apos;re all caught up
+                      </h3>
+                      <p className="text-muted mx-auto mt-1 max-w-sm text-xs leading-relaxed">
+                        You&apos;ve seen all new posts from the people you
+                        follow.
+                      </p>
+                      <div className="mt-4 flex items-center justify-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleFeedTabChange("discover")}
+                          className="rounded-full px-5 text-xs font-semibold"
+                        >
+                          Explore Discover
+                        </Button>
+                      </div>
+                    </Card>
                   )}
 
                   {/* Guest Lock Panel: Shown only for guests, only when more posts exist than the limit */}

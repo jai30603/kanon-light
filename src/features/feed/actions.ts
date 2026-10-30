@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { getGlobalFeed, FeedResult } from "./queries";
 import {
   feedQuerySchema,
+  newPostsCountQuerySchema,
   createTextPostSchema,
   deleteTextPostSchema,
   togglePostLikeSchema,
@@ -13,10 +14,10 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
 import { getAppSetting } from "@/features/admin/settings-query";
-import { resolveFeedTab } from "./rules";
+import { resolveFeedTab, capNewPostsCount } from "./rules";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, ne, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { resolvePostLikeNotification } from "./rules";
 import { logger } from "@/lib/logger";
@@ -452,6 +453,93 @@ export async function loadMoreFeedAction(
     return {
       success: false,
       error: "Failed to load more posts.",
+    };
+  }
+}
+
+/**
+ * Server action to count new visible posts published since the newest currently displayed post.
+ * Excludes the viewer's own posts and caps at 99.
+ */
+export async function getNewPostsCountAction(
+  input: unknown
+): Promise<ActionResponse<{ count: number }>> {
+  try {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error,
+        code: guard.code,
+      };
+    }
+    const session = guard.user;
+
+    const parseResult = newPostsCountQuerySchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: "Invalid query parameters for new posts count.",
+      };
+    }
+
+    const { feedTab, newestPostCreatedAt, newestPostId } = parseResult.data;
+    const viewerId = session.user.id;
+
+    // Visibility condition: exclude own posts, exclude blocked
+    const visibilityCondition = and(
+      ne(schema.posts.userId, viewerId),
+      or(
+        eq(schema.profiles.isPrivate, false),
+        sql`EXISTS (
+          SELECT 1 FROM ${schema.follows}
+          WHERE ${schema.follows.followingId} = ${schema.posts.userId}
+            AND ${schema.follows.followerId} = ${viewerId}
+            AND ${schema.follows.status} = 'accepted'
+        )`
+      ),
+      sql`NOT EXISTS (
+        SELECT 1 FROM ${schema.blocks}
+        WHERE (${schema.blocks.blockerId} = ${viewerId} AND ${schema.blocks.blockedId} = ${schema.posts.userId})
+           OR (${schema.blocks.blockerId} = ${schema.posts.userId} AND ${schema.blocks.blockedId} = ${viewerId})
+      )`
+    );
+
+    let authorCondition = undefined;
+    if (feedTab === "following") {
+      authorCondition = sql`${schema.posts.userId} IN (
+        SELECT ${schema.follows.followingId} FROM ${schema.follows}
+        WHERE ${schema.follows.followerId} = ${viewerId} AND ${schema.follows.status} = 'accepted'
+      )`;
+    }
+
+    // Strictly newer than (newestPostCreatedAt, newestPostId)
+    const newerCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) > (${newestPostCreatedAt}, ${newestPostId}::uuid)`;
+
+    const whereConditions = [visibilityCondition, newerCondition];
+    if (authorCondition) {
+      whereConditions.push(authorCondition);
+    }
+
+    // Limit to 100 rows to cap at 99 efficiently without scanning the entire table
+    const newerPosts = await db
+      .select({ id: schema.posts.id })
+      .from(schema.posts)
+      .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+      .where(and(...whereConditions))
+      .limit(100);
+
+    const count = capNewPostsCount(newerPosts.length);
+
+    return {
+      success: true,
+      data: { count },
+    };
+  } catch (err) {
+    logger.error("getNewPostsCountAction error", err);
+    return {
+      success: false,
+      error: "Failed to get new posts count.",
     };
   }
 }

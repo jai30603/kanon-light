@@ -361,6 +361,19 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **Collections (`collections`, `collection_items`)**: User-curated media lists with cover assignments, reordering, and privacy controls.
 - **Timeline Feed (`posts`)**: Aggregated activity feed supporting text posts, reviews, collection shares, verdict shares, and badges.
 
+### Feed Tabs & Ordering System (Instagram-style)
+
+- **Two Top-Level Feed Tabs**: "Following" and "Discover" positioned above feed filter pills (`All`, `Posts`, `Reviews`, `Collections`).
+- **Following Tab**: Strictly displays posts authored by users the viewer follows with status `'accepted'`, unioned with the viewer's own posts, ordered strictly by `(created_at DESC, id DESC)`. Empty state guides user with _"Follow people to fill your feed"_ with quick links to Discover and People discovery.
+- **Discover Tab**: Pure newest-first ordering `(created_at DESC, id DESC)` with no tier across all visible public posts (and private where accepted follower).
+- **Default Tab Resolution**: Resolved server-side via `resolveFeedTab`: defaults to `following` if user has accepted follows & feature switch is enabled, otherwise `discover`. Guests always resolve to `discover`.
+- **Keyset Cursor Format**: Strict `tab|isoDate|uuid` format parsed via `decodeFeedCursor`. Cross-tab cursors or malformed/tampered timestamps/UUIDs are strictly rejected (return `null`).
+- **Server-Side Filter Pills**: Server-side filtering by `postType` (`all`, `text_post`, `review`, `collection`), each paginating cleanly with its own keyset cursor.
+- **Admin Kill Switch**: Allowlisted setting `feed_following_tab_enabled` (`{ enabled: boolean }`, default true) with dashboard toggle on `/admin`.
+- **"You're all caught up" Marker**: Displayed at the end of the Following feed when `!hasMore` and `postCount > 0`, featuring an "Explore Discover" shortcut.
+- **"New Posts" Floating Pill**: Appears when window gains focus (`visibilitychange`), throttled to at most once per 60s via `getNewPostsCountAction`. Excludes viewer's own posts and caps at 99 (`99+ new posts`). Clicking smoothly scrolls to top and reloads page 1.
+- **Guest Protection**: Guests are strictly confined to Discover, limited to `guest_feed_preview_count` (0-20, default 4), cannot paginate with cursors (ignored on server), and receive a lock card when additional posts exist.
+
 ---
 
 ## 11. In-App Notifications & Real-Time Delivery (Phase 7)
