@@ -12,6 +12,8 @@ import {
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
+import { getAppSetting } from "@/features/admin/settings-query";
+import { resolveFeedTab } from "./rules";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt } from "drizzle-orm";
@@ -405,10 +407,12 @@ export async function loadMoreFeedAction(
       };
     }
 
-    const { cursor, limit } = parseResult.data;
+    const { cursor, limit, feedTab: rawFeedTab, postType } = parseResult.data;
     const session = await getCurrentUser();
+    const isAuthenticated = Boolean(session?.user.id);
 
-    if (!session?.user.id) {
+    // Guests must never be able to paginate with a cursor
+    if (!isAuthenticated && cursor) {
       return {
         success: true,
         data: {
@@ -420,10 +424,23 @@ export async function loadMoreFeedAction(
       };
     }
 
+    // Check if following tab is enabled via app setting
+    const followingSetting = await getAppSetting<{ enabled: boolean }>(
+      "feed_following_tab_enabled",
+      { enabled: true }
+    );
+    const effectiveTab = resolveFeedTab({
+      requestedTab: rawFeedTab,
+      isAuthenticated,
+      followingTabEnabled: followingSetting.value.enabled,
+    });
+
     const result = await getGlobalFeed({
-      cursor,
+      cursor: isAuthenticated ? cursor : undefined,
       limit,
       viewerId: session?.user.id || null,
+      feedTab: effectiveTab,
+      postType,
     });
 
     return {

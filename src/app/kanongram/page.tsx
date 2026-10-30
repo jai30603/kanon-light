@@ -26,6 +26,8 @@ interface KanongramPageProps {
     cursor?: string;
     chat?: string;
     view?: string;
+    feed?: string;
+    postType?: string;
   }>;
 }
 
@@ -38,6 +40,12 @@ import { getSuggestedProfiles } from "@/features/follows/queries";
 import { isAdmin } from "@/features/admin/auth";
 import { validateDeepLinkParam } from "@/lib/validation/deep-links";
 import { isKanongramTabAllowed } from "@/features/navigation/rules";
+import { getAppSetting } from "@/features/admin/settings-query";
+import { hasAcceptedFollows } from "@/features/feed/queries";
+import {
+  resolveFeedTab,
+  type FeedPostTypeFilter,
+} from "@/features/feed/rules";
 import { logger } from "@/lib/logger";
 
 export default async function KanongramPage({
@@ -65,6 +73,31 @@ export default async function KanongramPage({
   const showDevBanner = isDevUnpublishedMode();
   const isUserAnAdmin = session?.user ? await isAdmin(session.user.id) : false;
 
+  // Resolve whether user has accepted follows & whether following tab is enabled
+  const [followingTabSetting, userHasFollows] = await Promise.all([
+    getAppSetting<{ enabled: boolean }>("feed_following_tab_enabled", {
+      enabled: true,
+    }),
+    isAuthenticated && session?.user.id
+      ? hasAcceptedFollows(session.user.id)
+      : Promise.resolve(false),
+  ]);
+
+  const initialFeedTab = resolveFeedTab({
+    requestedTab: params.feed,
+    isAuthenticated,
+    hasAcceptedFollows: userHasFollows,
+    followingTabEnabled: followingTabSetting.value.enabled,
+  });
+
+  const rawPostType = params.postType?.toLowerCase();
+  const initialPostType: FeedPostTypeFilter =
+    rawPostType === "text_post" ||
+    rawPostType === "review" ||
+    rawPostType === "collection"
+      ? rawPostType
+      : "all";
+
   const [
     feedData,
     trailersData,
@@ -77,6 +110,8 @@ export default async function KanongramPage({
     getGlobalFeed({
       limit: 20,
       viewerId: session?.user.id || null,
+      feedTab: initialFeedTab,
+      postType: initialPostType,
     }),
     listTitlesWithTrailers({
       type:
@@ -133,6 +168,9 @@ export default async function KanongramPage({
           isAdmin={isUserAnAdmin}
           initialChatId={targetChatId}
           initialSubTab={initialSubTab}
+          initialFeedTab={initialFeedTab}
+          initialPostType={initialPostType}
+          followingTabEnabled={followingTabSetting.value.enabled}
         />
       </div>
     </div>

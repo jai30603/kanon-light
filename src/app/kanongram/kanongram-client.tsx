@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { FeedPost, FeedResult } from "@/features/feed/queries";
+import { FeedTab, FeedPostTypeFilter } from "@/features/feed/rules";
 import { loadMoreFeedAction } from "@/features/feed/actions";
 import { ReviewPostCard } from "@/components/feed/review-post-card";
 import { TextPostCard } from "@/components/feed/text-post-card";
@@ -80,6 +81,9 @@ export interface KanongramClientProps {
   isAdmin?: boolean;
   initialChatId?: string | null;
   initialSubTab?: "chats" | "requests";
+  initialFeedTab?: FeedTab;
+  initialPostType?: FeedPostTypeFilter;
+  followingTabEnabled?: boolean;
 }
 
 type TabType = "community" | "news" | "people" | "trailers" | "chats";
@@ -98,6 +102,9 @@ export function KanongramClient({
   isAdmin = false,
   initialChatId = null,
   initialSubTab = "chats",
+  initialFeedTab = "discover",
+  initialPostType = "all",
+  followingTabEnabled = true,
 }: KanongramClientProps) {
   const { toast } = useToast();
   const { requireAuth } = useRequireAuth();
@@ -112,15 +119,16 @@ export function KanongramClient({
   );
 
   // Feed State
+  const [feedTab, setFeedTab] = React.useState<FeedTab>(initialFeedTab);
+  const [feedFilter, setFeedFilter] =
+    React.useState<FeedPostTypeFilter>(initialPostType);
   const [posts, setPosts] = React.useState<FeedPost[]>(initialData.posts);
   const [nextCursor, setNextCursor] = React.useState<string | null>(
     initialData.nextCursor
   );
   const [hasMore, setHasMore] = React.useState(initialData.hasMore);
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
-  const [feedFilter, setFeedFilter] = React.useState<
-    "all" | "text_post" | "review" | "collection"
-  >("all");
+  const [isFilterLoading, setIsFilterLoading] = React.useState(false);
 
   // News State
   const [newsItems, setNewsItems] = React.useState<NewsItemDTO[]>(
@@ -218,26 +226,81 @@ export function KanongramClient({
     setPosts((prev) => prev.filter((p) => p.id !== deletedId));
   };
 
-  const filteredPosts = React.useMemo(() => {
-    if (feedFilter === "all") return posts;
-    if (feedFilter === "text_post") {
-      return posts.filter((p) => p.postType === "text_post");
+  const handleFeedTabChange = async (newTab: FeedTab) => {
+    if (newTab === feedTab) return;
+    setFeedTab(newTab);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.set("feed", newTab);
+      const newUrl = `${window.location.pathname}?${params.toString()}`;
+      window.history.replaceState(null, "", newUrl);
     }
-    if (feedFilter === "review") {
-      return posts.filter((p) => p.postType === "review");
+    setIsFilterLoading(true);
+    try {
+      const res = await loadMoreFeedAction({
+        feedTab: newTab,
+        postType: feedFilter,
+        limit: 15,
+      });
+      if (res.success && res.data) {
+        setPosts(res.data.posts);
+        setNextCursor(res.data.nextCursor);
+        setHasMore(res.data.hasMore);
+      }
+    } catch (err) {
+      logger.error("Failed to change feed tab", err);
+    } finally {
+      setIsFilterLoading(false);
     }
-    if (feedFilter === "collection") {
-      return posts.filter((p) => p.postType === "collection_share");
+  };
+
+  const handleFilterChange = async (newFilter: FeedPostTypeFilter) => {
+    if (newFilter === feedFilter) return;
+    setFeedFilter(newFilter);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (newFilter === "all") {
+        params.delete("postType");
+      } else {
+        params.set("postType", newFilter);
+      }
+      const newSearch = params.toString() ? `?${params.toString()}` : "";
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${newSearch}`
+      );
     }
-    return posts;
-  }, [posts, feedFilter]);
+    setIsFilterLoading(true);
+    try {
+      const res = await loadMoreFeedAction({
+        feedTab,
+        postType: newFilter,
+        limit: 15,
+      });
+      if (res.success && res.data) {
+        setPosts(res.data.posts);
+        setNextCursor(res.data.nextCursor);
+        setHasMore(res.data.hasMore);
+      }
+    } catch (err) {
+      logger.error("Failed to change feed filter", err);
+    } finally {
+      setIsFilterLoading(false);
+    }
+  };
 
   const handleLoadMore = async () => {
     if (!nextCursor || isLoadingMore) return;
 
     setIsLoadingMore(true);
     try {
-      const res = await loadMoreFeedAction({ cursor: nextCursor, limit: 15 });
+      const res = await loadMoreFeedAction({
+        cursor: nextCursor,
+        limit: 15,
+        feedTab,
+        postType: feedFilter,
+      });
       if (res.success && res.data) {
         setPosts((prev) => [...prev, ...res.data!.posts]);
         setNextCursor(res.data.nextCursor);
@@ -547,6 +610,36 @@ export function KanongramClient({
           {/* VIEW: 1. COMMUNITY FEED TAB */}
           {activeTab === "community" && (
             <div className="space-y-6">
+              {/* Following & Discover Top-level Tabs (Authenticated only & enabled) */}
+              {currentUserId && followingTabEnabled && (
+                <div className="border-border/80 flex items-center gap-2 border-b pb-3">
+                  <button
+                    type="button"
+                    onClick={() => handleFeedTabChange("following")}
+                    className={cn(
+                      "cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 select-none",
+                      feedTab === "following"
+                        ? "bg-surface-2 text-text border-border border font-bold shadow-xs"
+                        : "text-muted hover:text-text hover:bg-surface-2/50"
+                    )}
+                  >
+                    Following
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleFeedTabChange("discover")}
+                    className={cn(
+                      "cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 select-none",
+                      feedTab === "discover"
+                        ? "bg-surface-2 text-text border-border border font-bold shadow-xs"
+                        : "text-muted hover:text-text hover:bg-surface-2/50"
+                    )}
+                  >
+                    Discover
+                  </button>
+                </div>
+              )}
+
               {/* Feed Filter & Create Header Bar */}
               <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 sm:flex-row sm:items-center">
                 <div className="flex items-center justify-between gap-3">
@@ -574,7 +667,7 @@ export function KanongramClient({
                   <div className="bg-surface-2 border-border/80 flex flex-wrap items-center gap-1 rounded-full border p-1">
                     <button
                       type="button"
-                      onClick={() => setFeedFilter("all")}
+                      onClick={() => handleFilterChange("all")}
                       className={cn(
                         "cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         feedFilter === "all"
@@ -586,7 +679,7 @@ export function KanongramClient({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFeedFilter("text_post")}
+                      onClick={() => handleFilterChange("text_post")}
                       className={cn(
                         "cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         feedFilter === "text_post"
@@ -598,7 +691,7 @@ export function KanongramClient({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFeedFilter("review")}
+                      onClick={() => handleFilterChange("review")}
                       className={cn(
                         "cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         feedFilter === "review"
@@ -610,7 +703,7 @@ export function KanongramClient({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFeedFilter("collection")}
+                      onClick={() => handleFilterChange("collection")}
                       className={cn(
                         "cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                         feedFilter === "collection"
@@ -639,8 +732,48 @@ export function KanongramClient({
               </div>
 
               {/* Post Feed List */}
-              {filteredPosts.length === 0 ? (
-                !currentUserId && initialData.isGuestLocked ? (
+              {isFilterLoading ? (
+                <div className="flex flex-col items-center justify-center py-16">
+                  <Loader2 className="text-accent-fg h-6 w-6 animate-spin" />
+                  <span className="text-muted mt-2 text-xs">
+                    Loading feed...
+                  </span>
+                </div>
+              ) : posts.length === 0 ? (
+                feedTab === "following" ? (
+                  <Card className="border-border bg-surface-2 rounded-[var(--radius-card)] p-8 text-center shadow-md">
+                    <div className="bg-accent-soft border-primary/30 text-accent-fg mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border">
+                      <Users className="h-6 w-6" />
+                    </div>
+                    <h3 className="font-heading text-text text-lg font-bold">
+                      Follow people to fill your feed
+                    </h3>
+                    <p className="text-muted mx-auto mt-2 max-w-sm text-xs leading-relaxed">
+                      When you follow creators, critics, and friends, their
+                      reviews, collections, and updates will appear here.
+                    </p>
+                    <div className="mt-5 flex items-center justify-center gap-3">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="default"
+                        onClick={() => handleFeedTabChange("discover")}
+                        className="rounded-full px-6"
+                      >
+                        Explore Discover
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="default"
+                        onClick={() => handleTabChange("people")}
+                        className="rounded-full px-6"
+                      >
+                        Find People
+                      </Button>
+                    </div>
+                  </Card>
+                ) : !currentUserId && initialData.isGuestLocked ? (
                   <Card className="border-border bg-surface-2 rounded-[var(--radius-card)] p-8 text-center shadow-md">
                     <div className="bg-accent-soft border-primary/30 text-accent-fg mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border">
                       <Lock className="h-6 w-6" />
@@ -701,7 +834,7 @@ export function KanongramClient({
               ) : (
                 <>
                   <StaggerList className="space-y-4">
-                    {filteredPosts.map((post) => {
+                    {posts.map((post) => {
                       let cardContent = null;
                       switch (post.postType) {
                         case "review":

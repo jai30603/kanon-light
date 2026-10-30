@@ -742,4 +742,162 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(sorted[2].id).toBe("post-2");
     });
   });
+
+  describe("Feed Ordering: Following and Discover Tabs & Server Filters", () => {
+    it("resolves feed tab server-side based on auth, setting, and follows", async () => {
+      const { resolveFeedTab } = await import("./rules");
+
+      // 1. Guests always resolve to discover
+      expect(
+        resolveFeedTab({
+          isAuthenticated: false,
+          requestedTab: "following",
+          hasAcceptedFollows: true,
+          followingTabEnabled: true,
+        })
+      ).toBe("discover");
+
+      // 2. Disabled setting always resolves to discover
+      expect(
+        resolveFeedTab({
+          isAuthenticated: true,
+          requestedTab: "following",
+          hasAcceptedFollows: true,
+          followingTabEnabled: false,
+        })
+      ).toBe("discover");
+
+      // 3. Authenticated with accepted follows defaults to following
+      expect(
+        resolveFeedTab({
+          isAuthenticated: true,
+          hasAcceptedFollows: true,
+          followingTabEnabled: true,
+        })
+      ).toBe("following");
+
+      // 4. Authenticated without accepted follows defaults to discover
+      expect(
+        resolveFeedTab({
+          isAuthenticated: true,
+          hasAcceptedFollows: false,
+          followingTabEnabled: true,
+        })
+      ).toBe("discover");
+
+      // 5. Explicit URL param overrides default if allowed
+      expect(
+        resolveFeedTab({
+          isAuthenticated: true,
+          requestedTab: "discover",
+          hasAcceptedFollows: true,
+          followingTabEnabled: true,
+        })
+      ).toBe("discover");
+
+      expect(
+        resolveFeedTab({
+          isAuthenticated: true,
+          requestedTab: "following",
+          hasAcceptedFollows: false,
+          followingTabEnabled: true,
+        })
+      ).toBe("following");
+    });
+
+    it("encodes and strictly validates keyset feed cursors", async () => {
+      const { encodeFeedCursor, decodeFeedCursor } = await import("./rules");
+
+      const date = new Date("2026-10-30T12:00:00.000Z");
+      const id = "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d";
+
+      // 1. Valid cursor roundtrip
+      const followingCursor = encodeFeedCursor("following", date, id);
+      const decodedFollowing = decodeFeedCursor(followingCursor, "following");
+      expect(decodedFollowing).not.toBeNull();
+      expect(decodedFollowing?.tab).toBe("following");
+      expect(decodedFollowing?.date.toISOString()).toBe(date.toISOString());
+      expect(decodedFollowing?.id).toBe(id);
+
+      const discoverCursor = encodeFeedCursor("discover", date, id);
+      const decodedDiscover = decodeFeedCursor(discoverCursor, "discover");
+      expect(decodedDiscover).not.toBeNull();
+      expect(decodedDiscover?.tab).toBe("discover");
+
+      // 2. Cross-tab cursor rejection
+      expect(decodeFeedCursor(followingCursor, "discover")).toBeNull();
+      expect(decodeFeedCursor(discoverCursor, "following")).toBeNull();
+
+      // 3. Malformed base64
+      expect(decodeFeedCursor("not-base-64@@!!")).toBeNull();
+
+      // 4. Tampered date / invalid ISO
+      const badDateCursor = Buffer.from(`following|not-a-date|${id}`).toString(
+        "base64"
+      );
+      expect(decodeFeedCursor(badDateCursor)).toBeNull();
+
+      // 5. Tampered UUID / non-UUID id
+      const badIdCursor = Buffer.from(
+        `following|${date.toISOString()}|not-a-uuid`
+      ).toString("base64");
+      expect(decodeFeedCursor(badIdCursor)).toBeNull();
+
+      // 6. Unknown tab name
+      const badTabCursor = Buffer.from(
+        `all|${date.toISOString()}|${id}`
+      ).toString("base64");
+      expect(decodeFeedCursor(badTabCursor)).toBeNull();
+    });
+
+    it("validates feedQuerySchema with tab and postType", () => {
+      // Default parameters
+      const parsedDefault = feedQuerySchema.safeParse({});
+      expect(parsedDefault.success).toBe(true);
+      if (parsedDefault.success) {
+        expect(parsedDefault.data.feedTab).toBe("discover");
+        expect(parsedDefault.data.postType).toBe("all");
+      }
+
+      // Valid specific parameters
+      const parsedFollowing = feedQuerySchema.safeParse({
+        feedTab: "following",
+        postType: "review",
+      });
+      expect(parsedFollowing.success).toBe(true);
+      if (parsedFollowing.success) {
+        expect(parsedFollowing.data.feedTab).toBe("following");
+        expect(parsedFollowing.data.postType).toBe("review");
+      }
+
+      // Invalid tab
+      const badTab = feedQuerySchema.safeParse({
+        feedTab: "invalid_tab",
+      });
+      expect(badTab.success).toBe(false);
+
+      // Invalid postType
+      const badType = feedQuerySchema.safeParse({
+        postType: "bad_type",
+      });
+      expect(badType.success).toBe(false);
+    });
+
+    it("ensures guest-supplied cursor is rejected/ignored and cannot paginate", async () => {
+      const { loadMoreFeedAction } = await import("./actions");
+
+      // When called with guest session (null) and a cursor
+      const res = await loadMoreFeedAction({
+        cursor:
+          "Zm9sbG93aW5nfDIwMjYtMTAtMzBUMTI6MDA6MDAuMDAwWnxhMWIyYzNkNC1lNWY2LTRhMWItOGMyZC0zZTRmNWE2YjdjOGQ=",
+        feedTab: "following",
+      });
+
+      expect(res.success).toBe(true);
+      expect(res.data?.posts).toEqual([]);
+      expect(res.data?.nextCursor).toBeNull();
+      expect(res.data?.hasMore).toBe(false);
+      expect(res.data?.isGuestLocked).toBe(true);
+    });
+  });
 });

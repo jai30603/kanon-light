@@ -11,6 +11,10 @@ import {
   parseGuestFeedPreviewCount,
   DEFAULT_GUEST_FEED_PREVIEW_COUNT,
   shouldShowGuestFeedLock,
+  type FeedTab,
+  type FeedPostTypeFilter,
+  encodeFeedCursor,
+  decodeFeedCursor,
 } from "./rules";
 
 export interface FeedAuthor {
@@ -111,52 +115,56 @@ export interface FeedResult {
 }
 
 /**
- * Encodes composite cursor (tier + createdAt ISO string + post ID)
+ * Legacy cursor helpers re-exported for test backward compatibility.
+ * Feed pagination now uses encodeFeedCursor / decodeFeedCursor from rules.ts.
  */
-export function encodeCursor(date: Date, id: string, tier: number = 0): string {
-  return Buffer.from(`${tier}|${date.toISOString()}|${id}`).toString("base64");
+export function encodeCursor(date: Date, id: string): string {
+  return encodeFeedCursor("discover", date, id);
 }
 
-/**
- * Decodes composite cursor
- */
 export function decodeCursor(
   cursor: string
 ): { tier: number; date: Date; id: string } | null {
-  try {
-    const raw = Buffer.from(cursor, "base64").toString("utf-8");
-    const parts = raw.split("|");
-    if (parts.length === 3) {
-      const [tierStr, isoStr, id] = parts;
-      const tier = parseInt(tierStr, 10);
-      const date = new Date(isoStr);
-      if (isNaN(tier) || !id || isNaN(date.getTime())) return null;
-      return { tier, date, id };
-    } else if (parts.length === 2) {
-      // Backwards compatibility with legacy cursor format (isoStr|id)
-      const [isoStr, id] = parts;
-      const date = new Date(isoStr);
-      if (!id || isNaN(date.getTime())) return null;
-      return { tier: 0, date, id };
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  const decoded = decodeFeedCursor(cursor);
+  if (!decoded) return null;
+  return { tier: 0, date: decoded.date, id: decoded.id };
 }
 
 /**
- * Query the public timeline feed with two-tier ranking:
- * - Tier 1: Posts from users the viewer follows (status='accepted'), most recent first
- * - Tier 2: All other visible public posts (per existing RLS/visibility rules), most recent first
- * If the viewer follows nobody or is logged out, the feed is just Tier 2.
+ * Checks whether an authenticated user has at least one accepted follow.
+ */
+export async function hasAcceptedFollows(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: schema.follows.id })
+    .from(schema.follows)
+    .where(
+      and(
+        eq(schema.follows.followerId, userId),
+        eq(schema.follows.status, "accepted")
+      )
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+/**
+ * Query the public timeline feed:
+ * - Following tab: posts by followed users (status='accepted') + viewer's own posts, pure newest-first (created_at DESC, id DESC).
+ * - Discover tab: all visible posts, pure newest-first (created_at DESC, id DESC).
+ * - Optional postType filter: 'all' | 'text_post' | 'review' | 'collection'.
  */
 export async function getGlobalFeed(options: {
   cursor?: string | null;
   limit?: number;
   viewerId?: string | null;
+  feedTab?: FeedTab;
+  postType?: FeedPostTypeFilter;
 }): Promise<FeedResult> {
   const { viewerId, cursor } = options;
+  const feedTab: FeedTab = !viewerId
+    ? "discover"
+    : options.feedTab || "discover";
+  const postType: FeedPostTypeFilter = options.postType || "all";
 
   let guestPreviewLimit = DEFAULT_GUEST_FEED_PREVIEW_COUNT;
   if (!viewerId) {
@@ -225,49 +233,52 @@ export async function getGlobalFeed(options: {
     };
   }
 
-  // Follower and own-post priority tier expression:
-  // 1 = Viewer's own post OR Followed user (accepted)
-  // 0 = All other visible posts
-  const isFollowedExpr = viewerId
-    ? sql<number>`CASE
-        WHEN ${schema.posts.userId} = ${viewerId} THEN 1
-        WHEN EXISTS (
-          SELECT 1 FROM ${schema.follows}
-          WHERE ${schema.follows.followingId} = ${schema.posts.userId}
-            AND ${schema.follows.followerId} = ${viewerId}
-            AND ${schema.follows.status} = 'accepted'
-        ) THEN 1
-        ELSE 0
-      END`
-    : sql<number>`0`;
+  // 1. Build author condition:
+  //    - Following tab: strictly authors the viewer follows with status='accepted', UNION viewer themselves
+  //    - Discover tab: all authors
+  let authorCondition = undefined;
+  if (feedTab === "following" && viewerId) {
+    authorCondition = sql`${schema.posts.userId} IN (
+      SELECT ${schema.follows.followingId} FROM ${schema.follows}
+      WHERE ${schema.follows.followerId} = ${viewerId} AND ${schema.follows.status} = 'accepted'
+      UNION
+      SELECT ${viewerId}::uuid
+    )`;
+  }
 
-  // 2. Build cursor filter if provided (guest-supplied cursor is strictly ignored on server)
+  // 2. Build postType filter:
+  let postTypeCondition = undefined;
+  if (postType === "text_post") {
+    postTypeCondition = eq(schema.posts.postType, "text_post");
+  } else if (postType === "review") {
+    postTypeCondition = eq(schema.posts.postType, "review");
+  } else if (postType === "collection") {
+    postTypeCondition = eq(schema.posts.postType, "collection_share");
+  }
+
+  // 3. Build cursor filter if provided (strictly parsed for the active tab)
   const effectiveCursor = viewerId ? cursor : null;
   let cursorCondition = undefined;
   if (effectiveCursor) {
-    const parsedCursor = decodeCursor(effectiveCursor);
+    const parsedCursor = decodeFeedCursor(effectiveCursor, feedTab);
     if (parsedCursor) {
-      if (viewerId) {
-        // Keyset condition across (tier DESC, createdAt DESC, id DESC):
-        cursorCondition = sql`(
-          (${isFollowedExpr} < ${parsedCursor.tier})
-          OR (
-            ${isFollowedExpr} = ${parsedCursor.tier}
-            AND (${schema.posts.createdAt}, ${schema.posts.id}) < (${parsedCursor.date.toISOString()}, ${parsedCursor.id}::uuid)
-          )
-        )`;
-      } else {
-        cursorCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${parsedCursor.date.toISOString()}, ${parsedCursor.id}::uuid)`;
-      }
+      cursorCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${parsedCursor.date.toISOString()}, ${parsedCursor.id}::uuid)`;
     }
   }
 
   const whereConditions = [visibilityCondition];
+  if (authorCondition) {
+    whereConditions.push(authorCondition);
+  }
+  if (postTypeCondition) {
+    whereConditions.push(postTypeCondition);
+  }
   if (cursorCondition) {
     whereConditions.push(cursorCondition);
   }
 
-  // 3. Fetch posts (+ 1 extra to determine hasMore)
+  // 4. Fetch posts (+ 1 extra to determine hasMore)
+  // Pure newest-first: (created_at DESC, id DESC) with NO tier on either tab
   const rawPosts = await db
     .select({
       id: schema.posts.id,
@@ -284,16 +295,11 @@ export async function getGlobalFeed(options: {
       authorDisplayName: schema.profiles.displayName,
       authorAvatarColor: schema.profiles.avatarColor,
       authorIsPrivate: schema.profiles.isPrivate,
-      tier: isFollowedExpr,
     })
     .from(schema.posts)
     .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
     .where(and(...whereConditions))
-    .orderBy(
-      viewerId ? desc(isFollowedExpr) : desc(schema.posts.createdAt),
-      desc(schema.posts.createdAt),
-      desc(schema.posts.id)
-    )
+    .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
     .limit(limit + 1);
 
   const hasMore = rawPosts.length > limit;
@@ -665,11 +671,7 @@ export async function getGlobalFeed(options: {
 
   const nextCursor =
     viewerId && hasMore && lastPost
-      ? encodeCursor(
-          lastPost.createdAt,
-          lastPost.id,
-          Number(lastPost.tier) || 0
-        )
+      ? encodeFeedCursor(feedTab, lastPost.createdAt, lastPost.id)
       : null;
 
   return {
