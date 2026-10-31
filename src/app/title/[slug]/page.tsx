@@ -128,7 +128,10 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     session?.user.id
       ? getUserCollectionsForTitle(session.user.id, title.id)
       : Promise.resolve([]),
-    getPublicCollectionsFeaturingTitle(title.id, 5),
+    getPublicCollectionsFeaturingTitle(title.id, 5, {
+      viewerId: session?.user.id,
+      viewerIsAdmin: currentUser?.role === "admin",
+    }),
     getUserTitleFavorite(title.id, session?.user.id),
     getTitleFavoritesCount(title.id),
     getBatchSocialProof({

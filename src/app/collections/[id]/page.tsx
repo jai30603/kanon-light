@@ -17,7 +17,9 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const session = await getCurrentUser();
-  const collection = await getCollectionDetail(id, session?.user.id || null);
+  const collection = await getCollectionDetail(id, session?.user.id || null, {
+    viewerIsAdmin: session?.profile?.role === "admin",
+  });
 
   if (!collection) {
     return { title: "Collection Not Found — Kanon Light" };
@@ -34,7 +36,9 @@ export async function generateMetadata({
 export default async function CollectionPage({ params }: PageProps) {
   const { id } = await params;
   const session = await getCurrentUser();
-  const collection = await getCollectionDetail(id, session?.user.id || null);
+  const collection = await getCollectionDetail(id, session?.user.id || null, {
+    viewerIsAdmin: session?.profile?.role === "admin",
+  });
 
   if (!collection) {
     notFound();

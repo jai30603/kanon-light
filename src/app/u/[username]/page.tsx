@@ -96,7 +96,9 @@ export default async function ProfilePage({ params }: PageProps) {
       : Promise.resolve([]),
     isPrivateRestricted || isBlockedRestricted
       ? Promise.resolve([])
-      : getUserCollections(profile.id, currentUserId),
+      : getUserCollections(profile.id, currentUserId, {
+          viewerIsAdmin: session?.profile?.role === "admin",
+        }),
   ]);
 
   return (

@@ -6,6 +6,7 @@ import { eq, and, desc, asc, count, sql, inArray } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getAppSetting } from "@/features/admin/settings-query";
+import { buildCollectionVisibilityCondition } from "./visibility";
 import {
   decodeDirectoryCursor,
   encodeDirectoryCursor,
@@ -66,21 +67,23 @@ export interface CollectionDetail extends CollectionSummary {
  */
 export async function getUserCollections(
   userId: string,
-  viewerId?: string | null
+  viewerId?: string | null,
+  options: { viewerIsAdmin?: boolean } = {}
 ): Promise<CollectionSummary[]> {
-  const isOwner = viewerId === userId;
-
-  const whereClause = isOwner
-    ? eq(schema.collections.userId, userId)
-    : and(
-        eq(schema.collections.userId, userId),
-        eq(schema.collections.isPublic, true)
-      );
-
   const showDevUnpublished = isDevUnpublishedMode();
   const publishCheckSql = showDevUnpublished
     ? sql`true`
     : eq(schema.titles.isPublishable, true);
+
+  const visibilityCondition = buildCollectionVisibilityCondition({
+    viewerId,
+    viewerIsAdmin: options.viewerIsAdmin,
+  });
+
+  const whereClause = and(
+    eq(schema.collections.userId, userId),
+    visibilityCondition
+  );
 
   const collectionsList = await db
     .select({
@@ -141,7 +144,7 @@ export async function getUserCollections(
     name: col.name,
     description: col.description,
     isPublic: col.isPublic,
-    coverTitleId: col.coverTitleId,
+    coverTitleId: col.coverTitleSlug ? col.coverTitleId : null,
     coverTitleSlug: col.coverTitleSlug,
     itemCount: countMap.get(col.id) || 0,
     createdAt: col.createdAt,
@@ -160,12 +163,18 @@ export async function getUserCollections(
  */
 export async function getCollectionDetail(
   collectionId: string,
-  viewerId?: string | null
+  viewerId?: string | null,
+  options: { viewerIsAdmin?: boolean } = {}
 ): Promise<CollectionDetail | null> {
   const showDevUnpublished = isDevUnpublishedMode();
   const publishCheckSql = showDevUnpublished
     ? sql`true`
     : eq(schema.titles.isPublishable, true);
+
+  const visibilityCondition = buildCollectionVisibilityCondition({
+    viewerId,
+    viewerIsAdmin: options.viewerIsAdmin,
+  });
 
   const collectionRows = await db
     .select({
@@ -201,14 +210,14 @@ export async function getCollectionDetail(
         publishCheckSql
       )
     )
-    .where(eq(schema.collections.id, collectionId))
+    .where(and(eq(schema.collections.id, collectionId), visibilityCondition))
     .limit(1);
 
   const col = collectionRows[0];
   if (!col) return null;
 
   const isOwner = viewerId === col.userId;
-  if (!col.isPublic && !isOwner) {
+  if (!col.isPublic && !isOwner && !options.viewerIsAdmin) {
     return null;
   }
 
@@ -379,8 +388,20 @@ export interface PublicFeaturedCollection {
  */
 export async function getPublicCollectionsFeaturingTitle(
   titleId: string,
-  limit: number = 5
+  limit: number = 5,
+  options: { viewerId?: string | null; viewerIsAdmin?: boolean } = {}
 ): Promise<PublicFeaturedCollection[]> {
+  const showDevUnpublished = isDevUnpublishedMode();
+  const publishCheckSql = showDevUnpublished
+    ? sql`true`
+    : eq(schema.titles.isPublishable, true);
+
+  const visibilityCondition = buildCollectionVisibilityCondition({
+    viewerId: options.viewerId,
+    viewerIsAdmin: options.viewerIsAdmin,
+    requireDirectoryPublic: true,
+  });
+
   const rows = await db
     .select({
       id: schema.collections.id,
@@ -401,10 +422,7 @@ export async function getPublicCollectionsFeaturingTitle(
       eq(schema.collections.userId, schema.profiles.id)
     )
     .where(
-      and(
-        eq(schema.collectionItems.titleId, titleId),
-        eq(schema.collections.isPublic, true)
-      )
+      and(eq(schema.collectionItems.titleId, titleId), visibilityCondition)
     )
     .orderBy(desc(schema.collections.updatedAt))
     .limit(limit);
@@ -418,7 +436,13 @@ export async function getPublicCollectionsFeaturingTitle(
       const res = await db
         .select({ count: count() })
         .from(schema.collectionItems)
-        .where(eq(schema.collectionItems.collectionId, r.id));
+        .innerJoin(
+          schema.titles,
+          eq(schema.collectionItems.titleId, schema.titles.id)
+        )
+        .where(
+          and(eq(schema.collectionItems.collectionId, r.id), publishCheckSql)
+        );
 
       return {
         id: r.id,
@@ -542,28 +566,11 @@ export async function getCollectionsDirectory(
 
   // Base visibility conditions for any public directory collection
   const baseConditions = [
-    eq(schema.collections.isPublic, true),
-    eq(schema.collections.directoryUnlisted, false),
-    eq(schema.collections.adminHiddenFromDirectory, false),
-    eq(schema.profiles.isPrivate, false),
-    eq(schema.profiles.isSuspended, false),
-    sql`EXISTS (
-      SELECT 1 FROM ${schema.collectionItems} ci
-      INNER JOIN ${schema.titles} t ON ci.title_id = t.id
-      WHERE ci.collection_id = ${schema.collections.id}
-        AND (${publishCheckSql})
-    )`,
+    buildCollectionVisibilityCondition({
+      viewerId,
+      requireDirectoryPublic: true,
+    }),
   ];
-
-  if (viewerId) {
-    baseConditions.push(
-      sql`NOT EXISTS (
-        SELECT 1 FROM ${schema.blocks} b
-        WHERE (b.blocker_id = ${viewerId}::uuid AND b.blocked_id = ${schema.collections.userId})
-           OR (b.blocker_id = ${schema.collections.userId} AND b.blocked_id = ${viewerId}::uuid)
-      )`
-    );
-  }
 
   // Media type filter
   if (mediaType) {
