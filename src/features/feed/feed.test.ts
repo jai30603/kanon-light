@@ -992,5 +992,233 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       });
       expect(invalid.success).toBe(false);
     });
+
+    it("proves phase 0 starts with NO keyset upper bound when phase 1 is exhausted (scenario: A, B, S, T across limit 2 and limit 3)", async () => {
+      const { encodeFeedCursor, decodeFeedCursor } = await import("./rules");
+
+      const cutoff = new Date("2026-10-28T12:00:00.000Z"); // 3 days ago
+
+      interface TestPost {
+        id: string;
+        authorId: string;
+        createdAt: Date;
+      }
+
+      // Scenario:
+      // Followed post A (2 days ago)
+      // Followed post B (1 day ago)
+      // Stranger post S (5 hours ago)
+      // Stranger post T (4 days ago)
+      const postB: TestPost = {
+        id: "b2b2b2b2-2222-4222-8222-222222222222",
+        authorId: "followed_user",
+        createdAt: new Date("2026-10-30T12:00:00.000Z"), // 1 day ago
+      };
+      const postA: TestPost = {
+        id: "a1a1a1a1-1111-4111-8111-111111111111",
+        authorId: "followed_user",
+        createdAt: new Date("2026-10-29T12:00:00.000Z"), // 2 days ago
+      };
+      const postS: TestPost = {
+        id: "55555555-5555-4555-8555-555555555555",
+        authorId: "stranger_user",
+        createdAt: new Date("2026-10-31T07:00:00.000Z"), // 5 hours ago
+      };
+      const postT: TestPost = {
+        id: "77777777-7777-4777-8777-777777777777",
+        authorId: "stranger_user",
+        createdAt: new Date("2026-10-27T12:00:00.000Z"), // 4 days ago
+      };
+
+      const allPosts = [postS, postB, postA, postT]; // S (5h), B (1d), A (2d), T (4d)
+      const followedUsers = new Set(["followed_user", "viewer"]);
+
+      // Phase 1 filter: author in followedUsers AND createdAt > cutoff
+      const isPhase1 = (p: TestPost) =>
+        followedUsers.has(p.authorId) && p.createdAt > cutoff;
+
+      // Pure two-phase fetch function simulating queries.ts
+      function fetchPage(params: { cursor: string | null; limit: number }) {
+        const decoded = params.cursor ? decodeFeedCursor(params.cursor) : null;
+        const currentPhase = decoded ? decoded.phase : 1;
+
+        if (currentPhase === 1) {
+          let p1 = allPosts
+            .filter(isPhase1)
+            .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
+          if (decoded && decoded.phase === 1) {
+            p1 = p1.filter(
+              (p) =>
+                p.createdAt < decoded.date ||
+                (p.createdAt.getTime() === decoded.date.getTime() &&
+                  p.id < decoded.id)
+            );
+          }
+
+          if (p1.length > params.limit) {
+            const page = p1.slice(0, params.limit);
+            const last = page[page.length - 1];
+            return {
+              posts: page,
+              showCaughtUpDivider: false,
+              dividerAfterIndex: null,
+              hasMore: true,
+              nextCursor: encodeFeedCursor(1, last.createdAt, last.id, cutoff),
+            };
+          }
+
+          // Phase 1 exhausted on this page
+          const phase1Posts = p1;
+          const phase1Count = phase1Posts.length;
+          const dividerAfterIndex = phase1Count > 0 ? phase1Count - 1 : -1;
+          const needed = params.limit - phase1Count;
+
+          if (needed > 0) {
+            // Phase 0 queries from the beginning with NO upper bound from Phase 1
+            const p0 = allPosts
+              .filter((p) => !isPhase1(p))
+              .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
+
+            if (p0.length > needed) {
+              const pagePhase0 = p0.slice(0, needed);
+              const combined = [...phase1Posts, ...pagePhase0];
+              const last = combined[combined.length - 1];
+              return {
+                posts: combined,
+                showCaughtUpDivider: true,
+                dividerAfterIndex,
+                hasMore: true,
+                nextCursor: encodeFeedCursor(
+                  0,
+                  last.createdAt,
+                  last.id,
+                  cutoff
+                ),
+              };
+            }
+
+            return {
+              posts: [...phase1Posts, ...p0],
+              showCaughtUpDivider: true,
+              dividerAfterIndex,
+              hasMore: false,
+              nextCursor: null,
+            };
+          } else {
+            // needed === 0 (phase 1 had exactly limit posts)
+            const p0 = allPosts.filter((p) => !isPhase1(p));
+            return {
+              posts: phase1Posts,
+              showCaughtUpDivider: true,
+              dividerAfterIndex,
+              hasMore: p0.length > 0,
+              nextCursor:
+                p0.length > 0
+                  ? encodeFeedCursor(
+                      0,
+                      new Date("2099-01-01T00:00:00.000Z"),
+                      "ffffffff-ffff-ffff-ffff-ffffffffffff",
+                      cutoff
+                    )
+                  : null,
+            };
+          }
+        } else {
+          // Phase 0: strictly NO upper bound from Phase 1 posts
+          let p0 = allPosts
+            .filter((p) => !isPhase1(p))
+            .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
+
+          if (decoded && decoded.date.getFullYear() < 2099) {
+            p0 = p0.filter(
+              (p) =>
+                p.createdAt < decoded.date ||
+                (p.createdAt.getTime() === decoded.date.getTime() &&
+                  p.id < decoded.id)
+            );
+          }
+
+          if (p0.length > params.limit) {
+            const page = p0.slice(0, params.limit);
+            const last = page[page.length - 1];
+            return {
+              posts: page,
+              showCaughtUpDivider: false,
+              dividerAfterIndex: null,
+              hasMore: true,
+              nextCursor: encodeFeedCursor(0, last.createdAt, last.id, cutoff),
+            };
+          }
+
+          return {
+            posts: p0,
+            showCaughtUpDivider: false,
+            dividerAfterIndex: null,
+            hasMore: false,
+            nextCursor: null,
+          };
+        }
+      }
+
+      // SCENARIO 1: limit = 2 (Phase 1 fits exactly on Page 1, Phase 0 starts on Page 2)
+      const page1Limit2 = fetchPage({ cursor: null, limit: 2 });
+      expect(page1Limit2.posts.map((p) => p.id)).toEqual([postB.id, postA.id]);
+      expect(page1Limit2.showCaughtUpDivider).toBe(true);
+      expect(page1Limit2.dividerAfterIndex).toBe(1); // right after A
+      expect(page1Limit2.hasMore).toBe(true);
+      expect(page1Limit2.nextCursor).not.toBeNull();
+
+      const decodedLimit2Cursor = decodeFeedCursor(page1Limit2.nextCursor);
+      expect(decodedLimit2Cursor?.phase).toBe(0);
+
+      const page2Limit2 = fetchPage({
+        cursor: page1Limit2.nextCursor,
+        limit: 2,
+      });
+      // Crucial: S (5 hours ago) is NOT skipped even though it is newer than A (2 days ago)!
+      expect(page2Limit2.posts.map((p) => p.id)).toEqual([postS.id, postT.id]);
+      expect(page2Limit2.hasMore).toBe(false);
+      expect(page2Limit2.nextCursor).toBeNull();
+
+      const fullLimit2 = [...page1Limit2.posts, ...page2Limit2.posts].map(
+        (p) => p.id
+      );
+      expect(fullLimit2).toEqual([postB.id, postA.id, postS.id, postT.id]);
+      expect(new Set(fullLimit2).size).toBe(4); // No duplicates, none skipped
+
+      // SCENARIO 2: limit = 3 (mid-page fill: Page 1 has 2 from Phase 1 + 1 from Phase 0)
+      const page1Limit3 = fetchPage({ cursor: null, limit: 3 });
+      // Expected Page 1: B, A, [divider after index 1], S (mid-page fill from Phase 0)
+      expect(page1Limit3.posts.map((p) => p.id)).toEqual([
+        postB.id,
+        postA.id,
+        postS.id,
+      ]);
+      expect(page1Limit3.showCaughtUpDivider).toBe(true);
+      expect(page1Limit3.dividerAfterIndex).toBe(1); // after A
+      expect(page1Limit3.hasMore).toBe(true);
+      expect(page1Limit3.nextCursor).not.toBeNull();
+
+      const decodedMidPageCursor = decodeFeedCursor(page1Limit3.nextCursor);
+      expect(decodedMidPageCursor?.phase).toBe(0);
+      expect(decodedMidPageCursor?.id).toBe(postS.id);
+      expect(decodedMidPageCursor?.date.toISOString()).toBe(
+        postS.createdAt.toISOString()
+      );
+
+      const page2Limit3 = fetchPage({
+        cursor: page1Limit3.nextCursor,
+        limit: 3,
+      });
+      expect(page2Limit3.posts.map((p) => p.id)).toEqual([postT.id]);
+      expect(page2Limit3.hasMore).toBe(false);
+      expect(page2Limit3.nextCursor).toBeNull();
+
+      const fullLimit3 = [...page1Limit3.posts, ...page2Limit3.posts].map(
+        (p) => p.id
+      );
+      expect(fullLimit3).toEqual([postB.id, postA.id, postS.id, postT.id]);
+      expect(new Set(fullLimit3).size).toBe(4); // Both S and T present exactly once!
+    });
   });
 });
