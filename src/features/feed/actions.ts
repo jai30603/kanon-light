@@ -19,9 +19,10 @@ import {
   computeRatchetedFeedSeenAt,
   decodeFeedCursor,
 } from "./rules";
+import { buildPostVisibilityCondition } from "./visibility";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { and, eq, gt, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { resolvePostLikeNotification } from "./rules";
 import { logger } from "@/lib/logger";
@@ -489,24 +490,11 @@ export async function getNewPostsCountAction(
     const { newestPostCreatedAt, newestPostId } = parseResult.data;
     const viewerId = session.user.id;
 
-    // Visibility condition: exclude own posts, exclude blocked
-    const visibilityCondition = and(
-      ne(schema.posts.userId, viewerId),
-      or(
-        eq(schema.profiles.isPrivate, false),
-        sql`EXISTS (
-          SELECT 1 FROM ${schema.follows}
-          WHERE ${schema.follows.followingId} = ${schema.posts.userId}
-            AND ${schema.follows.followerId} = ${viewerId}
-            AND ${schema.follows.status} = 'accepted'
-        )`
-      ),
-      sql`NOT EXISTS (
-        SELECT 1 FROM ${schema.blocks}
-        WHERE (${schema.blocks.blockerId} = ${viewerId} AND ${schema.blocks.blockedId} = ${schema.posts.userId})
-           OR (${schema.blocks.blockerId} = ${schema.posts.userId} AND ${schema.blocks.blockedId} = ${viewerId})
-      )`
-    );
+    // Visibility condition: exclude own posts, exclude blocked, exclude suspended, respect private follows
+    const visibilityCondition = buildPostVisibilityCondition({
+      viewerId,
+      excludeSelf: true,
+    });
 
     // Strictly newer than (newestPostCreatedAt, newestPostId)
     const newerCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) > (${newestPostCreatedAt}, ${newestPostId}::uuid)`;

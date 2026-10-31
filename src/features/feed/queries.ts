@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, or, desc, sql, inArray, type SQL } from "drizzle-orm";
+import { eq, and, desc, sql, inArray, type SQL } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
@@ -17,6 +17,7 @@ import {
   encodeFeedCursor,
   decodeFeedCursor,
 } from "./rules";
+import { buildPostVisibilityCondition } from "./visibility";
 
 export interface FeedAuthor {
   id: string;
@@ -202,33 +203,8 @@ export async function getGlobalFeed(options: {
   const { viewerId, cursor } = options;
   const postType: FeedPostTypeFilter = options.postType || "all";
 
-  // Build visibility condition
-  let visibilityCondition;
-  if (!viewerId) {
-    visibilityCondition = and(
-      eq(schema.profiles.isSuspended, false),
-      eq(schema.profiles.isPrivate, false)
-    );
-  } else {
-    visibilityCondition = and(
-      eq(schema.profiles.isSuspended, false),
-      or(
-        eq(schema.profiles.isPrivate, false),
-        eq(schema.posts.userId, viewerId),
-        sql`EXISTS (
-          SELECT 1 FROM ${schema.follows}
-          WHERE ${schema.follows.followingId} = ${schema.posts.userId}
-            AND ${schema.follows.followerId} = ${viewerId}
-            AND ${schema.follows.status} = 'accepted'
-        )`
-      ),
-      sql`NOT EXISTS (
-        SELECT 1 FROM ${schema.blocks}
-        WHERE (${schema.blocks.blockerId} = ${viewerId} AND ${schema.blocks.blockedId} = ${schema.posts.userId})
-           OR (${schema.blocks.blockerId} = ${schema.posts.userId} AND ${schema.blocks.blockedId} = ${viewerId})
-      )`
-    );
-  }
+  // Build visibility condition via shared helper
+  const visibilityCondition = buildPostVisibilityCondition({ viewerId });
 
   // PostType filter condition
   let postTypeCondition = undefined;
@@ -943,7 +919,12 @@ export async function getPostsByIds(
     })
     .from(schema.posts)
     .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
-    .where(inArray(schema.posts.id, uniqueIds));
+    .where(
+      and(
+        inArray(schema.posts.id, uniqueIds),
+        buildPostVisibilityCondition({ viewerId })
+      )
+    );
 
   const foundMap = new Map(rawPosts.map((p) => [p.id, p]));
   for (const id of uniqueIds) {
@@ -954,72 +935,7 @@ export async function getPostsByIds(
 
   if (rawPosts.length === 0) return result;
 
-  const authorIds = Array.from(new Set(rawPosts.map((p) => p.userId)));
-
-  // 2. Batch check blocks between viewer and authors
-  const blockRows = await db
-    .select()
-    .from(schema.blocks)
-    .where(
-      or(
-        and(
-          eq(schema.blocks.blockerId, viewerId),
-          inArray(schema.blocks.blockedId, authorIds)
-        ),
-        and(
-          inArray(schema.blocks.blockerId, authorIds),
-          eq(schema.blocks.blockedId, viewerId)
-        )
-      )
-    );
-
-  const blockedAuthorIds = new Set<string>();
-  for (const b of blockRows) {
-    if (b.blockerId === viewerId) blockedAuthorIds.add(b.blockedId);
-    if (b.blockedId === viewerId) blockedAuthorIds.add(b.blockerId);
-  }
-
-  // 3. Batch check follows for private authors
-  const privateAuthorIdsToCheck = authorIds.filter(
-    (aid) =>
-      aid !== viewerId &&
-      rawPosts.some((p) => p.userId === aid && p.authorIsPrivate)
-  );
-
-  const acceptedFollowingIds = new Set<string>();
-  if (privateAuthorIdsToCheck.length > 0) {
-    const followRows = await db
-      .select({ followingId: schema.follows.followingId })
-      .from(schema.follows)
-      .where(
-        and(
-          eq(schema.follows.followerId, viewerId),
-          inArray(schema.follows.followingId, privateAuthorIdsToCheck),
-          eq(schema.follows.status, "accepted")
-        )
-      );
-    for (const f of followRows) {
-      acceptedFollowingIds.add(f.followingId);
-    }
-  }
-
-  // 4. Partition visible vs restricted
-  const visiblePosts: typeof rawPosts = [];
-  for (const raw of rawPosts) {
-    if (blockedAuthorIds.has(raw.userId)) {
-      result.set(raw.id, { isAvailable: false });
-      continue;
-    }
-
-    if (raw.authorIsPrivate && raw.userId !== viewerId) {
-      if (!acceptedFollowingIds.has(raw.userId)) {
-        result.set(raw.id, { isAvailable: false });
-        continue;
-      }
-    }
-
-    visiblePosts.push(raw);
-  }
+  const visiblePosts = rawPosts;
 
   if (visiblePosts.length === 0) return result;
 
