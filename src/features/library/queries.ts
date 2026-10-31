@@ -1,9 +1,12 @@
 import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import { eq, and, desc, inArray, or } from "drizzle-orm";
 import type { LibraryEntry, LibraryStatus, Title } from "@/lib/types";
-import { mapRowToTitle } from "@/features/catalog/queries";
+import {
+  mapRowToTitle,
+  isDevUnpublishedMode,
+} from "@/features/catalog/queries";
 
 export interface UserLibraryItem extends LibraryEntry {
   rawEntry: typeof schema.libraryEntries.$inferSelect;
@@ -40,13 +43,14 @@ export async function getUserTitleLibraryStatus(
 export async function getUserLibrary(
   username: string,
   viewerUserId?: string,
-  filterStatus?: LibraryStatus
+  filterStatus?: LibraryStatus,
+  options: { viewerIsAdmin?: boolean } = {}
 ): Promise<{
   entries: UserLibraryItem[];
   isPrivate: boolean;
   totalCount: number;
 }> {
-  // 1. Fetch profile to check privacy
+  // 1. Fetch profile to check suspension, blocks, and privacy
   const [profile] = await db
     .select()
     .from(schema.profiles)
@@ -58,6 +62,34 @@ export async function getUserLibrary(
   }
 
   const isOwner = Boolean(viewerUserId && viewerUserId === profile.id);
+
+  // Suspension filter: suspended user's library is hidden from everyone except admin or self
+  if (profile.isSuspended && !isOwner && !options.viewerIsAdmin) {
+    return { entries: [], isPrivate: false, totalCount: 0 };
+  }
+
+  // Two-way block check: if blocked in either direction, library is hidden
+  if (viewerUserId && !isOwner) {
+    const [block] = await db
+      .select({ id: schema.blocks.id })
+      .from(schema.blocks)
+      .where(
+        or(
+          and(
+            eq(schema.blocks.blockerId, viewerUserId),
+            eq(schema.blocks.blockedId, profile.id)
+          ),
+          and(
+            eq(schema.blocks.blockerId, profile.id),
+            eq(schema.blocks.blockedId, viewerUserId)
+          )
+        )
+      )
+      .limit(1);
+    if (block) {
+      return { entries: [], isPrivate: false, totalCount: 0 };
+    }
+  }
 
   let isAcceptedFollower = false;
   if (viewerUserId && !isOwner) {
@@ -75,7 +107,12 @@ export async function getUserLibrary(
     isAcceptedFollower = followRecord.length > 0;
   }
 
-  if (profile.isPrivate && !isOwner && !isAcceptedFollower) {
+  if (
+    profile.isPrivate &&
+    !isOwner &&
+    !isAcceptedFollower &&
+    !options.viewerIsAdmin
+  ) {
     return { entries: [], isPrivate: true, totalCount: 0 };
   }
 
@@ -83,6 +120,11 @@ export async function getUserLibrary(
   const conditions = [eq(schema.libraryEntries.userId, profile.id)];
   if (filterStatus) {
     conditions.push(eq(schema.libraryEntries.status, filterStatus));
+  }
+
+  const showDevUnpublished = isDevUnpublishedMode();
+  if (!showDevUnpublished) {
+    conditions.push(eq(schema.titles.isPublishable, true));
   }
 
   const rows = await db

@@ -72,7 +72,16 @@ export async function listNews(
   const safeLimit = Math.min(Math.max(1, limit), 50);
 
   // 1. Build where conditions
-  const conditions = [eq(schema.newsItems.status, "approved")];
+  const conditions = [
+    eq(schema.newsItems.status, "approved"),
+    or(
+      inArray(schema.newsItems.sourceType, ["rss", "admin"]),
+      and(
+        eq(schema.newsItems.sourceType, "user"),
+        eq(schema.profiles.isSuspended, false)
+      )
+    )!,
+  ];
 
   if (sourceFilter === "aggregated") {
     conditions.push(eq(schema.newsItems.sourceType, "rss"));

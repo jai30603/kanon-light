@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc, sql, count } from "drizzle-orm";
+import { eq, and, desc, sql, count, or } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
 import { NotificationType } from "@/db/schema/notifications";
 
@@ -120,6 +120,28 @@ export function buildNotificationLink(
 }
 
 /**
+ * Single canonical filter for notification actor visibility:
+ * Excludes notifications from suspended or blocked actors across BOTH
+ * the notifications list query and the unread count queries.
+ */
+export function buildNotificationActorVisibilityCondition(recipientId: string) {
+  return sql`(
+    ${schema.notifications.actorId} IS NULL OR (
+      NOT EXISTS (
+        SELECT 1 FROM ${schema.profiles} p
+        WHERE p.id = ${schema.notifications.actorId}
+          AND p.is_suspended = true
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM ${schema.blocks} b
+        WHERE (b.blocker_id = ${recipientId} AND b.blocked_id = ${schema.notifications.actorId})
+           OR (b.blocker_id = ${schema.notifications.actorId} AND b.blocked_id = ${recipientId})
+      )
+    )
+  )`;
+}
+
+/**
  * Get recipient's notifications with keyset cursor pagination
  */
 export async function getNotifications(options: {
@@ -130,7 +152,13 @@ export async function getNotifications(options: {
   const limit = Math.min(Math.max(options.limit || 20, 1), 50);
   const { recipientId, cursor } = options;
 
-  const whereConditions = [eq(schema.notifications.recipientId, recipientId)];
+  const actorVisibility =
+    buildNotificationActorVisibilityCondition(recipientId);
+
+  const whereConditions = [
+    eq(schema.notifications.recipientId, recipientId),
+    actorVisibility,
+  ];
 
   if (cursor) {
     const parsedCursor = decodeNotificationCursor(cursor);
@@ -192,14 +220,15 @@ export async function getNotifications(options: {
     )
     .limit(limit + 1);
 
-  // 2. Fetch unread count for badge
+  // 2. Fetch unread count for badge using the exact same actor visibility filter
   const unreadRes = await db
     .select({ count: count() })
     .from(schema.notifications)
     .where(
       and(
         eq(schema.notifications.recipientId, recipientId),
-        eq(schema.notifications.isRead, false)
+        eq(schema.notifications.isRead, false),
+        actorVisibility
       )
     );
   const unreadCount = Number(unreadRes[0]?.count || 0);
@@ -273,20 +302,23 @@ export async function getNotifications(options: {
 export async function getUnreadNotificationsCount(
   recipientId: string
 ): Promise<number> {
+  const actorVisibility =
+    buildNotificationActorVisibilityCondition(recipientId);
   const [res] = await db
     .select({ count: count() })
     .from(schema.notifications)
     .where(
       and(
         eq(schema.notifications.recipientId, recipientId),
-        eq(schema.notifications.isRead, false)
+        eq(schema.notifications.isRead, false),
+        actorVisibility
       )
     );
   return Number(res?.count || 0);
 }
 
 /**
- * Internal helper to create a notification with self-notification guard
+ * Internal helper to create a notification with self-notification, suspension, and block guards
  */
 export async function createNotification(params: {
   recipientId: string;
@@ -301,6 +333,38 @@ export async function createNotification(params: {
   // Prevent self-notifications
   if (params.actorId && params.actorId === params.recipientId) {
     return null;
+  }
+
+  // Guard against suspended actors and two-way blocks
+  if (params.actorId) {
+    const [actor] = await db
+      .select({ isSuspended: schema.profiles.isSuspended })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.id, params.actorId))
+      .limit(1);
+    if (actor?.isSuspended) {
+      return null;
+    }
+
+    const [block] = await db
+      .select({ id: schema.blocks.id })
+      .from(schema.blocks)
+      .where(
+        or(
+          and(
+            eq(schema.blocks.blockerId, params.recipientId),
+            eq(schema.blocks.blockedId, params.actorId)
+          ),
+          and(
+            eq(schema.blocks.blockerId, params.actorId),
+            eq(schema.blocks.blockedId, params.recipientId)
+          )
+        )
+      )
+      .limit(1);
+    if (block) {
+      return null;
+    }
   }
 
   const [inserted] = await db

@@ -7,9 +7,14 @@ import {
   encodeNotificationCursor,
   decodeNotificationCursor,
   buildNotificationLink,
+  buildNotificationActorVisibilityCondition,
 } from "./queries";
 import { NotificationType } from "@/db/schema/notifications";
 import { resolvePostLikeNotification } from "@/features/feed/rules";
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import fs from "node:fs";
+import path from "node:path";
 
 const VALID_UUID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
 const ACTOR_UUID = "b1eebc99-9c0b-4ef8-bb6d-6bb9bd380a22";
@@ -390,6 +395,55 @@ describe("Phase 7: In-App Real-Time Notifications & Inbox", () => {
           actorUsername: "frieren",
         })
       ).toBe("/u/frieren");
+    });
+  });
+
+  describe("Notification Actor Visibility & Parity Filter", () => {
+    it("generates correct SQL excluding suspended actors and two-way blocks", () => {
+      const recipientId = "11111111-1111-4111-8111-111111111111";
+      const condition = buildNotificationActorVisibilityCondition(recipientId);
+
+      const query = db
+        .select({ id: schema.notifications.id })
+        .from(schema.notifications)
+        .where(condition);
+
+      const { sql: sqlStr, params } = query.toSQL();
+
+      // Must allow system notifications where actor_id is null
+      expect(sqlStr).toContain('"notifications"."actor_id" IS NULL');
+
+      // Must exclude suspended actors
+      expect(sqlStr).toContain('SELECT 1 FROM "profiles" p');
+      expect(sqlStr).toContain("p.is_suspended = true");
+
+      // Must exclude two-way blocks
+      expect(sqlStr).toContain('SELECT 1 FROM "blocks" b');
+      expect(sqlStr).toContain("b.blocker_id = $1");
+      expect(sqlStr).toContain('b.blocked_id = "notifications"."actor_id"');
+      expect(params).toContain(recipientId);
+    });
+
+    it("enforces that getNotifications and getUnreadNotificationsCount share the exact same visibility condition", () => {
+      const queriesFile = fs.readFileSync(
+        path.resolve(process.cwd(), "src/features/notifications/queries.ts"),
+        "utf-8"
+      );
+
+      // 1. Must define and export buildNotificationActorVisibilityCondition
+      expect(queriesFile).toContain(
+        "export function buildNotificationActorVisibilityCondition"
+      );
+
+      // 2. getNotifications must use helper for list query and unread count query
+      expect(queriesFile).toMatch(
+        /getNotifications[\s\S]*?buildNotificationActorVisibilityCondition/
+      );
+
+      // 3. getUnreadNotificationsCount must use helper
+      expect(queriesFile).toMatch(
+        /getUnreadNotificationsCount[\s\S]*?buildNotificationActorVisibilityCondition/
+      );
     });
   });
 });

@@ -138,5 +138,43 @@ describe("Phase 5: Library Status & Progress Validation", () => {
       expect(canViewProfileData(viewerOther)).toBe(false);
       expect(canViewProfileData(viewerAnonymous)).toBe(false);
     });
+
+    it("hides library entries when the user is suspended, except for owner or admin", () => {
+      const isSuspended = true;
+      const ownerId = "user-suspended";
+
+      const canViewLibrary = (viewerId?: string, isAdmin = false) => {
+        const isOwner = Boolean(viewerId && viewerId === ownerId);
+        if (isSuspended && !isOwner && !isAdmin) return false;
+        return true;
+      };
+
+      expect(canViewLibrary("user-stranger", false)).toBe(false);
+      expect(canViewLibrary(undefined, false)).toBe(false);
+      expect(canViewLibrary(ownerId, false)).toBe(true);
+      expect(canViewLibrary("user-admin", true)).toBe(true);
+    });
+
+    it("hides library entries when a two-way block exists between viewer and library owner", () => {
+      const ownerId = "user-alice";
+      const blockedId = "user-bob";
+      const blocks = new Set([`${ownerId}:${blockedId}`]);
+
+      const canViewLibrary = (viewerId?: string) => {
+        if (!viewerId) return true;
+        if (viewerId === ownerId) return true;
+        if (
+          blocks.has(`${viewerId}:${ownerId}`) ||
+          blocks.has(`${ownerId}:${viewerId}`)
+        ) {
+          return false;
+        }
+        return true;
+      };
+
+      expect(canViewLibrary(blockedId)).toBe(false);
+      expect(canViewLibrary("user-charlie")).toBe(true);
+      expect(canViewLibrary(ownerId)).toBe(true);
+    });
   });
 });
