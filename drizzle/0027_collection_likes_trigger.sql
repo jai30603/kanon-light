@@ -39,3 +39,4 @@ UPDATE public.collections c
 SET like_count = (
   SELECT count(*) FROM public.collection_likes cl WHERE cl.collection_id = c.id
 );
+
