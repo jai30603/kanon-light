@@ -123,6 +123,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     getTitleReviews(title.id, {
       sort: "likes",
       viewerUserId: session?.user.id,
+      viewerIsAdmin: currentUser?.role === "admin",
     }),
     session?.user.id
       ? getUserCollectionsForTitle(session.user.id, title.id)
@@ -144,6 +145,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
   if (targetReviewId && !initialReviews.some((r) => r.id === targetReviewId)) {
     const singleReview = await getSingleTitleReview(targetReviewId, {
       viewerUserId: session?.user.id,
+      viewerIsAdmin: currentUser?.role === "admin",
     });
     if (singleReview && singleReview.titleSlug === title.slug) {
       initialReviews = [singleReview, ...initialReviews];

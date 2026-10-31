@@ -1,9 +1,10 @@
 import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc, sql, inArray } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import type { Review, MediaType } from "@/lib/types";
 import type { VerdictLevel } from "@/lib/verdict-config";
+import { buildReviewVisibilityCondition } from "./visibility";
 
 export interface TitleReviewsResult {
   items: Array<Review & { isLikedByViewer?: boolean }>;
@@ -44,6 +45,7 @@ export async function getTitleReviews(
     sort?: "likes" | "recent";
     limit?: number;
     viewerUserId?: string;
+    viewerIsAdmin?: boolean;
   } = {}
 ): Promise<TitleReviewsResult> {
   const sort = options.sort ?? "likes";
@@ -69,23 +71,10 @@ export async function getTitleReviews(
   // 2. Query reviews with author profiles
   const conditions = [
     eq(schema.reviews.titleId, titleId),
-    options.viewerUserId
-      ? sql`(${schema.profiles.isPrivate} = false OR ${schema.profiles.id} = ${options.viewerUserId} OR EXISTS (
-          SELECT 1 FROM ${schema.follows}
-          WHERE ${schema.follows.followingId} = ${schema.profiles.id}
-            AND ${schema.follows.followerId} = ${options.viewerUserId}
-            AND ${schema.follows.status} = 'accepted'
-        ))`
-      : eq(schema.profiles.isPrivate, false),
-    ...(options.viewerUserId
-      ? [
-          sql`NOT EXISTS (
-            SELECT 1 FROM ${schema.blocks}
-            WHERE (${schema.blocks.blockerId} = ${options.viewerUserId} AND ${schema.blocks.blockedId} = ${schema.profiles.id})
-               OR (${schema.blocks.blockerId} = ${schema.profiles.id} AND ${schema.blocks.blockedId} = ${options.viewerUserId})
-          )`,
-        ]
-      : []),
+    buildReviewVisibilityCondition({
+      viewerId: options.viewerUserId,
+      viewerIsAdmin: options.viewerIsAdmin,
+    }),
   ];
 
   const orderBy =
@@ -163,6 +152,7 @@ export async function getUserReviews(
   options: {
     verdict?: VerdictLevel;
     limit?: number;
+    viewerIsAdmin?: boolean;
   } = {}
 ): Promise<{
   reviews: Review[];
@@ -180,29 +170,13 @@ export async function getUserReviews(
     return { reviews: [], isPrivate: false, totalCount: 0 };
   }
 
-  const isOwner = Boolean(viewerUserId && viewerUserId === profile.id);
-
-  let isAcceptedFollower = false;
-  if (viewerUserId && !isOwner) {
-    const followRecord = await db
-      .select({ status: schema.follows.status })
-      .from(schema.follows)
-      .where(
-        and(
-          eq(schema.follows.followerId, viewerUserId),
-          eq(schema.follows.followingId, profile.id),
-          eq(schema.follows.status, "accepted")
-        )
-      )
-      .limit(1);
-    isAcceptedFollower = followRecord.length > 0;
-  }
-
-  if (profile.isPrivate && !isOwner && !isAcceptedFollower) {
-    return { reviews: [], isPrivate: true, totalCount: 0 };
-  }
-
-  const conditions = [eq(schema.reviews.userId, profile.id)];
+  const conditions = [
+    eq(schema.reviews.userId, profile.id),
+    buildReviewVisibilityCondition({
+      viewerId: viewerUserId,
+      viewerIsAdmin: options.viewerIsAdmin,
+    }),
+  ];
   if (options.verdict) {
     conditions.push(eq(schema.reviews.verdict, options.verdict));
   }
@@ -214,6 +188,7 @@ export async function getUserReviews(
     })
     .from(schema.reviews)
     .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
+    .innerJoin(schema.profiles, eq(schema.reviews.userId, schema.profiles.id))
     .where(and(...conditions))
     .orderBy(desc(schema.reviews.createdAt))
     .limit(options.limit ?? 50);
@@ -252,27 +227,14 @@ export async function getUserReviews(
  */
 export async function getSingleTitleReview(
   reviewId: string,
-  options: { viewerUserId?: string } = {}
+  options: { viewerUserId?: string; viewerIsAdmin?: boolean } = {}
 ): Promise<(Review & { isLikedByViewer?: boolean }) | null> {
   const conditions = [
     eq(schema.reviews.id, reviewId),
-    options.viewerUserId
-      ? sql`(${schema.profiles.isPrivate} = false OR ${schema.profiles.id} = ${options.viewerUserId} OR EXISTS (
-          SELECT 1 FROM ${schema.follows}
-          WHERE ${schema.follows.followingId} = ${schema.profiles.id}
-            AND ${schema.follows.followerId} = ${options.viewerUserId}
-            AND ${schema.follows.status} = 'accepted'
-        ))`
-      : eq(schema.profiles.isPrivate, false),
-    ...(options.viewerUserId
-      ? [
-          sql`NOT EXISTS (
-            SELECT 1 FROM ${schema.blocks}
-            WHERE (${schema.blocks.blockerId} = ${options.viewerUserId} AND ${schema.blocks.blockedId} = ${schema.profiles.id})
-               OR (${schema.blocks.blockerId} = ${schema.profiles.id} AND ${schema.blocks.blockedId} = ${options.viewerUserId})
-          )`,
-        ]
-      : []),
+    buildReviewVisibilityCondition({
+      viewerId: options.viewerUserId,
+      viewerIsAdmin: options.viewerIsAdmin,
+    }),
   ];
 
   const rows = await db
