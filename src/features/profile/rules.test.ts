@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import {
   canViewFullSuspendedProfile,
   isUserSearchable,
@@ -113,5 +115,25 @@ describe("User Discovery: canPerformUserSearch guest gate", () => {
     expect(canPerformUserSearch("00000000-0000-0000-0000-000000000001")).toBe(
       true
     );
+  });
+
+  describe("Admin View of Suspended Profiles Contract", () => {
+    it("ensures ProfilePage passes viewerIsAdmin to getUserProfileData and getUserCollections", () => {
+      const pageFile = fs.readFileSync(
+        path.resolve(process.cwd(), "src/app/u/[username]/page.tsx"),
+        "utf-8"
+      );
+
+      // 1. Derives viewerIsAdmin from session
+      expect(pageFile).toMatch(
+        /viewerIsAdmin\s*=\s*session\?\.profile\?\.role === "admin"/
+      );
+
+      // 2. Passes viewerIsAdmin to getUserProfileData
+      expect(pageFile).toMatch(/getUserProfileData[\s\S]*?viewerIsAdmin/);
+
+      // 3. Passes viewerIsAdmin to getUserCollections
+      expect(pageFile).toMatch(/getUserCollections[\s\S]*?viewerIsAdmin/);
+    });
   });
 });

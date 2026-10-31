@@ -36,6 +36,7 @@ export default async function ProfilePage({ params }: PageProps) {
 
   const session = await getCurrentUser();
   const currentUserId = session?.user.id || null;
+  const viewerIsAdmin = session?.profile?.role === "admin";
 
   const {
     profile,
@@ -44,7 +45,9 @@ export default async function ProfilePage({ params }: PageProps) {
     isBlockedRestricted = false,
     isBlockedByMe = false,
     isBlockedByThem = false,
-  } = await getUserProfileData(cleanUsername, currentUserId || undefined);
+  } = await getUserProfileData(cleanUsername, currentUserId || undefined, {
+    viewerIsAdmin,
+  });
 
   if (!profile) {
     notFound();
@@ -97,7 +100,7 @@ export default async function ProfilePage({ params }: PageProps) {
     isPrivateRestricted || isBlockedRestricted
       ? Promise.resolve([])
       : getUserCollections(profile.id, currentUserId, {
-          viewerIsAdmin: session?.profile?.role === "admin",
+          viewerIsAdmin,
         }),
   ]);
 

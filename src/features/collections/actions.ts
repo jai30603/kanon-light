@@ -22,7 +22,7 @@ import {
 import { toggleCollectionLikeSchema } from "./schemas";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
-import { eq, and, or, sql, max, gt } from "drizzle-orm";
+import { eq, and, or, max, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
 

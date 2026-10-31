@@ -4,7 +4,10 @@ import * as schema from "@/db/schema";
 import { eq, and, or, desc, inArray, sql } from "drizzle-orm";
 import type { UserProfile, LibraryEntry, Review, MediaType } from "@/lib/types";
 import type { VerdictLevel } from "@/lib/verdict-config";
-import { mapRowToTitle } from "@/features/catalog/queries";
+import {
+  mapRowToTitle,
+  isDevUnpublishedMode,
+} from "@/features/catalog/queries";
 import { formatUserInitials } from "@/features/reviews/queries";
 
 export interface UserProfileResult {
@@ -16,10 +19,16 @@ export interface UserProfileResult {
   isBlockedByThem?: boolean;
 }
 
+export interface GetUserProfileOptions {
+  viewerIsAdmin?: boolean;
+}
+
 export async function getUserProfileData(
   username: string,
-  viewerUserId?: string
+  viewerUserId?: string,
+  options: GetUserProfileOptions = {}
 ): Promise<UserProfileResult> {
+  const { viewerIsAdmin = false } = options;
   const cleanUsername = username.toLowerCase().trim();
 
   // 1. Fetch user profile
@@ -43,8 +52,8 @@ export async function getUserProfileData(
   const isOwner = Boolean(viewerUserId && viewerUserId === dbProfile.id);
 
   // 1.5. Symmetric Block Check
-  // If either user has blocked the other, hide profile data both ways
-  if (viewerUserId && !isOwner) {
+  // If either user has blocked the other, hide profile data both ways (bypassed for admins)
+  if (viewerUserId && !isOwner && !viewerIsAdmin) {
     const blockRows = await db
       .select({
         blockerId: schema.blocks.blockerId,
@@ -122,7 +131,12 @@ export async function getUserProfileData(
     isAcceptedFollower = followRecord.length > 0;
   }
 
-  if (dbProfile.isPrivate && !isOwner && !isAcceptedFollower) {
+  if (
+    dbProfile.isPrivate &&
+    !isOwner &&
+    !isAcceptedFollower &&
+    !viewerIsAdmin
+  ) {
     return {
       profile: {
         id: dbProfile.id,
@@ -193,6 +207,11 @@ export async function getUserProfileData(
         )
       : 0;
 
+  const showDevUnpublished = isDevUnpublishedMode();
+  const publishCheckSql = showDevUnpublished
+    ? sql`true`
+    : eq(schema.titles.isPublishable, true);
+
   // 3. Fetch user library entries with titles & user verdicts
   const libraryRows = await db
     .select({
@@ -212,7 +231,7 @@ export async function getUserProfileData(
         eq(schema.ratings.userId, schema.libraryEntries.userId)
       )
     )
-    .where(eq(schema.libraryEntries.userId, dbProfile.id))
+    .where(and(eq(schema.libraryEntries.userId, dbProfile.id), publishCheckSql))
     .orderBy(desc(schema.libraryEntries.updatedAt));
 
   let animeWatched = 0;
@@ -318,7 +337,7 @@ export async function getUserProfileData(
     })
     .from(schema.reviews)
     .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
-    .where(eq(schema.reviews.userId, dbProfile.id))
+    .where(and(eq(schema.reviews.userId, dbProfile.id), publishCheckSql))
     .orderBy(desc(schema.reviews.createdAt));
 
   const recentReviews: Review[] = reviewRows.map((r) => ({
