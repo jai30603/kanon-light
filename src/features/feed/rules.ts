@@ -57,6 +57,32 @@ export function parseGuestFeedPreviewCount(raw: unknown): number {
   return DEFAULT_GUEST_FEED_PREVIEW_COUNT;
 }
 
+export const DEFAULT_FEED_UNSEEN_WINDOW_DAYS = 3;
+export const MIN_FEED_UNSEEN_WINDOW_DAYS = 1;
+export const MAX_FEED_UNSEEN_WINDOW_DAYS = 30;
+
+/**
+ * Parses and clamps feed unseen window days between 1 and 30.
+ */
+export function parseFeedUnseenWindowDays(raw: unknown): number {
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    return Math.min(
+      Math.max(Math.floor(raw), MIN_FEED_UNSEEN_WINDOW_DAYS),
+      MAX_FEED_UNSEEN_WINDOW_DAYS
+    );
+  }
+  if (typeof raw === "object" && raw !== null && "days" in raw) {
+    const days = (raw as { days: unknown }).days;
+    if (typeof days === "number" && Number.isFinite(days)) {
+      return Math.min(
+        Math.max(Math.floor(days), MIN_FEED_UNSEEN_WINDOW_DAYS),
+        MAX_FEED_UNSEEN_WINDOW_DAYS
+      );
+    }
+  }
+  return DEFAULT_FEED_UNSEEN_WINDOW_DAYS;
+}
+
 /**
  * Pure decision: should the guest feed lock panel be displayed?
  * Shown only for guests, and only when more posts exist than the guest preview limit.
@@ -68,88 +94,132 @@ export function shouldShowGuestFeedLock(params: {
   return params.isGuest && params.hasMorePostsThanLimit;
 }
 
-export type FeedTab = "following" | "discover";
+export type FeedPhase = 0 | 1;
 export type FeedPostTypeFilter = "all" | "text_post" | "review" | "collection";
 
 export const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Pure decision: resolves the default or effective feed tab server-side.
- * - Guests always fall back to 'discover'.
- * - If following tab is disabled via app setting, always fall back to 'discover'.
- * - If user explicitly requested a tab in URL (?feed=following|discover), honor it if allowed.
- * - If unspecified: 'following' if user has at least one accepted follow, otherwise 'discover'.
+ * Computes feed cutoff:
+ * cutoff = GREATEST(profiles.feed_seen_at, now() - feed_unseen_window_days)
+ * (feed_seen_at NULL = window only).
+ * Capped at now().
  */
-export function resolveFeedTab(params: {
-  requestedTab?: string | null;
-  isAuthenticated: boolean;
-  hasAcceptedFollows?: boolean;
-  followingTabEnabled?: boolean;
-}): FeedTab {
-  const isEnabled = params.followingTabEnabled !== false;
-  if (!params.isAuthenticated || !isEnabled) {
-    return "discover";
+export function computeFeedCutoff(params: {
+  feedSeenAt?: Date | null;
+  windowDays?: number;
+  now?: Date;
+}): Date {
+  const currentNow = params.now || new Date();
+  const windowDays = parseFeedUnseenWindowDays(params.windowDays);
+  const windowStart = new Date(
+    currentNow.getTime() - windowDays * 24 * 60 * 60 * 1000
+  );
+
+  if (
+    params.feedSeenAt instanceof Date &&
+    !isNaN(params.feedSeenAt.getTime())
+  ) {
+    const seen =
+      params.feedSeenAt.getTime() > currentNow.getTime()
+        ? currentNow
+        : params.feedSeenAt;
+    return seen.getTime() > windowStart.getTime() ? seen : windowStart;
   }
 
-  const normalized = params.requestedTab?.toLowerCase();
-  if (normalized === "following") {
-    return "following";
-  }
-  if (normalized === "discover") {
-    return "discover";
+  return windowStart;
+}
+
+/**
+ * Computes ratcheted feed_seen_at:
+ * Ratchets forward only: GREATEST(feed_seen_at, newPostCreatedAt), capped at now().
+ */
+export function computeRatchetedFeedSeenAt(
+  currentSeenAt: Date | null | undefined,
+  newPostCreatedAt: Date,
+  now?: Date
+): Date {
+  const currentNow = now || new Date();
+  const targetTime =
+    newPostCreatedAt.getTime() > currentNow.getTime()
+      ? currentNow.getTime()
+      : newPostCreatedAt.getTime();
+
+  if (currentSeenAt instanceof Date && !isNaN(currentSeenAt.getTime())) {
+    const prevTime = currentSeenAt.getTime();
+    const ratcheted = Math.max(prevTime, targetTime);
+    return new Date(Math.min(ratcheted, currentNow.getTime()));
   }
 
-  return params.hasAcceptedFollows ? "following" : "discover";
+  return new Date(targetTime);
 }
 
 export interface DecodedFeedCursor {
-  tab: FeedTab;
+  phase: FeedPhase;
   date: Date;
   id: string;
+  cutoff: Date;
 }
 
 /**
- * Encodes keyset cursor for feed: tab|isoDate|uuid
+ * Encodes keyset cursor for feed: phase|isoDate|uuid|cutoffISO
  */
-export function encodeFeedCursor(tab: FeedTab, date: Date, id: string): string {
-  return Buffer.from(`${tab}|${date.toISOString()}|${id}`).toString("base64");
+export function encodeFeedCursor(
+  phase: FeedPhase,
+  date: Date,
+  id: string,
+  cutoff: Date
+): string {
+  return Buffer.from(
+    `${phase}|${date.toISOString()}|${id}|${cutoff.toISOString()}`
+  ).toString("base64");
 }
 
 /**
- * Strictly parses and validates feed cursor.
- * - tab must be 'following' or 'discover'
- * - date must be a valid ISO string
- * - id must be a valid UUID
- * - if expectedTab is provided, cross-tab cursor returns null
+ * Strictly parses and validates feed cursor:
+ * - format: phase|createdAtISO|uuid|cutoffISO
+ * - phase must be 0 or 1
+ * - createdAt must be valid ISO string
+ * - id must be valid UUID
+ * - cutoff must be valid ISO string
+ * - cutoff not in future (> 60s)
+ * - cutoff not older than 90 days
  */
 export function decodeFeedCursor(
-  cursor: string | null | undefined,
-  expectedTab?: FeedTab
+  cursor: string | null | undefined
 ): DecodedFeedCursor | null {
   if (!cursor || typeof cursor !== "string") return null;
 
   try {
     const raw = Buffer.from(cursor, "base64").toString("utf-8");
     const parts = raw.split("|");
-    if (parts.length !== 3) return null;
+    if (parts.length !== 4) return null;
 
-    const [tabStr, isoStr, id] = parts;
-    if (tabStr !== "following" && tabStr !== "discover") return null;
-    if (expectedTab && tabStr !== expectedTab) return null;
+    const [phaseStr, isoStr, id, cutoffStr] = parts;
+    if (phaseStr !== "0" && phaseStr !== "1") return null;
+    const phase = (phaseStr === "1" ? 1 : 0) as FeedPhase;
 
     if (!UUID_REGEX.test(id)) return null;
 
     const date = new Date(isoStr);
-    if (isNaN(date.getTime())) return null;
+    if (isNaN(date.getTime()) || date.toISOString() !== isoStr) return null;
 
-    // ISO string validation check
-    if (date.toISOString() !== isoStr) return null;
+    const cutoff = new Date(cutoffStr);
+    if (isNaN(cutoff.getTime()) || cutoff.toISOString() !== cutoffStr)
+      return null;
+
+    const nowTime = Date.now();
+    // Cutoff cannot be in the future (+60s tolerance for clock skew)
+    if (cutoff.getTime() > nowTime + 60_000) return null;
+    // Cutoff cannot be older than 90 days
+    if (cutoff.getTime() < nowTime - 90 * 24 * 60 * 60 * 1000) return null;
 
     return {
-      tab: tabStr as FeedTab,
+      phase,
       date,
       id,
+      cutoff,
     };
   } catch {
     return null;
@@ -165,17 +235,14 @@ export function capNewPostsCount(count: number): number {
 }
 
 /**
- * Pure rule: determines whether the "You're all caught up" marker should be shown.
- * Only shown on the 'following' tab when there are no more pages, at least 1 post is shown,
- * and user is not a locked guest.
+ * Pure rule: determines whether the "You're all caught up" divider should be shown.
+ * Shown only when viewer follows at least one person (or has own unseen posts),
+ * not for guests.
  */
-export function shouldShowCaughtUpMarker(params: {
-  feedTab: FeedTab;
-  hasMore: boolean;
-  postCount: number;
-  isGuest?: boolean;
+export function shouldShowFeedDivider(params: {
+  isGuest: boolean;
+  hasAcceptedFollowsOrOwnPosts: boolean;
 }): boolean {
   if (params.isGuest) return false;
-  if (params.feedTab !== "following") return false;
-  return !params.hasMore && params.postCount > 0;
+  return params.hasAcceptedFollowsOrOwnPosts;
 }

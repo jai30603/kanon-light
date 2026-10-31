@@ -104,16 +104,18 @@ export const togglePostLikeSchema = z.object({
 export const feedQuerySchema = z.object({
   cursor: z.string().optional().nullable(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
-  feedTab: z.enum(["following", "discover"]).default("discover"),
   postType: z.enum(["all", "text_post", "review", "collection"]).default("all"),
 });
 
 export const newPostsCountQuerySchema = z.object({
-  feedTab: z.enum(["following", "discover"]).default("discover"),
   newestPostCreatedAt: z
     .string()
     .datetime({ message: "Invalid ISO timestamp" }),
   newestPostId: z.string().uuid("Invalid post ID format"),
+});
+
+export const markFeedCaughtUpSchema = z.object({
+  newestShownPostId: z.string().uuid("Invalid post ID format"),
 });
 
 export const toggleDirectoryUnlistedSchema = z.object({

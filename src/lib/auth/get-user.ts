@@ -149,6 +149,7 @@ export const getCurrentUser = cache(
           shareLikesWithFollowers: true,
           role: "user",
           isSuspended: false,
+          feedSeenAt: null,
           createdAt: new Date(user.created_at),
           updatedAt: new Date(),
         };
@@ -156,7 +157,7 @@ export const getCurrentUser = cache(
 
       return {
         user,
-        profile,
+        profile: profile as Profile,
       };
     } catch (err: unknown) {
       // If Next.js throws DYNAMIC_SERVER_USAGE during static prerendering, rethrow it so Next.js marks the page dynamic

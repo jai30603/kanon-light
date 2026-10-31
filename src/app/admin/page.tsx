@@ -5,7 +5,7 @@ import { CommentsFeatureSwitch } from "./comments-feature-switch";
 import { CollectionsDirectoryFeatureSwitch } from "./collections-directory-feature-switch";
 import { SocialProofFeatureSwitch } from "./social-proof-feature-switch";
 import { GuestFeedPreviewSetting } from "./guest-feed-preview-setting";
-import { FeedFollowingTabFeatureSwitch } from "./feed-following-feature-switch";
+import { FeedOrderingSettings } from "./feed-ordering-settings";
 import {
   parseGuestFeedPreviewCount,
   DEFAULT_GUEST_FEED_PREVIEW_COUNT,
@@ -31,7 +31,8 @@ export default async function AdminDashboardPage() {
     collectionsDirRes,
     socialProofRes,
     guestFeedRes,
-    followingTabRes,
+    prioritizeFollowingRes,
+    unseenWindowDaysRes,
   ] = await Promise.all([
     getAdminStatsAction(),
     getAppSetting<{ enabled: boolean }>("comments_enabled", {
@@ -47,9 +48,10 @@ export default async function AdminDashboardPage() {
       "guest_feed_preview_count",
       DEFAULT_GUEST_FEED_PREVIEW_COUNT
     ),
-    getAppSetting<{ enabled: boolean }>("feed_following_tab_enabled", {
+    getAppSetting<{ enabled: boolean }>("feed_prioritize_following", {
       enabled: true,
     }),
+    getAppSetting<number | { days: number }>("feed_unseen_window_days", 3),
   ]);
 
   const stats = statsRes.data || {
@@ -66,7 +68,17 @@ export default async function AdminDashboardPage() {
   const collectionsDirEnabled = collectionsDirRes.value.enabled;
   const socialProofEnabled = socialProofRes.value.enabled;
   const guestFeedPreviewCount = parseGuestFeedPreviewCount(guestFeedRes.value);
-  const followingTabEnabled = followingTabRes.value.enabled;
+  const prioritizeFollowing = prioritizeFollowingRes.value.enabled;
+  const rawWindowDays = unseenWindowDaysRes.value;
+  const unseenWindowDays =
+    typeof rawWindowDays === "number"
+      ? rawWindowDays
+      : typeof rawWindowDays === "object" &&
+          rawWindowDays !== null &&
+          "days" in rawWindowDays &&
+          typeof rawWindowDays.days === "number"
+        ? rawWindowDays.days
+        : 3;
 
   return (
     <div className="space-y-6">
@@ -86,7 +98,10 @@ export default async function AdminDashboardPage() {
           initialEnabled={collectionsDirEnabled}
         />
         <SocialProofFeatureSwitch initialEnabled={socialProofEnabled} />
-        <FeedFollowingTabFeatureSwitch initialEnabled={followingTabEnabled} />
+        <FeedOrderingSettings
+          initialPrioritizeFollowing={prioritizeFollowing}
+          initialUnseenWindowDays={unseenWindowDays}
+        />
         <GuestFeedPreviewSetting initialCount={guestFeedPreviewCount} />
       </div>
 

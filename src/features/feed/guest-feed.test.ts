@@ -142,6 +142,14 @@ describe("Guest Feed Pagination Guard: loadMoreFeedAction", () => {
   });
 
   it("allows authenticated user to call getGlobalFeed with cursor and limit", async () => {
+    const { encodeFeedCursor } = await import("./rules");
+    const validCursor = encodeFeedCursor(
+      1,
+      new Date("2026-10-30T12:00:00.000Z"),
+      "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d",
+      new Date("2026-10-27T12:00:00.000Z")
+    );
+
     vi.mocked(getCurrentUser).mockResolvedValueOnce({
       user: {
         id: "user-123",
@@ -150,7 +158,7 @@ describe("Guest Feed Pagination Guard: loadMoreFeedAction", () => {
     } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
 
     const result = await loadMoreFeedAction({
-      cursor: "MjAyNi0wOS0yOVQxMjoyMDowMC4wMDBafDEyMw==",
+      cursor: validCursor,
       limit: 10,
     });
 

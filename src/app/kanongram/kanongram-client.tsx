@@ -3,14 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { FeedPost, FeedResult } from "@/features/feed/queries";
-import {
-  FeedTab,
-  FeedPostTypeFilter,
-  shouldShowCaughtUpMarker,
-} from "@/features/feed/rules";
+import { FeedPostTypeFilter } from "@/features/feed/rules";
 import {
   loadMoreFeedAction,
   getNewPostsCountAction,
+  markFeedCaughtUpAction,
 } from "@/features/feed/actions";
 import { ReviewPostCard } from "@/components/feed/review-post-card";
 import { TextPostCard } from "@/components/feed/text-post-card";
@@ -90,12 +87,19 @@ export interface KanongramClientProps {
   isAdmin?: boolean;
   initialChatId?: string | null;
   initialSubTab?: "chats" | "requests";
-  initialFeedTab?: FeedTab;
   initialPostType?: FeedPostTypeFilter;
-  followingTabEnabled?: boolean;
 }
 
 type TabType = "community" | "news" | "people" | "trailers" | "chats";
+
+function dedupePosts(list: FeedPost[]): FeedPost[] {
+  const seen = new Set<string>();
+  return list.filter((p) => {
+    if (seen.has(p.id)) return false;
+    seen.add(p.id);
+    return true;
+  });
+}
 
 export function KanongramClient({
   initialData,
@@ -111,9 +115,7 @@ export function KanongramClient({
   isAdmin = false,
   initialChatId = null,
   initialSubTab = "chats",
-  initialFeedTab = "discover",
   initialPostType = "all",
-  followingTabEnabled = true,
 }: KanongramClientProps) {
   const { toast } = useToast();
   const { requireAuth } = useRequireAuth();
@@ -128,10 +130,11 @@ export function KanongramClient({
   );
 
   // Feed State
-  const [feedTab, setFeedTab] = React.useState<FeedTab>(initialFeedTab);
   const [feedFilter, setFeedFilter] =
     React.useState<FeedPostTypeFilter>(initialPostType);
-  const [posts, setPosts] = React.useState<FeedPost[]>(initialData.posts);
+  const [posts, setPosts] = React.useState<FeedPost[]>(
+    dedupePosts(initialData.posts)
+  );
   const [nextCursor, setNextCursor] = React.useState<string | null>(
     initialData.nextCursor
   );
@@ -139,7 +142,15 @@ export function KanongramClient({
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const [isFilterLoading, setIsFilterLoading] = React.useState(false);
   const [newPostsCount, setNewPostsCount] = React.useState<number>(0);
+  const [showCaughtUpDivider, setShowCaughtUpDivider] = React.useState(
+    Boolean(initialData.showCaughtUpDivider)
+  );
+  const [dividerAfterIndex, setDividerAfterIndex] = React.useState<
+    number | null
+  >(initialData.dividerAfterIndex ?? null);
   const lastNewPostsPollRef = React.useRef<number>(0);
+  const hasMarkedCaughtUpRef = React.useRef(false);
+  const dividerRef = React.useRef<HTMLDivElement | null>(null);
 
   // News State
   const [newsItems, setNewsItems] = React.useState<NewsItemDTO[]>(
@@ -245,7 +256,6 @@ export function KanongramClient({
 
       try {
         const res = await getNewPostsCountAction({
-          feedTab,
           newestPostCreatedAt: new Date(newestPost.createdAt).toISOString(),
           newestPostId: newestPost.id,
         });
@@ -262,24 +272,60 @@ export function KanongramClient({
     return () => {
       document.removeEventListener("visibilitychange", checkNewPosts);
     };
-  }, [currentUserId, feedTab, posts]);
+  }, [currentUserId, posts]);
+
+  // Observer to mark feed as caught up when the divider scrolls into view
+  React.useEffect(() => {
+    if (
+      !currentUserId ||
+      !showCaughtUpDivider ||
+      hasMarkedCaughtUpRef.current
+    ) {
+      return;
+    }
+    const node = dividerRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting && !hasMarkedCaughtUpRef.current) {
+          hasMarkedCaughtUpRef.current = true;
+          const newestId = posts[0]?.id;
+          if (newestId) {
+            markFeedCaughtUpAction({ newestShownPostId: newestId }).catch(
+              (err) => logger.error("Failed to mark feed caught up", err)
+            );
+          }
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, [currentUserId, showCaughtUpDivider, posts]);
 
   const handleRefreshNewPosts = async () => {
     setNewPostsCount(0);
+    hasMarkedCaughtUpRef.current = false;
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     setIsFilterLoading(true);
     try {
       const res = await loadMoreFeedAction({
-        feedTab,
         postType: feedFilter,
         limit: 15,
       });
       if (res.success && res.data) {
-        setPosts(res.data.posts);
+        setPosts(dedupePosts(res.data.posts));
         setNextCursor(res.data.nextCursor);
         setHasMore(res.data.hasMore);
+        setShowCaughtUpDivider(Boolean(res.data.showCaughtUpDivider));
+        setDividerAfterIndex(res.data.dividerAfterIndex ?? null);
       }
     } catch (err) {
       logger.error("Failed to refresh feed with new posts", err);
@@ -297,39 +343,11 @@ export function KanongramClient({
     setPosts((prev) => prev.filter((p) => p.id !== deletedId));
   };
 
-  const handleFeedTabChange = async (newTab: FeedTab) => {
-    if (newTab === feedTab) return;
-    setNewPostsCount(0);
-    setFeedTab(newTab);
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      params.set("feed", newTab);
-      const newUrl = `${window.location.pathname}?${params.toString()}`;
-      window.history.replaceState(null, "", newUrl);
-    }
-    setIsFilterLoading(true);
-    try {
-      const res = await loadMoreFeedAction({
-        feedTab: newTab,
-        postType: feedFilter,
-        limit: 15,
-      });
-      if (res.success && res.data) {
-        setPosts(res.data.posts);
-        setNextCursor(res.data.nextCursor);
-        setHasMore(res.data.hasMore);
-      }
-    } catch (err) {
-      logger.error("Failed to change feed tab", err);
-    } finally {
-      setIsFilterLoading(false);
-    }
-  };
-
   const handleFilterChange = async (newFilter: FeedPostTypeFilter) => {
     if (newFilter === feedFilter) return;
     setNewPostsCount(0);
     setFeedFilter(newFilter);
+    hasMarkedCaughtUpRef.current = false;
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (newFilter === "all") {
@@ -347,14 +365,15 @@ export function KanongramClient({
     setIsFilterLoading(true);
     try {
       const res = await loadMoreFeedAction({
-        feedTab,
         postType: newFilter,
         limit: 15,
       });
       if (res.success && res.data) {
-        setPosts(res.data.posts);
+        setPosts(dedupePosts(res.data.posts));
         setNextCursor(res.data.nextCursor);
         setHasMore(res.data.hasMore);
+        setShowCaughtUpDivider(Boolean(res.data.showCaughtUpDivider));
+        setDividerAfterIndex(res.data.dividerAfterIndex ?? null);
       }
     } catch (err) {
       logger.error("Failed to change feed filter", err);
@@ -371,13 +390,21 @@ export function KanongramClient({
       const res = await loadMoreFeedAction({
         cursor: nextCursor,
         limit: 15,
-        feedTab,
         postType: feedFilter,
       });
       if (res.success && res.data) {
-        setPosts((prev) => [...prev, ...res.data!.posts]);
+        setPosts((prev) => dedupePosts([...prev, ...res.data!.posts]));
         setNextCursor(res.data.nextCursor);
         setHasMore(res.data.hasMore);
+        if (res.data.showCaughtUpDivider && !showCaughtUpDivider) {
+          setShowCaughtUpDivider(true);
+          setDividerAfterIndex(
+            res.data.dividerAfterIndex !== null &&
+              res.data.dividerAfterIndex !== undefined
+              ? posts.length + res.data.dividerAfterIndex
+              : null
+          );
+        }
       }
     } catch (err) {
       logger.error("Load more feed error", err);
@@ -683,36 +710,6 @@ export function KanongramClient({
           {/* VIEW: 1. COMMUNITY FEED TAB */}
           {activeTab === "community" && (
             <div className="space-y-6">
-              {/* Following & Discover Top-level Tabs (Authenticated only & enabled) */}
-              {currentUserId && followingTabEnabled && (
-                <div className="border-border/80 flex items-center gap-2 border-b pb-3">
-                  <button
-                    type="button"
-                    onClick={() => handleFeedTabChange("following")}
-                    className={cn(
-                      "cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 select-none",
-                      feedTab === "following"
-                        ? "bg-surface-2 text-text border-border border font-bold shadow-xs"
-                        : "text-muted hover:text-text hover:bg-surface-2/50"
-                    )}
-                  >
-                    Following
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleFeedTabChange("discover")}
-                    className={cn(
-                      "cursor-pointer rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 select-none",
-                      feedTab === "discover"
-                        ? "bg-surface-2 text-text border-border border font-bold shadow-xs"
-                        : "text-muted hover:text-text hover:bg-surface-2/50"
-                    )}
-                  >
-                    Discover
-                  </button>
-                </div>
-              )}
-
               {/* Feed Filter & Create Header Bar */}
               <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 sm:flex-row sm:items-center">
                 <div className="flex items-center justify-between gap-3">
@@ -813,40 +810,7 @@ export function KanongramClient({
                   </span>
                 </div>
               ) : posts.length === 0 ? (
-                feedTab === "following" ? (
-                  <Card className="border-border bg-surface-2 rounded-[var(--radius-card)] p-8 text-center shadow-md">
-                    <div className="bg-accent-soft border-primary/30 text-accent-fg mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border">
-                      <Users className="h-6 w-6" />
-                    </div>
-                    <h3 className="font-heading text-text text-lg font-bold">
-                      Follow people to fill your feed
-                    </h3>
-                    <p className="text-muted mx-auto mt-2 max-w-sm text-xs leading-relaxed">
-                      When you follow creators, critics, and friends, their
-                      reviews, collections, and updates will appear here.
-                    </p>
-                    <div className="mt-5 flex items-center justify-center gap-3">
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="default"
-                        onClick={() => handleFeedTabChange("discover")}
-                        className="rounded-full px-6"
-                      >
-                        Explore Discover
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="default"
-                        onClick={() => handleTabChange("people")}
-                        className="rounded-full px-6"
-                      >
-                        Find People
-                      </Button>
-                    </div>
-                  </Card>
-                ) : !currentUserId && initialData.isGuestLocked ? (
+                !currentUserId && initialData.isGuestLocked ? (
                   <Card className="border-border bg-surface-2 rounded-[var(--radius-card)] p-8 text-center shadow-md">
                     <div className="bg-accent-soft border-primary/30 text-accent-fg mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border">
                       <Lock className="h-6 w-6" />
@@ -924,8 +888,27 @@ export function KanongramClient({
                     </div>
                   )}
 
+                  {/* Divider at top if phase 1 had 0 posts and viewer follows someone */}
+                  {showCaughtUpDivider && dividerAfterIndex === -1 && (
+                    <div
+                      ref={dividerRef}
+                      className="my-4 flex items-center gap-4 py-1"
+                      role="separator"
+                      aria-label="You're all caught up on people you follow"
+                    >
+                      <div className="border-border flex-1 border-t" />
+                      <div className="text-text-secondary flex items-center gap-2 px-2 text-xs font-medium">
+                        <CheckCircle2 className="text-accent-fg h-4 w-4" />
+                        <span>
+                          You&apos;re all caught up on people you follow
+                        </span>
+                      </div>
+                      <div className="border-border flex-1 border-t" />
+                    </div>
+                  )}
+
                   <StaggerList className="space-y-4">
-                    {posts.map((post) => {
+                    {posts.map((post, idx) => {
                       let cardContent = null;
                       switch (post.postType) {
                         case "review":
@@ -976,13 +959,29 @@ export function KanongramClient({
                       if (!cardContent) return null;
 
                       return (
-                        <PressableCard
-                          key={post.id}
-                          elevation="sm"
-                          className="rounded-[var(--radius-card)]"
-                        >
-                          {cardContent}
-                        </PressableCard>
+                        <React.Fragment key={post.id}>
+                          <PressableCard
+                            elevation="sm"
+                            className="rounded-[var(--radius-card)]"
+                          >
+                            {cardContent}
+                          </PressableCard>
+                          {showCaughtUpDivider && dividerAfterIndex === idx && (
+                            <div
+                              ref={dividerRef}
+                              className="my-6 flex items-center gap-4 py-2"
+                              role="separator"
+                              aria-label="You're all caught up"
+                            >
+                              <div className="border-border flex-1 border-t" />
+                              <div className="text-text-secondary flex items-center gap-2 px-2 text-xs font-medium">
+                                <CheckCircle2 className="text-accent-fg h-4 w-4" />
+                                <span>You&apos;re all caught up</span>
+                              </div>
+                              <div className="border-border flex-1 border-t" />
+                            </div>
+                          )}
+                        </React.Fragment>
                       );
                     })}
                   </StaggerList>
@@ -1007,38 +1006,6 @@ export function KanongramClient({
                         )}
                       </Button>
                     </div>
-                  )}
-
-                  {/* "You're all caught up" Marker (Following tab end of list) */}
-                  {shouldShowCaughtUpMarker({
-                    feedTab,
-                    hasMore,
-                    postCount: posts.length,
-                    isGuest: !currentUserId,
-                  }) && (
-                    <Card className="border-border bg-surface-2 mt-6 rounded-[var(--radius-card)] p-6 text-center shadow-xs">
-                      <div className="bg-accent-soft border-primary/30 text-accent-fg mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border">
-                        <CheckCircle2 className="h-5 w-5" />
-                      </div>
-                      <h3 className="font-heading text-text text-base font-bold">
-                        You&apos;re all caught up
-                      </h3>
-                      <p className="text-muted mx-auto mt-1 max-w-sm text-xs leading-relaxed">
-                        You&apos;ve seen all new posts from the people you
-                        follow.
-                      </p>
-                      <div className="mt-4 flex items-center justify-center">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleFeedTabChange("discover")}
-                          className="rounded-full px-5 text-xs font-semibold"
-                        >
-                          Explore Discover
-                        </Button>
-                      </div>
-                    </Card>
                   )}
 
                   {/* Guest Lock Panel: Shown only for guests, only when more posts exist than the limit */}

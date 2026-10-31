@@ -743,138 +743,182 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
     });
   });
 
-  describe("Feed Ordering: Following and Discover Tabs & Server Filters", () => {
-    it("resolves feed tab server-side based on auth, setting, and follows", async () => {
-      const { resolveFeedTab } = await import("./rules");
+  describe("Feed Ordering: Single Feed with Unseen-First Ordering & Server Filters", () => {
+    it("computes feed cutoff from feed_seen_at and unseen window days", async () => {
+      const { computeFeedCutoff } = await import("./rules");
+      const now = new Date("2026-10-30T12:00:00.000Z");
 
-      // 1. Guests always resolve to discover
-      expect(
-        resolveFeedTab({
-          isAuthenticated: false,
-          requestedTab: "following",
-          hasAcceptedFollows: true,
-          followingTabEnabled: true,
-        })
-      ).toBe("discover");
+      // 1. feedSeenAt is null -> returns now - windowDays
+      const cutoffNull = computeFeedCutoff({
+        feedSeenAt: null,
+        windowDays: 3,
+        now,
+      });
+      const expected3DaysAgo = new Date("2026-10-27T12:00:00.000Z");
+      expect(cutoffNull.toISOString()).toBe(expected3DaysAgo.toISOString());
 
-      // 2. Disabled setting always resolves to discover
-      expect(
-        resolveFeedTab({
-          isAuthenticated: true,
-          requestedTab: "following",
-          hasAcceptedFollows: true,
-          followingTabEnabled: false,
-        })
-      ).toBe("discover");
+      // 2. feedSeenAt is older than windowDays (e.g. 10 days ago) -> clamped to windowDays
+      const tenDaysAgo = new Date("2026-10-20T12:00:00.000Z");
+      const cutoffOld = computeFeedCutoff({
+        feedSeenAt: tenDaysAgo,
+        windowDays: 3,
+        now,
+      });
+      expect(cutoffOld.toISOString()).toBe(expected3DaysAgo.toISOString());
 
-      // 3. Authenticated with accepted follows defaults to following
-      expect(
-        resolveFeedTab({
-          isAuthenticated: true,
-          hasAcceptedFollows: true,
-          followingTabEnabled: true,
-        })
-      ).toBe("following");
+      // 3. feedSeenAt is newer than windowDays (e.g. 1 day ago) -> uses feedSeenAt
+      const oneDayAgo = new Date("2026-10-29T12:00:00.000Z");
+      const cutoffNew = computeFeedCutoff({
+        feedSeenAt: oneDayAgo,
+        windowDays: 3,
+        now,
+      });
+      expect(cutoffNew.toISOString()).toBe(oneDayAgo.toISOString());
 
-      // 4. Authenticated without accepted follows defaults to discover
-      expect(
-        resolveFeedTab({
-          isAuthenticated: true,
-          hasAcceptedFollows: false,
-          followingTabEnabled: true,
-        })
-      ).toBe("discover");
-
-      // 5. Explicit URL param overrides default if allowed
-      expect(
-        resolveFeedTab({
-          isAuthenticated: true,
-          requestedTab: "discover",
-          hasAcceptedFollows: true,
-          followingTabEnabled: true,
-        })
-      ).toBe("discover");
-
-      expect(
-        resolveFeedTab({
-          isAuthenticated: true,
-          requestedTab: "following",
-          hasAcceptedFollows: false,
-          followingTabEnabled: true,
-        })
-      ).toBe("following");
+      // 4. Future feedSeenAt is clamped to now
+      const tomorrow = new Date("2026-10-31T12:00:00.000Z");
+      const cutoffFuture = computeFeedCutoff({
+        feedSeenAt: tomorrow,
+        windowDays: 3,
+        now,
+      });
+      expect(cutoffFuture.toISOString()).toBe(now.toISOString());
     });
 
-    it("encodes and strictly validates keyset feed cursors", async () => {
+    it("ratchets feed_seen_at forward without going backwards or into the future", async () => {
+      const { computeRatchetedFeedSeenAt } = await import("./rules");
+      const now = new Date("2026-10-30T12:00:00.000Z");
+      const existing = new Date("2026-10-28T12:00:00.000Z");
+
+      // 1. Newer candidate advances feedSeenAt
+      const newerCandidate = new Date("2026-10-29T12:00:00.000Z");
+      const ratcheted = computeRatchetedFeedSeenAt(
+        existing,
+        newerCandidate,
+        now
+      );
+      expect(ratcheted.toISOString()).toBe(newerCandidate.toISOString());
+
+      // 2. Older candidate does not move feedSeenAt backwards
+      const olderCandidate = new Date("2026-10-27T12:00:00.000Z");
+      const unchanged = computeRatchetedFeedSeenAt(
+        existing,
+        olderCandidate,
+        now
+      );
+      expect(unchanged.toISOString()).toBe(existing.toISOString());
+
+      // 3. Future candidate is capped at now
+      const futureCandidate = new Date("2026-11-05T12:00:00.000Z");
+      const capped = computeRatchetedFeedSeenAt(existing, futureCandidate, now);
+      expect(capped.toISOString()).toBe(now.toISOString());
+    });
+
+    it("encodes and strictly validates 4-part keyset feed cursors", async () => {
       const { encodeFeedCursor, decodeFeedCursor } = await import("./rules");
 
       const date = new Date("2026-10-30T12:00:00.000Z");
+      const cutoff = new Date("2026-10-27T12:00:00.000Z");
       const id = "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d";
 
-      // 1. Valid cursor roundtrip
-      const followingCursor = encodeFeedCursor("following", date, id);
-      const decodedFollowing = decodeFeedCursor(followingCursor, "following");
-      expect(decodedFollowing).not.toBeNull();
-      expect(decodedFollowing?.tab).toBe("following");
-      expect(decodedFollowing?.date.toISOString()).toBe(date.toISOString());
-      expect(decodedFollowing?.id).toBe(id);
+      // 1. Valid Phase 1 cursor roundtrip
+      const phase1Cursor = encodeFeedCursor(1, date, id, cutoff);
+      const decodedPhase1 = decodeFeedCursor(phase1Cursor);
+      expect(decodedPhase1).not.toBeNull();
+      expect(decodedPhase1?.phase).toBe(1);
+      expect(decodedPhase1?.date.toISOString()).toBe(date.toISOString());
+      expect(decodedPhase1?.id).toBe(id);
+      expect(decodedPhase1?.cutoff.toISOString()).toBe(cutoff.toISOString());
 
-      const discoverCursor = encodeFeedCursor("discover", date, id);
-      const decodedDiscover = decodeFeedCursor(discoverCursor, "discover");
-      expect(decodedDiscover).not.toBeNull();
-      expect(decodedDiscover?.tab).toBe("discover");
-
-      // 2. Cross-tab cursor rejection
-      expect(decodeFeedCursor(followingCursor, "discover")).toBeNull();
-      expect(decodeFeedCursor(discoverCursor, "following")).toBeNull();
+      // 2. Valid Phase 0 cursor roundtrip
+      const phase0Cursor = encodeFeedCursor(0, date, id, cutoff);
+      const decodedPhase0 = decodeFeedCursor(phase0Cursor);
+      expect(decodedPhase0).not.toBeNull();
+      expect(decodedPhase0?.phase).toBe(0);
 
       // 3. Malformed base64
       expect(decodeFeedCursor("not-base-64@@!!")).toBeNull();
 
-      // 4. Tampered date / invalid ISO
-      const badDateCursor = Buffer.from(`following|not-a-date|${id}`).toString(
-        "base64"
-      );
+      // 4. Invalid phase number
+      const badPhaseCursor = Buffer.from(
+        `2|${date.toISOString()}|${id}|${cutoff.toISOString()}`
+      ).toString("base64");
+      expect(decodeFeedCursor(badPhaseCursor)).toBeNull();
+
+      // 5. Tampered date / invalid ISO
+      const badDateCursor = Buffer.from(
+        `1|not-a-date|${id}|${cutoff.toISOString()}`
+      ).toString("base64");
       expect(decodeFeedCursor(badDateCursor)).toBeNull();
 
-      // 5. Tampered UUID / non-UUID id
+      // 6. Tampered UUID
       const badIdCursor = Buffer.from(
-        `following|${date.toISOString()}|not-a-uuid`
+        `1|${date.toISOString()}|not-a-uuid|${cutoff.toISOString()}`
       ).toString("base64");
       expect(decodeFeedCursor(badIdCursor)).toBeNull();
 
-      // 6. Unknown tab name
-      const badTabCursor = Buffer.from(
-        `all|${date.toISOString()}|${id}`
+      // 7. Cutoff far in the future (> 60s)
+      const futureCutoff = new Date(Date.now() + 10 * 60 * 1000);
+      const futureCutoffCursor = Buffer.from(
+        `1|${date.toISOString()}|${id}|${futureCutoff.toISOString()}`
       ).toString("base64");
-      expect(decodeFeedCursor(badTabCursor)).toBeNull();
+      expect(decodeFeedCursor(futureCutoffCursor)).toBeNull();
+
+      // 8. Cutoff older than 90 days
+      const ancientCutoff = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000);
+      const ancientCutoffCursor = Buffer.from(
+        `1|${date.toISOString()}|${id}|${ancientCutoff.toISOString()}`
+      ).toString("base64");
+      expect(decodeFeedCursor(ancientCutoffCursor)).toBeNull();
     });
 
-    it("validates feedQuerySchema with tab and postType", () => {
+    it("evaluates shouldShowFeedDivider rules", async () => {
+      const { shouldShowFeedDivider } = await import("./rules");
+
+      // Guests never see divider
+      expect(
+        shouldShowFeedDivider({
+          isGuest: true,
+          hasAcceptedFollowsOrOwnPosts: true,
+        })
+      ).toBe(false);
+
+      // User with accepted follows sees divider
+      expect(
+        shouldShowFeedDivider({
+          isGuest: false,
+          hasAcceptedFollowsOrOwnPosts: true,
+        })
+      ).toBe(true);
+
+      // User without follows and without own posts sees no divider
+      expect(
+        shouldShowFeedDivider({
+          isGuest: false,
+          hasAcceptedFollowsOrOwnPosts: false,
+        })
+      ).toBe(false);
+    });
+
+    it("validates feedQuerySchema with postType and without feedTab", () => {
       // Default parameters
       const parsedDefault = feedQuerySchema.safeParse({});
       expect(parsedDefault.success).toBe(true);
       if (parsedDefault.success) {
-        expect(parsedDefault.data.feedTab).toBe("discover");
+        expect(parsedDefault.data.limit).toBe(20);
         expect(parsedDefault.data.postType).toBe("all");
       }
 
       // Valid specific parameters
-      const parsedFollowing = feedQuerySchema.safeParse({
-        feedTab: "following",
+      const parsedReview = feedQuerySchema.safeParse({
         postType: "review",
+        limit: 15,
       });
-      expect(parsedFollowing.success).toBe(true);
-      if (parsedFollowing.success) {
-        expect(parsedFollowing.data.feedTab).toBe("following");
-        expect(parsedFollowing.data.postType).toBe("review");
+      expect(parsedReview.success).toBe(true);
+      if (parsedReview.success) {
+        expect(parsedReview.data.postType).toBe("review");
+        expect(parsedReview.data.limit).toBe(15);
       }
-
-      // Invalid tab
-      const badTab = feedQuerySchema.safeParse({
-        feedTab: "invalid_tab",
-      });
-      expect(badTab.success).toBe(false);
 
       // Invalid postType
       const badType = feedQuerySchema.safeParse({
@@ -889,8 +933,7 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       // When called with guest session (null) and a cursor
       const res = await loadMoreFeedAction({
         cursor:
-          "Zm9sbG93aW5nfDIwMjYtMTAtMzBUMTI6MDA6MDAuMDAwWnxhMWIyYzNkNC1lNWY2LTRhMWItOGMyZC0zZTRmNWE2YjdjOGQ=",
-        feedTab: "following",
+          "MXwyMDI2LTEwLTMwVDEyOjAwOjAwLjAwMFp8YTFiMmMzZDQtZTVmNi00YTFiLThjMmQtM2U0ZjVhNmI3YzhkfDIwMjYtMTAtMjdUMTI6MDA6MDAuMDAwWg==",
       });
 
       expect(res.success).toBe(true);
@@ -898,60 +941,6 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(res.data?.nextCursor).toBeNull();
       expect(res.data?.hasMore).toBe(false);
       expect(res.data?.isGuestLocked).toBe(true);
-    });
-
-    it("evaluates shouldShowCaughtUpMarker rules", async () => {
-      const { shouldShowCaughtUpMarker } = await import("./rules");
-
-      // Shown only on following tab with !hasMore and postCount > 0 for non-guests
-      expect(
-        shouldShowCaughtUpMarker({
-          feedTab: "following",
-          hasMore: false,
-          postCount: 5,
-          isGuest: false,
-        })
-      ).toBe(true);
-
-      // Not shown on discover tab
-      expect(
-        shouldShowCaughtUpMarker({
-          feedTab: "discover",
-          hasMore: false,
-          postCount: 5,
-          isGuest: false,
-        })
-      ).toBe(false);
-
-      // Not shown if more posts are available to load
-      expect(
-        shouldShowCaughtUpMarker({
-          feedTab: "following",
-          hasMore: true,
-          postCount: 5,
-          isGuest: false,
-        })
-      ).toBe(false);
-
-      // Not shown if 0 posts (handled by empty state instead)
-      expect(
-        shouldShowCaughtUpMarker({
-          feedTab: "following",
-          hasMore: false,
-          postCount: 0,
-          isGuest: false,
-        })
-      ).toBe(false);
-
-      // Not shown for guests
-      expect(
-        shouldShowCaughtUpMarker({
-          feedTab: "following",
-          hasMore: false,
-          postCount: 5,
-          isGuest: true,
-        })
-      ).toBe(false);
     });
 
     it("caps new posts count between 0 and 99", async () => {
@@ -966,30 +955,42 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(capNewPostsCount(500)).toBe(99);
     });
 
-    it("validates newPostsCountQuerySchema parameters", async () => {
+    it("validates newPostsCountQuerySchema parameters without tab", async () => {
       const { newPostsCountQuerySchema } =
         await import("@/lib/validation/social");
 
       const valid = newPostsCountQuerySchema.safeParse({
-        feedTab: "following",
         newestPostCreatedAt: "2026-10-30T12:00:00.000Z",
         newestPostId: "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d",
       });
       expect(valid.success).toBe(true);
 
       const badDate = newPostsCountQuerySchema.safeParse({
-        feedTab: "following",
         newestPostCreatedAt: "not-a-date",
         newestPostId: "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d",
       });
       expect(badDate.success).toBe(false);
 
       const badUuid = newPostsCountQuerySchema.safeParse({
-        feedTab: "following",
         newestPostCreatedAt: "2026-10-30T12:00:00.000Z",
         newestPostId: "not-a-uuid",
       });
       expect(badUuid.success).toBe(false);
+    });
+
+    it("validates markFeedCaughtUpSchema parameters", async () => {
+      const { markFeedCaughtUpSchema } =
+        await import("@/lib/validation/social");
+
+      const valid = markFeedCaughtUpSchema.safeParse({
+        newestShownPostId: "a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d",
+      });
+      expect(valid.success).toBe(true);
+
+      const invalid = markFeedCaughtUpSchema.safeParse({
+        newestShownPostId: "not-a-uuid",
+      });
+      expect(invalid.success).toBe(false);
     });
   });
 });

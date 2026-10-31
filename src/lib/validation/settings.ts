@@ -19,9 +19,15 @@ export const appSettingSchemas = {
       count: z.number().int().min(0).max(20),
     }),
   ]),
-  feed_following_tab_enabled: z.object({
+  feed_prioritize_following: z.object({
     enabled: z.boolean(),
   }),
+  feed_unseen_window_days: z.union([
+    z.number().int().min(1).max(30),
+    z.object({
+      days: z.number().int().min(1).max(30),
+    }),
+  ]),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;

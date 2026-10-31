@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, or, desc, sql, inArray } from "drizzle-orm";
+import { eq, and, or, desc, sql, inArray, type SQL } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
@@ -10,9 +10,10 @@ import { getAppSetting } from "@/features/admin/settings-query";
 import {
   parseGuestFeedPreviewCount,
   DEFAULT_GUEST_FEED_PREVIEW_COUNT,
-  shouldShowGuestFeedLock,
-  type FeedTab,
+  type FeedPhase,
   type FeedPostTypeFilter,
+  computeFeedCutoff,
+  parseFeedUnseenWindowDays,
   encodeFeedCursor,
   decodeFeedCursor,
 } from "./rules";
@@ -112,6 +113,8 @@ export interface FeedResult {
   nextCursor: string | null;
   hasMore: boolean;
   isGuestLocked?: boolean;
+  showCaughtUpDivider?: boolean;
+  dividerAfterIndex?: number | null;
 }
 
 /**
@@ -119,7 +122,7 @@ export interface FeedResult {
  * Feed pagination now uses encodeFeedCursor / decodeFeedCursor from rules.ts.
  */
 export function encodeCursor(date: Date, id: string): string {
-  return encodeFeedCursor("discover", date, id);
+  return encodeFeedCursor(0, date, id, new Date());
 }
 
 export function decodeCursor(
@@ -147,55 +150,63 @@ export async function hasAcceptedFollows(userId: string): Promise<boolean> {
   return Boolean(row);
 }
 
+interface RawPostRow {
+  id: string;
+  userId: string;
+  postType: string;
+  reviewId: string | null;
+  collectionId: string | null;
+  badgeKey: string | null;
+  sharedTitleId: string | null;
+  body: string | null;
+  likeCount: number;
+  createdAt: Date;
+  authorUsername: string;
+  authorDisplayName: string | null;
+  authorAvatarColor: string;
+  authorIsPrivate: boolean;
+}
+
+const rawPostSelectFields = {
+  id: schema.posts.id,
+  userId: schema.posts.userId,
+  postType: schema.posts.postType,
+  reviewId: schema.posts.reviewId,
+  collectionId: schema.posts.collectionId,
+  badgeKey: schema.posts.badgeKey,
+  sharedTitleId: schema.posts.sharedTitleId,
+  body: schema.posts.body,
+  likeCount: schema.posts.likeCount,
+  createdAt: schema.posts.createdAt,
+  authorUsername: schema.profiles.username,
+  authorDisplayName: schema.profiles.displayName,
+  authorAvatarColor: schema.profiles.avatarColor,
+  authorIsPrivate: schema.profiles.isPrivate,
+};
+
 /**
  * Query the public timeline feed:
- * - Following tab: posts by followed users (status='accepted') + viewer's own posts, pure newest-first (created_at DESC, id DESC).
- * - Discover tab: all visible posts, pure newest-first (created_at DESC, id DESC).
- * - Optional postType filter: 'all' | 'text_post' | 'review' | 'collection'.
+ * - Logged-in viewers: Two-phase unseen-first ordering:
+ *   - Phase 1 (unseen): followed users (status='accepted') + self with created_at > cutoff, (created_at DESC, id DESC).
+ *   - Phase 0 (rest): all other visible posts, (created_at DESC, id DESC).
+ *   - Mid-page fill: when Phase 1 runs out mid-page, remaining capacity fills from Phase 0 with a divider.
+ *   - Admin kill switch (feed_prioritize_following): when false, pure newest-first for everyone.
+ * - Guests: strictly pure newest-first, clamped to preview count, cursor ignored.
  */
 export async function getGlobalFeed(options: {
   cursor?: string | null;
   limit?: number;
   viewerId?: string | null;
-  feedTab?: FeedTab;
   postType?: FeedPostTypeFilter;
 }): Promise<FeedResult> {
   const { viewerId, cursor } = options;
-  const feedTab: FeedTab = !viewerId
-    ? "discover"
-    : options.feedTab || "discover";
   const postType: FeedPostTypeFilter = options.postType || "all";
 
-  let guestPreviewLimit = DEFAULT_GUEST_FEED_PREVIEW_COUNT;
-  if (!viewerId) {
-    try {
-      const settingRes = await getAppSetting<number | { count: number }>(
-        "guest_feed_preview_count",
-        DEFAULT_GUEST_FEED_PREVIEW_COUNT
-      );
-      guestPreviewLimit = parseGuestFeedPreviewCount(settingRes.value);
-    } catch {
-      guestPreviewLimit = DEFAULT_GUEST_FEED_PREVIEW_COUNT;
-    }
-  }
-
-  const limit = !viewerId
-    ? guestPreviewLimit
-    : Math.min(Math.max(options.limit || 20, 1), 50);
-
-  // 1. Build visibility conditions according to the Public Timeline rule:
-  //    - Public profiles: visible to anyone (logged in or logged out)
-  //    - Private profiles: visible only to self and accepted followers
+  // Build visibility condition
   let visibilityCondition;
-
   if (!viewerId) {
-    // Logged-out viewer sees only posts by public profiles
     visibilityCondition = eq(schema.profiles.isPrivate, false);
   } else {
-    // Logged-in viewer sees:
-    // (a) Public profiles
-    // (b) Own posts
-    // (c) Private profiles where viewer is an accepted follower
     visibilityCondition = and(
       or(
         eq(schema.profiles.isPrivate, false),
@@ -215,38 +226,7 @@ export async function getGlobalFeed(options: {
     );
   }
 
-  // If viewer is a guest and limit is 0, check if any public posts exist for lock panel
-  if (!viewerId && limit === 0) {
-    const anyPublicPost = await db
-      .select({ id: schema.posts.id })
-      .from(schema.posts)
-      .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
-      .where(visibilityCondition)
-      .limit(1);
-
-    const hasAnyPosts = anyPublicPost.length > 0;
-    return {
-      posts: [],
-      nextCursor: null,
-      hasMore: hasAnyPosts,
-      isGuestLocked: hasAnyPosts,
-    };
-  }
-
-  // 1. Build author condition:
-  //    - Following tab: strictly authors the viewer follows with status='accepted', UNION viewer themselves
-  //    - Discover tab: all authors
-  let authorCondition = undefined;
-  if (feedTab === "following" && viewerId) {
-    authorCondition = sql`${schema.posts.userId} IN (
-      SELECT ${schema.follows.followingId} FROM ${schema.follows}
-      WHERE ${schema.follows.followerId} = ${viewerId} AND ${schema.follows.status} = 'accepted'
-      UNION
-      SELECT ${viewerId}::uuid
-    )`;
-  }
-
-  // 2. Build postType filter:
+  // PostType filter condition
   let postTypeCondition = undefined;
   if (postType === "text_post") {
     postTypeCondition = eq(schema.posts.postType, "text_post");
@@ -256,64 +236,316 @@ export async function getGlobalFeed(options: {
     postTypeCondition = eq(schema.posts.postType, "collection_share");
   }
 
-  // 3. Build cursor filter if provided (strictly parsed for the active tab)
-  const effectiveCursor = viewerId ? cursor : null;
-  let cursorCondition = undefined;
-  if (effectiveCursor) {
-    const parsedCursor = decodeFeedCursor(effectiveCursor, feedTab);
-    if (parsedCursor) {
-      cursorCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${parsedCursor.date.toISOString()}, ${parsedCursor.id}::uuid)`;
+  const queryRaw = async (
+    whereConds: (SQL | undefined)[],
+    takeLimit: number
+  ) => {
+    return await db
+      .select(rawPostSelectFields)
+      .from(schema.posts)
+      .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+      .where(and(...whereConds.filter(Boolean)))
+      .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
+      .limit(takeLimit);
+  };
+
+  // 1. Guest viewer flow
+  if (!viewerId) {
+    let guestPreviewLimit = DEFAULT_GUEST_FEED_PREVIEW_COUNT;
+    try {
+      const settingRes = await getAppSetting<number | { count: number }>(
+        "guest_feed_preview_count",
+        DEFAULT_GUEST_FEED_PREVIEW_COUNT
+      );
+      guestPreviewLimit = parseGuestFeedPreviewCount(settingRes.value);
+    } catch {
+      guestPreviewLimit = DEFAULT_GUEST_FEED_PREVIEW_COUNT;
     }
-  }
 
-  const whereConditions = [visibilityCondition];
-  if (authorCondition) {
-    whereConditions.push(authorCondition);
-  }
-  if (postTypeCondition) {
-    whereConditions.push(postTypeCondition);
-  }
-  if (cursorCondition) {
-    whereConditions.push(cursorCondition);
-  }
+    if (guestPreviewLimit === 0) {
+      const anyPost = await db
+        .select({ id: schema.posts.id })
+        .from(schema.posts)
+        .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+        .where(visibilityCondition)
+        .limit(1);
+      const hasAny = anyPost.length > 0;
+      return {
+        posts: [],
+        nextCursor: null,
+        hasMore: false,
+        isGuestLocked: hasAny,
+        showCaughtUpDivider: false,
+        dividerAfterIndex: null,
+      };
+    }
 
-  // 4. Fetch posts (+ 1 extra to determine hasMore)
-  // Pure newest-first: (created_at DESC, id DESC) with NO tier on either tab
-  const rawPosts = await db
-    .select({
-      id: schema.posts.id,
-      userId: schema.posts.userId,
-      postType: schema.posts.postType,
-      reviewId: schema.posts.reviewId,
-      collectionId: schema.posts.collectionId,
-      badgeKey: schema.posts.badgeKey,
-      sharedTitleId: schema.posts.sharedTitleId,
-      body: schema.posts.body,
-      likeCount: schema.posts.likeCount,
-      createdAt: schema.posts.createdAt,
-      authorUsername: schema.profiles.username,
-      authorDisplayName: schema.profiles.displayName,
-      authorAvatarColor: schema.profiles.avatarColor,
-      authorIsPrivate: schema.profiles.isPrivate,
-    })
-    .from(schema.posts)
-    .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
-    .where(and(...whereConditions))
-    .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
-    .limit(limit + 1);
+    const whereConds = [visibilityCondition];
+    if (postTypeCondition) whereConds.push(postTypeCondition);
 
-  const hasMore = rawPosts.length > limit;
-  const pagePosts = rawPosts.slice(0, limit);
+    const rawPosts = await queryRaw(whereConds, guestPreviewLimit + 1);
+    const hasMore = rawPosts.length > guestPreviewLimit;
+    const pagePosts = rawPosts.slice(0, guestPreviewLimit);
+    const hydrated = await hydrateRawFeedPosts(pagePosts, null);
 
-  if (pagePosts.length === 0) {
     return {
-      posts: [],
+      posts: hydrated,
       nextCursor: null,
       hasMore: false,
+      isGuestLocked: hasMore,
+      showCaughtUpDivider: false,
+      dividerAfterIndex: null,
     };
   }
 
-  // 4. Batch fetch payload details for posts
+  // 2. Logged-in viewer flow
+  const limit = Math.min(Math.max(options.limit || 20, 1), 50);
+
+  // Read admin settings
+  const prioritizeSetting = await getAppSetting<{ enabled: boolean }>(
+    "feed_prioritize_following",
+    { enabled: true }
+  );
+  const unseenWindowSetting = await getAppSetting<number | { days: number }>(
+    "feed_unseen_window_days",
+    3
+  );
+  const windowDays = parseFeedUnseenWindowDays(unseenWindowSetting.value);
+
+  // If prioritize_following is disabled: pure newest-first for everyone
+  if (!prioritizeSetting.value.enabled) {
+    const whereConds = [visibilityCondition];
+    if (postTypeCondition) whereConds.push(postTypeCondition);
+    if (cursor) {
+      const parsed = decodeFeedCursor(cursor);
+      if (parsed) {
+        whereConds.push(
+          sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${parsed.date.toISOString()}, ${parsed.id}::uuid)`
+        );
+      }
+    }
+    const rawPosts = await queryRaw(whereConds, limit + 1);
+    const hasMore = rawPosts.length > limit;
+    const pagePosts = rawPosts.slice(0, limit);
+    const hydrated = await hydrateRawFeedPosts(pagePosts, viewerId);
+    const lastPost = pagePosts[pagePosts.length - 1];
+    const cutoff = computeFeedCutoff({ windowDays, now: new Date() });
+    const nextCursor =
+      hasMore && lastPost
+        ? encodeFeedCursor(0, lastPost.createdAt, lastPost.id, cutoff)
+        : null;
+
+    return {
+      posts: hydrated,
+      nextCursor,
+      hasMore,
+      isGuestLocked: false,
+      showCaughtUpDivider: false,
+      dividerAfterIndex: null,
+    };
+  }
+
+  // Two-Phase Unseen-First Ordering
+  const cursorData = cursor ? decodeFeedCursor(cursor) : null;
+  let cutoff: Date;
+  let currentPhase: FeedPhase;
+
+  if (cursorData) {
+    cutoff = cursorData.cutoff;
+    currentPhase = cursorData.phase;
+  } else {
+    // Page 1: resolve cutoff on server
+    const [viewerProfile] = await db
+      .select({ feedSeenAt: schema.profiles.feedSeenAt })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.id, viewerId))
+      .limit(1);
+
+    cutoff = computeFeedCutoff({
+      feedSeenAt: viewerProfile?.feedSeenAt,
+      windowDays,
+      now: new Date(),
+    });
+    currentPhase = 1;
+  }
+
+  const hasFollows = await hasAcceptedFollows(viewerId);
+
+  // Author set condition for followed + self:
+  const authorSetCondition = sql`${schema.posts.userId} IN (
+    SELECT ${schema.follows.followingId} FROM ${schema.follows}
+    WHERE ${schema.follows.followerId} = ${viewerId} AND ${schema.follows.status} = 'accepted'
+    UNION
+    SELECT ${viewerId}::uuid
+  )`;
+
+  let pagePosts: RawPostRow[] = [];
+  let nextCursor: string | null = null;
+  let hasMore = false;
+  let showCaughtUpDivider = false;
+  let dividerAfterIndex: number | null = null;
+
+  if (currentPhase === 1) {
+    // Phase 1 (unseen): author in (following UNION viewer) AND created_at > cutoff
+    const phase1Conds = [
+      visibilityCondition,
+      authorSetCondition,
+      sql`${schema.posts.createdAt} > ${cutoff.toISOString()}`,
+    ];
+    if (postTypeCondition) phase1Conds.push(postTypeCondition);
+    if (cursorData && cursorData.phase === 1) {
+      phase1Conds.push(
+        sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${cursorData.date.toISOString()}, ${cursorData.id}::uuid)`
+      );
+    }
+
+    const phase1Rows = await queryRaw(phase1Conds, limit + 1);
+
+    if (phase1Rows.length > limit) {
+      // Phase 1 has more posts than this page
+      hasMore = true;
+      pagePosts = phase1Rows.slice(0, limit);
+      const last = pagePosts[pagePosts.length - 1];
+      nextCursor = encodeFeedCursor(1, last.createdAt, last.id, cutoff);
+      showCaughtUpDivider = false;
+      dividerAfterIndex = null;
+    } else {
+      // Phase 1 is exhausted on this page!
+      const phase1Posts = phase1Rows;
+      const phase1Count = phase1Posts.length;
+
+      // Divider logic: shown when viewer follows someone or had unseen posts
+      if (hasFollows || phase1Count > 0) {
+        showCaughtUpDivider = true;
+        dividerAfterIndex = phase1Count > 0 ? phase1Count - 1 : -1;
+      }
+
+      const needed = limit - phase1Count;
+      if (needed > 0) {
+        // Query Phase 0 starting from beginning
+        const phase0Conds = [
+          visibilityCondition,
+          sql`NOT (
+            ${schema.posts.userId} IN (
+              SELECT ${schema.follows.followingId} FROM ${schema.follows}
+              WHERE ${schema.follows.followerId} = ${viewerId} AND ${schema.follows.status} = 'accepted'
+              UNION
+              SELECT ${viewerId}::uuid
+            )
+            AND ${schema.posts.createdAt} > ${cutoff.toISOString()}
+          )`,
+        ];
+        if (postTypeCondition) phase0Conds.push(postTypeCondition);
+
+        const phase0Rows = await queryRaw(phase0Conds, needed + 1);
+
+        if (phase0Rows.length > needed) {
+          hasMore = true;
+          const pagePhase0 = phase0Rows.slice(0, needed);
+          pagePosts = [...phase1Posts, ...pagePhase0];
+          const last = pagePosts[pagePosts.length - 1];
+          nextCursor = encodeFeedCursor(0, last.createdAt, last.id, cutoff);
+        } else {
+          hasMore = false;
+          pagePosts = [...phase1Posts, ...phase0Rows];
+          nextCursor = null;
+        }
+      } else {
+        // needed === 0 (phase 1 had exactly limit rows)
+        pagePosts = phase1Posts;
+        const phase0Check = await db
+          .select({ id: schema.posts.id })
+          .from(schema.posts)
+          .innerJoin(
+            schema.profiles,
+            eq(schema.posts.userId, schema.profiles.id)
+          )
+          .where(
+            and(
+              visibilityCondition,
+              sql`NOT (
+                ${schema.posts.userId} IN (
+                  SELECT ${schema.follows.followingId} FROM ${schema.follows}
+                  WHERE ${schema.follows.followerId} = ${viewerId} AND ${schema.follows.status} = 'accepted'
+                  UNION
+                  SELECT ${viewerId}::uuid
+                )
+                AND ${schema.posts.createdAt} > ${cutoff.toISOString()}
+              )`,
+              postTypeCondition
+            )
+          )
+          .limit(1);
+
+        if (phase0Check.length > 0) {
+          hasMore = true;
+          nextCursor = encodeFeedCursor(
+            0,
+            new Date("2099-01-01T00:00:00.000Z"),
+            "ffffffff-ffff-ffff-ffff-ffffffffffff",
+            cutoff
+          );
+        } else {
+          hasMore = false;
+          nextCursor = null;
+        }
+      }
+    }
+  } else {
+    // currentPhase === 0: Phase 1 is already finished!
+    showCaughtUpDivider = false;
+    dividerAfterIndex = null;
+
+    const phase0Conds = [
+      visibilityCondition,
+      sql`NOT (
+        ${schema.posts.userId} IN (
+          SELECT ${schema.follows.followingId} FROM ${schema.follows}
+          WHERE ${schema.follows.followerId} = ${viewerId} AND ${schema.follows.status} = 'accepted'
+          UNION
+          SELECT ${viewerId}::uuid
+        )
+        AND ${schema.posts.createdAt} > ${cutoff.toISOString()}
+      )`,
+    ];
+    if (postTypeCondition) phase0Conds.push(postTypeCondition);
+    if (cursorData && cursorData.date.getFullYear() < 2099) {
+      phase0Conds.push(
+        sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${cursorData.date.toISOString()}, ${cursorData.id}::uuid)`
+      );
+    }
+
+    const phase0Rows = await queryRaw(phase0Conds, limit + 1);
+
+    if (phase0Rows.length > limit) {
+      hasMore = true;
+      pagePosts = phase0Rows.slice(0, limit);
+      const last = pagePosts[pagePosts.length - 1];
+      nextCursor = encodeFeedCursor(0, last.createdAt, last.id, cutoff);
+    } else {
+      hasMore = false;
+      pagePosts = phase0Rows;
+      nextCursor = null;
+    }
+  }
+
+  const hydrated = await hydrateRawFeedPosts(pagePosts, viewerId);
+
+  return {
+    posts: hydrated,
+    nextCursor,
+    hasMore,
+    isGuestLocked: false,
+    showCaughtUpDivider,
+    dividerAfterIndex,
+  };
+}
+
+async function hydrateRawFeedPosts(
+  pagePosts: RawPostRow[],
+  viewerId?: string | null
+): Promise<FeedPost[]> {
+  if (pagePosts.length === 0) return [];
   const reviewIds = pagePosts
     .filter((p) => p.postType === "review" && p.reviewId)
     .map((p) => p.reviewId as string);
@@ -663,23 +895,7 @@ export async function getGlobalFeed(options: {
     }
   }
 
-  const lastPost = pagePosts[pagePosts.length - 1];
-  const isGuestLocked = shouldShowGuestFeedLock({
-    isGuest: !viewerId,
-    hasMorePostsThanLimit: hasMore,
-  });
-
-  const nextCursor =
-    viewerId && hasMore && lastPost
-      ? encodeFeedCursor(feedTab, lastPost.createdAt, lastPost.id)
-      : null;
-
-  return {
-    posts,
-    nextCursor,
-    hasMore,
-    isGuestLocked,
-  };
+  return posts;
 }
 
 export interface PostVisibilityResult {

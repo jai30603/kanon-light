@@ -5,6 +5,7 @@ import { getGlobalFeed, FeedResult } from "./queries";
 import {
   feedQuerySchema,
   newPostsCountQuerySchema,
+  markFeedCaughtUpSchema,
   createTextPostSchema,
   deleteTextPostSchema,
   togglePostLikeSchema,
@@ -13,8 +14,11 @@ import {
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
-import { getAppSetting } from "@/features/admin/settings-query";
-import { resolveFeedTab, capNewPostsCount } from "./rules";
+import {
+  capNewPostsCount,
+  computeRatchetedFeedSeenAt,
+  decodeFeedCursor,
+} from "./rules";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt, ne, or, sql } from "drizzle-orm";
@@ -408,7 +412,7 @@ export async function loadMoreFeedAction(
       };
     }
 
-    const { cursor, limit, feedTab: rawFeedTab, postType } = parseResult.data;
+    const { cursor, limit, postType } = parseResult.data;
     const session = await getCurrentUser();
     const isAuthenticated = Boolean(session?.user.id);
 
@@ -425,22 +429,21 @@ export async function loadMoreFeedAction(
       };
     }
 
-    // Check if following tab is enabled via app setting
-    const followingSetting = await getAppSetting<{ enabled: boolean }>(
-      "feed_following_tab_enabled",
-      { enabled: true }
-    );
-    const effectiveTab = resolveFeedTab({
-      requestedTab: rawFeedTab,
-      isAuthenticated,
-      followingTabEnabled: followingSetting.value.enabled,
-    });
+    // Strictly validate pagination cursor for authenticated users
+    if (isAuthenticated && cursor) {
+      const parsed = decodeFeedCursor(cursor);
+      if (!parsed) {
+        return {
+          success: false,
+          error: "Invalid pagination cursor.",
+        };
+      }
+    }
 
     const result = await getGlobalFeed({
       cursor: isAuthenticated ? cursor : undefined,
       limit,
       viewerId: session?.user.id || null,
-      feedTab: effectiveTab,
       postType,
     });
 
@@ -483,7 +486,7 @@ export async function getNewPostsCountAction(
       };
     }
 
-    const { feedTab, newestPostCreatedAt, newestPostId } = parseResult.data;
+    const { newestPostCreatedAt, newestPostId } = parseResult.data;
     const viewerId = session.user.id;
 
     // Visibility condition: exclude own posts, exclude blocked
@@ -505,28 +508,15 @@ export async function getNewPostsCountAction(
       )`
     );
 
-    let authorCondition = undefined;
-    if (feedTab === "following") {
-      authorCondition = sql`${schema.posts.userId} IN (
-        SELECT ${schema.follows.followingId} FROM ${schema.follows}
-        WHERE ${schema.follows.followerId} = ${viewerId} AND ${schema.follows.status} = 'accepted'
-      )`;
-    }
-
     // Strictly newer than (newestPostCreatedAt, newestPostId)
     const newerCondition = sql`(${schema.posts.createdAt}, ${schema.posts.id}) > (${newestPostCreatedAt}, ${newestPostId}::uuid)`;
-
-    const whereConditions = [visibilityCondition, newerCondition];
-    if (authorCondition) {
-      whereConditions.push(authorCondition);
-    }
 
     // Limit to 100 rows to cap at 99 efficiently without scanning the entire table
     const newerPosts = await db
       .select({ id: schema.posts.id })
       .from(schema.posts)
       .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
-      .where(and(...whereConditions))
+      .where(and(visibilityCondition, newerCondition))
       .limit(100);
 
     const count = capNewPostsCount(newerPosts.length);
@@ -540,6 +530,113 @@ export async function getNewPostsCountAction(
     return {
       success: false,
       error: "Failed to get new posts count.",
+    };
+  }
+}
+
+/**
+ * Server action to ratchet viewer's feed_seen_at timestamp forward when caught-up divider is viewed.
+ * Validates post visibility and ratchets forward up to now().
+ */
+export async function markFeedCaughtUpAction(
+  input: unknown
+): Promise<ActionResponse<{ feedSeenAt: string }>> {
+  try {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error,
+        code: guard.code,
+      };
+    }
+    const session = guard.user;
+
+    const parseResult = markFeedCaughtUpSchema.safeParse(input);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: "Invalid post ID format.",
+      };
+    }
+
+    const { newestShownPostId } = parseResult.data;
+    const viewerId = session.user.id;
+
+    // Look up target post and verify existence & visibility
+    const [targetPost] = await db
+      .select({
+        id: schema.posts.id,
+        userId: schema.posts.userId,
+        createdAt: schema.posts.createdAt,
+        isPrivate: schema.profiles.isPrivate,
+        isSuspended: schema.profiles.isSuspended,
+      })
+      .from(schema.posts)
+      .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+      .where(
+        and(
+          eq(schema.posts.id, newestShownPostId),
+          eq(schema.profiles.isSuspended, false)
+        )
+      )
+      .limit(1);
+
+    if (!targetPost) {
+      return {
+        success: false,
+        error: "Post not found or not visible.",
+      };
+    }
+
+    // If private, ensure viewer is accepted follower or author
+    if (targetPost.isPrivate && targetPost.userId !== viewerId) {
+      const [follow] = await db
+        .select({ id: schema.follows.id })
+        .from(schema.follows)
+        .where(
+          and(
+            eq(schema.follows.followerId, viewerId),
+            eq(schema.follows.followingId, targetPost.userId),
+            eq(schema.follows.status, "accepted")
+          )
+        )
+        .limit(1);
+
+      if (!follow) {
+        return {
+          success: false,
+          error: "Post not accessible to viewer.",
+        };
+      }
+    }
+
+    // Get viewer's current feed_seen_at
+    const [viewerProfile] = await db
+      .select({ feedSeenAt: schema.profiles.feedSeenAt })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.id, viewerId))
+      .limit(1);
+
+    const ratcheted = computeRatchetedFeedSeenAt(
+      viewerProfile?.feedSeenAt,
+      targetPost.createdAt
+    );
+
+    await db
+      .update(schema.profiles)
+      .set({ feedSeenAt: ratcheted })
+      .where(eq(schema.profiles.id, viewerId));
+
+    return {
+      success: true,
+      data: { feedSeenAt: ratcheted.toISOString() },
+    };
+  } catch (err) {
+    logger.error("markFeedCaughtUpAction error", err);
+    return {
+      success: false,
+      error: "Failed to mark feed caught up.",
     };
   }
 }
