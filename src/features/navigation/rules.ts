@@ -22,12 +22,14 @@ export interface NavLinkItem {
   isKanongramGroup?: boolean;
 }
 
-export interface KanongramSubLinkItem {
+export interface KanongramSectionItem {
   label: string;
-  tab: "community" | "chats" | "people" | "trailers" | "news";
+  tab: "community" | "chats" | "people" | "news" | "trailers";
   href: string;
   icon: LucideIcon;
 }
+
+export type KanongramSubLinkItem = KanongramSectionItem;
 
 export interface MobileTabItem {
   label: string;
@@ -41,6 +43,7 @@ export interface MobileTabItem {
  * Returns top-level desktop sidebar links according to authentication and role.
  * - Authenticated users see Overview, Browse, Collections, Kanongram, Library, (Admin if admin)
  * - Guests see Overview, Browse, Collections, Kanongram (Library and Admin are hidden)
+ * Kanongram is a plain single nav link (no dropdown accordion).
  */
 export function getSidebarNavLinks(
   isAuthenticated: boolean,
@@ -54,7 +57,6 @@ export function getSidebarNavLinks(
       label: "Kanongram",
       href: "/kanongram",
       icon: Rss,
-      isKanongramGroup: true,
     },
   ];
 
@@ -69,33 +71,34 @@ export function getSidebarNavLinks(
 }
 
 /**
- * Returns Kanongram sub-navigation links for desktop sidebar.
- * - Authenticated: Community, Chats, People, Trailers, News
- * - Guests: Community, Trailers, News (Chats and People are hidden)
+ * Returns Kanongram top-section strip links.
+ * Order: Kanongram, Chats, People, News, Trailers
+ * - Authenticated: Kanongram, Chats, People, News, Trailers
+ * - Guests: Kanongram, News, Trailers (Chats and People are hidden)
  */
-export function getKanongramSubLinks(
+export function getKanongramSectionLinks(
   isAuthenticated: boolean
-): KanongramSubLinkItem[] {
+): KanongramSectionItem[] {
   if (!isAuthenticated) {
     return [
-      { label: "Community", tab: "community", href: "/kanongram", icon: Rss },
-      {
-        label: "Trailers",
-        tab: "trailers",
-        href: "/kanongram?tab=trailers",
-        icon: Tv,
-      },
+      { label: "Kanongram", tab: "community", href: "/kanongram", icon: Rss },
       {
         label: "News",
         tab: "news",
         href: "/kanongram?tab=news",
         icon: Newspaper,
       },
+      {
+        label: "Trailers",
+        tab: "trailers",
+        href: "/kanongram?tab=trailers",
+        icon: Tv,
+      },
     ];
   }
 
   return [
-    { label: "Community", tab: "community", href: "/kanongram", icon: Rss },
+    { label: "Kanongram", tab: "community", href: "/kanongram", icon: Rss },
     {
       label: "Chats",
       tab: "chats",
@@ -109,19 +112,21 @@ export function getKanongramSubLinks(
       icon: Users,
     },
     {
-      label: "Trailers",
-      tab: "trailers",
-      href: "/kanongram?tab=trailers",
-      icon: Tv,
-    },
-    {
       label: "News",
       tab: "news",
       href: "/kanongram?tab=news",
       icon: Newspaper,
     },
+    {
+      label: "Trailers",
+      tab: "trailers",
+      href: "/kanongram?tab=trailers",
+      icon: Tv,
+    },
   ];
 }
+
+export const getKanongramSubLinks = getKanongramSectionLinks;
 
 /**
  * Returns bottom mobile tabs.

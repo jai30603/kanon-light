@@ -33,17 +33,17 @@ describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
     });
   });
 
-  describe("Kanongram Sub-Navigation", () => {
-    it("hides Chats and People for guests while preserving Community, Trailers, and News", () => {
+  describe("Kanongram Top Section Navigation", () => {
+    it("hides Chats and People for guests while preserving Community, News, and Trailers", () => {
       const subLinks = getKanongramSubLinks(false);
       const tabs = subLinks.map((s) => s.tab);
 
-      expect(tabs).toEqual(["community", "trailers", "news"]);
+      expect(tabs).toEqual(["community", "news", "trailers"]);
       expect(tabs).not.toContain("chats");
       expect(tabs).not.toContain("people");
     });
 
-    it("shows all 5 sub-sections for authenticated users", () => {
+    it("shows all 5 sections in strict order for authenticated users", () => {
       const subLinks = getKanongramSubLinks(true);
       const tabs = subLinks.map((s) => s.tab);
 
@@ -51,8 +51,8 @@ describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
         "community",
         "chats",
         "people",
-        "trailers",
         "news",
+        "trailers",
       ]);
     });
   });

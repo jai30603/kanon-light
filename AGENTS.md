@@ -19,8 +19,8 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 10. [Following, Collections, Text Posts & Public Timeline Architecture (Phase 6 / Stage 1)](#10-following-collections-text-posts--public-timeline-architecture-phase-6--stage-1)
 11. [In-App Notifications & Real-Time Delivery (Phase 7)](#11-in-app-notifications--real-time-delivery-phase-7)
 12. [Community & Hub Architecture (Kanongram & Trailers)](#12-community--hub-architecture-kanongram--trailers)
-    - [12.1 Kanongram Hub Architecture & Sticky Sidebar Navigation](#121-kanongram-hub-architecture--sticky-sidebar-navigation)
-    - [12.2 Trailers Browsing & "New Releases" Tracking (`trailer_first_seen_at`)](#122-trailers-browsing--new-releases-tracking-trailer_first_seen_at)
+    - [12.1 Kanongram Hub Architecture & Top Section Strip](#121-kanongram-hub-architecture--top-section-strip)
+    - [12.2 Canonical Trailers Surface & "New Releases" Tracking (`trailer_first_seen_at`)](#122-canonical-trailers-surface--new-releases-tracking-trailer_first_seen_at)
 13. [Content Security Policy (CSP) & Security Boundaries](#13-content-security-policy-csp--security-boundaries)
 14. [Database Migrations (0000–0024)](#14-database-migrations-00000024)
 15. [NOT-BUILDING-YET List (Strict Prohibition)](#15-not-building-yet-list-strict-prohibition)
@@ -361,18 +361,23 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **Collections (`collections`, `collection_items`)**: User-curated media lists with cover assignments, reordering, and privacy controls.
 - **Timeline Feed (`posts`)**: Aggregated activity feed supporting text posts, reviews, collection shares, verdict shares, and badges.
 
-### Feed Tabs & Ordering System (Instagram-style)
+### Feed Ordering Architecture (Instagram-Style Unseen-First)
 
-- **Two Top-Level Feed Tabs**: "Following" and "Discover" positioned above feed filter pills (`All`, `Posts`, `Reviews`, `Collections`).
-- **Following Tab**: Strictly displays posts authored by users the viewer follows with status `'accepted'`, unioned with the viewer's own posts, ordered strictly by `(created_at DESC, id DESC)`. Empty state guides user with _"Follow people to fill your feed"_ with quick links to Discover and People discovery.
-- **Discover Tab**: Pure newest-first ordering `(created_at DESC, id DESC)` with no tier across all visible public posts (and private where accepted follower).
-- **Default Tab Resolution**: Resolved server-side via `resolveFeedTab`: defaults to `following` if user has accepted follows & feature switch is enabled, otherwise `discover`. Guests always resolve to `discover`.
-- **Keyset Cursor Format**: Strict `tab|isoDate|uuid` format parsed via `decodeFeedCursor`. Cross-tab cursors or malformed/tampered timestamps/UUIDs are strictly rejected (return `null`).
+- **Single Instagram-Style Feed**: Replaces separate Following/Discover tabs with a unified timeline ordered by unseen content first for logged-in viewers.
+- **Two-Phase Ordering for Authenticated Viewers**:
+  - **Phase 1 (Unseen Posts)**: Posts authored by the viewer or accepted-followed users with `created_at > cutoff`, ordered by `(created_at DESC, id DESC)`. Single author set query using `user_id IN (SELECT following_id FROM follows WHERE follower_id = viewer AND status = 'accepted' UNION SELECT viewer)`.
+  - **Phase 0 (Historical & Discovery Posts)**: All other visible public posts (and private where viewer is accepted follower) excluding Phase 1 posts, ordered strictly by `(created_at DESC, id DESC)`.
+  - **Mid-Page Fill**: When Phase 1 runs out mid-page, remaining capacity is filled from Phase 0 in the same query response, marking the inline caught-up divider.
+  - **Cutoff Computation**: `cutoff = GREATEST(profiles.feed_seen_at, now() - feed_unseen_window_days)`. If `feed_seen_at` is null, window only.
+- **Four-Part Keyset Cursor**: Format `phase|isoDate|uuid|cutoffISO` encoded as base64. Strictly validated on server (phase 0/1, valid ISO dates, UUID, cutoff not future > 60s, cutoff not older than 90 days). Malformed or cross-session cursors return an error. Client dedupes by post id as an additional safety net.
+- **Caught-Up Divider**: Clean inline separator ("You're all caught up" / "You're all caught up on people you follow" if 0 unseen posts) rendered right after the last Phase 1 post. Rendered only when viewer follows at least one user or has own unseen posts. Never shown for guests.
+- **Automatic Feed Seen Ratchet (`markFeedCaughtUpAction`)**: Triggered via `IntersectionObserver` when the inline caught-up divider scrolls into view (once per page-1 session). Ratchets `profiles.feed_seen_at = GREATEST(feed_seen_at, post.createdAt)` capped at `now()`. Guarded by `requireActiveUser` and AST checked.
+- **New Posts Floating Pill**: Appears when window gains focus (`visibilitychange`), throttled to at most once per 60s via `getNewPostsCountAction`. Excludes viewer's own posts and caps at 99 (`99+ new posts`). Clicking smoothly scrolls to top and reloads the fresh feed.
 - **Server-Side Filter Pills**: Server-side filtering by `postType` (`all`, `text_post`, `review`, `collection`), each paginating cleanly with its own keyset cursor.
-- **Admin Kill Switch**: Allowlisted setting `feed_following_tab_enabled` (`{ enabled: boolean }`, default true) with dashboard toggle on `/admin`.
-- **"You're all caught up" Marker**: Displayed at the end of the Following feed when `!hasMore` and `postCount > 0`, featuring an "Explore Discover" shortcut.
-- **"New Posts" Floating Pill**: Appears when window gains focus (`visibilitychange`), throttled to at most once per 60s via `getNewPostsCountAction`. Excludes viewer's own posts and caps at 99 (`99+ new posts`). Clicking smoothly scrolls to top and reloads page 1.
-- **Guest Protection**: Guests are strictly confined to Discover, limited to `guest_feed_preview_count` (0-20, default 4), cannot paginate with cursors (ignored on server), and receive a lock card when additional posts exist.
+- **Admin Controls**:
+  - `feed_prioritize_following` (`{ enabled: boolean }`, default true): Global kill-switch; when false, reverts feed to pure newest-first for everyone.
+  - `feed_unseen_window_days` (integer 1-30, default 3): Number of days back to look for unseen followed posts.
+- **Guest Protection**: Guests are strictly confined to pure newest-first, limited to `guest_feed_preview_count` (0-20, default 4), cannot paginate with cursors (ignored on server), and receive a lock card when additional posts exist.
 
 ---
 
@@ -411,23 +416,31 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ## 12. Community & Hub Architecture (Kanongram & Trailers)
 
-### 12.1 Kanongram Hub Architecture & Sticky Sidebar Navigation
+### 12.1 Kanongram Hub Architecture & Top Section Strip
 
 - **Unified Hub Layout**: Kanongram serves as the centralized social and media discovery hub for Kanon Light.
-- **Desktop Sticky Sidebar**: On viewports `>= 1024px`, Kanongram renders a persistent left sidebar containing:
-  1. **Community (Default/Home)**: Global timeline activity (text updates, reviews, collections, verdict shares).
-  2. **Chats**: 1-on-1 direct messaging and mutual-follow group chats (Phase 10).
-  3. **People**: Member and critic profile discovery with debounced trigram search.
-  4. **Trailers**: Dedicated anime and manga PVs section with inline expand-in-place video playback.
-  5. **News**: Curated & approved anime/manga news feed with aggregated ANN dispatches and community submissions (Phase 13).
+- **Desktop Sidebar Navigation**: In the global desktop sidebar, Kanongram is a plain single link to `/kanongram` without an expandable accordion dropdown.
+- **Top Section Strip (`KanongramNavStrip`)**:
+  - Sticky at the top of the Kanongram main area across both desktop and mobile viewports.
+  - Strict Section Order:
+    1. **Kanongram** (`community`): Global timeline activity (text updates, reviews, collections, verdict shares).
+    2. **Chats** (`chats`): 1-on-1 direct messaging and mutual-follow group chats (Phase 10, authenticated only).
+    3. **People** (`people`): Member and critic profile discovery with debounced trigram search (authenticated only).
+    4. **News** (`news`): Curated & approved anime/manga news feed with aggregated ANN dispatches and community submissions (Phase 13).
+    5. **Trailers** (`trailers`): Dedicated anime and manga PVs section with inline expand-in-place video playback.
+  - **Responsive Formatting**:
+    - Desktop (`>= sm`): Icon + text label pill (`sm:px-4 sm:py-2`).
+    - Mobile (`< sm`): Ergonomic icon-only buttons with `min-h-[44px] min-w-[44px]` touch target, `aria-label`, tooltip discovery, and `focus-visible:ring-ring` focus indicators. Replaces legacy horizontal text pills.
+  - **Indicator Dots & Badges**:
+    - **Chats**: Displays a live unread indicator dot if `initialConversations.some(c => c.isUnread)` or numeric request badge if `initialRequests.length > 0` using data `KanongramClient` already holds.
+    - **Trailers**: Displays a new release indicator dot when `newReleases.length > 0`.
 - **Disambiguation on Groups (Club Groups vs Group Chats)**:
   - **Club Groups (Removed)**: The legacy Phase 9 club groups feature with standalone forums/pages (`groups` table) was completely removed in migration `0007_remove_club_groups.sql` in favor of universal Timeline Text Posts. There are no club groups or separate group page routes.
   - **Group Chats (Phase 10, Live)**: Multi-user direct message conversations (`conversations.type = 'group'`) gated strictly to mutual-follow relationships (all invited members must mutually follow the creator, up to 10 participants). They live entirely inside the **Chats** tab (`/kanongram?tab=chats`) via `ChatHub` and `NewChatDialog`.
-- **Mobile Responsive Pattern**: On viewports `< 1024px`, an ergonomic horizontal scrollable tab row displays all sections with clean touch targets without layout clutter.
 
-### 12.2 Trailers Browsing & "New Releases" Tracking (`trailer_first_seen_at`)
+### 12.2 Canonical Trailers Surface & "New Releases" Tracking (`trailer_first_seen_at`)
 
-- **Trailers Integration**: Trailers browsing is integrated directly inside Kanongram's sidebar navigation.
+- **Single Canonical Trailers Surface**: Trailers browsing lives canonically at `/kanongram?tab=trailers`. The legacy standalone `/trailers` route performs an immediate server-side HTTP redirect to `/kanongram?tab=trailers`, forwarding all query parameters (`type`, `cursor`, etc.).
 - **First-Seen Tracking Column (`trailer_first_seen_at`)**:
   - Nullable `timestamptz` column added in migration `drizzle/0009_trailer_first_seen.sql`.
   - **Honest Signal Definition**: Populated once when a title's official `trailer_youtube_id` is first recorded/discovered by the Kanon Light batch importer. Never overwritten on subsequent re-imports if already set.
@@ -732,7 +745,7 @@ Server-rendered social proof display surfacing likes and favorites from accounts
   - Desktop sidebar, mobile tab bar, and header hide personal destinations: Library, Chats, Settings, Notifications, Create/Post buttons, and People/User discovery.
   - Sidebar footer renders persistent "Log in" and "Sign up" buttons for guests.
   - Mobile bottom navigation displays Home, Browse, Kanongram, Collections, and Trailers (Library hidden for guests).
-  - Kanongram tabs: "Chats" and "People" tabs are completely hidden from guests on desktop and mobile. Server fallback redirects direct URL attempts (`/kanongram?tab=chats` or `?tab=people`) to `community`.
+  - Kanongram top section strip: "Chats" and "People" items are completely hidden from guests on desktop and mobile. Server fallback redirects direct URL attempts (`/kanongram?tab=chats` or `?tab=people`) to `community`.
   - Kanongram right rail: "Suggested People" card is hidden from guests. "Submit News" triggers the auth modal.
 - **Action Gating (`useRequireAuth`)**:
   - All interactive buttons (like/favorite reviews, posts, titles, collections; rating selector; library status; write review; comment/reply; share post; follow user; report) intercept clicks via `useRequireAuth` before firing server actions.

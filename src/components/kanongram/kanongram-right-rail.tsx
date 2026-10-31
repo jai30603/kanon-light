@@ -145,7 +145,7 @@ export function KanongramRightRail({
               </button>
             ) : (
               <Link
-                href="/trailers"
+                href="/kanongram?tab=trailers"
                 className="text-text-secondary hover:text-text flex items-center gap-1 font-mono text-[10px] transition-colors"
               >
                 <span>View all</span>

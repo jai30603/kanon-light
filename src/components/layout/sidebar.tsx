@@ -3,12 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Settings, ChevronDown, LogIn } from "lucide-react";
+import { Settings, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  getSidebarNavLinks,
-  getKanongramSubLinks,
-} from "@/features/navigation/rules";
+import { getSidebarNavLinks } from "@/features/navigation/rules";
 import { BrandLogo, BrandMark } from "@/components/ui/brand-logo";
 import {
   Tooltip,
@@ -25,24 +22,15 @@ export interface SidebarProps {
 
 function SidebarInner({
   currentUser,
-  currentTab,
 }: {
   currentUser?: SessionUser | UserProfile | null;
-  currentTab: string | null;
+  currentTab?: string | null;
 }) {
   const pathname = usePathname();
   const isAdmin = currentUser?.role === "admin";
   const isAuthenticated = Boolean(currentUser);
-  const isKanongram = pathname.startsWith("/kanongram");
-
-  const [userToggledOpen, setUserToggledOpen] = React.useState<boolean | null>(
-    null
-  );
-  // Default to open if on Kanongram or unless user manually collapsed
-  const isKanongramOpen = userToggledOpen !== null ? userToggledOpen : true;
 
   const navLinks = getSidebarNavLinks(isAuthenticated, isAdmin);
-  const kanongramSubLinks = getKanongramSubLinks(isAuthenticated);
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -69,12 +57,10 @@ function SidebarInner({
           <nav className="flex flex-col gap-1.5" aria-label="Main Navigation">
             {navLinks.map((link) => {
               const Icon = link.icon;
-              const isGroup = link.isKanongramGroup;
               const isActive = link.exact
                 ? pathname === link.href
                 : pathname.startsWith(link.href);
 
-              // 1. Regular link or collapsed tablet link
               const navItem = (
                 <Link
                   href={link.href}
@@ -84,7 +70,7 @@ function SidebarInner({
                     "md:h-10 md:w-10 md:justify-center md:rounded-full",
                     // Desktop full pill sizing
                     "lg:h-11 lg:w-full lg:justify-start lg:gap-3.5 lg:px-4",
-                    isActive && (!isGroup || !isKanongramOpen)
+                    isActive
                       ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                       : "text-text-secondary hover:bg-surface-2 hover:text-text font-medium"
                   )}
@@ -95,102 +81,19 @@ function SidebarInner({
                 </Link>
               );
 
-              if (!isGroup) {
-                return (
-                  <div key={link.href}>
-                    {/* Tablet Tooltip wrapper */}
-                    <div className="lg:hidden">
-                      <Tooltip>
-                        <TooltipTrigger asChild>{navItem}</TooltipTrigger>
-                        <TooltipContent side="right">
-                          <span>{link.label}</span>
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                    {/* Desktop Direct link */}
-                    <div className="hidden lg:block">{navItem}</div>
-                  </div>
-                );
-              }
-
-              // 2. Expandable Kanongram Group
               return (
-                <div key={link.href} className="flex flex-col">
-                  {/* Tablet Icon with Tooltip */}
+                <div key={link.href}>
+                  {/* Tablet Tooltip wrapper */}
                   <div className="lg:hidden">
                     <Tooltip>
                       <TooltipTrigger asChild>{navItem}</TooltipTrigger>
                       <TooltipContent side="right">
-                        <span>Kanongram</span>
+                        <span>{link.label}</span>
                       </TooltipContent>
                     </Tooltip>
                   </div>
-
-                  {/* Desktop Expandable Group Header */}
-                  <div className="hidden lg:block">
-                    <div
-                      className={cn(
-                        "focus-visible:ring-ring flex h-11 w-full items-center justify-between rounded-full px-4 transition-all select-none focus:outline-none focus-visible:ring-2",
-                        isActive && !isKanongramOpen
-                          ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                          : isActive
-                            ? "bg-surface-2 text-text font-semibold"
-                            : "text-text-secondary hover:bg-surface-2 hover:text-text font-medium"
-                      )}
-                    >
-                      <Link
-                        href="/kanongram"
-                        className="flex flex-1 items-center gap-3.5"
-                      >
-                        <Icon className="h-5 w-5 shrink-0" />
-                        <span className="text-sm">{link.label}</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setUserToggledOpen(!isKanongramOpen);
-                        }}
-                        className="text-muted hover:text-text p-1 transition-transform"
-                        aria-label="Toggle Kanongram navigation"
-                      >
-                        <ChevronDown
-                          className={cn(
-                            "h-4 w-4 transition-transform duration-200",
-                            isKanongramOpen ? "rotate-180" : "rotate-0"
-                          )}
-                        />
-                      </button>
-                    </div>
-
-                    {/* Sub-items (Community, Chats, Trailers, News) */}
-                    {isKanongramOpen && (
-                      <div className="border-border/70 mt-1.5 ml-4 flex flex-col gap-1 border-l pl-3">
-                        {kanongramSubLinks.map((sub) => {
-                          const SubIcon = sub.icon;
-                          const effectiveTab = currentTab || "community";
-                          const isSubActive =
-                            isKanongram && effectiveTab === sub.tab;
-
-                          return (
-                            <Link
-                              key={sub.tab}
-                              href={sub.href}
-                              className={cn(
-                                "flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs transition-colors",
-                                isSubActive
-                                  ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                                  : "text-text-secondary hover:bg-surface-2 hover:text-text font-medium"
-                              )}
-                            >
-                              <SubIcon className="h-3.5 w-3.5 shrink-0" />
-                              <span>{sub.label}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                  {/* Desktop Direct link */}
+                  <div className="hidden lg:block">{navItem}</div>
                 </div>
               );
             })}

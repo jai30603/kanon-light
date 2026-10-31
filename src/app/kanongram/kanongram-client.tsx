@@ -25,31 +25,23 @@ import { Title } from "@/lib/types";
 import { TrailersResult } from "@/features/catalog/queries";
 import { ConversationSummary } from "@/features/chats/queries";
 import {
-  Rss,
   MessageSquare,
   Loader2,
   ArrowRight,
   Users,
   Search,
   Lock,
-  MessageCircle,
   Plus,
-  Tv,
   Newspaper,
   CheckCircle2,
   ArrowUp,
 } from "lucide-react";
-import { motion } from "motion/react";
-import {
-  StaggerList,
-  PressableCard,
-  TabTransition,
-  usePrefersReducedMotion,
-} from "@/components/motion";
+import { StaggerList, PressableCard, TabTransition } from "@/components/motion";
 import { cn, formatCompactCount } from "@/lib/utils";
 import { NewsCard } from "@/components/news/news-card";
 import { SubmitNewsDialog } from "@/components/news/submit-news-dialog";
 import { KanongramRightRail } from "@/components/kanongram/kanongram-right-rail";
+import { KanongramNavStrip } from "@/components/kanongram/kanongram-nav-strip";
 import type { SuggestedProfile } from "@/features/follows/queries";
 import type { NewsItemDTO, ListNewsResult } from "@/features/news/queries";
 import { useRequireAuth } from "@/hooks/use-require-auth";
@@ -119,7 +111,6 @@ export function KanongramClient({
 }: KanongramClientProps) {
   const { toast } = useToast();
   const { requireAuth } = useRequireAuth();
-  const prefersReduced = usePrefersReducedMotion();
   const [activeTab, setActiveTab] = React.useState<TabType>(
     initialTab === "news" ||
       initialTab === "people" ||
@@ -528,184 +519,18 @@ export function KanongramClient({
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-      {/* MOBILE TOP NAVIGATION ROW (< lg) */}
-      <div className="border-border bg-surface block rounded-[var(--radius-card)] border p-2 shadow-xs lg:hidden">
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          {/* Community */}
-          <button
-            type="button"
-            onClick={() => handleTabChange("community")}
-            className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
-              activeTab === "community"
-                ? "text-text font-bold"
-                : "text-muted hover:text-text hover:bg-surface-2/50"
-            )}
-          >
-            {activeTab === "community" && (
-              <motion.div
-                layoutId={
-                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
-                }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
-                transition={{ type: "spring", stiffness: 450, damping: 32 }}
-              />
-            )}
-            <motion.div
-              whileTap={{ scale: 0.82, rotate: -6 }}
-              whileHover={{ scale: 1.15 }}
-              transition={{ type: "spring", stiffness: 500, damping: 15 }}
-              className="relative z-10 shrink-0"
-            >
-              <Rss className="text-accent-fg h-3.5 w-3.5" />
-            </motion.div>
-            <span className="relative z-10">Community</span>
-          </button>
-
-          {/* News */}
-          <button
-            type="button"
-            onClick={() => handleTabChange("news")}
-            className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
-              activeTab === "news"
-                ? "text-text font-bold"
-                : "text-muted hover:text-text hover:bg-surface-2/50"
-            )}
-          >
-            {activeTab === "news" && (
-              <motion.div
-                layoutId={
-                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
-                }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
-                transition={{ type: "spring", stiffness: 450, damping: 32 }}
-              />
-            )}
-            <motion.div
-              whileTap={{ scale: 0.82, rotate: -6 }}
-              whileHover={{ scale: 1.15 }}
-              transition={{ type: "spring", stiffness: 500, damping: 15 }}
-              className="relative z-10 shrink-0"
-            >
-              <Newspaper className="text-accent-fg h-3.5 w-3.5" />
-            </motion.div>
-            <span className="relative z-10">News</span>
-          </button>
-
-          {/* People (Authenticated only) */}
-          {currentUserId && (
-            <button
-              type="button"
-              onClick={() => handleTabChange("people")}
-              className={cn(
-                "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
-                activeTab === "people"
-                  ? "text-text font-bold"
-                  : "text-muted hover:text-text hover:bg-surface-2/50"
-              )}
-            >
-              {activeTab === "people" && (
-                <motion.div
-                  layoutId={
-                    prefersReduced ? undefined : "kanongram-mobile-active-pill"
-                  }
-                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
-                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                />
-              )}
-              <motion.div
-                whileTap={{ scale: 0.82, rotate: -6 }}
-                whileHover={{ scale: 1.15 }}
-                transition={{ type: "spring", stiffness: 500, damping: 15 }}
-                className="relative z-10 shrink-0"
-              >
-                <Users className="h-3.5 w-3.5" />
-              </motion.div>
-              <span className="relative z-10">People</span>
-            </button>
-          )}
-
-          {/* Trailers */}
-          <button
-            type="button"
-            onClick={() => handleTabChange("trailers")}
-            className={cn(
-              "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
-              activeTab === "trailers"
-                ? "text-text font-bold"
-                : "text-muted hover:text-text hover:bg-surface-2/50"
-            )}
-          >
-            {activeTab === "trailers" && (
-              <motion.div
-                layoutId={
-                  prefersReduced ? undefined : "kanongram-mobile-active-pill"
-                }
-                className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
-                transition={{ type: "spring", stiffness: 450, damping: 32 }}
-              />
-            )}
-            <motion.div
-              whileTap={{ scale: 0.82, rotate: -6 }}
-              whileHover={{ scale: 1.15 }}
-              transition={{ type: "spring", stiffness: 500, damping: 15 }}
-              className="relative z-10 shrink-0"
-            >
-              <Tv className="text-accent-fg h-3.5 w-3.5" />
-            </motion.div>
-            <span className="relative z-10">Trailers</span>
-            {newReleases && newReleases.length > 0 && (
-              <span className="bg-primary relative z-10 h-1.5 w-1.5 rounded-full" />
-            )}
-          </button>
-
-          {/* Chats (Authenticated only) */}
-          {currentUserId && (
-            <button
-              type="button"
-              onClick={() => handleTabChange("chats")}
-              className={cn(
-                "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 select-none",
-                activeTab === "chats"
-                  ? "text-text font-bold"
-                  : "text-muted hover:text-text hover:bg-surface-2/50"
-              )}
-            >
-              {activeTab === "chats" && (
-                <motion.div
-                  layoutId={
-                    prefersReduced ? undefined : "kanongram-mobile-active-pill"
-                  }
-                  className="border-border bg-surface-2 absolute inset-0 -z-0 rounded-full border shadow-xs"
-                  transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                />
-              )}
-              <motion.div
-                whileTap={{ scale: 0.82, rotate: -6 }}
-                whileHover={{ scale: 1.15 }}
-                transition={{ type: "spring", stiffness: 500, damping: 15 }}
-                className="relative z-10 shrink-0"
-              >
-                <MessageCircle className="text-accent-fg h-3.5 w-3.5" />
-              </motion.div>
-              <span className="relative z-10">Chats</span>
-              {initialRequests.length > 0 ? (
-                <span className="border-accent-fg/40 bg-accent-soft text-accent-fg py-0.2 relative z-10 rounded-full px-1.5 font-mono text-[8px] font-bold">
-                  {initialRequests.length}
-                </span>
-              ) : (
-                initialConversations.some((c) => c.isUnread) && (
-                  <span className="bg-primary relative z-10 h-1.5 w-1.5 rounded-full" />
-                )
-              )}
-            </button>
-          )}
-        </div>
-      </div>
-
       {/* 3. MAIN CONTENT AREA */}
       <main className="min-w-0 flex-1 space-y-6">
+        {/* TOP SECTION STRIP: Kanongram, Chats, People, News, Trailers */}
+        <KanongramNavStrip
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          isAuthenticated={Boolean(currentUserId)}
+          hasUnreadChats={initialConversations.some((c) => c.isUnread)}
+          unreadChatsCount={initialRequests.length}
+          hasNewTrailers={Boolean(newReleases && newReleases.length > 0)}
+        />
+
         <TabTransition tabKey={activeTab}>
           {/* VIEW: 1. COMMUNITY FEED TAB */}
           {activeTab === "community" && (
