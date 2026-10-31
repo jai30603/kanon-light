@@ -270,7 +270,81 @@ export function CommentCard({
     );
   }
 
-  // 2. Blocked User Placeholder
+  // 2. Suspended User Placeholder (shown when top-level comment has replies)
+  if (comment.isSuspended) {
+    return (
+      <div
+        id={`comment-${comment.id}`}
+        className={cn(
+          "border-border/60 bg-surface/50 rounded-xl border p-3 text-xs transition-colors",
+          highlightId === comment.id && "ring-accent-fg/70 rounded-xl ring-2"
+        )}
+      >
+        <div className="text-muted/80 flex items-center gap-2 italic">
+          <span>Comment from a suspended user</span>
+        </div>
+
+        {/* Existing replies are still expandable */}
+        {comment.replyCount > 0 && (
+          <div className="mt-2.5">
+            <button
+              type="button"
+              onClick={toggleRepliesThread}
+              className="text-accent-fg focus-visible:ring-ring flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            >
+              {isLoadingReplies ? (
+                <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />
+              ) : showReplies ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {showReplies
+                  ? "Hide replies"
+                  : `View ${comment.replyCount} ${comment.replyCount === 1 ? "reply" : "replies"}`}
+              </span>
+            </button>
+
+            {showReplies && (
+              <div className="border-border/60 mt-2 space-y-2 border-l pl-3 sm:pl-4">
+                {replies.map((reply) => (
+                  <ReplyItemView
+                    key={reply.id}
+                    reply={reply}
+                    currentUser={currentUser}
+                    isTargetOwner={Boolean(isTargetOwner)}
+                    isAdmin={Boolean(isAdmin)}
+                    isHighlighted={highlightId === reply.id}
+                    isDeleting={replyDeleteTarget === reply.id}
+                    onDelete={() => handleDeleteReply(reply.id)}
+                    onReply={(r) => handleReplyTo(r)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {replyingTo && (
+          <ReplyComposer
+            parentId={comment.id}
+            replyToUsername={replyingTo.username}
+            replyText={replyText}
+            setReplyText={setReplyText}
+            replySpoilers={replySpoilers}
+            setReplySpoilers={setReplySpoilers}
+            isSubmittingReply={isSubmittingReply}
+            replyError={replyError}
+            onCancel={() => setReplyingTo(null)}
+            onSubmit={handleCreateReply}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // 3. Blocked User Placeholder
   if (comment.isBlocked) {
     return (
       <div
@@ -282,7 +356,7 @@ export function CommentCard({
     );
   }
 
-  // 3. Active Comment Presentation
+  // 4. Active Comment Presentation
   return (
     <div
       id={`comment-${comment.id}`}
@@ -295,18 +369,26 @@ export function CommentCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <UserAvatar
-            username={comment.author.username}
+            username={comment.author.username || "user"}
             avatarColor={comment.author.avatarColor}
             size="sm"
           />
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-heading text-text text-xs font-bold">
-                {comment.author.displayName || comment.author.username}
-              </span>
-              <span className="text-muted text-[11px]">
-                @{comment.author.username}
-              </span>
+              {comment.author.username ? (
+                <>
+                  <span className="font-heading text-text text-xs font-bold">
+                    {comment.author.displayName || comment.author.username}
+                  </span>
+                  <span className="text-muted text-[11px]">
+                    @{comment.author.username}
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted text-xs font-medium">
+                  Suspended user
+                </span>
+              )}
             </div>
             <span className="text-muted block text-[10px]">
               {formatCommentRelativeTime(comment.createdAt)}

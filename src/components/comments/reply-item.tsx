@@ -50,6 +50,17 @@ export function ReplyItemView({
     );
   }
 
+  if (reply.isSuspended) {
+    return (
+      <div
+        id={`comment-${reply.id}`}
+        className="border-border/40 bg-surface/30 text-muted rounded-lg border p-2 text-xs italic"
+      >
+        <span>Comment from a suspended user</span>
+      </div>
+    );
+  }
+
   return (
     <div
       id={`comment-${reply.id}`}
@@ -62,18 +73,26 @@ export function ReplyItemView({
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <UserAvatar
-            username={reply.author.username}
+            username={reply.author.username || "user"}
             avatarColor={reply.author.avatarColor}
             size="sm"
           />
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-heading text-text text-xs font-bold">
-                {reply.author.displayName || reply.author.username}
-              </span>
-              <span className="text-muted text-[10px]">
-                @{reply.author.username}
-              </span>
+              {reply.author.username ? (
+                <>
+                  <span className="font-heading text-text text-xs font-bold">
+                    {reply.author.displayName || reply.author.username}
+                  </span>
+                  <span className="text-muted text-[10px]">
+                    @{reply.author.username}
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted text-xs font-medium">
+                  Suspended user
+                </span>
+              )}
             </div>
             <span className="text-muted block text-[10px]">
               {formatCommentRelativeTime(reply.createdAt)}

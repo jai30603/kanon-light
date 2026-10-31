@@ -124,6 +124,7 @@ export interface ResolveCommentNotificationParams {
   repliedCommentAuthorId?: string | null;
   targetOwnerId: string | null;
   isRecipientBlocked: boolean;
+  isRecipientSuspended?: boolean;
 }
 
 export interface CommentNotificationResolution {
@@ -138,11 +139,15 @@ export interface CommentNotificationResolution {
  * - The top-level author is not additionally notified unless they are the replied-to author.
  * - Top-level comment notifies review/collection owner.
  * - Self-notifications are strictly suppressed.
- * - Blocked relationships are suppressed.
+ * - Blocked or suspended relationships are suppressed.
  */
 export function resolveCommentNotificationRecipient(
   params: ResolveCommentNotificationParams
 ): CommentNotificationResolution {
+  if (params.isRecipientSuspended) {
+    return { shouldNotify: false, recipientId: null, type: null };
+  }
+
   const isReply = Boolean(
     params.parentId ||
     params.parentCommentAuthorId ||
@@ -208,13 +213,14 @@ export function resolveReplyTarget(
 
 /**
  * Resolves the display @username for reply tags:
- * Hides tag if the tagged user has a block relationship with the viewer or profile is gone.
+ * Hides tag if the tagged user has a block relationship with the viewer, profile is gone, or user is suspended.
  */
 export function resolveReplyToUsername(params: {
   username?: string | null;
   isBlocked: boolean;
+  isSuspended?: boolean;
 }): string | null {
-  if (params.isBlocked || !params.username) {
+  if (params.isBlocked || params.isSuspended || !params.username) {
     return null;
   }
   return params.username;
@@ -236,8 +242,8 @@ export interface MaskedCommentAuthor {
 
 /**
  * Masks comment author metadata according to privacy and tombstone rules:
- * - When deleted, returns a blank author (id preserved, empty username & displayName, neutral avatar).
- *   The UI will never receive or display who authored a deleted comment.
+ * - When deleted or suspended, returns a blank author (empty id, username & displayName, neutral avatar).
+ *   The UI will display "Suspended user" without linking.
  * - When author is blocked by viewer, displays "blocked_user" placeholder.
  * - Otherwise, returns the real author details.
  */
@@ -245,8 +251,9 @@ export function maskCommentAuthor(params: {
   author: RawCommentAuthor;
   isDeleted: boolean;
   isBlocked: boolean;
+  isSuspended?: boolean;
 }): MaskedCommentAuthor {
-  if (params.isDeleted) {
+  if (params.isDeleted || params.isSuspended) {
     return {
       id: "",
       username: "",

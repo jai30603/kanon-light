@@ -238,12 +238,26 @@ export async function createCommentAction(
     }
 
     // 9. In-App Notification (Top-level notifies target owner, reply notifies replied-to author)
+    let isRecipientSuspended = false;
+    const targetRecipientId = effectiveParentId
+      ? repliedCommentAuthorId
+      : targetAuth.targetOwnerId;
+    if (targetRecipientId) {
+      const [recipientProfile] = await db
+        .select({ isSuspended: schema.profiles.isSuspended })
+        .from(schema.profiles)
+        .where(eq(schema.profiles.id, targetRecipientId))
+        .limit(1);
+      isRecipientSuspended = Boolean(recipientProfile?.isSuspended);
+    }
+
     const notif = resolveCommentNotificationRecipient({
       actorId: session.user.id,
       parentId: effectiveParentId,
       repliedCommentAuthorId,
       targetOwnerId: targetAuth.targetOwnerId,
       isRecipientBlocked: false, // blocks already verified
+      isRecipientSuspended,
     });
 
     if (notif.shouldNotify && notif.recipientId && notif.type) {

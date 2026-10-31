@@ -431,6 +431,20 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
       expect(masked.avatarColor).toBe("text-muted");
     });
 
+    it("masks suspended authors with empty id, username, displayName (no invented username) and neutral avatar", () => {
+      const masked = maskCommentAuthor({
+        author: realAuthor,
+        isDeleted: false,
+        isBlocked: false,
+        isSuspended: true,
+      });
+
+      expect(masked.id).toBe("");
+      expect(masked.username).toBe("");
+      expect(masked.displayName).toBe("");
+      expect(masked.avatarColor).toBe("text-muted");
+    });
+
     it("masks blocked comments with blocked_user placeholder", () => {
       const masked = maskCommentAuthor({
         author: realAuthor,
@@ -527,6 +541,15 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
       });
       expect(username).toBe("frieren");
     });
+
+    it("returns null if tagged user is suspended", () => {
+      const username = resolveReplyToUsername({
+        username: "suspended_person",
+        isBlocked: false,
+        isSuspended: true,
+      });
+      expect(username).toBeNull();
+    });
   });
 
   describe("resolveCommentNotificationRecipient (Production Rule)", () => {
@@ -604,6 +627,20 @@ describe("Comments Task: Production Rules, Schemas & Moderation", () => {
         parentCommentAuthorId: "bob",
         targetOwnerId: "alice",
         isRecipientBlocked: true,
+      });
+      expect(res.shouldNotify).toBe(false);
+      expect(res.recipientId).toBeNull();
+    });
+
+    it("suppresses notification when recipient is suspended", () => {
+      const res = resolveCommentNotificationRecipient({
+        actorId: "david",
+        parentId: "top-1",
+        repliedCommentAuthorId: "charlie",
+        parentCommentAuthorId: "bob",
+        targetOwnerId: "alice",
+        isRecipientBlocked: false,
+        isRecipientSuspended: true,
       });
       expect(res.shouldNotify).toBe(false);
       expect(res.recipientId).toBeNull();

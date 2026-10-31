@@ -26,6 +26,7 @@ export interface CommentItem {
   deletedAt: Date | null;
   isDeleted: boolean;
   isBlocked: boolean;
+  isSuspended?: boolean;
   replyCount: number;
   createdAt: Date;
   updatedAt: Date;
@@ -325,6 +326,7 @@ export async function getCommentsQuery(options: {
       authorUsername: schema.profiles.username,
       authorDisplayName: schema.profiles.displayName,
       authorAvatarColor: schema.profiles.avatarColor,
+      authorIsSuspended: schema.profiles.isSuspended,
     })
     .from(schema.comments)
     .innerJoin(
@@ -400,11 +402,12 @@ export async function getCommentsQuery(options: {
     }
   }
 
-  // 4. Map & filter items adhering to tombstone and block masking rules
+  // 4. Map & filter items adhering to tombstone, suspension and block masking rules
   const items: CommentItem[] = [];
   for (const r of pageRows) {
     const replyCount = replyCountMap.get(r.id) || 0;
     const isBlocked = blockedUserIds.has(r.authorId);
+    const isSuspended = Boolean(r.authorIsSuspended);
     const isDeleted = Boolean(r.deletedAt);
 
     // If author is blocked and there are NO replies, hide the comment completely
@@ -412,9 +415,16 @@ export async function getCommentsQuery(options: {
       continue;
     }
 
+    // If author is suspended and there are NO replies, hide the comment completely
+    if (isSuspended && replyCount === 0) {
+      continue;
+    }
+
     let displayBody = r.body;
     if (isDeleted) {
       displayBody = "Comment deleted";
+    } else if (isSuspended) {
+      displayBody = "Comment from a suspended user";
     } else if (isBlocked) {
       displayBody = "Comment from a blocked user";
     }
@@ -432,15 +442,18 @@ export async function getCommentsQuery(options: {
         },
         isDeleted,
         isBlocked,
+        isSuspended,
       }),
       parentId: r.parentId,
       replyToUserId: null,
       replyToUsername: null,
       body: displayBody,
-      containsSpoilers: isDeleted || isBlocked ? false : r.containsSpoilers,
+      containsSpoilers:
+        isDeleted || isBlocked || isSuspended ? false : r.containsSpoilers,
       deletedAt: r.deletedAt,
       isDeleted,
       isBlocked,
+      isSuspended,
       replyCount,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
@@ -521,7 +534,9 @@ export async function getRepliesQuery(options: {
       authorUsername: schema.profiles.username,
       authorDisplayName: schema.profiles.displayName,
       authorAvatarColor: schema.profiles.avatarColor,
+      authorIsSuspended: schema.profiles.isSuspended,
       replyToUsername: replyToProfiles.username,
+      replyToIsSuspended: replyToProfiles.isSuspended,
     })
     .from(schema.comments)
     .innerJoin(
@@ -579,6 +594,12 @@ export async function getRepliesQuery(options: {
 
   const replies: CommentItem[] = [];
   for (const r of pageRows) {
+    const isSuspended = Boolean(r.authorIsSuspended);
+    // Replies have 0 replies, so a suspended author's reply is omitted
+    if (isSuspended) {
+      continue;
+    }
+
     const isBlocked = blockedUserIds.has(r.authorId);
     const isReplyToBlocked = r.replyToUserId
       ? blockedUserIds.has(r.replyToUserId)
@@ -598,18 +619,21 @@ export async function getRepliesQuery(options: {
         },
         isDeleted,
         isBlocked,
+        isSuspended: false,
       }),
       parentId: r.parentId,
       replyToUserId: r.replyToUserId,
       replyToUsername: resolveReplyToUsername({
         username: r.replyToUsername,
         isBlocked: isReplyToBlocked,
+        isSuspended: Boolean(r.replyToIsSuspended),
       }),
       body: isDeleted ? "Comment deleted" : r.body,
       containsSpoilers: isDeleted ? false : r.containsSpoilers,
       deletedAt: r.deletedAt,
       isDeleted,
       isBlocked,
+      isSuspended: false,
       replyCount: 0,
       createdAt: r.createdAt,
       updatedAt: r.updatedAt,
