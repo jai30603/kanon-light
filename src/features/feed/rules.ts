@@ -160,27 +160,29 @@ export interface DecodedFeedCursor {
   date: Date;
   id: string;
   cutoff: Date;
+  isTop?: boolean;
 }
 
 /**
- * Encodes keyset cursor for feed: phase|isoDate|uuid|cutoffISO
+ * Encodes keyset cursor for feed: phase|isoDateOrTop|uuid|cutoffISO
  */
 export function encodeFeedCursor(
   phase: FeedPhase,
-  date: Date,
+  date: Date | "top",
   id: string,
   cutoff: Date
 ): string {
+  const dateStr = date === "top" ? "top" : date.toISOString();
   return Buffer.from(
-    `${phase}|${date.toISOString()}|${id}|${cutoff.toISOString()}`
+    `${phase}|${dateStr}|${id}|${cutoff.toISOString()}`
   ).toString("base64");
 }
 
 /**
  * Strictly parses and validates feed cursor:
- * - format: phase|createdAtISO|uuid|cutoffISO
+ * - format: phase|createdAtISOOrTop|uuid|cutoffISO
  * - phase must be 0 or 1
- * - createdAt must be valid ISO string
+ * - createdAt must be "top" (valid only for phase 0) or valid ISO string
  * - id must be valid UUID
  * - cutoff must be valid ISO string
  * - cutoff not in future (> 60s)
@@ -202,8 +204,18 @@ export function decodeFeedCursor(
 
     if (!UUID_REGEX.test(id)) return null;
 
-    const date = new Date(isoStr);
-    if (isNaN(date.getTime()) || date.toISOString() !== isoStr) return null;
+    let date: Date;
+    let isTop = false;
+
+    if (isoStr === "top") {
+      // "top" marker is strictly reserved for Phase 0
+      if (phase !== 0) return null;
+      isTop = true;
+      date = new Date(0);
+    } else {
+      date = new Date(isoStr);
+      if (isNaN(date.getTime()) || date.toISOString() !== isoStr) return null;
+    }
 
     const cutoff = new Date(cutoffStr);
     if (isNaN(cutoff.getTime()) || cutoff.toISOString() !== cutoffStr)
@@ -220,6 +232,7 @@ export function decodeFeedCursor(
       date,
       id,
       cutoff,
+      ...(isTop ? { isTop: true } : {}),
     };
   } catch {
     return null;

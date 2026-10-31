@@ -836,6 +836,19 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(decodedPhase0).not.toBeNull();
       expect(decodedPhase0?.phase).toBe(0);
 
+      // 2b. Valid Phase 0 explicit "top" cursor
+      const phase0TopCursor = encodeFeedCursor(0, "top", id, cutoff);
+      const decodedTop = decodeFeedCursor(phase0TopCursor);
+      expect(decodedTop).not.toBeNull();
+      expect(decodedTop?.phase).toBe(0);
+      expect(decodedTop?.isTop).toBe(true);
+
+      // 2c. Invalid Phase 1 with "top" marker (strictly rejected)
+      const invalidPhase1Top = Buffer.from(
+        `1|top|${id}|${cutoff.toISOString()}`
+      ).toString("base64");
+      expect(decodeFeedCursor(invalidPhase1Top)).toBeNull();
+
       // 3. Malformed base64
       expect(decodeFeedCursor("not-base-64@@!!")).toBeNull();
 
@@ -1116,8 +1129,8 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
                 p0.length > 0
                   ? encodeFeedCursor(
                       0,
-                      new Date("2099-01-01T00:00:00.000Z"),
-                      "ffffffff-ffff-ffff-ffff-ffffffffffff",
+                      "top",
+                      "00000000-0000-0000-0000-000000000000",
                       cutoff
                     )
                   : null,
@@ -1129,7 +1142,7 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
             .filter((p) => !isPhase1(p))
             .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime());
 
-          if (decoded && decoded.date.getFullYear() < 2099) {
+          if (decoded && !decoded.isTop) {
             p0 = p0.filter(
               (p) =>
                 p.createdAt < decoded.date ||
@@ -1170,6 +1183,7 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
 
       const decodedLimit2Cursor = decodeFeedCursor(page1Limit2.nextCursor);
       expect(decodedLimit2Cursor?.phase).toBe(0);
+      expect(decodedLimit2Cursor?.isTop).toBe(true);
 
       const page2Limit2 = fetchPage({
         cursor: page1Limit2.nextCursor,

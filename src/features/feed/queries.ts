@@ -205,9 +205,13 @@ export async function getGlobalFeed(options: {
   // Build visibility condition
   let visibilityCondition;
   if (!viewerId) {
-    visibilityCondition = eq(schema.profiles.isPrivate, false);
+    visibilityCondition = and(
+      eq(schema.profiles.isSuspended, false),
+      eq(schema.profiles.isPrivate, false)
+    );
   } else {
     visibilityCondition = and(
+      eq(schema.profiles.isSuspended, false),
       or(
         eq(schema.profiles.isPrivate, false),
         eq(schema.posts.userId, viewerId),
@@ -481,8 +485,8 @@ export async function getGlobalFeed(options: {
           hasMore = true;
           nextCursor = encodeFeedCursor(
             0,
-            new Date("2099-01-01T00:00:00.000Z"),
-            "ffffffff-ffff-ffff-ffff-ffffffffffff",
+            "top",
+            "00000000-0000-0000-0000-000000000000",
             cutoff
           );
         } else {
@@ -509,7 +513,7 @@ export async function getGlobalFeed(options: {
       )`,
     ];
     if (postTypeCondition) phase0Conds.push(postTypeCondition);
-    if (cursorData && cursorData.date.getFullYear() < 2099) {
+    if (cursorData && !cursorData.isTop) {
       phase0Conds.push(
         sql`(${schema.posts.createdAt}, ${schema.posts.id}) < (${cursorData.date.toISOString()}, ${cursorData.id}::uuid)`
       );
