@@ -707,7 +707,7 @@ Server-rendered social proof display surfacing likes and favorites from accounts
 
 - **Storage & Actions**:
   - **Title Favorites (`title_favorites`)**: Composite PK `(user_id, title_id)` tracking user favorites. Toggled via `toggleTitleFavoriteAction` with auth and suspension verification.
-  - **Collection Likes (`collection_likes`)**: Composite PK `(user_id, collection_id)` tracking collection likes. Toggled via `toggleCollectionLikeAction` with auth, suspension, and collection visibility checks. Atomically maintains `collections.like_count` in a single transaction via SQL expressions (`GREATEST(0, like_count - 1)` / `like_count + 1`) decremented only when rows are deleted.
+  - **Collection Likes (`collection_likes`)**: Composite PK `(user_id, collection_id)` tracking collection likes. Toggled via `toggleCollectionLikeAction` with auth, suspension, and collection visibility checks. Maintained via database trigger `collection_like_count_trigger` (`handle_collection_like_count()` on INSERT or DELETE, drafted in migration `drizzle/0027_collection_likes_trigger.sql`) which recomputes `collections.like_count` from `SELECT count(*) FROM collection_likes`, guaranteeing accurate decrements even when accounts are cascade-deleted.
   - **Collection Like Notifications**: Generates a `collection_like` notification to the collection owner with deduplication on `(recipient_id, actor_id, collection_id)`. Suppressed if self-like or if either user has blocked the other.
 - **Privacy Controls**:
   - `profiles.share_likes_with_followers`: Boolean column (default `true`) allowing users to opt out of broadcasting their likes and favorites to followers. Toggleable in `/settings` under the Privacy tab.

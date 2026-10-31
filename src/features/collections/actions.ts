@@ -4,7 +4,6 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { calculateNextLikeCount } from "./rules";
 import {
   createCollectionSchema,
   updateCollectionSchema,
@@ -757,38 +756,19 @@ export async function toggleCollectionLikeAction(
         )
         .limit(1);
 
+      let liked: boolean;
+      let didChange = false;
       if (existing) {
-        // Atomic unlike: delete like row with returning, decrement collection likeCount only when a row was actually deleted
+        // Atomic unlike: delete like row (collection_like_count_trigger maintains like_count)
         const deleted = await tx
           .delete(schema.collectionLikes)
           .where(eq(schema.collectionLikes.id, existing.id))
           .returning({ id: schema.collectionLikes.id });
 
-        let count: number;
-        if (deleted.length > 0) {
-          const [updated] = await tx
-            .update(schema.collections)
-            .set({
-              likeCount: sql`GREATEST(0, ${schema.collections.likeCount} - 1)`,
-              updatedAt: new Date(),
-            })
-            .where(eq(schema.collections.id, collectionId))
-            .returning({ likeCount: schema.collections.likeCount });
-
-          count =
-            updated?.likeCount ??
-            calculateNextLikeCount(
-              collection.likeCount ?? 1,
-              "unlike",
-              deleted.length
-            );
-        } else {
-          count = collection.likeCount ?? 0;
-        }
-
-        return { liked: false, likeCount: count, shouldNotify: false };
+        liked = false;
+        didChange = deleted.length > 0;
       } else {
-        // Atomic like: insert like row, increment collection likeCount
+        // Atomic like: insert like row (collection_like_count_trigger maintains like_count)
         const [inserted] = await tx
           .insert(schema.collectionLikes)
           .values({
@@ -798,32 +778,24 @@ export async function toggleCollectionLikeAction(
           .onConflictDoNothing()
           .returning({ id: schema.collectionLikes.id });
 
-        let count: number;
-        if (inserted) {
-          const [updated] = await tx
-            .update(schema.collections)
-            .set({
-              likeCount: sql`${schema.collections.likeCount} + 1`,
-              updatedAt: new Date(),
-            })
-            .where(eq(schema.collections.id, collectionId))
-            .returning({ likeCount: schema.collections.likeCount });
-
-          count =
-            updated?.likeCount ??
-            calculateNextLikeCount(collection.likeCount ?? 0, "like");
-        } else {
-          count = collection.likeCount ?? 0;
-        }
-
-        return {
-          liked: true,
-          likeCount: count,
-          shouldNotify: Boolean(
-            inserted && collection.userId !== session.user.id
-          ),
-        };
+        liked = true;
+        didChange = Boolean(inserted);
       }
+
+      // Query refreshed likeCount (maintained by trigger)
+      const [refreshedCollection] = await tx
+        .select({ likeCount: schema.collections.likeCount })
+        .from(schema.collections)
+        .where(eq(schema.collections.id, collectionId))
+        .limit(1);
+
+      return {
+        liked,
+        likeCount: refreshedCollection?.likeCount ?? 0,
+        shouldNotify: Boolean(
+          liked && didChange && collection.userId !== session.user.id
+        ),
+      };
     });
 
     // Notify collection owner if not self and not blocked (outside tx so notif errors don't roll back like)
