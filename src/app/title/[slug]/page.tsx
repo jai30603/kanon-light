@@ -26,27 +26,74 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { SessionUser } from "@/lib/types";
 import { TitleClientView } from "./title-client";
 import { DevBanner } from "@/components/layout/dev-banner";
+import { getAppSetting } from "@/features/admin/settings-query";
+import {
+  getSiteUrl,
+  isMasterIndexingAllowed,
+  buildSeoMetadata,
+  isTitleIndexable,
+  sanitizeSeoDescription,
+  hasDeepLinkParams,
+} from "@/features/seo/rules";
+import { JsonLd, getBreadcrumbListJsonLd } from "@/features/seo/json-ld";
 
 export const revalidate = 0;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ review?: string | string[] }>;
+  searchParams?: Promise<{
+    review?: string | string[];
+    comment?: string | string[];
+    comments?: string | string[];
+  }>;
 }
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  const resolvedSearchParams = (await searchParams) || {};
+  const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
+
+  const siteUrl = getSiteUrl();
+  const setting = await getAppSetting<{ enabled: boolean }>(
+    "seo_indexing_enabled",
+    { enabled: false }
+  );
+  const masterIndexingAllowed = isMasterIndexingAllowed({
+    appSettingEnabled: setting.value.enabled,
+    nodeEnv: process.env.NODE_ENV,
+    siteUrl,
+  });
+
   const result = await getTitleBySlug(slug);
 
   if (!result) {
-    return {
+    return buildSeoMetadata({
       title: "Title Not Found — Kanon Light",
-    };
+      description: "Title not found on Kanon Light.",
+      pathname: `/title/${slug}`,
+      isIndexable: false,
+      masterIndexingAllowed,
+      siteUrl,
+    });
   }
 
   const { title, raw } = result;
+
+  // Rights gating: A non-publishable title must never leak title or synopsis into head metadata
+  if (!raw.isPublishable) {
+    return buildSeoMetadata({
+      title: "Title Unavailable — Kanon Light",
+      description: "This title is currently not available.",
+      pathname: `/title/${slug}`,
+      isIndexable: false,
+      masterIndexingAllowed,
+      siteUrl,
+    });
+  }
+
   const typeLabel =
     title.type === "anime"
       ? "Anime"
@@ -56,25 +103,24 @@ export async function generateMetadata({
           ? "Novel"
           : "Manga";
 
-  const isUnpublished = !raw.isPublishable;
+  const isIndexable = isTitleIndexable(
+    { isPublishable: raw.isPublishable },
+    { hasDeepLink }
+  );
 
-  return {
+  const description = sanitizeSeoDescription(
+    title.synopsis,
+    `Discover community reviews and ratings for ${title.title} on Kanon Light.`
+  );
+
+  return buildSeoMetadata({
     title: `${title.title} (${typeLabel}) — Kanon Light`,
-    description: title.synopsis
-      ? title.synopsis.slice(0, 160)
-      : `Discover community reviews and ratings for ${title.title} on Kanon Light.`,
-    robots: isUnpublished
-      ? {
-          index: false,
-          follow: false,
-        }
-      : undefined,
-    openGraph: {
-      title: `${title.title} — Kanon Light`,
-      description: title.synopsis?.slice(0, 160),
-      type: "website",
-    },
-  };
+    description,
+    pathname: `/title/${title.slug}`,
+    isIndexable,
+    masterIndexingAllowed,
+    siteUrl,
+  });
 }
 
 export default async function TitlePage({ params, searchParams }: PageProps) {
@@ -163,8 +209,21 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     verb: "Liked",
   });
 
+  const siteUrl = getSiteUrl() || "https://kanonlight.com";
+  const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
+  const isEligibleForStructuredData = result.raw.isPublishable && !hasDeepLink;
+
   return (
     <div className="flex flex-1 flex-col">
+      {isEligibleForStructuredData && (
+        <JsonLd
+          data={getBreadcrumbListJsonLd([
+            { name: "Home", url: siteUrl },
+            { name: "Browse", url: `${siteUrl}/browse` },
+            { name: title.title, url: `${siteUrl}/title/${title.slug}` },
+          ])}
+        />
+      )}
       <DevBanner
         show={showDevBanner}
         attribution={

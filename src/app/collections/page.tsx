@@ -9,13 +9,37 @@ import { FolderHeart, AlertTriangle } from "lucide-react";
 import type { MediaType } from "@/lib/types";
 import type { DirectorySort } from "@/features/collections/rules";
 
+import { getAppSetting } from "@/features/admin/settings-query";
+import {
+  getSiteUrl,
+  isMasterIndexingAllowed,
+  buildSeoMetadata,
+} from "@/features/seo/rules";
+
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Collections Directory — Kanon Light",
-  description:
-    "Discover curated anime, manga, and manhwa collections, themed watchlists, and community rankings.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = getSiteUrl();
+  const setting = await getAppSetting<{ enabled: boolean }>(
+    "seo_indexing_enabled",
+    { enabled: false }
+  );
+  const masterIndexingAllowed = isMasterIndexingAllowed({
+    appSettingEnabled: setting.value.enabled,
+    nodeEnv: process.env.NODE_ENV,
+    siteUrl,
+  });
+
+  return buildSeoMetadata({
+    title: "Collections Directory — Kanon Light",
+    description:
+      "Discover curated anime, manga, and manhwa collections, themed watchlists, and community rankings.",
+    pathname: "/collections",
+    isIndexable: true,
+    masterIndexingAllowed,
+    siteUrl,
+  });
+}
 
 interface CollectionsPageProps {
   searchParams?: Promise<{

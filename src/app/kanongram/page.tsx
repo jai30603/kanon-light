@@ -11,13 +11,14 @@ import { KanongramClient } from "./kanongram-client";
 import { DevBanner } from "@/components/layout/dev-banner";
 import type { MediaType } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
+import { getAppSetting } from "@/features/admin/settings-query";
+import {
+  getSiteUrl,
+  isMasterIndexingAllowed,
+  buildSeoMetadata,
+} from "@/features/seo/rules";
 
-export const metadata: Metadata = {
-  title: "Kanongram — Kanon Light",
-  description:
-    "Social hub for anime, manga, and manhwa fans: community updates, reviews, timeline verdicts, trailers, collections, and member discovery.",
-};
+export const dynamic = "force-dynamic";
 
 interface KanongramPageProps {
   searchParams: Promise<{
@@ -29,6 +30,41 @@ interface KanongramPageProps {
     feed?: string;
     postType?: string;
   }>;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: KanongramPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const tab = params.tab || "community";
+  const isPrivateOrVariant =
+    params.postType !== undefined ||
+    params.cursor !== undefined ||
+    params.chat !== undefined ||
+    params.view !== undefined ||
+    tab === "chats" ||
+    tab === "people";
+
+  const siteUrl = getSiteUrl();
+  const setting = await getAppSetting<{ enabled: boolean }>(
+    "seo_indexing_enabled",
+    { enabled: false }
+  );
+  const masterIndexingAllowed = isMasterIndexingAllowed({
+    appSettingEnabled: setting.value.enabled,
+    nodeEnv: process.env.NODE_ENV,
+    siteUrl,
+  });
+
+  return buildSeoMetadata({
+    title: "Kanongram — Kanon Light",
+    description:
+      "Social hub for anime, manga, and manhwa fans: community updates, reviews, timeline verdicts, trailers, collections, and member discovery.",
+    pathname: "/kanongram",
+    isIndexable: !isPrivateOrVariant,
+    masterIndexingAllowed,
+    siteUrl,
+  });
 }
 
 import {

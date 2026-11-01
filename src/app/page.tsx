@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import {
   listTrending,
   listRecent,
@@ -13,11 +14,47 @@ import { DevBanner } from "@/components/layout/dev-banner";
 import { TrendingUp, ArrowRight, Flame, BookOpen } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
+import { getAppSetting } from "@/features/admin/settings-query";
+import {
+  getSiteUrl,
+  isMasterIndexingAllowed,
+  buildSeoMetadata,
+  DEFAULT_BRAND_TITLE,
+  DEFAULT_BRAND_DESCRIPTION,
+} from "@/features/seo/rules";
+import {
+  JsonLd,
+  getWebSiteJsonLd,
+  getOrganizationJsonLd,
+} from "@/features/seo/json-ld";
 
 export const revalidate = 0; // Fresh query
 
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = getSiteUrl();
+  const setting = await getAppSetting<{ enabled: boolean }>(
+    "seo_indexing_enabled",
+    { enabled: false }
+  );
+  const masterIndexingAllowed = isMasterIndexingAllowed({
+    appSettingEnabled: setting.value.enabled,
+    nodeEnv: process.env.NODE_ENV,
+    siteUrl,
+  });
+
+  return buildSeoMetadata({
+    title: DEFAULT_BRAND_TITLE,
+    description: DEFAULT_BRAND_DESCRIPTION,
+    pathname: "/",
+    isIndexable: true,
+    masterIndexingAllowed,
+    siteUrl,
+  });
+}
+
 export default async function ExplorePage() {
   const showDevBanner = isDevUnpublishedMode();
+  const siteUrl = getSiteUrl() || "https://kanonlight.com";
 
   const [trending, recentlyAdded, topManhwa] = await Promise.all([
     listTrending(undefined, 10),
@@ -30,6 +67,8 @@ export default async function ExplorePage() {
 
   return (
     <div className="bg-background w-full flex-1">
+      <JsonLd data={getWebSiteJsonLd(siteUrl)} />
+      <JsonLd data={getOrganizationJsonLd(siteUrl)} />
       <DevBanner
         show={showDevBanner}
         attribution="Data via Jikan / MyAnimeList (development only)"

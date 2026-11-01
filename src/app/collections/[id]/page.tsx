@@ -5,36 +5,98 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { getCollectionDetail } from "@/features/collections/queries";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import { CollectionClient } from "./collection-client";
+import { getAppSetting } from "@/features/admin/settings-query";
+import {
+  getSiteUrl,
+  isMasterIndexingAllowed,
+  buildSeoMetadata,
+  isCollectionIndexable,
+  sanitizeSeoDescription,
+  hasDeepLinkParams,
+} from "@/features/seo/rules";
+import {
+  JsonLd,
+  getBreadcrumbListJsonLd,
+  getCollectionItemListJsonLd,
+} from "@/features/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{
+    comment?: string | string[];
+    comments?: string | string[];
+  }>;
 }
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const session = await getCurrentUser();
-  const collection = await getCollectionDetail(id, session?.user.id || null, {
-    viewerIsAdmin: session?.profile?.role === "admin",
+  const resolvedSearchParams = (await searchParams) || {};
+  const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
+
+  const siteUrl = getSiteUrl();
+  const setting = await getAppSetting<{ enabled: boolean }>(
+    "seo_indexing_enabled",
+    { enabled: false }
+  );
+  const masterIndexingAllowed = isMasterIndexingAllowed({
+    appSettingEnabled: setting.value.enabled,
+    nodeEnv: process.env.NODE_ENV,
+    siteUrl,
   });
 
-  if (!collection) {
-    return { title: "Collection Not Found — Kanon Light" };
+  // Evaluate public indexing eligibility using guest visibility (viewerId = null)
+  const publicCollection = await getCollectionDetail(id, null, {
+    viewerIsAdmin: false,
+  });
+
+  if (!publicCollection) {
+    return buildSeoMetadata({
+      title: "Collection Not Found — Kanon Light",
+      description: "This collection is currently unavailable.",
+      pathname: `/collections/${id}`,
+      isIndexable: false,
+      masterIndexingAllowed,
+      siteUrl,
+    });
   }
 
-  return {
-    title: `${collection.name} — Kanon Light Collection`,
-    description:
-      collection.description ||
-      `A curated collection of ${collection.itemCount} anime, manga, and manhwa titles by ${collection.owner.username}.`,
-  };
+  const isIndexable = isCollectionIndexable(
+    {
+      isPublic: publicCollection.isPublic,
+      directoryUnlisted: publicCollection.directoryUnlisted,
+      adminHiddenFromDirectory: publicCollection.adminHiddenFromDirectory,
+      itemCount: publicCollection.itemCount,
+      owner: publicCollection.owner,
+    },
+    { hasDeepLink }
+  );
+
+  const description = sanitizeSeoDescription(
+    publicCollection.description,
+    `A curated collection of ${publicCollection.itemCount} anime, manga, and manhwa titles on Kanon Light.`
+  );
+
+  return buildSeoMetadata({
+    title: `${publicCollection.name} — Kanon Light Collection`,
+    description,
+    pathname: `/collections/${publicCollection.id}`,
+    isIndexable,
+    masterIndexingAllowed,
+    siteUrl,
+  });
 }
 
-export default async function CollectionPage({ params }: PageProps) {
+export default async function CollectionPage({
+  params,
+  searchParams,
+}: PageProps) {
   const { id } = await params;
+  const resolvedSearchParams = (await searchParams) || {};
   const session = await getCurrentUser();
   const collection = await getCollectionDetail(id, session?.user.id || null, {
     viewerIsAdmin: session?.profile?.role === "admin",
@@ -43,6 +105,14 @@ export default async function CollectionPage({ params }: PageProps) {
   if (!collection) {
     notFound();
   }
+
+  const siteUrl = getSiteUrl() || "https://kanonlight.com";
+  const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
+  const isEligibleForStructuredData =
+    collection.isPublic &&
+    !collection.directoryUnlisted &&
+    !collection.adminHiddenFromDirectory &&
+    !hasDeepLink;
 
   const socialProofMap = await getBatchSocialProof({
     surface: "collection_likes",
@@ -65,6 +135,28 @@ export default async function CollectionPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+      {isEligibleForStructuredData && (
+        <>
+          <JsonLd
+            data={getBreadcrumbListJsonLd([
+              { name: "Home", url: siteUrl },
+              { name: "Collections", url: `${siteUrl}/collections` },
+              {
+                name: collection.name,
+                url: `${siteUrl}/collections/${collection.id}`,
+              },
+            ])}
+          />
+          <JsonLd
+            data={getCollectionItemListJsonLd({
+              name: collection.name,
+              description: collection.description,
+              collectionUrl: `${siteUrl}/collections/${collection.id}`,
+              itemCount: collection.itemCount,
+            })}
+          />
+        </>
+      )}
       <CollectionClient
         collection={collection}
         currentUserId={session?.user.id || null}

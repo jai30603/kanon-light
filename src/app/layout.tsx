@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isSuspensionPathAllowlisted } from "@/lib/auth/active-user";
 import { SessionUser } from "@/lib/types";
+import { getSiteUrl } from "@/features/seo/rules";
 import "./globals.css";
 
 const inter = Inter({
@@ -41,6 +42,7 @@ export const viewport: Viewport = {
 };
 
 const appUrl =
+  getSiteUrl() ||
   process.env.NEXT_PUBLIC_APP_URL ||
   (process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
@@ -51,6 +53,10 @@ export const metadata: Metadata = {
   title: "Kanon Light — Social Media for Anime, Manga & Manhwa Fans",
   description:
     "Track your anime, manga, and manhwa library, share ratings and reviews, and connect with fellow fans.",
+  robots: {
+    index: false,
+    follow: false,
+  },
   icons: {
     icon: [
       { url: "/brand/favicon-mark.svg", type: "image/svg+xml" },

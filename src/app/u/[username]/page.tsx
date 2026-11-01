@@ -14,6 +14,15 @@ import {
 import { getUserCollections } from "@/features/collections/queries";
 import { ProfileClientView } from "./profile-client";
 import { Metadata } from "next";
+import { getAppSetting } from "@/features/admin/settings-query";
+import {
+  getSiteUrl,
+  isMasterIndexingAllowed,
+  buildSeoMetadata,
+  isProfileIndexable,
+  sanitizeSeoDescription,
+} from "@/features/seo/rules";
+import { JsonLd, getProfilePageJsonLd } from "@/features/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +34,59 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { username } = await params;
-  return {
-    title: `@${username} — Kanon Light Profile`,
-    description: `View ${username}'s anime, manga, and manhwa library, reviews, and collections on Kanon Light.`,
-  };
+  const cleanUsername = decodeURIComponent(username).toLowerCase().trim();
+
+  const siteUrl = getSiteUrl();
+  const setting = await getAppSetting<{ enabled: boolean }>(
+    "seo_indexing_enabled",
+    { enabled: false }
+  );
+  const masterIndexingAllowed = isMasterIndexingAllowed({
+    appSettingEnabled: setting.value.enabled,
+    nodeEnv: process.env.NODE_ENV,
+    siteUrl,
+  });
+
+  // Evaluate public indexing eligibility using guest visibility (viewerId = null)
+  const { profile } = await getUserProfileData(cleanUsername, undefined, {
+    viewerIsAdmin: false,
+  });
+
+  if (!profile) {
+    return buildSeoMetadata({
+      title: "Profile Not Found — Kanon Light",
+      description: "User profile not found.",
+      pathname: `/u/${cleanUsername}`,
+      isIndexable: false,
+      masterIndexingAllowed,
+      siteUrl,
+    });
+  }
+
+  const hasContent =
+    (profile.stats?.totalReviews ?? 0) > 0 ||
+    (profile.libraryItems?.length ?? 0) > 0 ||
+    (profile.favorites?.length ?? 0) > 0;
+
+  const isIndexable = isProfileIndexable({
+    isPrivate: profile.isPrivate,
+    isSuspended: profile.isSuspended,
+    hasContent,
+  });
+
+  const description = sanitizeSeoDescription(
+    profile.bio,
+    `View @${profile.username}'s anime, manga, and manhwa library, reviews, and collections on Kanon Light.`
+  );
+
+  return buildSeoMetadata({
+    title: `@${profile.username} — Kanon Light Profile`,
+    description,
+    pathname: `/u/${profile.username}`,
+    isIndexable,
+    masterIndexingAllowed,
+    siteUrl,
+  });
 }
 export default async function ProfilePage({ params }: PageProps) {
   const { username: rawUsername } = await params;
@@ -104,22 +162,38 @@ export default async function ProfilePage({ params }: PageProps) {
         }),
   ]);
 
+  const siteUrl = getSiteUrl() || "https://kanonlight.com";
+  const isEligibleForStructuredData =
+    !profile.isPrivate && !profile.isSuspended && !isBlockedRestricted;
+
   return (
-    <ProfileClientView
-      profile={profile}
-      isOwner={isOwner}
-      isPrivateRestricted={isPrivateRestricted}
-      isBlockedRestricted={isBlockedRestricted}
-      currentUserId={currentUserId}
-      followCounts={followCounts}
-      initialIsFollowing={followRelationship.isFollowing}
-      initialIsPending={followRelationship.isPending}
-      initialIsBlockedByMe={isBlockedByMe}
-      initialIsBlockedByThem={isBlockedByThem}
-      followersList={followersList}
-      followingList={followingList}
-      pendingRequests={pendingRequests}
-      collections={collections}
-    />
+    <>
+      {isEligibleForStructuredData && (
+        <JsonLd
+          data={getProfilePageJsonLd({
+            username: profile.username,
+            displayName: profile.displayName,
+            bio: profile.bio,
+            profileUrl: `${siteUrl}/u/${profile.username}`,
+          })}
+        />
+      )}
+      <ProfileClientView
+        profile={profile}
+        isOwner={isOwner}
+        isPrivateRestricted={isPrivateRestricted}
+        isBlockedRestricted={isBlockedRestricted}
+        currentUserId={currentUserId}
+        followCounts={followCounts}
+        initialIsFollowing={followRelationship.isFollowing}
+        initialIsPending={followRelationship.isPending}
+        initialIsBlockedByMe={isBlockedByMe}
+        initialIsBlockedByThem={isBlockedByThem}
+        followersList={followersList}
+        followingList={followingList}
+        pendingRequests={pendingRequests}
+        collections={collections}
+      />
+    </>
   );
 }

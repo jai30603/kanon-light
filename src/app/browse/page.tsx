@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   browseTitles,
   getGenres,
@@ -6,8 +7,37 @@ import {
 import { BrowseClient } from "./browse-client";
 import { DevBanner } from "@/components/layout/dev-banner";
 import type { MediaType } from "@/lib/types";
+import { getAppSetting } from "@/features/admin/settings-query";
+import {
+  getSiteUrl,
+  isMasterIndexingAllowed,
+  buildSeoMetadata,
+} from "@/features/seo/rules";
 
 export const revalidate = 0;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = getSiteUrl();
+  const setting = await getAppSetting<{ enabled: boolean }>(
+    "seo_indexing_enabled",
+    { enabled: false }
+  );
+  const masterIndexingAllowed = isMasterIndexingAllowed({
+    appSettingEnabled: setting.value.enabled,
+    nodeEnv: process.env.NODE_ENV,
+    siteUrl,
+  });
+
+  return buildSeoMetadata({
+    title: "Browse Anime, Manga & Manhwa — Kanon Light",
+    description:
+      "Explore and filter thousands of anime, manga, and manhwa titles by format, genre, and score on Kanon Light.",
+    pathname: "/browse",
+    isIndexable: true,
+    masterIndexingAllowed,
+    siteUrl,
+  });
+}
 
 interface BrowsePageProps {
   searchParams: Promise<{

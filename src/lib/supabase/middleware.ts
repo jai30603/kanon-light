@@ -73,5 +73,27 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
+  // 3. SEO Robots Header: Fail-safe noindex on non-production, missing canonical site URL,
+  // or disallowed routes (admin, api, auth, protected, deep-links, private tabs).
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const isProd = process.env.NODE_ENV === "production";
+  const isDisallowedRoute =
+    isProtected ||
+    isAuthRoute ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/api") ||
+    pathname === "/suspended" ||
+    pathname === "/feed" ||
+    request.nextUrl.searchParams.has("review") ||
+    request.nextUrl.searchParams.has("comment") ||
+    request.nextUrl.searchParams.has("comments") ||
+    (pathname === "/kanongram" &&
+      (request.nextUrl.searchParams.get("tab") === "chats" ||
+        request.nextUrl.searchParams.get("tab") === "people"));
+
+  if (!isProd || !siteUrl || isDisallowedRoute) {
+    supabaseResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+
   return supabaseResponse;
 }
