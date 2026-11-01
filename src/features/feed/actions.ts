@@ -393,7 +393,7 @@ export async function shareVerdictToFeedAction(
     logger.error("shareVerdictToFeedAction error", err);
     return {
       success: false,
-      error: "Failed to share verdict to feed.",
+      error: "Failed to share verdict to Kanongram.",
     };
   }
 }
@@ -624,7 +624,7 @@ export async function markFeedCaughtUpAction(
     logger.error("markFeedCaughtUpAction error", err);
     return {
       success: false,
-      error: "Failed to mark feed caught up.",
+      error: "Failed to mark Kanongram caught up.",
     };
   }
 }

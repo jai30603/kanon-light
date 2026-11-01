@@ -674,8 +674,8 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
                   </h2>
                   <p className="text-text-secondary max-w-md text-xs">
                     Allow people you follow to see when you&apos;ve liked or
-                    favorited titles, reviews, collections, and feed posts. If
-                    turned off, your likes will never appear in their
+                    favorited titles, reviews, collections, and Kanongram posts.
+                    If turned off, your likes will never appear in their
                     &ldquo;Liked by people you follow&rdquo; recommendations.
                   </p>
                 </div>

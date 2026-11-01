@@ -385,7 +385,7 @@ export function TitleClientView({
           toast({
             title: existingUserReview ? "Review Updated" : "Review Published",
             description: reviewShareToFeed
-              ? "Your review is live and shared to Community feed."
+              ? "Your review is live and shared to Kanongram."
               : "Your review is live on this title page.",
             type: "success",
           });
@@ -893,7 +893,7 @@ export function TitleClientView({
                         htmlFor="inline-share-feed-check"
                         className="text-text-secondary cursor-pointer text-xs select-none"
                       >
-                        Share to Community feed
+                        Share to Kanongram
                       </label>
                     </div>
                   </div>

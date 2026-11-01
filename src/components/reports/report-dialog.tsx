@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { submitReportAction } from "@/features/admin/reports";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { Loader2, AlertOctagon } from "lucide-react";
 
 export interface ReportDialogProps {
@@ -38,10 +39,11 @@ export function ReportDialog({
   targetLabel,
 }: ReportDialogProps) {
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const [reason, setReason] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = reason.trim();
     if (!trimmed) {
@@ -52,38 +54,40 @@ export function ReportDialog({
       return;
     }
 
-    setIsSubmitting(true);
-    try {
-      const res = await submitReportAction({
-        targetType,
-        targetId,
-        reason: trimmed,
-      });
-
-      if (res.success) {
-        toast({
-          title: "Report submitted",
-          description: "Thank you for helping keep the Kanon community safe.",
-          type: "success",
+    requireAuth(async () => {
+      setIsSubmitting(true);
+      try {
+        const res = await submitReportAction({
+          targetType,
+          targetId,
+          reason: trimmed,
         });
-        setReason("");
-        onOpenChange(false);
-      } else {
+
+        if (res.success) {
+          toast({
+            title: "Report submitted",
+            description: "Thank you for helping keep the Kanon community safe.",
+            type: "success",
+          });
+          setReason("");
+          onOpenChange(false);
+        } else {
+          toast({
+            title: "Could not submit report",
+            description: res.error || "Please try again later.",
+            type: "danger",
+          });
+        }
+      } catch {
         toast({
-          title: "Could not submit report",
-          description: res.error || "Please try again later.",
+          title: "Submission failed",
+          description: "An unexpected network error occurred.",
           type: "danger",
         });
+      } finally {
+        setIsSubmitting(false);
       }
-    } catch {
-      toast({
-        title: "Submission failed",
-        description: "An unexpected network error occurred.",
-        type: "danger",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    });
   };
 
   return (

@@ -17,6 +17,7 @@ import {
   listShareableConversationsAction,
   sharePostToConversationAction,
 } from "@/features/chats/actions";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import type { ConversationSummary } from "@/features/chats/queries";
 import {
   Search,
@@ -44,6 +45,7 @@ export function SharePostDialog({
   onOpenChange,
 }: SharePostDialogProps) {
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const prefersReducedMotion = usePrefersReducedMotion();
   const [conversations, setConversations] = React.useState<
     ConversationSummary[]
@@ -139,46 +141,48 @@ export function SharePostDialog({
     }
   };
 
-  const handleSend = async (conv: ConversationSummary) => {
+  const handleSend = (conv: ConversationSummary) => {
     if (sendingId) return;
 
-    setSendingId(conv.id);
-    const targetName =
-      conv.type === "group"
-        ? conv.name || "Group"
-        : conv.otherParticipant?.displayName ||
-          `@${conv.otherParticipant?.username || "user"}`;
+    requireAuth(async () => {
+      setSendingId(conv.id);
+      const targetName =
+        conv.type === "group"
+          ? conv.name || "Group"
+          : conv.otherParticipant?.displayName ||
+            `@${conv.otherParticipant?.username || "user"}`;
 
-    try {
-      const res = await sharePostToConversationAction({
-        postId,
-        conversationId: conv.id,
-        caption: caption.trim() || undefined,
-      });
-
-      if (res.success) {
-        toast({
-          title: "Post Shared",
-          description: `Shared to ${targetName}.`,
-          type: "success",
+      try {
+        const res = await sharePostToConversationAction({
+          postId,
+          conversationId: conv.id,
+          caption: caption.trim() || undefined,
         });
-        handleOpenChange(false);
-      } else {
+
+        if (res.success) {
+          toast({
+            title: "Post Shared",
+            description: `Shared to ${targetName}.`,
+            type: "success",
+          });
+          handleOpenChange(false);
+        } else {
+          toast({
+            title: "Failed to share",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        }
+      } catch {
         toast({
-          title: "Failed to share",
-          description: res.error || "Please try again.",
+          title: "Error",
+          description: "Could not share post. Please try again.",
           type: "danger",
         });
+      } finally {
+        setSendingId(null);
       }
-    } catch {
-      toast({
-        title: "Error",
-        description: "Could not share post. Please try again.",
-        type: "danger",
-      });
-    } finally {
-      setSendingId(null);
-    }
+    });
   };
 
   return (

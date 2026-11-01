@@ -12,6 +12,7 @@ import { UserAvatar } from "@/components/ui/avatar";
 import { PostCardShell } from "./post-card-shell";
 import { LikeButton } from "./like-button";
 import { useToast } from "@/components/ui/toast";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 
 export interface TextPostCardProps {
   post: FeedPost;
@@ -27,6 +28,7 @@ export function TextPostCard({
   onDeleted,
 }: TextPostCardProps) {
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const textPost = post.textPost;
 
   const [hasLiked, setHasLiked] = React.useState(
@@ -66,86 +68,90 @@ export function TextPostCard({
     );
   }
 
-  const handleLikeToggle = async () => {
-    if (!currentUserId || isLiking) return;
+  const handleLikeToggle = () => {
+    if (isLiking) return;
 
-    if (isOwner) {
-      toast({
-        title: "Action Not Allowed",
-        description: "You cannot like your own post.",
-        type: "danger",
-      });
-      return;
-    }
+    requireAuth(async () => {
+      if (isOwner) {
+        toast({
+          title: "Action Not Allowed",
+          description: "You cannot like your own post.",
+          type: "danger",
+        });
+        return;
+      }
 
-    setIsLiking(true);
-    const nextLiked = !hasLiked;
-    setHasLiked(nextLiked);
-    setLikeCount((prev: number) =>
-      nextLiked ? prev + 1 : Math.max(0, prev - 1)
-    );
+      setIsLiking(true);
+      const nextLiked = !hasLiked;
+      setHasLiked(nextLiked);
+      setLikeCount((prev: number) =>
+        nextLiked ? prev + 1 : Math.max(0, prev - 1)
+      );
 
-    try {
-      const res = await togglePostLikeAction({ postId: post.id });
-      if (res.success && res.data) {
-        setHasLiked(res.data.liked);
-        setLikeCount(res.data.likeCount);
-      } else {
+      try {
+        const res = await togglePostLikeAction({ postId: post.id });
+        if (res.success && res.data) {
+          setHasLiked(res.data.liked);
+          setLikeCount(res.data.likeCount);
+        } else {
+          setHasLiked(!nextLiked);
+          setLikeCount((prev: number) =>
+            nextLiked ? Math.max(0, prev - 1) : prev + 1
+          );
+          toast({
+            title: "Could not update like",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        }
+      } catch {
         setHasLiked(!nextLiked);
         setLikeCount((prev: number) =>
           nextLiked ? Math.max(0, prev - 1) : prev + 1
         );
         toast({
-          title: "Could not update like",
-          description: res.error || "Please try again.",
+          title: "Error",
+          description: "Failed to update like. Please try again.",
           type: "danger",
         });
+      } finally {
+        setIsLiking(false);
       }
-    } catch {
-      setHasLiked(!nextLiked);
-      setLikeCount((prev: number) =>
-        nextLiked ? Math.max(0, prev - 1) : prev + 1
-      );
-      toast({
-        title: "Error",
-        description: "Failed to update like. Please try again.",
-        type: "danger",
-      });
-    } finally {
-      setIsLiking(false);
-    }
+    });
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!isOwner || isDeleting) return;
     if (!confirm("Are you sure you want to delete this post?")) return;
 
-    setIsDeleting(true);
-    try {
-      const res = await deleteTextPostAction({ postId: post.id });
-      if (res.success) {
+    requireAuth(async () => {
+      setIsDeleting(true);
+      try {
+        const res = await deleteTextPostAction({ postId: post.id });
+        if (res.success) {
+          toast({
+            title: "Post Deleted",
+            description: "Your post has been removed.",
+            type: "info",
+          });
+          onDeleted?.(post.id);
+        } else {
+          toast({
+            title: "Could not delete post",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        }
+      } catch {
         toast({
-          title: "Post Deleted",
-          description: "Your post has been removed.",
-          type: "info",
-        });
-        onDeleted?.(post.id);
-      } else {
-        toast({
-          title: "Could not delete post",
-          description: res.error || "Please try again.",
+          title: "Error",
+          description: "Failed to delete post. Please try again.",
           type: "danger",
         });
+      } finally {
+        setIsDeleting(false);
       }
-    } catch {
-      toast({
-        title: "Error",
-        description: "Failed to delete post. Please try again.",
-        type: "danger",
-      });
-    } finally {
-      setIsDeleting(false);
-    }
+    });
   };
 
   const footerExtra = (
@@ -154,7 +160,7 @@ export function TextPostCard({
         hasLiked={hasLiked}
         likeCount={likeCount}
         onToggle={handleLikeToggle}
-        disabled={!currentUserId || isLiking || Boolean(isOwner)}
+        disabled={isLiking || Boolean(isOwner)}
         ariaLabel={hasLiked ? "Unlike post" : "Like post"}
       />
 

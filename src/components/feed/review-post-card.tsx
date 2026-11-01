@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { LikeButton } from "./like-button";
 import { useToast } from "@/components/ui/toast";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { CommentsSection } from "@/components/comments/comments-section";
 
 export interface ReviewPostCardProps {
@@ -35,6 +36,7 @@ export function ReviewPostCard({
   variant = "default",
 }: ReviewPostCardProps) {
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const review = post.review;
   const isOwner = Boolean(currentUserId && currentUserId === post.author.id);
 
@@ -94,48 +96,52 @@ export function ReviewPostCard({
     );
   }
 
-  const handleLikeToggle = async () => {
-    if (!currentUserId || isLiking) return;
+  const handleLikeToggle = () => {
+    if (isLiking) return;
 
-    if (isOwner) {
-      toast({
-        title: "Action Not Allowed",
-        description: "You cannot like your own post.",
-        type: "danger",
-      });
-      return;
-    }
+    requireAuth(async () => {
+      if (isOwner) {
+        toast({
+          title: "Action Not Allowed",
+          description: "You cannot like your own post.",
+          type: "danger",
+        });
+        return;
+      }
 
-    setIsLiking(true);
-    const nextLiked = !hasLiked;
-    setHasLiked(nextLiked);
-    setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
+      setIsLiking(true);
+      const nextLiked = !hasLiked;
+      setHasLiked(nextLiked);
+      setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
 
-    try {
-      const res = await toggleReviewLikeAction({ reviewId: review.id });
-      if (res.success && res.data) {
-        setHasLiked(res.data.liked);
-        setLikeCount(res.data.likeCount);
-      } else {
+      try {
+        const res = await toggleReviewLikeAction({ reviewId: review.id });
+        if (res.success && res.data) {
+          setHasLiked(res.data.liked);
+          setLikeCount(res.data.likeCount);
+        } else {
+          setHasLiked(!nextLiked);
+          setLikeCount((prev) =>
+            nextLiked ? Math.max(0, prev - 1) : prev + 1
+          );
+          toast({
+            title: "Could not update like",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        }
+      } catch {
         setHasLiked(!nextLiked);
         setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
         toast({
-          title: "Could not update like",
-          description: res.error || "Please try again.",
+          title: "Error",
+          description: "Failed to update like. Please try again.",
           type: "danger",
         });
+      } finally {
+        setIsLiking(false);
       }
-    } catch {
-      setHasLiked(!nextLiked);
-      setLikeCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
-      toast({
-        title: "Error",
-        description: "Failed to update like. Please try again.",
-        type: "danger",
-      });
-    } finally {
-      setIsLiking(false);
-    }
+    });
   };
 
   const likeButton = (
@@ -143,7 +149,7 @@ export function ReviewPostCard({
       hasLiked={hasLiked}
       likeCount={likeCount}
       onToggle={handleLikeToggle}
-      disabled={!currentUserId || isLiking || isOwner}
+      disabled={isLiking || isOwner}
       ariaLabel={hasLiked ? "Unlike review" : "Like review"}
     />
   );

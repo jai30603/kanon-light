@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { submitUserNewsAction } from "@/features/news/actions";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { Send, Loader2, Info } from "lucide-react";
 
 export interface SubmitNewsDialogProps {
@@ -25,10 +26,10 @@ export interface SubmitNewsDialogProps {
 export function SubmitNewsDialog({
   open,
   onOpenChange,
-  currentUserId,
   onSubmitted,
 }: SubmitNewsDialogProps) {
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const [headline, setHeadline] = React.useState("");
   const [excerpt, setExcerpt] = React.useState("");
   const [sourceUrl, setSourceUrl] = React.useState("");
@@ -48,76 +49,69 @@ export function SubmitNewsDialog({
     onOpenChange(nextOpen);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (!currentUserId) {
-      toast({
-        title: "Login Required",
-        description: "Please sign in to submit news.",
-        type: "danger",
-      });
-      return;
-    }
+    requireAuth(async () => {
+      const trimmedHeadline = headline.trim();
+      const trimmedExcerpt = excerpt.trim();
+      const trimmedUrl = sourceUrl.trim();
 
-    const trimmedHeadline = headline.trim();
-    const trimmedExcerpt = excerpt.trim();
-    const trimmedUrl = sourceUrl.trim();
-
-    if (!trimmedHeadline) {
-      toast({
-        title: "Headline Required",
-        description: "Please provide a headline for the news item.",
-        type: "danger",
-      });
-      return;
-    }
-
-    if (!trimmedUrl) {
-      toast({
-        title: "Source Link Required",
-        description:
-          "Please provide the canonical link to the original article.",
-        type: "danger",
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const res = await submitUserNewsAction({
-        headline: trimmedHeadline,
-        excerpt: trimmedExcerpt || undefined,
-        sourceUrl: trimmedUrl,
-      });
-
-      if (res.success) {
+      if (!trimmedHeadline) {
         toast({
-          title: "Submitted, awaiting review",
-          description:
-            "Your news submission has been queued for moderation. It will appear publicly once approved.",
-          type: "success",
-        });
-        resetForm();
-        onOpenChange(false);
-        onSubmitted?.();
-      } else {
-        toast({
-          title: "Submission Failed",
-          description: res.error || "Unable to submit news item.",
+          title: "Headline Required",
+          description: "Please provide a headline for the news item.",
           type: "danger",
         });
+        return;
       }
-    } catch {
-      toast({
-        title: "Error",
-        description: "An unexpected network error occurred.",
-        type: "danger",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+
+      if (!trimmedUrl) {
+        toast({
+          title: "Source Link Required",
+          description:
+            "Please provide the canonical link to the original article.",
+          type: "danger",
+        });
+        return;
+      }
+
+      setIsSubmitting(true);
+      try {
+        const res = await submitUserNewsAction({
+          headline: trimmedHeadline,
+          excerpt: trimmedExcerpt || undefined,
+          sourceUrl: trimmedUrl,
+        });
+
+        if (res.success) {
+          toast({
+            title: "Submitted, awaiting review",
+            description:
+              "Your news submission has been queued for moderation. It will appear publicly once approved.",
+            type: "success",
+          });
+          resetForm();
+          onOpenChange(false);
+          onSubmitted?.();
+        } else {
+          toast({
+            title: "Submission Failed",
+            description: res.error || "Unable to submit news item.",
+            type: "danger",
+          });
+        }
+      } catch {
+        toast({
+          title: "Error",
+          description: "An unexpected network error occurred.",
+          type: "danger",
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
+    });
   };
 
   return (

@@ -10,6 +10,7 @@ import { FolderHeart } from "lucide-react";
 import { PostCardShell } from "./post-card-shell";
 import { LikeButton } from "./like-button";
 import { useToast } from "@/components/ui/toast";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 
 export interface CollectionPostCardProps {
   post: FeedPost;
@@ -23,6 +24,7 @@ export function CollectionPostCard({
   variant = "default",
 }: CollectionPostCardProps) {
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const collection = post.collection;
 
   const [hasLiked, setHasLiked] = React.useState(
@@ -83,54 +85,56 @@ export function CollectionPostCard({
     );
   }
 
-  const handleLikeToggle = async () => {
-    if (!currentUserId || isLiking) return;
+  const handleLikeToggle = () => {
+    if (isLiking) return;
 
-    if (isOwner) {
-      toast({
-        title: "Action Not Allowed",
-        description: "You cannot like your own post.",
-        type: "danger",
-      });
-      return;
-    }
+    requireAuth(async () => {
+      if (isOwner) {
+        toast({
+          title: "Action Not Allowed",
+          description: "You cannot like your own post.",
+          type: "danger",
+        });
+        return;
+      }
 
-    setIsLiking(true);
-    const nextLiked = !hasLiked;
-    setHasLiked(nextLiked);
-    setLikeCount((prev: number) =>
-      nextLiked ? prev + 1 : Math.max(0, prev - 1)
-    );
+      setIsLiking(true);
+      const nextLiked = !hasLiked;
+      setHasLiked(nextLiked);
+      setLikeCount((prev: number) =>
+        nextLiked ? prev + 1 : Math.max(0, prev - 1)
+      );
 
-    try {
-      const res = await togglePostLikeAction({ postId: post.id });
-      if (res.success && res.data) {
-        setHasLiked(res.data.liked);
-        setLikeCount(res.data.likeCount);
-      } else {
+      try {
+        const res = await togglePostLikeAction({ postId: post.id });
+        if (res.success && res.data) {
+          setHasLiked(res.data.liked);
+          setLikeCount(res.data.likeCount);
+        } else {
+          setHasLiked(!nextLiked);
+          setLikeCount((prev: number) =>
+            nextLiked ? Math.max(0, prev - 1) : prev + 1
+          );
+          toast({
+            title: "Could not update like",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        }
+      } catch {
         setHasLiked(!nextLiked);
         setLikeCount((prev: number) =>
           nextLiked ? Math.max(0, prev - 1) : prev + 1
         );
         toast({
-          title: "Could not update like",
-          description: res.error || "Please try again.",
+          title: "Error",
+          description: "Failed to update like. Please try again.",
           type: "danger",
         });
+      } finally {
+        setIsLiking(false);
       }
-    } catch {
-      setHasLiked(!nextLiked);
-      setLikeCount((prev: number) =>
-        nextLiked ? Math.max(0, prev - 1) : prev + 1
-      );
-      toast({
-        title: "Error",
-        description: "Failed to update like. Please try again.",
-        type: "danger",
-      });
-    } finally {
-      setIsLiking(false);
-    }
+    });
   };
 
   const footerExtra = (
@@ -139,7 +143,7 @@ export function CollectionPostCard({
         hasLiked={hasLiked}
         likeCount={likeCount}
         onToggle={handleLikeToggle}
-        disabled={!currentUserId || isLiking || Boolean(isOwner)}
+        disabled={isLiking || Boolean(isOwner)}
         ariaLabel={
           hasLiked ? "Unlike collection share" : "Like collection share"
         }

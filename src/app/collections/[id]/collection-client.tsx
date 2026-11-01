@@ -243,25 +243,29 @@ export function CollectionClient({
   // Remove item loading state
   const [removingId, setRemovingId] = React.useState<string | null>(null);
 
-  const handleShareToFeed = async () => {
-    if (!isOwner || isSharing) return;
-    setIsSharing(true);
-    setShareError(null);
-    setShareSuccess(false);
+  const handleShareToFeed = () => {
+    requireAuth(async () => {
+      if (!isOwner || isSharing) return;
+      setIsSharing(true);
+      setShareError(null);
+      setShareSuccess(false);
 
-    try {
-      const res = await shareCollectionAction({ collectionId: collection.id });
-      if (res.success) {
-        setShareSuccess(true);
-        setTimeout(() => setShareSuccess(false), 4000);
-      } else {
-        setShareError(res.error || "Failed to share collection.");
+      try {
+        const res = await shareCollectionAction({
+          collectionId: collection.id,
+        });
+        if (res.success) {
+          setShareSuccess(true);
+          setTimeout(() => setShareSuccess(false), 4000);
+        } else {
+          setShareError(res.error || "Failed to share collection.");
+        }
+      } catch {
+        setShareError("An unexpected error occurred.");
+      } finally {
+        setIsSharing(false);
       }
-    } catch {
-      setShareError("An unexpected error occurred.");
-    } finally {
-      setIsSharing(false);
-    }
+    });
   };
 
   const handleRemoveItem = async (titleId: string) => {
@@ -483,7 +487,9 @@ export function CollectionClient({
                       <Share2 className="mr-1.5 h-3.5 w-3.5" />
                     )}
                     <span>
-                      {shareSuccess ? "Shared to Feed!" : "Share to Feed"}
+                      {shareSuccess
+                        ? "Shared to Kanongram!"
+                        : "Share to Kanongram"}
                     </span>
                   </Button>
                 )}

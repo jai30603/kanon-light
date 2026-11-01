@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { createCollectionAction } from "@/features/collections/actions";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { FolderPlus, Globe, Lock, Loader2 } from "lucide-react";
 
 export interface CreateCollectionDialogProps {
@@ -29,45 +30,48 @@ export function CreateCollectionDialog({
   defaultTitleId,
 }: CreateCollectionDialogProps) {
   const router = useRouter();
+  const { requireAuth } = useRequireAuth();
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [isPublic, setIsPublic] = React.useState(true);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       setError("Please enter a collection name.");
       return;
     }
 
-    setIsSubmitting(true);
-    setError(null);
+    requireAuth(async () => {
+      setIsSubmitting(true);
+      setError(null);
 
-    try {
-      const res = await createCollectionAction({
-        name: name.trim(),
-        description: description.trim() || undefined,
-        isPublic,
-        coverTitleId: defaultTitleId || undefined,
-      });
+      try {
+        const res = await createCollectionAction({
+          name: name.trim(),
+          description: description.trim() || undefined,
+          isPublic,
+          coverTitleId: defaultTitleId || undefined,
+        });
 
-      if (!res.success || !res.data) {
-        setError(res.error || "Failed to create collection.");
-      } else {
-        setName("");
-        setDescription("");
-        setIsPublic(true);
-        onOpenChange(false);
-        onSuccess?.(res.data.collectionId);
-        router.refresh();
+        if (!res.success || !res.data) {
+          setError(res.error || "Failed to create collection.");
+        } else {
+          setName("");
+          setDescription("");
+          setIsPublic(true);
+          onOpenChange(false);
+          onSuccess?.(res.data.collectionId);
+          router.refresh();
+        }
+      } catch {
+        setError("An unexpected error occurred.");
+      } finally {
+        setIsSubmitting(false);
       }
-    } catch {
-      setError("An unexpected error occurred.");
-    } finally {
-      setIsSubmitting(false);
-    }
+    });
   };
 
   return (
@@ -144,7 +148,7 @@ export function CreateCollectionDialog({
                 </div>
                 <div className="text-muted text-[11px]">
                   {isPublic
-                    ? "Visible on your profile and shareable to the community feed"
+                    ? "Visible on your profile and shareable to Kanongram"
                     : "Visible only to you"}
                 </div>
               </div>

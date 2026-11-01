@@ -85,8 +85,8 @@ export function SocialProofFeatureSwitch({
           </div>
           <p className="text-muted mt-1 text-xs">
             Controls &ldquo;Liked by people you follow&rdquo; social proof
-            across titles, collections, reviews, and feed posts. Missing row
-            defaults to enabled.
+            across titles, collections, reviews, and Kanongram posts. Missing
+            row defaults to enabled.
           </p>
         </div>
       </div>

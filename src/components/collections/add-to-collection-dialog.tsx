@@ -13,6 +13,7 @@ import {
   addTitleToCollectionAction,
   removeTitleFromCollectionAction,
 } from "@/features/collections/actions";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { CreateCollectionDialog } from "./create-collection-dialog";
 import {
   FolderPlus,
@@ -50,72 +51,77 @@ export function AddToCollectionDialog({
   collections: initialCollections,
 }: AddToCollectionDialogProps) {
   const router = useRouter();
+  const { requireAuth } = useRequireAuth();
   const [collections, setCollections] =
     React.useState<UserCollectionItem[]>(initialCollections);
   const [loadingId, setLoadingId] = React.useState<string | null>(null);
   const [showCreateDialog, setShowCreateDialog] = React.useState(false);
 
-  const handleToggleTitle = async (collection: UserCollectionItem) => {
-    setLoadingId(collection.id);
-    const willHave = !collection.hasTitle;
+  const handleToggleTitle = (collection: UserCollectionItem) => {
+    requireAuth(async () => {
+      setLoadingId(collection.id);
+      const willHave = !collection.hasTitle;
 
-    // Optimistic UI
-    setCollections((prev) =>
-      prev.map((c) =>
-        c.id === collection.id
-          ? {
-              ...c,
-              hasTitle: willHave,
-              itemCount: willHave
-                ? c.itemCount + 1
-                : Math.max(0, c.itemCount - 1),
-            }
-          : c
-      )
-    );
-
-    try {
-      if (willHave) {
-        await addTitleToCollectionAction({
-          collectionId: collection.id,
-          titleId,
-        });
-      } else {
-        await removeTitleFromCollectionAction({
-          collectionId: collection.id,
-          titleId,
-        });
-      }
-      router.refresh();
-    } catch (err) {
-      logger.error("Toggle collection title error", err);
-      // Rollback
+      // Optimistic UI
       setCollections((prev) =>
         prev.map((c) =>
           c.id === collection.id
             ? {
                 ...c,
-                hasTitle: !willHave,
+                hasTitle: willHave,
                 itemCount: willHave
-                  ? Math.max(0, c.itemCount - 1)
-                  : c.itemCount + 1,
+                  ? c.itemCount + 1
+                  : Math.max(0, c.itemCount - 1),
               }
             : c
         )
       );
-    } finally {
-      setLoadingId(null);
-    }
+
+      try {
+        if (willHave) {
+          await addTitleToCollectionAction({
+            collectionId: collection.id,
+            titleId,
+          });
+        } else {
+          await removeTitleFromCollectionAction({
+            collectionId: collection.id,
+            titleId,
+          });
+        }
+        router.refresh();
+      } catch (err) {
+        logger.error("Toggle collection title error", err);
+        // Rollback
+        setCollections((prev) =>
+          prev.map((c) =>
+            c.id === collection.id
+              ? {
+                  ...c,
+                  hasTitle: !willHave,
+                  itemCount: willHave
+                    ? Math.max(0, c.itemCount - 1)
+                    : c.itemCount + 1,
+                }
+              : c
+          )
+        );
+      } finally {
+        setLoadingId(null);
+      }
+    });
   };
 
-  const handleCreatedCollection = async (newColId: string) => {
-    // Automatically add this title to the newly created collection
-    await addTitleToCollectionAction({
-      collectionId: newColId,
-      titleId,
+  const handleCreatedCollection = (newColId: string) => {
+    requireAuth(async () => {
+      // Automatically add this title to the newly created collection
+      await addTitleToCollectionAction({
+        collectionId: newColId,
+        titleId,
+      });
+      router.refresh();
+      onOpenChange(false);
     });
-    router.refresh();
-    onOpenChange(false);
   };
 
   return (

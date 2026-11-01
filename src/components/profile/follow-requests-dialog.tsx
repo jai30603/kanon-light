@@ -12,6 +12,7 @@ import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { PendingFollowRequest } from "@/features/follows/queries";
 import { respondFollowRequestAction } from "@/features/follows/actions";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import { UserCheck, Check, X, ShieldAlert, Loader2 } from "lucide-react";
 import { logger } from "@/lib/logger";
 
@@ -28,22 +29,25 @@ export function FollowRequestsDialog({
   requests: initialRequests,
   onRequestHandled,
 }: FollowRequestsDialogProps) {
+  const { requireAuth } = useRequireAuth();
   const [requests, setRequests] = React.useState(initialRequests);
   const [processingId, setProcessingId] = React.useState<string | null>(null);
 
-  const handleRespond = async (followId: string, accept: boolean) => {
-    setProcessingId(followId);
-    try {
-      const res = await respondFollowRequestAction({ followId, accept });
-      if (res.success) {
-        setRequests((prev) => prev.filter((r) => r.id !== followId));
-        onRequestHandled?.(followId);
+  const handleRespond = (followId: string, accept: boolean) => {
+    requireAuth(async () => {
+      setProcessingId(followId);
+      try {
+        const res = await respondFollowRequestAction({ followId, accept });
+        if (res.success) {
+          setRequests((prev) => prev.filter((r) => r.id !== followId));
+          onRequestHandled?.(followId);
+        }
+      } catch (err) {
+        logger.error("Error responding to follow request", err);
+      } finally {
+        setProcessingId(null);
       }
-    } catch (err) {
-      logger.error("Error responding to follow request", err);
-    } finally {
-      setProcessingId(null);
-    }
+    });
   };
 
   return (

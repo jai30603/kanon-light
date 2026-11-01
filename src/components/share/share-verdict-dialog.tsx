@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { StoryExportCard, PostExportCard } from "./verdict-export-templates";
 import { shareVerdictToFeedAction } from "@/features/feed/actions";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import {
   Download,
   Share2,
@@ -41,10 +42,10 @@ export function ShareVerdictDialog({
   onOpenChange,
   title,
   distribution,
-  currentUser,
   userVerdict,
 }: ShareVerdictDialogProps) {
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const [activeTab, setActiveTab] = React.useState<"menu" | "story" | "post">(
     "menu"
   );
@@ -96,55 +97,48 @@ export function ShareVerdictDialog({
     }
   };
 
-  // Handler: Share to Feed
-  const handleShareToFeed = async () => {
-    if (!currentUser) {
-      toast({
-        title: "Login Required",
-        description: "Please sign in to share verdicts to the community feed.",
-        type: "danger",
-      });
-      return;
-    }
-
-    if (!userVerdict) {
-      toast({
-        title: "Rating Required",
-        description:
-          "You must rate this title first before sharing your verdict to the feed.",
-        type: "danger",
-      });
-      return;
-    }
-
-    setIsSharingToFeed(true);
-    try {
-      const res = await shareVerdictToFeedAction({ titleId: title.id });
-      if (!res.success) {
+  // Handler: Share to Kanongram
+  const handleShareToFeed = () => {
+    requireAuth(async () => {
+      if (!userVerdict) {
         toast({
-          title: "Could not share to feed",
-          description: res.error || "Please try again later.",
+          title: "Rating Required",
+          description:
+            "You must rate this title first before sharing your verdict to Kanongram.",
           type: "danger",
         });
-      } else {
-        toast({
-          title: "Verdict Shared to Feed",
-          description:
-            "Your verdict has been posted to the global community feed!",
-          type: "success",
-        });
-        onOpenChange(false);
+        return;
       }
-    } catch (err) {
-      logger.error("Share to feed error", err);
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred while sharing.",
-        type: "danger",
-      });
-    } finally {
-      setIsSharingToFeed(false);
-    }
+
+      setIsSharingToFeed(true);
+      try {
+        const res = await shareVerdictToFeedAction({ titleId: title.id });
+        if (!res.success) {
+          toast({
+            title: "Could not share to Kanongram",
+            description: res.error || "Please try again later.",
+            type: "danger",
+          });
+        } else {
+          toast({
+            title: "Verdict Shared to Kanongram",
+            description:
+              "Your verdict has been posted to the global community feed!",
+            type: "success",
+          });
+          onOpenChange(false);
+        }
+      } catch (err) {
+        logger.error("Share to Kanongram error", err);
+        toast({
+          title: "Error",
+          description: "An unexpected error occurred while sharing.",
+          type: "danger",
+        });
+      } finally {
+        setIsSharingToFeed(false);
+      }
+    });
   };
 
   // Handler: Native Device Share Sheet with fallback
@@ -260,7 +254,7 @@ export function ShareVerdictDialog({
             <div className="space-y-4 pt-2">
               <p className="text-text-secondary text-xs">
                 Share this title&apos;s community consensus, export high-res
-                artwork, or post directly to the Kanon feed.
+                artwork, or post directly to Kanongram.
               </p>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -300,7 +294,7 @@ export function ShareVerdictDialog({
               </div>
 
               <div className="border-border/60 space-y-2 border-t pt-3">
-                {/* 3. Post to Kanon Feed */}
+                {/* 3. Post to Kanongram */}
                 <button
                   type="button"
                   onClick={handleShareToFeed}
@@ -313,7 +307,7 @@ export function ShareVerdictDialog({
                     </div>
                     <div>
                       <span className="text-text group-hover:text-accent-fg font-heading block text-xs font-bold transition-colors">
-                        Post to Kanon Feed
+                        Share to Kanongram
                       </span>
                       <span className="text-muted block text-[11px]">
                         Share consensus to the global timeline

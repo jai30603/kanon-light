@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { createTextPostAction } from "@/features/feed/actions";
 import { FeedPost } from "@/features/feed/queries";
+import { useRequireAuth } from "@/hooks/use-require-auth";
 import {
   FileText,
   Award,
@@ -40,6 +41,7 @@ export function CreatePostDialog({
   onPostCreated,
 }: CreatePostDialogProps) {
   const { toast } = useToast();
+  const { requireAuth } = useRequireAuth();
   const prefersReducedMotion = usePrefersReducedMotion();
   const [mode, setMode] = React.useState<"menu" | "text_post">("menu");
   const [textPostBody, setTextPostBody] = React.useState("");
@@ -64,69 +66,62 @@ export function CreatePostDialog({
     setMode("menu");
   };
 
-  const handleSubmitTextPost = async (e: React.FormEvent) => {
+  const handleSubmitTextPost = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = textPostBody.trim();
     if (!trimmed || isPosting) return;
 
-    if (!currentUserId) {
-      toast({
-        title: "Login Required",
-        description: "Please sign in to post updates to the Community feed.",
-        type: "danger",
-      });
-      return;
-    }
+    requireAuth(async () => {
+      setIsPosting(true);
+      try {
+        const res = await createTextPostAction({ body: trimmed });
+        if (res.success && res.data) {
+          toast({
+            title: "Post Published",
+            description: "Your update is now live on Kanongram.",
+            type: "success",
+          });
 
-    setIsPosting(true);
-    try {
-      const res = await createTextPostAction({ body: trimmed });
-      if (res.success && res.data) {
-        toast({
-          title: "Post Published",
-          description: "Your update is now live on the Community feed.",
-          type: "success",
-        });
-
-        if (onPostCreated) {
-          const newPost: FeedPost = {
-            id: res.data.postId,
-            postType: "text_post",
-            createdAt: new Date(),
-            author: {
-              id: currentUserId,
-              username: "you",
-              displayName: "You",
-              avatarColor: "text-primary",
-              isPrivate: false,
-            },
-            textPost: {
+          if (onPostCreated) {
+            const newPost: FeedPost = {
               id: res.data.postId,
-              body: trimmed,
-              likeCount: 0,
-              viewerHasLiked: false,
-            },
-          };
-          onPostCreated(newPost);
-        }
+              postType: "text_post",
+              createdAt: new Date(),
+              author: {
+                id: currentUserId || "",
+                username: "you",
+                displayName: "You",
+                avatarColor: "text-primary",
+                isPrivate: false,
+              },
+              textPost: {
+                id: res.data.postId,
+                body: trimmed,
+                likeCount: 0,
+                viewerHasLiked: false,
+              },
+            };
+            onPostCreated(newPost);
+          }
 
-        onOpenChange(false);
-      } else {
+          onOpenChange(false);
+        } else {
+          toast({
+            title: "Failed to publish post",
+            description: res.error || "Please try again.",
+            type: "danger",
+          });
+        }
+      } catch {
         toast({
-          title: "Failed to publish post",
-          description: res.error || "Please try again.",
+          title: "Error",
+          description: "An unexpected error occurred. Please try again.",
           type: "danger",
         });
+      } finally {
+        setIsPosting(false);
       }
-    } catch {
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred. Please try again.",
-        type: "danger",
-      });
-    } finally {
-      setIsPosting(false);
-    }
+    });
   };
 
   return (
@@ -247,7 +242,7 @@ export function CreatePostDialog({
                       New Text Post
                     </DialogTitle>
                     <DialogDescription className="text-xs">
-                      Post a quick update to the Community feed
+                      Post a quick update to Kanongram
                     </DialogDescription>
                   </div>
                 </div>

@@ -40,7 +40,7 @@ export function GuestFeedPreviewSetting({
       if (res.success) {
         setCount(parsed);
         toast({
-          title: "Guest Feed Preview Updated",
+          title: "Guest Kanongram Preview Updated",
           description: `Logged-out guests will now see at most ${parsed} posts before the lock panel.`,
           type: "success",
         });
@@ -73,7 +73,7 @@ export function GuestFeedPreviewSetting({
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-text font-display text-sm font-semibold tracking-wide">
-              Guest Feed Preview Limit
+              Guest Kanongram Preview Limit
             </h3>
             <span className="bg-primary/10 text-accent-fg border-primary/20 inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold">
               {count} {count === 1 ? "post" : "posts"}
@@ -101,7 +101,7 @@ export function GuestFeedPreviewSetting({
             onChange={(e) => setInputVal(e.target.value)}
             disabled={isUpdating}
             className="text-center font-mono text-xs"
-            aria-label="Guest feed preview count"
+            aria-label="Guest Kanongram preview count"
           />
         </div>
         <Button

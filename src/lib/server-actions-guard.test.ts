@@ -356,6 +356,46 @@ export const PUBLIC_ACTIONS: Record<string, string> = {
     "Public news articles reader with Zod pagination and approved-only status filtering",
 };
 
+export const CLIENT_ACTION_GATING_ALLOWLIST: Record<string, string> = {
+  // Admin-only surfaces: server-side protected by requireAdmin middleware and route redirects
+  "src/app/admin/catalog/catalog-client.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/collections-directory-feature-switch.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/comments-feature-switch.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/content/content-client.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/feed-ordering-settings.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/guest-feed-preview-setting.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/news/news-client.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/reports/reports-client.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/social-proof-feature-switch.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/users/users-client.tsx":
+    "Admin surface protected by requireAdmin route layout",
+
+  // Authenticated-only route pages: redirect unauthenticated guests to /login
+  "src/app/library/library-client.tsx":
+    "Protected route (/library) redirects guests to /login",
+  "src/app/settings/settings-client.tsx":
+    "Protected route (/settings) redirects guests to /login",
+
+  // Chats subsystem: unreachable for guests (server-side redirected from /kanongram?tab=chats)
+  "src/components/chats/chat-hub.tsx":
+    "Mounted only on /kanongram?tab=chats which redirects guests to community",
+  "src/components/chats/new-chat-dialog.tsx":
+    "Mounted exclusively inside ChatHub for authenticated conversations",
+
+  // Contexts: guarded by user session checks
+  "src/features/notifications/notifications-context.tsx":
+    "Short-circuits all notification queries with if (!currentUser) return",
+};
+
 /**
  * Pure AST inspector checking that a 'use server' file only exports async functions or types.
  */
@@ -837,6 +877,78 @@ describe("Server Actions Guard (Next.js invalid-use-server-value)", () => {
         false
       );
       expect(actions[0].guardVerification?.error).toBeUndefined();
+    });
+
+    it("enforces that client components importing auth-required actions use useRequireAuth or have an explicit allowlist entry", () => {
+      // 1. Gather all codebase server actions
+      const allActionFiles = getSourceFiles(
+        path.resolve(process.cwd(), "src/features")
+      ).filter(
+        (f) =>
+          !f.endsWith(".test.ts") &&
+          !f.endsWith(".test.tsx") &&
+          (f.endsWith("actions.ts") ||
+            (f.includes("admin") && f.endsWith(".ts")))
+      );
+
+      const authRequiredActionNames = new Set<string>();
+      for (const file of allActionFiles) {
+        const content = fs.readFileSync(file, "utf8");
+        if (
+          !content.includes('"use server"') &&
+          !content.includes("'use server'")
+        ) {
+          continue;
+        }
+        const rel = path.relative(process.cwd(), file).replace(/\\/g, "/");
+        const actions = scanExportedServerActions(content, rel);
+        for (const action of actions) {
+          const key = `${rel}:${action.name}`;
+          if (!PUBLIC_ACTIONS[key]) {
+            authRequiredActionNames.add(action.name);
+          }
+        }
+      }
+
+      // 2. Scan all client components in src
+      const allClientFiles = getSourceFiles(
+        path.resolve(process.cwd(), "src")
+      ).filter((f) => {
+        if (f.endsWith(".test.ts") || f.endsWith(".test.tsx")) return false;
+        const content = fs.readFileSync(f, "utf8");
+        return (
+          content.includes('"use client"') || content.includes("'use client'")
+        );
+      });
+
+      const violations: { file: string; action: string }[] = [];
+
+      for (const file of allClientFiles) {
+        const rel = path.relative(process.cwd(), file).replace(/\\/g, "/");
+        const content = fs.readFileSync(file, "utf8");
+
+        for (const actionName of authRequiredActionNames) {
+          const importPattern = new RegExp(`\\b${actionName}\\b`);
+          if (importPattern.test(content)) {
+            // Check if uses useRequireAuth or is in allowlist
+            const usesRequireAuth = content.includes("useRequireAuth");
+            const isAllowlisted = Boolean(CLIENT_ACTION_GATING_ALLOWLIST[rel]);
+
+            if (!usesRequireAuth && !isAllowlisted) {
+              violations.push({ file: rel, action: actionName });
+            }
+          }
+        }
+      }
+
+      expect(
+        violations,
+        `Found client components importing auth-required actions without useRequireAuth or an explicit allowlist reason:\n${JSON.stringify(
+          violations,
+          null,
+          2
+        )}`
+      ).toEqual([]);
     });
   });
 });

@@ -142,7 +142,7 @@ export function FeedOrderingSettings({
             <p className="text-muted mt-1 text-xs">
               When enabled, unseen posts from users the viewer follows appear
               first, followed by the &quot;You&apos;re all caught up&quot;
-              divider. When disabled, the feed is pure newest-first for
+              divider. When disabled, Kanongram is pure newest-first for
               everyone.
             </p>
           </div>
@@ -173,7 +173,7 @@ export function FeedOrderingSettings({
           </div>
           <div>
             <h3 className="text-text font-display text-sm font-semibold">
-              Feed Unseen Window (Days)
+              Kanongram Unseen Window (Days)
             </h3>
             <p className="text-muted mt-1 text-xs">
               Maximum age of posts considered &quot;unseen&quot; (1–30 days).
