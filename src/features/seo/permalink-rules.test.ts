@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   isReviewIndexable,
+  isPostIndexable,
   MIN_INDEXABLE_REVIEW_CHARS,
+  MIN_INDEXABLE_POST_CHARS,
   createPermalinkDescription,
 } from "./rules";
 
@@ -124,5 +126,141 @@ describe("Permalink Description Sanitizer", () => {
     expect(desc).not.toContain("[Written by MAL Rewrite]");
     expect(desc.length).toBeLessThanOrEqual(100);
     expect(desc.endsWith("…")).toBe(true);
+  });
+});
+
+describe("Post Permalink Indexability Invariants", () => {
+  const baseValidPost = {
+    masterIndexingAllowed: true,
+    permalinksEnabled: true,
+    postType: "text_post",
+    bodyLength: 250,
+    author: {
+      isPrivate: false,
+      isSuspended: false,
+      searchIndexingOptOut: false,
+    },
+  };
+
+  it("returns true for a long, eligible text post", () => {
+    expect(isPostIndexable(baseValidPost)).toBe(true);
+  });
+
+  it("enforces MIN_INDEXABLE_POST_CHARS = 200 for text posts", () => {
+    expect(MIN_INDEXABLE_POST_CHARS).toBe(200);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        bodyLength: 199,
+      })
+    ).toBe(false);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        bodyLength: 200,
+      })
+    ).toBe(true);
+  });
+
+  it("returns false if master indexing or permalinks disabled", () => {
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        masterIndexingAllowed: false,
+      })
+    ).toBe(false);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        permalinksEnabled: false,
+      })
+    ).toBe(false);
+  });
+
+  it("returns false if author is private, suspended, or opted out", () => {
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        author: { ...baseValidPost.author, isPrivate: true },
+      })
+    ).toBe(false);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        author: { ...baseValidPost.author, isSuspended: true },
+      })
+    ).toBe(false);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        author: { ...baseValidPost.author, searchIndexingOptOut: true },
+      })
+    ).toBe(false);
+  });
+
+  it("returns false if sharedTitle is not publishable", () => {
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        postType: "verdict_share",
+        sharedTitle: { isPublishable: false },
+      })
+    ).toBe(false);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        postType: "verdict_share",
+        sharedTitle: { isPublishable: true },
+      })
+    ).toBe(true);
+  });
+
+  it("returns false if shared review is a spoiler or title unpublishable", () => {
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        postType: "review",
+        review: { isSpoiler: true, titleIsPublishable: true },
+      })
+    ).toBe(false);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        postType: "review",
+        review: { isSpoiler: false, titleIsPublishable: false },
+      })
+    ).toBe(false);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        postType: "review",
+        review: { isSpoiler: false, titleIsPublishable: true },
+      })
+    ).toBe(true);
+  });
+
+  it("returns false if shared collection is unlisted or hidden", () => {
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        postType: "collection_share",
+        collection: {
+          isPublic: true,
+          directoryUnlisted: true,
+          adminHiddenFromDirectory: false,
+        },
+      })
+    ).toBe(false);
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        postType: "collection_share",
+        collection: {
+          isPublic: true,
+          directoryUnlisted: false,
+          adminHiddenFromDirectory: false,
+        },
+      })
+    ).toBe(true);
   });
 });

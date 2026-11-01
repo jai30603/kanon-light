@@ -138,24 +138,39 @@ export function PostCardShell({
       <div className="space-y-4 p-4 sm:p-5">
         {/* Standardized Header: Author Info + Relative Time + Type Badge */}
         <div className="border-border/40 flex items-center justify-between gap-3 border-b pb-3">
-          <Link
-            href={`/u/${author.username}`}
-            className="group flex min-w-0 items-center gap-2.5 focus:outline-none"
-          >
-            <UserAvatar
-              username={author.username}
-              avatarColor={author.avatarColor || undefined}
-              size="sm"
-            />
-            <div className="min-w-0">
-              <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors">
-                {author.displayName || author.username}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link
+              href={`/u/${author.username}`}
+              className="group focus-visible:ring-ring flex items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-1"
+            >
+              <UserAvatar
+                username={author.username}
+                avatarColor={author.avatarColor || undefined}
+                size="sm"
+              />
+              <div className="min-w-0">
+                <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors">
+                  {author.displayName || author.username}
+                </span>
+                <span className="text-muted block truncate font-mono text-[10px]">
+                  @{author.username}
+                </span>
+              </div>
+            </Link>
+            <span className="text-muted font-mono text-[10px]">•</span>
+            {postId ? (
+              <Link
+                href={`/post/${postId}`}
+                className="text-muted hover:text-text font-mono text-[10px] hover:underline focus-visible:outline-none"
+              >
+                {formatRelativeTime(createdAt)}
+              </Link>
+            ) : (
+              <span className="text-muted font-mono text-[10px]">
+                {formatRelativeTime(createdAt)}
               </span>
-              <span className="text-muted block truncate font-mono text-[10px]">
-                @{author.username} • {formatRelativeTime(createdAt)}
-              </span>
-            </div>
-          </Link>
+            )}
+          </div>
 
           <PostTypeBadge type={postType} />
         </div>
@@ -190,7 +205,9 @@ export function PostCardShell({
                   </motion.button>
                   <SharePostDialog
                     postId={postId}
-                    shareUrl={shareUrl}
+                    shareUrl={
+                      shareUrl || (postId ? `/post/${postId}` : undefined)
+                    }
                     isOpen={isShareOpen}
                     onOpenChange={setIsShareOpen}
                   />

@@ -1240,3 +1240,176 @@ export async function getPostsByIds(
 
   return result;
 }
+
+export interface PostPermalinkData {
+  post: FeedPost;
+  rawBody: string | null;
+  createdAt: Date;
+  author: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarColor: string | null;
+    isPrivate: boolean;
+    isSuspended: boolean;
+    searchIndexingOptOut: boolean;
+  };
+  sharedTitle?: {
+    id: string;
+    slug: string;
+    name: string;
+    isPublishable: boolean;
+  } | null;
+  review?: {
+    isSpoiler: boolean;
+    titleIsPublishable: boolean;
+  } | null;
+  collection?: {
+    id: string;
+    name: string;
+    isPublic: boolean;
+    directoryUnlisted: boolean;
+    adminHiddenFromDirectory: boolean;
+  } | null;
+}
+
+/**
+ * Loads a single post for the public standalone permalink page (/post/[id]).
+ * Enforces canonical post visibility via buildPostVisibilityCondition.
+ * Hidden, deleted, suspended, blocked, private, or unpublishable title cases
+ * return null (leading to a leak-free 404).
+ */
+export async function getPostByIdForPermalink(
+  postId: string,
+  options: { viewerId?: string | null; viewerIsAdmin?: boolean } = {}
+): Promise<PostPermalinkData | null> {
+  const { viewerId = null, viewerIsAdmin = false } = options;
+
+  const visibilityCondition = viewerIsAdmin
+    ? sql`true`
+    : buildPostVisibilityCondition({ viewerId });
+
+  const [rawPost] = await db
+    .select(rawPostSelectFields)
+    .from(schema.posts)
+    .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+    .where(and(eq(schema.posts.id, postId), visibilityCondition))
+    .limit(1);
+
+  if (!rawPost) {
+    return null;
+  }
+
+  // Hydrate feed post payload
+  const hydratedPosts = await hydrateRawFeedPosts([rawPost], viewerId);
+  if (hydratedPosts.length === 0) {
+    return null;
+  }
+  const post = hydratedPosts[0];
+
+  // Fetch full author flags for indexability check
+  const [author] = await db
+    .select({
+      id: schema.profiles.id,
+      username: schema.profiles.username,
+      displayName: schema.profiles.displayName,
+      avatarColor: schema.profiles.avatarColor,
+      isPrivate: schema.profiles.isPrivate,
+      isSuspended: schema.profiles.isSuspended,
+      searchIndexingOptOut: schema.profiles.searchIndexingOptOut,
+    })
+    .from(schema.profiles)
+    .where(eq(schema.profiles.id, rawPost.userId))
+    .limit(1);
+
+  if (!author) {
+    return null;
+  }
+
+  let sharedTitle: {
+    id: string;
+    slug: string;
+    name: string;
+    isPublishable: boolean;
+  } | null = null;
+  if (rawPost.sharedTitleId) {
+    const [t] = await db
+      .select({
+        id: schema.titles.id,
+        slug: schema.titles.slug,
+        title: schema.titles.title,
+        titleEnglish: schema.titles.titleEnglish,
+        isPublishable: schema.titles.isPublishable,
+      })
+      .from(schema.titles)
+      .where(eq(schema.titles.id, rawPost.sharedTitleId))
+      .limit(1);
+
+    if (t) {
+      if (!viewerIsAdmin && !t.isPublishable) {
+        return null;
+      }
+      sharedTitle = {
+        id: t.id,
+        slug: t.slug,
+        name: t.titleEnglish || t.title || "Untitled",
+        isPublishable: t.isPublishable,
+      };
+    }
+  }
+
+  let review: { isSpoiler: boolean; titleIsPublishable: boolean } | null = null;
+  if (rawPost.reviewId) {
+    const [r] = await db
+      .select({
+        isSpoiler: schema.reviews.containsSpoilers,
+        titleIsPublishable: schema.titles.isPublishable,
+      })
+      .from(schema.reviews)
+      .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
+      .where(eq(schema.reviews.id, rawPost.reviewId))
+      .limit(1);
+
+    if (r) {
+      if (!viewerIsAdmin && !r.titleIsPublishable) {
+        return null;
+      }
+      review = r;
+    }
+  }
+
+  let collection: {
+    id: string;
+    name: string;
+    isPublic: boolean;
+    directoryUnlisted: boolean;
+    adminHiddenFromDirectory: boolean;
+  } | null = null;
+  if (rawPost.collectionId) {
+    const [c] = await db
+      .select({
+        id: schema.collections.id,
+        name: schema.collections.name,
+        isPublic: schema.collections.isPublic,
+        directoryUnlisted: schema.collections.directoryUnlisted,
+        adminHiddenFromDirectory: schema.collections.adminHiddenFromDirectory,
+      })
+      .from(schema.collections)
+      .where(eq(schema.collections.id, rawPost.collectionId))
+      .limit(1);
+
+    if (c) {
+      collection = c;
+    }
+  }
+
+  return {
+    post,
+    rawBody: rawPost.body,
+    createdAt: rawPost.createdAt,
+    author,
+    sharedTitle,
+    review,
+    collection,
+  };
+}
