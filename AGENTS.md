@@ -38,6 +38,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 27. [Guest Experience & Action Gating Architecture](#27-guest-experience--action-gating-architecture)
 28. [Known Follow-ups & Deferred Items](#28-known-follow-ups--deferred-items)
 29. [Verification Commands](#29-verification-commands)
+30. [SEO Architecture & Search Indexing Controls](#30-seo-architecture--search-indexing-controls)
 
 ---
 
@@ -785,6 +786,60 @@ pnpm exec tsc --noEmit
 pnpm test
 pnpm build
 ```
+
+---
+
+## 30. SEO Architecture & Search Indexing Controls
+
+### Master Switch & Fail-Safe Defaults
+
+- **Master Setting**: `app_settings.seo_indexing_enabled` (`{ enabled: boolean }`, default `false`).
+- **Safe-by-default Rules**: External search engine indexing is permitted **only** when:
+  1. `seo_indexing_enabled.enabled === true`
+  2. `NODE_ENV === "production"`
+  3. `NEXT_PUBLIC_SITE_URL` is configured with a valid HTTP/HTTPS origin.
+- **Fail-Safe Behavior**: If any of the above conditions fail:
+  - `robots.txt` disallows all routes (`Disallow: /`).
+  - All pages emit `<meta name="robots" content="noindex, nofollow" />`.
+  - HTTP response header `X-Robots-Tag: noindex, nofollow` is sent.
+  - Sitemaps (`/sitemap.xml`) return empty `[]`.
+
+### Page Eligibility & Data-Rights Invariants
+
+- **Catalog Titles**: Only titles with `is_publishable = true` can be indexed. Unpublished or draft titles emit generic unavailable metadata and `noindex` without leaking synopsis or metadata into `<head>`.
+- **Collections**: Only collections that are `is_public = true`, `directory_unlisted = false`, and `admin_hidden_from_directory = false`, owned by active, non-suspended, non-private, non-opted-out accounts, containing at least 1 publishable title.
+- **User Profiles**: Only profiles that are `is_private = false`, `is_suspended = false`, `search_indexing_opt_out = false`, and non-empty (containing at least 1 library item, review, or public collection).
+- **Deep-link Variants**: Any URL containing query parameters for deep linking (`?review=`, `?comment=`, `?comments=`) or internal tabs (`/kanongram?tab=chats`, `tab=people`) is strictly `noindex, nofollow`.
+- **Canonical URLs**: Canonical URLs always point to the clean base path without query parameters or hashes.
+
+### User Opt-Out Architecture
+
+- **Opt-Out Column**: `profiles.search_indexing_opt_out` (boolean, default `false`).
+- **User Setting**: Settings -> Privacy -> "Search Engine Visibility" toggle ("Let search engines show my public profile and content").
+- **Opt-Out Effects**: When opted out, the user's profile and public collections emit `noindex, nofollow` and are excluded from sitemaps immediately.
+- **Private Profiles**: Private profiles (`is_private = true`) are strictly non-indexable regardless of this toggle.
+
+### Structured Data (JSON-LD)
+
+- Standardized, minimal Schema.org JSON-LD scripts are embedded on public pages:
+  - `WebSite` & `Organization` on `/`
+  - `BreadcrumbList` on `/title/[slug]` and `/collections/[id]`
+  - `ProfilePage` on public `/u/[username]`
+  - `ItemList` on eligible `/collections/[id]`
+- **Zero Fake Ratings**: No fake, mock, or aggregate ratings schemas are ever emitted.
+
+### Social Export & Brand Image Hygiene
+
+- OpenGraph and Twitter cards use the static brand asset (`/og-image.png`). No user uploaded or external third-party images are used in social metadata.
+
+### Pre-Launch Privacy & SEO Checklist
+
+Before turning on `seo_indexing_enabled` in production:
+
+1. Ensure `NEXT_PUBLIC_SITE_URL` is set to the official production URL.
+2. Confirm test or staff accounts needing privacy have `is_private = true` or `search_indexing_opt_out = true`.
+3. Verify that only cleared, publishable catalog records have `is_publishable = true`.
+4. Inspect `/robots.txt` and `/sitemap.xml` to verify proper directives and URL lists.
 
 ---
 

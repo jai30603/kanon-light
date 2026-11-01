@@ -112,6 +112,7 @@ export const updateProfileSchema = z.object({
 export const updatePrivacySchema = z.object({
   isPrivate: z.boolean().optional(),
   shareLikesWithFollowers: z.boolean().optional(),
+  searchIndexingOptOut: z.boolean().optional(),
 });
 
 export const changeEmailSchema = z.object({

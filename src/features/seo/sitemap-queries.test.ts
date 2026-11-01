@@ -34,6 +34,7 @@ describe("Sitemap Queries & SQL Invariants", () => {
     expect(sql.sql).toContain('"admin_hidden_from_directory" = $');
     expect(sql.sql).toContain('"is_private" = $');
     expect(sql.sql).toContain('"is_suspended" = $');
+    expect(sql.sql).toContain('"search_indexing_opt_out" = $');
     expect(sql.sql).toContain("EXISTS");
     expect(sql.sql.toLowerCase()).toContain(
       'order by "collections"."updated_at" desc'
@@ -50,6 +51,7 @@ describe("Sitemap Queries & SQL Invariants", () => {
     expect(sql.sql).toContain('"profiles"');
     expect(sql.sql).toContain('"is_private" = $');
     expect(sql.sql).toContain('"is_suspended" = $');
+    expect(sql.sql).toContain('"search_indexing_opt_out" = $');
     // Content verification subqueries
     expect(sql.sql).toContain('EXISTS (SELECT 1 FROM "library_entries"');
     expect(sql.sql).toContain('EXISTS (SELECT 1 FROM "reviews"');

@@ -24,6 +24,9 @@ export const profiles = pgTable(
       .default(true),
     role: text("role").notNull().default("user"),
     isSuspended: boolean("is_suspended").notNull().default(false),
+    searchIndexingOptOut: boolean("search_indexing_opt_out")
+      .notNull()
+      .default(false),
     feedSeenAt: timestamp("feed_seen_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

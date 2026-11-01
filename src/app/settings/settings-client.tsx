@@ -50,6 +50,9 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
   const [shareLikesWithFollowers, setShareLikesWithFollowers] = React.useState(
     user.shareLikesWithFollowers ?? true
   );
+  const [searchIndexingOptOut, setSearchIndexingOptOut] = React.useState(
+    user.searchIndexingOptOut ?? false
+  );
   const [privacyPending, setPrivacyPending] = React.useState(false);
 
   // Email change state
@@ -166,6 +169,47 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
       }
     } catch {
       setShareLikesWithFollowers(!newState);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        type: "danger",
+      });
+    } finally {
+      setPrivacyPending(false);
+    }
+  }
+
+  // Handle Search Engine Indexing Opt-Out Toggle
+  async function handleToggleSearchIndexing(allowIndexing: boolean) {
+    const optOut = !allowIndexing;
+    setSearchIndexingOptOut(optOut);
+    setPrivacyPending(true);
+
+    const formData = new FormData();
+    formData.set("searchIndexingOptOut", String(optOut));
+
+    try {
+      const res = await updatePrivacyAction(null, formData);
+      if (res.success) {
+        toast({
+          title: "Privacy Updated",
+          description: allowIndexing
+            ? "Your public profile and collections can now be indexed by search engines."
+            : "Search engines are now requested not to index your profile or collections.",
+          type: "success",
+        });
+        router.refresh();
+      } else {
+        setSearchIndexingOptOut(!optOut);
+        toast({
+          title: "Update Failed",
+          description:
+            res.error || "Failed to update search indexing preference.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setSearchIndexingOptOut(!optOut);
       toast({
         title: "Error",
         description: "An unexpected error occurred.",
@@ -685,6 +729,34 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
                     checked={shareLikesWithFollowers}
                     disabled={privacyPending}
                     onChange={(e) => handleUpdateShareLikes(e.target.checked)}
+                    className="peer sr-only"
+                  />
+                  <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+                </label>
+              </div>
+            </div>
+
+            <div className="border-border border-t pt-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <h2 className="text-text text-sm font-semibold">
+                    Search Engine Visibility
+                  </h2>
+                  <p className="text-text-secondary max-w-md text-xs">
+                    Let search engines show my public profile and content. When
+                    turned off, your profile and collections emit a noindex tag
+                    and are excluded from sitemaps. Private accounts are never
+                    indexable regardless of this setting.
+                  </p>
+                </div>
+                <label className="relative inline-flex cursor-pointer items-center select-none">
+                  <input
+                    type="checkbox"
+                    checked={!searchIndexingOptOut}
+                    disabled={privacyPending}
+                    onChange={(e) =>
+                      handleToggleSearchIndexing(e.target.checked)
+                    }
                     className="peer sr-only"
                   />
                   <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>

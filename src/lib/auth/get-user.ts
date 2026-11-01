@@ -147,6 +147,7 @@ export const getCurrentUser = cache(
           avatarColor: initialAvatarColor,
           isPrivate: false,
           shareLikesWithFollowers: true,
+          searchIndexingOptOut: false,
           role: "user",
           isSuspended: false,
           feedSeenAt: null,

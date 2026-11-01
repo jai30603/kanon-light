@@ -94,6 +94,7 @@ export async function getUserProfileData(
           isPrivate: dbProfile.isPrivate,
           role: dbProfile.role || "user",
           isSuspended: dbProfile.isSuspended ?? false,
+          searchIndexingOptOut: dbProfile.searchIndexingOptOut ?? false,
           stats: {
             animeWatched: 0,
             mangaRead: 0,
@@ -149,6 +150,7 @@ export async function getUserProfileData(
         isPrivate: true,
         role: dbProfile.role || "user",
         isSuspended: dbProfile.isSuspended ?? false,
+        searchIndexingOptOut: dbProfile.searchIndexingOptOut ?? false,
         stats: {
           animeWatched: 0,
           mangaRead: 0,
@@ -372,6 +374,7 @@ export async function getUserProfileData(
     isPrivate: dbProfile.isPrivate,
     role: dbProfile.role || "user",
     isSuspended: dbProfile.isSuspended ?? false,
+    searchIndexingOptOut: dbProfile.searchIndexingOptOut ?? false,
     stats: {
       animeWatched,
       mangaRead,

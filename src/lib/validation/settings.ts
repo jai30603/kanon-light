@@ -28,6 +28,9 @@ export const appSettingSchemas = {
       days: z.number().int().min(1).max(30),
     }),
   ]),
+  seo_indexing_enabled: z.object({
+    enabled: z.boolean(),
+  }),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;

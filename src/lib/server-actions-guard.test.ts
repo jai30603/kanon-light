@@ -374,6 +374,8 @@ export const CLIENT_ACTION_GATING_ALLOWLIST: Record<string, string> = {
     "Admin surface protected by requireAdmin route layout",
   "src/app/admin/reports/reports-client.tsx":
     "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/seo-indexing-setting.tsx":
+    "Admin surface protected by requireAdmin route layout",
   "src/app/admin/social-proof-feature-switch.tsx":
     "Admin surface protected by requireAdmin route layout",
   "src/app/admin/users/users-client.tsx":

@@ -4,6 +4,7 @@ import { getAppSetting } from "@/features/admin/settings-query";
 import { CommentsFeatureSwitch } from "./comments-feature-switch";
 import { CollectionsDirectoryFeatureSwitch } from "./collections-directory-feature-switch";
 import { SocialProofFeatureSwitch } from "./social-proof-feature-switch";
+import { SeoIndexingSetting } from "./seo-indexing-setting";
 import { GuestFeedPreviewSetting } from "./guest-feed-preview-setting";
 import { FeedOrderingSettings } from "./feed-ordering-settings";
 import {
@@ -30,6 +31,7 @@ export default async function AdminDashboardPage() {
     commentsSettingRes,
     collectionsDirRes,
     socialProofRes,
+    seoIndexingRes,
     guestFeedRes,
     prioritizeFollowingRes,
     unseenWindowDaysRes,
@@ -43,6 +45,9 @@ export default async function AdminDashboardPage() {
     }),
     getAppSetting<{ enabled: boolean }>("social_proof_enabled", {
       enabled: true,
+    }),
+    getAppSetting<{ enabled: boolean }>("seo_indexing_enabled", {
+      enabled: false,
     }),
     getAppSetting<number | { count: number }>(
       "guest_feed_preview_count",
@@ -67,6 +72,7 @@ export default async function AdminDashboardPage() {
   const commentsEnabled = commentsSettingRes.value.enabled;
   const collectionsDirEnabled = collectionsDirRes.value.enabled;
   const socialProofEnabled = socialProofRes.value.enabled;
+  const seoIndexingEnabled = seoIndexingRes.value.enabled;
   const guestFeedPreviewCount = parseGuestFeedPreviewCount(guestFeedRes.value);
   const prioritizeFollowing = prioritizeFollowingRes.value.enabled;
   const rawWindowDays = unseenWindowDaysRes.value;
@@ -98,6 +104,7 @@ export default async function AdminDashboardPage() {
           initialEnabled={collectionsDirEnabled}
         />
         <SocialProofFeatureSwitch initialEnabled={socialProofEnabled} />
+        <SeoIndexingSetting initialEnabled={seoIndexingEnabled} />
         <FeedOrderingSettings
           initialPrioritizeFollowing={prioritizeFollowing}
           initialUnseenWindowDays={unseenWindowDays}

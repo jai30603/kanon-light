@@ -22,6 +22,7 @@ describe("Active User Guard & Suspension Rules", () => {
     role: "user",
     isSuspended: false,
     shareLikesWithFollowers: true,
+    searchIndexingOptOut: false,
     feedSeenAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),

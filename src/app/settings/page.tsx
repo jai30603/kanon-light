@@ -27,6 +27,7 @@ export default async function SettingsPage() {
     avatarColor: session.profile.avatarColor,
     isPrivate: session.profile.isPrivate,
     shareLikesWithFollowers: session.profile.shareLikesWithFollowers,
+    searchIndexingOptOut: session.profile.searchIndexingOptOut ?? false,
     role: session.profile.role,
   };
 

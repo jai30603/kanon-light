@@ -110,6 +110,11 @@ export async function updatePrivacyAction(
       formData.get("shareLikesWithFollowers") === "true" ||
       formData.get("shareLikesWithFollowers") === "on";
   }
+  if (formData.has("searchIndexingOptOut")) {
+    rawData.searchIndexingOptOut =
+      formData.get("searchIndexingOptOut") === "true" ||
+      formData.get("searchIndexingOptOut") === "on";
+  }
 
   const parsed = updatePrivacySchema.safeParse(rawData);
   if (!parsed.success || Object.keys(parsed.data).length === 0) {
@@ -119,6 +124,7 @@ export async function updatePrivacyAction(
   const updateFields: {
     isPrivate?: boolean;
     shareLikesWithFollowers?: boolean;
+    searchIndexingOptOut?: boolean;
     updatedAt: Date;
   } = {
     updatedAt: new Date(),
@@ -129,6 +135,9 @@ export async function updatePrivacyAction(
   }
   if (parsed.data.shareLikesWithFollowers !== undefined) {
     updateFields.shareLikesWithFollowers = parsed.data.shareLikesWithFollowers;
+  }
+  if (parsed.data.searchIndexingOptOut !== undefined) {
+    updateFields.searchIndexingOptOut = parsed.data.searchIndexingOptOut;
   }
 
   try {

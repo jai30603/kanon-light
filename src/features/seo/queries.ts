@@ -103,7 +103,7 @@ export function buildSitemapCollectionsQuery(
       schema.profiles,
       eq(schema.collections.userId, schema.profiles.id)
     )
-    .where(condition)
+    .where(and(condition, eq(schema.profiles.searchIndexingOptOut, false)))
     .orderBy(desc(schema.collections.updatedAt))
     .limit(limit)
     .offset(offset);
@@ -152,6 +152,7 @@ export function buildSitemapProfilesQuery(
       and(
         eq(schema.profiles.isPrivate, false),
         eq(schema.profiles.isSuspended, false),
+        eq(schema.profiles.searchIndexingOptOut, false),
         hasContentCondition
       )
     )
