@@ -21,6 +21,7 @@ import {
 } from "@/features/seo/rules";
 import { JsonLd, getBreadcrumbListJsonLd } from "@/features/seo/json-ld";
 import { getReviewByIdForPermalink } from "@/features/reviews/queries";
+import { getCommentsQuery } from "@/features/comments/queries";
 import { ReviewCard } from "@/components/ui/review-card";
 
 export const revalidate = 0;
@@ -98,10 +99,18 @@ export default async function ReviewPermalinkPage({ params }: PageProps) {
   const viewerUserId = session?.user.id;
   const viewerIsAdmin = await isAdmin(viewerUserId);
 
-  const data = await getReviewByIdForPermalink(id, {
-    viewerId: viewerUserId,
-    viewerIsAdmin,
-  });
+  const [data, initialCommentsRes] = await Promise.all([
+    getReviewByIdForPermalink(id, {
+      viewerId: viewerUserId,
+      viewerIsAdmin,
+    }),
+    getCommentsQuery({
+      targetType: "review",
+      targetId: id,
+      limit: 10,
+      viewerId: viewerUserId || null,
+    }),
+  ]);
 
   if (!data) {
     notFound();
@@ -158,6 +167,9 @@ export default async function ReviewPermalinkPage({ params }: PageProps) {
           review={data.review}
           showTitleLink={true}
           autoOpenComments={true}
+          initialComments={initialCommentsRes.items}
+          initialNextCursor={initialCommentsRes.nextCursor}
+          initialHasMore={initialCommentsRes.hasMore}
           isOwner={session?.user.id === data.author.id}
           currentUser={
             session

@@ -31,6 +31,9 @@ export interface CommentsSectionProps {
   targetId: string;
   targetOwnerId?: string | null;
   initialCommentCount: number;
+  initialComments?: CommentItem[];
+  initialNextCursor?: string | null;
+  initialHasMore?: boolean;
   commentsDisabled?: boolean;
   commentsAdminLocked?: boolean;
   autoOpen?: boolean;
@@ -51,6 +54,9 @@ export function CommentsSection({
   targetId,
   targetOwnerId,
   initialCommentCount,
+  initialComments,
+  initialNextCursor = null,
+  initialHasMore = false,
   commentsDisabled: initialDisabled = false,
   commentsAdminLocked: initialAdminLocked = false,
   autoOpen = false,
@@ -60,11 +66,16 @@ export function CommentsSection({
 }: CommentsSectionProps) {
   const { requireAuth } = useRequireAuth();
   const searchParams = useSearchParams();
-  const shouldAutoOpen = autoOpen || searchParams?.get("comments") === "open";
+  const shouldAutoOpen =
+    autoOpen ||
+    searchParams?.get("comments") === "open" ||
+    (initialComments !== undefined && initialComments.length > 0);
   const targetedCommentId = validateDeepLinkParam(searchParams?.get("comment"));
 
   const [isOpen, setIsOpen] = React.useState(shouldAutoOpen);
-  const [comments, setComments] = React.useState<CommentItem[]>([]);
+  const [comments, setComments] = React.useState<CommentItem[]>(
+    initialComments ?? []
+  );
   const [pinnedThreadId, setPinnedThreadId] = React.useState<string | null>(
     null
   );
@@ -77,12 +88,16 @@ export function CommentsSection({
   const [isAdminLocked] = React.useState(initialAdminLocked);
   const [globalEnabled, setGlobalEnabled] = React.useState(true);
 
-  // Lazy loading state
-  const [hasLoaded, setHasLoaded] = React.useState(false);
+  // Lazy loading state (pre-initialized to loaded if server provided initial comments)
+  const [hasLoaded, setHasLoaded] = React.useState(
+    initialComments !== undefined && !targetedCommentId
+  );
   const [isLoading, setIsLoading] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [nextCursor, setNextCursor] = React.useState<string | null>(null);
-  const [hasMore, setHasMore] = React.useState(false);
+  const [nextCursor, setNextCursor] = React.useState<string | null>(
+    initialNextCursor
+  );
+  const [hasMore, setHasMore] = React.useState(initialHasMore);
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
 
   // Composer state

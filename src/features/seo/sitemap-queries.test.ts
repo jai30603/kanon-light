@@ -3,9 +3,13 @@ import {
   buildSitemapTitlesQuery,
   buildSitemapCollectionsQuery,
   buildSitemapProfilesQuery,
+  buildSitemapReviewsQuery,
+  buildSitemapPostsQuery,
   buildSitemapTitlesCountQuery,
   buildSitemapCollectionsCountQuery,
   buildSitemapProfilesCountQuery,
+  buildSitemapReviewsCountQuery,
+  buildSitemapPostsCountQuery,
   calculateChunksForType,
   buildSitemapPlan,
 } from "./queries";
@@ -15,6 +19,8 @@ describe("Sitemap Queries & SQL Invariants", () => {
     const titlesCountSql = buildSitemapTitlesCountQuery().toSQL();
     const collectionsCountSql = buildSitemapCollectionsCountQuery().toSQL();
     const profilesCountSql = buildSitemapProfilesCountQuery().toSQL();
+    const reviewsCountSql = buildSitemapReviewsCountQuery().toSQL();
+    const postsCountSql = buildSitemapPostsCountQuery().toSQL();
 
     console.log("=== SITEMAP_TITLES_COUNT_SQL ===");
     console.log(titlesCountSql.sql);
@@ -22,6 +28,10 @@ describe("Sitemap Queries & SQL Invariants", () => {
     console.log(collectionsCountSql.sql);
     console.log("=== SITEMAP_PROFILES_COUNT_SQL ===");
     console.log(profilesCountSql.sql);
+    console.log("=== SITEMAP_REVIEWS_COUNT_SQL ===");
+    console.log(reviewsCountSql.sql);
+    console.log("=== SITEMAP_POSTS_COUNT_SQL ===");
+    console.log(postsCountSql.sql);
 
     // Verify titles count SQL
     expect(titlesCountSql.sql).toContain('"titles"');
@@ -51,12 +61,28 @@ describe("Sitemap Queries & SQL Invariants", () => {
       'EXISTS (SELECT 1 FROM "collections"'
     );
     expect(profilesCountSql.sql).toContain("count(*)::int");
+
+    // Verify reviews count SQL
+    expect(reviewsCountSql.sql).toContain('"reviews"');
+    expect(reviewsCountSql.sql).toContain('"contains_spoilers" = $');
+    expect(reviewsCountSql.sql).toContain('"is_publishable" = $');
+    expect(reviewsCountSql.sql).toContain('"search_indexing_opt_out" = $');
+    expect(reviewsCountSql.sql).toContain('char_length("reviews"."body") >= $');
+    expect(reviewsCountSql.sql).toContain("count(*)::int");
+
+    // Verify posts count SQL
+    expect(postsCountSql.sql).toContain('"posts"');
+    expect(postsCountSql.sql).toContain('"search_indexing_opt_out" = $');
+    expect(postsCountSql.sql).toContain('char_length("posts"."body") >= $');
+    expect(postsCountSql.sql).toContain("count(*)::int");
   });
 
   it("prints and verifies the real SQL for sitemap page queries with stable tie-breaker ordering", () => {
     const titlesSql = buildSitemapTitlesQuery(5000, 5000).toSQL();
     const collectionsSql = buildSitemapCollectionsQuery(5000, 5000).toSQL();
     const profilesSql = buildSitemapProfilesQuery(5000, 5000).toSQL();
+    const reviewsSql = buildSitemapReviewsQuery(5000, 5000).toSQL();
+    const postsSql = buildSitemapPostsQuery(5000, 5000).toSQL();
 
     console.log("=== SITEMAP_TITLES_PAGE_SQL ===");
     console.log(titlesSql.sql);
@@ -64,6 +90,10 @@ describe("Sitemap Queries & SQL Invariants", () => {
     console.log(collectionsSql.sql);
     console.log("=== SITEMAP_PROFILES_PAGE_SQL ===");
     console.log(profilesSql.sql);
+    console.log("=== SITEMAP_REVIEWS_PAGE_SQL ===");
+    console.log(reviewsSql.sql);
+    console.log("=== SITEMAP_POSTS_PAGE_SQL ===");
+    console.log(postsSql.sql);
 
     // Verify stable ordering (updated_at DESC, id DESC) for titles
     expect(titlesSql.sql).toContain('"titles"');
@@ -89,6 +119,22 @@ describe("Sitemap Queries & SQL Invariants", () => {
     );
     expect(profilesSql.sql.toLowerCase()).toContain("limit $");
     expect(profilesSql.sql.toLowerCase()).toContain("offset $");
+
+    // Verify stable ordering for reviews
+    expect(reviewsSql.sql).toContain('"reviews"');
+    expect(reviewsSql.sql.toLowerCase()).toContain(
+      'order by "reviews"."updated_at" desc, "reviews"."id" desc'
+    );
+    expect(reviewsSql.sql.toLowerCase()).toContain("limit $");
+    expect(reviewsSql.sql.toLowerCase()).toContain("offset $");
+
+    // Verify stable ordering for posts (created_at DESC, id DESC)
+    expect(postsSql.sql).toContain('"posts"');
+    expect(postsSql.sql.toLowerCase()).toContain(
+      'order by "posts"."created_at" desc, "posts"."id" desc'
+    );
+    expect(postsSql.sql.toLowerCase()).toContain("limit $");
+    expect(postsSql.sql.toLowerCase()).toContain("offset $");
   });
 });
 
@@ -148,10 +194,12 @@ describe("Sitemap Chunk Sizing & URL Ranges", () => {
       titles: 12000,
       collections: 5001,
       profiles: 5000,
+      reviews: 5001,
+      posts: 12000,
     });
 
-    // 1 static + 3 titles + 2 collections + 1 profile = 7 chunks total
-    expect(plan).toHaveLength(7);
+    // 1 static + 3 titles + 2 collections + 1 profile + 2 reviews + 3 posts = 12 chunks total
+    expect(plan).toHaveLength(12);
 
     // Chunk 0: Static
     expect(plan[0]).toEqual({
@@ -209,5 +257,66 @@ describe("Sitemap Chunk Sizing & URL Ranges", () => {
       offset: 0,
       limit: 5000,
     });
+
+    // Chunks 7-8: Reviews
+    expect(plan[7]).toEqual({
+      id: 7,
+      type: "reviews",
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
+    expect(plan[8]).toEqual({
+      id: 8,
+      type: "reviews",
+      pageIndex: 1,
+      offset: 5000,
+      limit: 5000,
+    });
+
+    // Chunks 9-11: Posts
+    expect(plan[9]).toEqual({
+      id: 9,
+      type: "posts",
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
+    expect(plan[10]).toEqual({
+      id: 10,
+      type: "posts",
+      pageIndex: 1,
+      offset: 5000,
+      limit: 5000,
+    });
+    expect(plan[11]).toEqual({
+      id: 11,
+      type: "posts",
+      pageIndex: 2,
+      offset: 10000,
+      limit: 5000,
+    });
+  });
+
+  it("omits reviews and posts chunks when permalinksEnabled is false", () => {
+    const plan = buildSitemapPlan(
+      {
+        titles: 5000,
+        collections: 5000,
+        profiles: 5000,
+        reviews: 5000,
+        posts: 5000,
+      },
+      false
+    );
+
+    // 1 static + 1 title + 1 collection + 1 profile = 4 chunks total (0 reviews, 0 posts)
+    expect(plan).toHaveLength(4);
+    expect(plan.map((c) => c.type)).toEqual([
+      "static",
+      "titles",
+      "collections",
+      "profiles",
+    ]);
   });
 });

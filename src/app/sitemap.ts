@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
-import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
+import {
+  getCachedSeoIndexingSetting,
+  getCachedPermalinkPagesSetting,
+} from "@/features/admin/settings-query";
 import { isMasterIndexingAllowed, getSiteUrl } from "@/features/seo/rules";
 import {
   getSitemapStaticRoutes,
@@ -8,6 +11,8 @@ import {
   getCachedSitemapTitles,
   getCachedSitemapCollections,
   getCachedSitemapProfiles,
+  getCachedSitemapReviews,
+  getCachedSitemapPosts,
 } from "@/features/seo/queries";
 
 export const revalidate = 3600; // Hourly cache revalidation
@@ -26,8 +31,9 @@ export async function generateSitemaps(): Promise<Array<{ id: number }>> {
     return [];
   }
 
+  const permalinksSetting = await getCachedPermalinkPagesSetting();
   const counts = await getSitemapCountsCached();
-  const plan = buildSitemapPlan(counts);
+  const plan = buildSitemapPlan(counts, permalinksSetting.value.enabled);
   return plan.map((chunk) => ({ id: chunk.id }));
 }
 
@@ -47,8 +53,9 @@ export default async function sitemap(props?: {
     return [];
   }
 
+  const permalinksSetting = await getCachedPermalinkPagesSetting();
   const counts = await getSitemapCountsCached();
-  const plan = buildSitemapPlan(counts);
+  const plan = buildSitemapPlan(counts, permalinksSetting.value.enabled);
 
   const rawId = props?.id ? await Promise.resolve(props.id) : undefined;
   const chunkId = rawId != null ? Number(rawId) : 0;
@@ -67,6 +74,10 @@ export default async function sitemap(props?: {
       return getCachedSitemapCollections(siteUrl, chunk.limit, chunk.offset);
     case "profiles":
       return getCachedSitemapProfiles(siteUrl, chunk.limit, chunk.offset);
+    case "reviews":
+      return getCachedSitemapReviews(siteUrl, chunk.limit, chunk.offset);
+    case "posts":
+      return getCachedSitemapPosts(siteUrl, chunk.limit, chunk.offset);
     default:
       return [];
   }

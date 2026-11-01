@@ -4,6 +4,9 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, or, desc, sql } from "drizzle-orm";
 import { buildCollectionVisibilityCondition } from "@/features/collections/visibility";
+import { buildReviewVisibilityCondition } from "@/features/reviews/visibility";
+import { buildPostVisibilityCondition } from "@/features/feed/visibility";
+import { MIN_INDEXABLE_REVIEW_CHARS, MIN_INDEXABLE_POST_CHARS } from "./rules";
 import type { MetadataRoute } from "next";
 import { unstable_cache } from "next/cache";
 
@@ -11,7 +14,7 @@ export const MAX_SITEMAP_CHUNK_SIZE = 5000;
 
 export interface SitemapChunkDescriptor {
   id: number;
-  type: "static" | "titles" | "collections" | "profiles";
+  type: "static" | "titles" | "collections" | "profiles" | "reviews" | "posts";
   pageIndex: number;
   offset: number;
   limit: number;
@@ -39,14 +42,19 @@ export function calculateChunksForType(
 }
 
 /**
- * Builds the deterministic sitemap chunk plan across static, titles, collections, and profiles.
+ * Builds the deterministic sitemap chunk plan across static, titles, collections, profiles, reviews, and posts.
  * Chunk IDs are sequential 0, 1, 2...
  */
-export function buildSitemapPlan(counts: {
-  titles: number;
-  collections: number;
-  profiles: number;
-}): SitemapChunkDescriptor[] {
+export function buildSitemapPlan(
+  counts: {
+    titles: number;
+    collections: number;
+    profiles: number;
+    reviews?: number;
+    posts?: number;
+  },
+  permalinksEnabled = true
+): SitemapChunkDescriptor[] {
   const plan: SitemapChunkDescriptor[] = [];
   let currentId = 0;
 
@@ -90,6 +98,30 @@ export function buildSitemapPlan(counts: {
       offset: c.offset,
       limit: c.limit,
     });
+  }
+
+  if (permalinksEnabled) {
+    const reviewChunks = calculateChunksForType(counts.reviews ?? 0);
+    for (const c of reviewChunks) {
+      plan.push({
+        id: currentId++,
+        type: "reviews",
+        pageIndex: c.pageIndex,
+        offset: c.offset,
+        limit: c.limit,
+      });
+    }
+
+    const postChunks = calculateChunksForType(counts.posts ?? 0);
+    for (const c of postChunks) {
+      plan.push({
+        id: currentId++,
+        type: "posts",
+        pageIndex: c.pageIndex,
+        offset: c.offset,
+        limit: c.limit,
+      });
+    }
   }
 
   return plan;
@@ -182,23 +214,110 @@ export function buildSitemapProfilesCountQuery() {
 }
 
 /**
+ * Query builder for counting reviews eligible for sitemap.
+ * Only non-spoiler reviews with length >= 150 chars on publishable titles
+ * owned by public, non-suspended, non-opted-out users are eligible.
+ */
+export function buildSitemapReviewsCountQuery() {
+  const authorCondition = and(
+    buildReviewVisibilityCondition({ viewerId: null }),
+    eq(schema.profiles.searchIndexingOptOut, false)
+  );
+
+  return db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(schema.reviews)
+    .innerJoin(schema.profiles, eq(schema.reviews.userId, schema.profiles.id))
+    .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
+    .where(
+      and(
+        authorCondition,
+        eq(schema.titles.isPublishable, true),
+        eq(schema.reviews.containsSpoilers, false),
+        sql`char_length(${schema.reviews.body}) >= ${MIN_INDEXABLE_REVIEW_CHARS}`
+      )
+    );
+}
+
+/**
+ * Query builder for counting posts eligible for sitemap.
+ * Text posts (length >= 200 chars) or posts sharing publishable/valid entities
+ * owned by public, non-suspended, non-opted-out users are eligible.
+ */
+export function buildSitemapPostsCountQuery() {
+  const authorCondition = and(
+    buildPostVisibilityCondition({ viewerId: null }),
+    eq(schema.profiles.searchIndexingOptOut, false)
+  );
+
+  const payloadCondition = or(
+    and(
+      eq(schema.posts.postType, "text_post"),
+      sql`char_length(${schema.posts.body}) >= ${MIN_INDEXABLE_POST_CHARS}`
+    ),
+    and(
+      eq(schema.posts.postType, "verdict_share"),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.titles} t
+        WHERE t.id = ${schema.posts.sharedTitleId}
+          AND t.is_publishable = true
+      )`
+    ),
+    and(
+      eq(schema.posts.postType, "review"),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.reviews} r
+        INNER JOIN ${schema.titles} t ON t.id = r.title_id
+        WHERE r.id = ${schema.posts.reviewId}
+          AND r.contains_spoilers = false
+          AND char_length(r.body) >= ${MIN_INDEXABLE_REVIEW_CHARS}
+          AND t.is_publishable = true
+      )`
+    ),
+    and(
+      eq(schema.posts.postType, "collection_share"),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.collections} c
+        WHERE c.id = ${schema.posts.collectionId}
+          AND c.is_public = true
+          AND c.directory_unlisted = false
+          AND c.admin_hidden_from_directory = false
+      )`
+    )
+  );
+
+  return db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(schema.posts)
+    .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+    .where(and(authorCondition, payloadCondition));
+}
+
+/**
  * Fetches real count of eligible entities for sitemap chunk derivation.
  */
 export async function getSitemapCounts(): Promise<{
   titles: number;
   collections: number;
   profiles: number;
+  reviews: number;
+  posts: number;
 }> {
-  const [[titleRow], [collectionRow], [profileRow]] = await Promise.all([
-    buildSitemapTitlesCountQuery(),
-    buildSitemapCollectionsCountQuery(),
-    buildSitemapProfilesCountQuery(),
-  ]);
+  const [[titleRow], [collectionRow], [profileRow], [reviewRow], [postRow]] =
+    await Promise.all([
+      buildSitemapTitlesCountQuery(),
+      buildSitemapCollectionsCountQuery(),
+      buildSitemapProfilesCountQuery(),
+      buildSitemapReviewsCountQuery(),
+      buildSitemapPostsCountQuery(),
+    ]);
 
   return {
     titles: Number(titleRow?.count ?? 0),
     collections: Number(collectionRow?.count ?? 0),
     profiles: Number(profileRow?.count ?? 0),
+    reviews: Number(reviewRow?.count ?? 0),
+    posts: Number(postRow?.count ?? 0),
   };
 }
 
@@ -215,6 +334,8 @@ export async function getSitemapCountsCached(): Promise<{
   titles: number;
   collections: number;
   profiles: number;
+  reviews: number;
+  posts: number;
 }> {
   if (process.env.NODE_ENV === "test") {
     return getSitemapCounts();
@@ -440,5 +561,186 @@ export async function getCachedSitemapProfiles(
     return await getCachedSitemapProfilesInternal(siteUrl, limit, offset);
   } catch {
     return getSitemapProfiles(siteUrl, limit, offset);
+  }
+}
+
+/**
+ * Query builder for reviews eligible for sitemap.
+ * Uses deterministic total ordering (updated_at DESC, id DESC).
+ */
+export function buildSitemapReviewsQuery(
+  limit = MAX_SITEMAP_CHUNK_SIZE,
+  offset = 0
+) {
+  const authorCondition = and(
+    buildReviewVisibilityCondition({ viewerId: null }),
+    eq(schema.profiles.searchIndexingOptOut, false)
+  );
+
+  return db
+    .select({
+      id: schema.reviews.id,
+      updatedAt: schema.reviews.updatedAt,
+      createdAt: schema.reviews.createdAt,
+    })
+    .from(schema.reviews)
+    .innerJoin(schema.profiles, eq(schema.reviews.userId, schema.profiles.id))
+    .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
+    .where(
+      and(
+        authorCondition,
+        eq(schema.titles.isPublishable, true),
+        eq(schema.reviews.containsSpoilers, false),
+        sql`char_length(${schema.reviews.body}) >= ${MIN_INDEXABLE_REVIEW_CHARS}`
+      )
+    )
+    .orderBy(desc(schema.reviews.updatedAt), desc(schema.reviews.id))
+    .limit(limit)
+    .offset(offset);
+}
+
+/**
+ * Fetches reviews eligible for sitemap.
+ */
+export async function getSitemapReviews(
+  siteUrl: string,
+  limit = MAX_SITEMAP_CHUNK_SIZE,
+  offset = 0
+): Promise<MetadataRoute.Sitemap> {
+  const rows = await buildSitemapReviewsQuery(limit, offset);
+  return rows.map((row) => ({
+    url: `${siteUrl}/review/${row.id}`,
+    lastModified: row.updatedAt || row.createdAt,
+    changeFrequency: "weekly",
+    priority: 0.6,
+  }));
+}
+
+const getCachedSitemapReviewsInternal = unstable_cache(
+  async (siteUrl: string, limit: number, offset: number) =>
+    getSitemapReviews(siteUrl, limit, offset),
+  ["sitemap_reviews_chunk_cache"],
+  {
+    revalidate: 3600,
+    tags: ["sitemap-reviews"],
+  }
+);
+
+export async function getCachedSitemapReviews(
+  siteUrl: string,
+  limit = MAX_SITEMAP_CHUNK_SIZE,
+  offset = 0
+): Promise<MetadataRoute.Sitemap> {
+  if (process.env.NODE_ENV === "test") {
+    return getSitemapReviews(siteUrl, limit, offset);
+  }
+  try {
+    return await getCachedSitemapReviewsInternal(siteUrl, limit, offset);
+  } catch {
+    return getSitemapReviews(siteUrl, limit, offset);
+  }
+}
+
+/**
+ * Query builder for posts eligible for sitemap.
+ * Uses deterministic total ordering (created_at DESC, id DESC).
+ */
+export function buildSitemapPostsQuery(
+  limit = MAX_SITEMAP_CHUNK_SIZE,
+  offset = 0
+) {
+  const authorCondition = and(
+    buildPostVisibilityCondition({ viewerId: null }),
+    eq(schema.profiles.searchIndexingOptOut, false)
+  );
+
+  const payloadCondition = or(
+    and(
+      eq(schema.posts.postType, "text_post"),
+      sql`char_length(${schema.posts.body}) >= ${MIN_INDEXABLE_POST_CHARS}`
+    ),
+    and(
+      eq(schema.posts.postType, "verdict_share"),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.titles} t
+        WHERE t.id = ${schema.posts.sharedTitleId}
+          AND t.is_publishable = true
+      )`
+    ),
+    and(
+      eq(schema.posts.postType, "review"),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.reviews} r
+        INNER JOIN ${schema.titles} t ON t.id = r.title_id
+        WHERE r.id = ${schema.posts.reviewId}
+          AND r.contains_spoilers = false
+          AND char_length(r.body) >= ${MIN_INDEXABLE_REVIEW_CHARS}
+          AND t.is_publishable = true
+      )`
+    ),
+    and(
+      eq(schema.posts.postType, "collection_share"),
+      sql`EXISTS (
+        SELECT 1 FROM ${schema.collections} c
+        WHERE c.id = ${schema.posts.collectionId}
+          AND c.is_public = true
+          AND c.directory_unlisted = false
+          AND c.admin_hidden_from_directory = false
+      )`
+    )
+  );
+
+  return db
+    .select({
+      id: schema.posts.id,
+      createdAt: schema.posts.createdAt,
+    })
+    .from(schema.posts)
+    .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
+    .where(and(authorCondition, payloadCondition))
+    .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
+    .limit(limit)
+    .offset(offset);
+}
+
+/**
+ * Fetches posts eligible for sitemap.
+ */
+export async function getSitemapPosts(
+  siteUrl: string,
+  limit = MAX_SITEMAP_CHUNK_SIZE,
+  offset = 0
+): Promise<MetadataRoute.Sitemap> {
+  const rows = await buildSitemapPostsQuery(limit, offset);
+  return rows.map((row) => ({
+    url: `${siteUrl}/post/${row.id}`,
+    lastModified: row.createdAt,
+    changeFrequency: "weekly",
+    priority: 0.5,
+  }));
+}
+
+const getCachedSitemapPostsInternal = unstable_cache(
+  async (siteUrl: string, limit: number, offset: number) =>
+    getSitemapPosts(siteUrl, limit, offset),
+  ["sitemap_posts_chunk_cache"],
+  {
+    revalidate: 3600,
+    tags: ["sitemap-posts"],
+  }
+);
+
+export async function getCachedSitemapPosts(
+  siteUrl: string,
+  limit = MAX_SITEMAP_CHUNK_SIZE,
+  offset = 0
+): Promise<MetadataRoute.Sitemap> {
+  if (process.env.NODE_ENV === "test") {
+    return getSitemapPosts(siteUrl, limit, offset);
+  }
+  try {
+    return await getCachedSitemapPostsInternal(siteUrl, limit, offset);
+  } catch {
+    return getSitemapPosts(siteUrl, limit, offset);
   }
 }

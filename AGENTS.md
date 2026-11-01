@@ -812,6 +812,17 @@ pnpm build
 - **Deep-link Variants**: Any URL containing query parameters for deep linking (`?review=`, `?comment=`, `?comments=`) or internal tabs (`/kanongram?tab=chats`, `tab=people`) is strictly `noindex, nofollow`.
 - **Canonical URLs**: Canonical URLs always point to the clean base path without query parameters or hashes.
 
+### Standalone Permalinks & Discussion Pages (/review/[id] & /post/[id])
+
+- **Kill Switch**: `app_settings.permalink_pages_enabled` (`{ enabled: boolean }`, default `false`). When disabled, both `/review/[id]` and `/post/[id]` return clean `notFound()` (404) immediately without evaluating queries or leaking content.
+- **Leak-Free 404 Contract**: Deleted, hidden, suspended-author, blocked, private-account (to non-followers), or non-publishable-title items return strict `notFound()` with zero metadata leakage (empty title/author/content).
+- **Indexability Thresholds & Invariants**:
+  - Reviews: `MIN_INDEXABLE_REVIEW_CHARS = 150`, `is_spoiler = false`, associated `titles.is_publishable = true`, author `is_private = false`, `is_suspended = false`, `search_indexing_opt_out = false`. Spoiler reviews are always gated and tagged `noindex, nofollow`.
+  - Posts: `MIN_INDEXABLE_POST_CHARS = 200` for `text_post`, shared entities must be publishable (titles) or public directory-approved (collections) or non-spoiler publishable (reviews). Badge posts are non-indexable. Author must be public, non-suspended, non-opted-out.
+- **Text-Only Social Metadata**: Permalinks emit text-only OpenGraph and Twitter cards (`includeImages: false`) to prevent unauthorized media embedding.
+- **Server-Rendered Comments**: `/review/[id]` server-renders the initial 10 comments in the initial HTML document for search engine crawlers and guest readability, pre-initializing `CommentsSection` with loaded state for seamless client hydration without duplicate network requests.
+- **Permalink Sitemap Chunks**: Reviews and posts are split into chunks of at most 5,000 URLs with deterministic tie-breaker sorting (`updated_at DESC, id DESC` for reviews; `created_at DESC, id DESC` for posts), hourly cached, and completely omitted when `permalink_pages_enabled.enabled === false`.
+
 ### User Opt-Out Architecture
 
 - **Opt-Out Column**: `profiles.search_indexing_opt_out` (boolean, default `false`).

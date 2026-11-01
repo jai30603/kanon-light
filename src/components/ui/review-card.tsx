@@ -19,6 +19,7 @@ import { cn, formatCompactCount } from "@/lib/utils";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { useToast } from "@/components/ui/toast";
 import { CommentsSection } from "@/components/comments/comments-section";
+import type { CommentItem } from "@/features/comments/queries";
 import { validateDeepLinkParam } from "@/lib/validation/deep-links";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
@@ -27,6 +28,9 @@ export interface ReviewCardProps {
   review: Review & { isLikedByViewer?: boolean };
   showTitleLink?: boolean;
   autoOpenComments?: boolean;
+  initialComments?: CommentItem[];
+  initialNextCursor?: string | null;
+  initialHasMore?: boolean;
   className?: string;
   isOwner?: boolean;
   currentUser?: {
@@ -47,6 +51,9 @@ export function ReviewCard({
   review,
   showTitleLink = false,
   autoOpenComments = false,
+  initialComments,
+  initialNextCursor,
+  initialHasMore,
   className,
   isOwner = false,
   currentUser,
@@ -319,6 +326,9 @@ export function ReviewCard({
         targetId={review.id}
         targetOwnerId={review.userId}
         initialCommentCount={review.commentCount ?? review.replies ?? 0}
+        initialComments={initialComments}
+        initialNextCursor={initialNextCursor}
+        initialHasMore={initialHasMore}
         commentsDisabled={review.commentsDisabled}
         commentsAdminLocked={review.commentsAdminLocked}
         currentUser={currentUser}
