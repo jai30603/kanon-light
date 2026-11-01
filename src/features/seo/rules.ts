@@ -7,6 +7,9 @@ export const DEFAULT_BRAND_DESCRIPTION =
   "Track your anime, manga, and manhwa library, share ratings and reviews, and connect with fellow fans.";
 export const STATIC_OG_IMAGE_PATH = "/og-image.png";
 
+export const MIN_INDEXABLE_REVIEW_CHARS = 150;
+export const MIN_INDEXABLE_POST_CHARS = 200;
+
 /**
  * Returns the configured public site URL from NEXT_PUBLIC_SITE_URL.
  * Strips any trailing slash and validates URL structure.
@@ -236,12 +239,143 @@ export interface BuildSeoMetadataOptions {
   isIndexable: boolean;
   masterIndexingAllowed: boolean;
   siteUrl?: string | null;
+  includeImages?: boolean;
+}
+
+/**
+ * Creates a sanitized, spoiler-safe description for permalinks.
+ */
+export function createPermalinkDescription(
+  text: string,
+  maxLength = 160
+): string {
+  const cleaned = cleanSynopsis(text).replace(/\s+/g, " ").trim();
+  if (cleaned.length <= maxLength) return cleaned;
+  return cleaned.slice(0, maxLength - 1).trimEnd() + "…";
+}
+
+export interface ReviewIndexabilityInput {
+  masterIndexingAllowed: boolean;
+  permalinksEnabled: boolean;
+  isSpoiler: boolean;
+  bodyLength: number;
+  author: {
+    isPrivate: boolean;
+    isSuspended: boolean;
+    searchIndexingOptOut: boolean;
+  };
+  title: {
+    isPublishable: boolean;
+  };
+}
+
+/**
+ * Pure evaluation function for review permalink search indexability.
+ * Indexable ONLY when:
+ * 1. Master indexing is allowed
+ * 2. Permalinks switch is enabled
+ * 3. Review does NOT contain spoilers
+ * 4. Review text length >= MIN_INDEXABLE_REVIEW_CHARS (150)
+ * 5. Author is public, non-suspended, and not opted out
+ * 6. Associated title is publishable
+ */
+export function isReviewIndexable(input: ReviewIndexabilityInput): boolean {
+  if (!input.masterIndexingAllowed || !input.permalinksEnabled) {
+    return false;
+  }
+  if (input.isSpoiler) {
+    return false;
+  }
+  if (input.bodyLength < MIN_INDEXABLE_REVIEW_CHARS) {
+    return false;
+  }
+  if (
+    input.author.isPrivate ||
+    input.author.isSuspended ||
+    input.author.searchIndexingOptOut
+  ) {
+    return false;
+  }
+  if (!input.title.isPublishable) {
+    return false;
+  }
+  return true;
+}
+
+export interface PostIndexabilityInput {
+  masterIndexingAllowed: boolean;
+  permalinksEnabled: boolean;
+  postType: string;
+  bodyLength: number;
+  author: {
+    isPrivate: boolean;
+    isSuspended: boolean;
+    searchIndexingOptOut: boolean;
+  };
+  sharedTitle?: {
+    isPublishable: boolean;
+  } | null;
+  review?: {
+    isSpoiler: boolean;
+    titleIsPublishable: boolean;
+  } | null;
+  collection?: {
+    isPublic: boolean;
+    directoryUnlisted: boolean;
+    adminHiddenFromDirectory: boolean;
+  } | null;
+}
+
+/**
+ * Pure evaluation function for post permalink search indexability.
+ * Indexable ONLY when:
+ * 1. Master indexing is allowed
+ * 2. Permalinks switch is enabled
+ * 3. Author is public, non-suspended, and not opted out
+ * 4. Text post length >= MIN_INDEXABLE_POST_CHARS (200)
+ * 5. Shared title/review/collection meets public rights and non-spoiler invariants
+ */
+export function isPostIndexable(input: PostIndexabilityInput): boolean {
+  if (!input.masterIndexingAllowed || !input.permalinksEnabled) {
+    return false;
+  }
+  if (
+    input.author.isPrivate ||
+    input.author.isSuspended ||
+    input.author.searchIndexingOptOut
+  ) {
+    return false;
+  }
+  if (input.sharedTitle && !input.sharedTitle.isPublishable) {
+    return false;
+  }
+  if (input.review) {
+    if (input.review.isSpoiler || !input.review.titleIsPublishable) {
+      return false;
+    }
+  }
+  if (input.collection) {
+    if (
+      !input.collection.isPublic ||
+      input.collection.directoryUnlisted ||
+      input.collection.adminHiddenFromDirectory
+    ) {
+      return false;
+    }
+  }
+  if (
+    input.postType === "text_post" &&
+    input.bodyLength < MIN_INDEXABLE_POST_CHARS
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /**
  * Constructs standard Next.js Metadata:
  * - Strict canonical URL without parameters
- * - Static brand og-image (no user or 3rd-party image leaks)
+ * - Static brand og-image (no user or 3rd-party image leaks), omitted when includeImages=false
  * - Robots index/follow based on master switch and page eligibility
  */
 export function buildSeoMetadata(options: BuildSeoMetadataOptions): Metadata {
@@ -252,6 +386,7 @@ export function buildSeoMetadata(options: BuildSeoMetadataOptions): Metadata {
     isIndexable,
     masterIndexingAllowed,
     siteUrl,
+    includeImages = true,
   } = options;
 
   const canonicalUrl = getCanonicalUrl(pathname, siteUrl);
@@ -270,20 +405,24 @@ export function buildSeoMetadata(options: BuildSeoMetadataOptions): Metadata {
       siteName: "Kanon Light",
       locale: "en_US",
       type: "website",
-      images: [
-        {
-          url: STATIC_OG_IMAGE_PATH,
-          width: 1200,
-          height: 630,
-          alt: "Kanon Light",
-        },
-      ],
+      ...(includeImages
+        ? {
+            images: [
+              {
+                url: STATIC_OG_IMAGE_PATH,
+                width: 1200,
+                height: 630,
+                alt: "Kanon Light",
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
-      card: "summary_large_image",
+      card: includeImages ? "summary_large_image" : "summary",
       title,
       description,
-      images: [STATIC_OG_IMAGE_PATH],
+      ...(includeImages ? { images: [STATIC_OG_IMAGE_PATH] } : {}),
     },
     robots: shouldIndex
       ? {

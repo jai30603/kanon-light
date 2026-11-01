@@ -292,3 +292,136 @@ export async function getSingleTitleReview(
     isLikedByViewer,
   };
 }
+
+export interface ReviewPermalinkData {
+  review: Review & { isLikedByViewer?: boolean };
+  rawBody: string;
+  isSpoiler: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  author: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarColor: string | null;
+    isPrivate: boolean;
+    isSuspended: boolean;
+    searchIndexingOptOut: boolean;
+  };
+  title: {
+    id: string;
+    slug: string;
+    name: string;
+    type: MediaType;
+    year: number | null;
+    isPublishable: boolean;
+  };
+}
+
+/**
+ * Loads a single review for the public standalone permalink page (/review/[id]).
+ * Enforces canonical review visibility via buildReviewVisibilityCondition.
+ * Hidden, deleted, suspended, blocked, private, or unpublishable title cases
+ * return null (leading to a leak-free 404).
+ */
+export async function getReviewByIdForPermalink(
+  reviewId: string,
+  options: { viewerId?: string | null; viewerIsAdmin?: boolean } = {}
+): Promise<ReviewPermalinkData | null> {
+  const { viewerId = null, viewerIsAdmin = false } = options;
+  const visibilityCondition = buildReviewVisibilityCondition({
+    viewerId,
+    viewerIsAdmin,
+  });
+
+  const conditions = [eq(schema.reviews.id, reviewId), visibilityCondition];
+
+  if (!viewerIsAdmin) {
+    conditions.push(eq(schema.titles.isPublishable, true));
+  }
+
+  const [row] = await db
+    .select({
+      review: schema.reviews,
+      profile: schema.profiles,
+      title: schema.titles,
+    })
+    .from(schema.reviews)
+    .innerJoin(schema.profiles, eq(schema.reviews.userId, schema.profiles.id))
+    .innerJoin(schema.titles, eq(schema.reviews.titleId, schema.titles.id))
+    .where(and(...conditions))
+    .limit(1);
+
+  if (!row) {
+    return null;
+  }
+
+  let isLikedByViewer = false;
+  if (viewerId) {
+    const likeRows = await db
+      .select({ reviewId: schema.reviewLikes.reviewId })
+      .from(schema.reviewLikes)
+      .where(
+        and(
+          eq(schema.reviewLikes.reviewId, reviewId),
+          eq(schema.reviewLikes.userId, viewerId)
+        )
+      )
+      .limit(1);
+    isLikedByViewer = likeRows.length > 0;
+  }
+
+  const titleName =
+    row.title.titleEnglish ||
+    row.title.title ||
+    row.title.titleNative ||
+    "Untitled";
+
+  return {
+    review: {
+      id: row.review.id,
+      userId: row.review.userId,
+      titleSlug: row.title.slug,
+      titleName,
+      titleType: row.title.type as MediaType,
+      username: row.profile.username,
+      displayName: row.profile.displayName || row.profile.username,
+      userInitials: formatUserInitials(
+        row.profile.displayName,
+        row.profile.username
+      ),
+      userColor: row.profile.avatarColor || "text-primary",
+      verdict: row.review.verdict as VerdictLevel,
+      content: row.review.body,
+      isSpoiler: row.review.containsSpoilers,
+      createdAt: timeAgo(row.review.createdAt),
+      likes: row.review.likeCount,
+      replies: row.review.commentCount ?? 0,
+      commentCount: row.review.commentCount ?? 0,
+      commentsDisabled: row.review.commentsDisabled ?? false,
+      commentsAdminLocked: row.review.commentsAdminLocked ?? false,
+      isLikedByViewer,
+    },
+    rawBody: row.review.body,
+    isSpoiler: row.review.containsSpoilers,
+    createdAt: row.review.createdAt,
+    updatedAt: row.review.updatedAt,
+    author: {
+      id: row.profile.id,
+      username: row.profile.username,
+      displayName: row.profile.displayName,
+      avatarColor: row.profile.avatarColor,
+      isPrivate: row.profile.isPrivate,
+      isSuspended: row.profile.isSuspended,
+      searchIndexingOptOut: row.profile.searchIndexingOptOut,
+    },
+    title: {
+      id: row.title.id,
+      slug: row.title.slug,
+      name: titleName,
+      type: row.title.type as MediaType,
+      year: row.title.year,
+      isPublishable: row.title.isPublishable,
+    },
+  };
+}

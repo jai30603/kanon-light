@@ -6,7 +6,15 @@ import { useSearchParams } from "next/navigation";
 import { Review } from "@/lib/types";
 import { UserAvatar } from "@/components/ui/avatar";
 import { VerdictBadge } from "@/components/ui/badge";
-import { Heart, AlertTriangle, Eye, EyeOff, Trash2, Flag } from "lucide-react";
+import {
+  Heart,
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  Trash2,
+  Flag,
+  Share2,
+} from "lucide-react";
 import { cn, formatCompactCount } from "@/lib/utils";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { useToast } from "@/components/ui/toast";
@@ -18,6 +26,7 @@ import type { SocialProofDisplay } from "@/features/social-proof/rules";
 export interface ReviewCardProps {
   review: Review & { isLikedByViewer?: boolean };
   showTitleLink?: boolean;
+  autoOpenComments?: boolean;
   className?: string;
   isOwner?: boolean;
   currentUser?: {
@@ -37,6 +46,7 @@ export interface ReviewCardProps {
 export function ReviewCard({
   review,
   showTitleLink = false,
+  autoOpenComments = false,
   className,
   isOwner = false,
   currentUser,
@@ -52,6 +62,24 @@ export function ReviewCard({
   const [liked, setLiked] = React.useState(Boolean(review.isLikedByViewer));
   const [likesCount, setLikesCount] = React.useState(review.likes);
   const [isReportOpen, setIsReportOpen] = React.useState(false);
+
+  const handleCopyLink = async () => {
+    try {
+      const url = `${window.location.origin}/review/${review.id}`;
+      await navigator.clipboard.writeText(url);
+      toast({
+        title: "Link Copied",
+        description: "Review link copied to clipboard.",
+        type: "success",
+      });
+    } catch {
+      toast({
+        title: "Could not copy",
+        description: "Please copy the URL directly from your browser.",
+        type: "danger",
+      });
+    }
+  };
 
   const searchParams = useSearchParams();
   const targetedReviewId = validateDeepLinkParam(searchParams?.get("review"));
@@ -121,7 +149,13 @@ export function ReviewCard({
                 {review.displayName}
               </span>
               <span className="text-muted truncate font-mono text-[11px]">
-                @{review.username} • {review.createdAt}
+                @{review.username} •{" "}
+                <Link
+                  href={`/review/${review.id}`}
+                  className="hover:text-text hover:underline focus-visible:outline-none"
+                >
+                  {review.createdAt}
+                </Link>
               </span>
             </div>
           </Link>
@@ -233,6 +267,15 @@ export function ReviewCard({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            onClick={handleCopyLink}
+            title="Copy link to review"
+            aria-label="Copy link to review"
+            className="hover:text-text flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md p-1 transition-colors"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
             onClick={() => setIsReportOpen(true)}
             title="Report Review"
             aria-label="Report review"
@@ -279,7 +322,10 @@ export function ReviewCard({
         commentsDisabled={review.commentsDisabled}
         commentsAdminLocked={review.commentsAdminLocked}
         currentUser={currentUser}
-        autoOpen={isTargeted && searchParams?.get("comments") === "open"}
+        autoOpen={
+          autoOpenComments ||
+          (isTargeted && searchParams?.get("comments") === "open")
+        }
       />
     </div>
   );

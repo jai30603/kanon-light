@@ -372,6 +372,8 @@ export const CLIENT_ACTION_GATING_ALLOWLIST: Record<string, string> = {
     "Admin surface protected by requireAdmin route layout",
   "src/app/admin/news/news-client.tsx":
     "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/permalink-pages-setting.tsx":
+    "Admin surface protected by requireAdmin route layout",
   "src/app/admin/reports/reports-client.tsx":
     "Admin surface protected by requireAdmin route layout",
   "src/app/admin/seo-indexing-setting.tsx":
@@ -757,9 +759,11 @@ describe("Server Actions Guard (Next.js invalid-use-server-value)", () => {
       expect(table).toContain(
         "| File | Line | Exported Action | First Auth Call |"
       );
-      console.log(
-        "\nRAW_AUDIT_TABLE_START\n" + table + "\nRAW_AUDIT_TABLE_END\n"
-      );
+      if (process.env.AUDIT_TABLE === "1") {
+        console.log(
+          "\nRAW_AUDIT_TABLE_START\n" + table + "\nRAW_AUDIT_TABLE_END\n"
+        );
+      }
     });
 
     it("fails when an exported action has no auth call and is not allowlisted", () => {

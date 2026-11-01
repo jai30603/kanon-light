@@ -27,7 +27,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/browse", "/collections", "/kanongram"],
+      allow: ["/", "/browse", "/collections", "/kanongram", "/review", "/post"],
       disallow: [
         "/admin",
         "/admin/*",

@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   SEO_INDEXING_CACHE_TAG,
+  PERMALINK_PAGES_CACHE_TAG,
   getCachedSeoIndexingSetting,
+  getCachedPermalinkPagesSetting,
 } from "./settings-query";
 
 // Mock next/cache
@@ -74,6 +76,33 @@ describe("Settings Cache & Revalidation Invariants", () => {
     );
     expect(mockRevalidatePath).toHaveBeenCalledWith("/admin");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/robots.txt");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/sitemap.xml");
+  });
+
+  it("exports the expected permalink pages cache tag", () => {
+    expect(PERMALINK_PAGES_CACHE_TAG).toBe("app-setting-permalink-pages");
+  });
+
+  it("getCachedPermalinkPagesSetting returns the expected result", async () => {
+    const result = await getCachedPermalinkPagesSetting();
+    expect(result.success).toBe(true);
+    expect(result.value).toEqual({ enabled: true });
+  });
+
+  it("updateAppSettingAction invalidates the permalink tag and sitemap when permalink_pages_enabled changes", async () => {
+    const { updateAppSettingAction } = await import("./settings");
+
+    const res = await updateAppSettingAction({
+      key: "permalink_pages_enabled",
+      value: { enabled: false },
+    });
+
+    expect(res.success).toBe(true);
+    expect(mockRevalidateTag).toHaveBeenCalledWith(
+      "app-setting-permalink-pages",
+      "max"
+    );
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/admin");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/sitemap.xml");
   });
 

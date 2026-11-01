@@ -31,6 +31,9 @@ export const appSettingSchemas = {
   seo_indexing_enabled: z.object({
     enabled: z.boolean(),
   }),
+  permalink_pages_enabled: z.object({
+    enabled: z.boolean(),
+  }),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;

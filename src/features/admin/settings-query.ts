@@ -13,6 +13,7 @@ export interface AppSettingResult<T> {
 }
 
 export const SEO_INDEXING_CACHE_TAG = "app-setting-seo-indexing";
+export const PERMALINK_PAGES_CACHE_TAG = "app-setting-permalink-pages";
 
 /**
  * Direct un-cached query for an app setting from public.app_settings.
@@ -81,9 +82,51 @@ export async function getCachedSeoIndexingSetting(): Promise<
 }
 
 /**
+ * Cached getter for permalink pages master switch.
+ * Wrapped with unstable_cache (60s revalidate, tagged with 'app-setting-permalink-pages').
+ */
+const getCachedPermalinkPagesInternal = unstable_cache(
+  async () => {
+    return queryAppSettingDirect<{ enabled: boolean }>(
+      "permalink_pages_enabled",
+      { enabled: true }
+    );
+  },
+  ["permalink_pages_enabled_setting"],
+  {
+    revalidate: 60,
+    tags: [PERMALINK_PAGES_CACHE_TAG],
+  }
+);
+
+/**
+ * Safe accessor for the cached permalink pages switch.
+ * Falls back to direct query in test or non-cache environments.
+ * Default is enabled: true.
+ */
+export async function getCachedPermalinkPagesSetting(): Promise<
+  AppSettingResult<{ enabled: boolean }>
+> {
+  if (process.env.NODE_ENV === "test") {
+    return queryAppSettingDirect<{ enabled: boolean }>(
+      "permalink_pages_enabled",
+      { enabled: true }
+    );
+  }
+  try {
+    return await getCachedPermalinkPagesInternal();
+  } catch {
+    return queryAppSettingDirect<{ enabled: boolean }>(
+      "permalink_pages_enabled",
+      { enabled: true }
+    );
+  }
+}
+
+/**
  * Reads an app setting from public.app_settings.
  * Server-only helper (never exposed as a public server action RPC).
- * - For 'seo_indexing_enabled', delegates to the cached reader.
+ * - For 'seo_indexing_enabled' and 'permalink_pages_enabled', delegates to cached readers.
  * - If the row is missing, returns the provided default value with success: true.
  * - If the database query throws, surfaces the error with success: false.
  */
@@ -93,6 +136,9 @@ export async function getAppSetting<T>(
 ): Promise<AppSettingResult<T>> {
   if (key === "seo_indexing_enabled") {
     return (await getCachedSeoIndexingSetting()) as AppSettingResult<T>;
+  }
+  if (key === "permalink_pages_enabled") {
+    return (await getCachedPermalinkPagesSetting()) as AppSettingResult<T>;
   }
   return queryAppSettingDirect<T>(key, defaultValue);
 }

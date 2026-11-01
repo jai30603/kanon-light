@@ -4,7 +4,10 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { requireAdmin } from "@/features/admin/auth";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { SEO_INDEXING_CACHE_TAG } from "@/features/admin/settings-query";
+import {
+  SEO_INDEXING_CACHE_TAG,
+  PERMALINK_PAGES_CACHE_TAG,
+} from "@/features/admin/settings-query";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
 import { logger } from "@/lib/logger";
@@ -62,6 +65,15 @@ export async function updateAppSettingAction(
           "Failed to revalidate SEO indexing cache tag/paths",
           cacheErr
         );
+      }
+    }
+
+    if (key === "permalink_pages_enabled") {
+      try {
+        revalidateTag(PERMALINK_PAGES_CACHE_TAG, "max");
+        revalidatePath("/sitemap.xml");
+      } catch (cacheErr) {
+        logger.warn("Failed to revalidate permalink pages cache tag", cacheErr);
       }
     }
 

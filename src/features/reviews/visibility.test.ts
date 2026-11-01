@@ -102,7 +102,12 @@ describe("Review Visibility Helper (buildReviewVisibilityCondition)", () => {
       /getSingleTitleReview[\s\S]*?buildReviewVisibilityCondition/
     );
 
-    // 5. No ad-hoc block check inside queries.ts
+    // 5. getReviewByIdForPermalink must use helper
+    expect(queriesFile).toMatch(
+      /getReviewByIdForPermalink[\s\S]*?buildReviewVisibilityCondition/
+    );
+
+    // 6. No ad-hoc block check inside queries.ts
     const adHocBlockCount = (
       queriesFile.match(/FROM \$\{schema\.blocks\}/g) || []
     ).length;
