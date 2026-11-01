@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
-import { getAppSetting } from "@/features/admin/settings-query";
+import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import { isMasterIndexingAllowed, getSiteUrl } from "@/features/seo/rules";
+
+export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const siteUrl = getSiteUrl();
-  const setting = await getAppSetting<{ enabled: boolean }>(
-    "seo_indexing_enabled",
-    { enabled: false }
-  );
+  const setting = await getCachedSeoIndexingSetting();
 
   const allowed = isMasterIndexingAllowed({
     appSettingEnabled: setting.value.enabled,

@@ -14,7 +14,7 @@ import {
 import { getUserCollections } from "@/features/collections/queries";
 import { ProfileClientView } from "./profile-client";
 import { Metadata } from "next";
-import { getAppSetting } from "@/features/admin/settings-query";
+import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
   getSiteUrl,
   isMasterIndexingAllowed,
@@ -37,10 +37,7 @@ export async function generateMetadata({
   const cleanUsername = decodeURIComponent(username).toLowerCase().trim();
 
   const siteUrl = getSiteUrl();
-  const setting = await getAppSetting<{ enabled: boolean }>(
-    "seo_indexing_enabled",
-    { enabled: false }
-  );
+  const setting = await getCachedSeoIndexingSetting();
   const masterIndexingAllowed = isMasterIndexingAllowed({
     appSettingEnabled: setting.value.enabled,
     nodeEnv: process.env.NODE_ENV,

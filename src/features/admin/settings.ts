@@ -3,7 +3,8 @@
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { requireAdmin } from "@/features/admin/auth";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { SEO_INDEXING_CACHE_TAG } from "@/features/admin/settings-query";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
 import { logger } from "@/lib/logger";
@@ -50,6 +51,20 @@ export async function updateAppSettingAction(
       });
 
     revalidatePath("/admin");
+
+    if (key === "seo_indexing_enabled") {
+      try {
+        revalidateTag(SEO_INDEXING_CACHE_TAG, "max");
+        revalidatePath("/robots.txt");
+        revalidatePath("/sitemap.xml");
+      } catch (cacheErr) {
+        logger.warn(
+          "Failed to revalidate SEO indexing cache tag/paths",
+          cacheErr
+        );
+      }
+    }
+
     return { success: true };
   } catch (err) {
     logger.error("updateAppSettingAction error", err);

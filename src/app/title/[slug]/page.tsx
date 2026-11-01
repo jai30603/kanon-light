@@ -26,7 +26,7 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { SessionUser } from "@/lib/types";
 import { TitleClientView } from "./title-client";
 import { DevBanner } from "@/components/layout/dev-banner";
-import { getAppSetting } from "@/features/admin/settings-query";
+import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
   getSiteUrl,
   isMasterIndexingAllowed,
@@ -57,10 +57,7 @@ export async function generateMetadata({
   const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
 
   const siteUrl = getSiteUrl();
-  const setting = await getAppSetting<{ enabled: boolean }>(
-    "seo_indexing_enabled",
-    { enabled: false }
-  );
+  const setting = await getCachedSeoIndexingSetting();
   const masterIndexingAllowed = isMasterIndexingAllowed({
     appSettingEnabled: setting.value.enabled,
     nodeEnv: process.env.NODE_ENV,

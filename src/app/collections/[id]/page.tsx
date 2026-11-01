@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { getCollectionDetail } from "@/features/collections/queries";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import { CollectionClient } from "./collection-client";
-import { getAppSetting } from "@/features/admin/settings-query";
+import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
   getSiteUrl,
   isMasterIndexingAllowed,
@@ -39,10 +39,7 @@ export async function generateMetadata({
   const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
 
   const siteUrl = getSiteUrl();
-  const setting = await getAppSetting<{ enabled: boolean }>(
-    "seo_indexing_enabled",
-    { enabled: false }
-  );
+  const setting = await getCachedSeoIndexingSetting();
   const masterIndexingAllowed = isMasterIndexingAllowed({
     appSettingEnabled: setting.value.enabled,
     nodeEnv: process.env.NODE_ENV,

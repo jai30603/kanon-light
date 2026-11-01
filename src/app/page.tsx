@@ -14,7 +14,7 @@ import { DevBanner } from "@/components/layout/dev-banner";
 import { TrendingUp, ArrowRight, Flame, BookOpen } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
-import { getAppSetting } from "@/features/admin/settings-query";
+import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
   getSiteUrl,
   isMasterIndexingAllowed,
@@ -32,10 +32,7 @@ export const revalidate = 0; // Fresh query
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = getSiteUrl();
-  const setting = await getAppSetting<{ enabled: boolean }>(
-    "seo_indexing_enabled",
-    { enabled: false }
-  );
+  const setting = await getCachedSeoIndexingSetting();
   const masterIndexingAllowed = isMasterIndexingAllowed({
     appSettingEnabled: setting.value.enabled,
     nodeEnv: process.env.NODE_ENV,

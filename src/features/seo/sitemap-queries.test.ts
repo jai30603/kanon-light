@@ -3,61 +3,211 @@ import {
   buildSitemapTitlesQuery,
   buildSitemapCollectionsQuery,
   buildSitemapProfilesQuery,
+  buildSitemapTitlesCountQuery,
+  buildSitemapCollectionsCountQuery,
+  buildSitemapProfilesCountQuery,
+  calculateChunksForType,
+  buildSitemapPlan,
 } from "./queries";
 
 describe("Sitemap Queries & SQL Invariants", () => {
-  it("prints and verifies the real SQL for sitemap titles", () => {
-    const query = buildSitemapTitlesQuery(5000, 0);
-    const sql = query.toSQL();
+  it("prints and verifies the real SQL for sitemap count queries", () => {
+    const titlesCountSql = buildSitemapTitlesCountQuery().toSQL();
+    const collectionsCountSql = buildSitemapCollectionsCountQuery().toSQL();
+    const profilesCountSql = buildSitemapProfilesCountQuery().toSQL();
 
-    // Log the generated SQL for review
-    console.log("SITEMAP_TITLES_SQL:\n", sql.sql);
+    console.log("=== SITEMAP_TITLES_COUNT_SQL ===");
+    console.log(titlesCountSql.sql);
+    console.log("=== SITEMAP_COLLECTIONS_COUNT_SQL ===");
+    console.log(collectionsCountSql.sql);
+    console.log("=== SITEMAP_PROFILES_COUNT_SQL ===");
+    console.log(profilesCountSql.sql);
 
-    expect(sql.sql).toContain('"titles"');
-    expect(sql.sql).toContain('"is_publishable" = $1');
-    expect(sql.sql.toLowerCase()).toContain(
-      'order by "titles"."updated_at" desc'
+    // Verify titles count SQL
+    expect(titlesCountSql.sql).toContain('"titles"');
+    expect(titlesCountSql.sql).toContain('"is_publishable" = $1');
+    expect(titlesCountSql.sql).toContain("count(*)::int");
+
+    // Verify collections count SQL
+    expect(collectionsCountSql.sql).toContain('"collections"');
+    expect(collectionsCountSql.sql).toContain('"is_public" = $');
+    expect(collectionsCountSql.sql).toContain('"directory_unlisted" = $');
+    expect(collectionsCountSql.sql).toContain(
+      '"admin_hidden_from_directory" = $'
     );
-    expect(sql.sql.toLowerCase()).toContain("limit $");
+    expect(collectionsCountSql.sql).toContain('"search_indexing_opt_out" = $');
+    expect(collectionsCountSql.sql).toContain("count(*)::int");
+
+    // Verify profiles count SQL
+    expect(profilesCountSql.sql).toContain('"profiles"');
+    expect(profilesCountSql.sql).toContain('"is_private" = $');
+    expect(profilesCountSql.sql).toContain('"is_suspended" = $');
+    expect(profilesCountSql.sql).toContain('"search_indexing_opt_out" = $');
+    expect(profilesCountSql.sql).toContain(
+      'EXISTS (SELECT 1 FROM "library_entries"'
+    );
+    expect(profilesCountSql.sql).toContain('EXISTS (SELECT 1 FROM "reviews"');
+    expect(profilesCountSql.sql).toContain(
+      'EXISTS (SELECT 1 FROM "collections"'
+    );
+    expect(profilesCountSql.sql).toContain("count(*)::int");
   });
 
-  it("prints and verifies the real SQL for sitemap collections", () => {
-    const query = buildSitemapCollectionsQuery(5000, 0);
-    const sql = query.toSQL();
+  it("prints and verifies the real SQL for sitemap page queries with stable tie-breaker ordering", () => {
+    const titlesSql = buildSitemapTitlesQuery(5000, 5000).toSQL();
+    const collectionsSql = buildSitemapCollectionsQuery(5000, 5000).toSQL();
+    const profilesSql = buildSitemapProfilesQuery(5000, 5000).toSQL();
 
-    // Log the generated SQL for review
-    console.log("SITEMAP_COLLECTIONS_SQL:\n", sql.sql);
+    console.log("=== SITEMAP_TITLES_PAGE_SQL ===");
+    console.log(titlesSql.sql);
+    console.log("=== SITEMAP_COLLECTIONS_PAGE_SQL ===");
+    console.log(collectionsSql.sql);
+    console.log("=== SITEMAP_PROFILES_PAGE_SQL ===");
+    console.log(profilesSql.sql);
 
-    expect(sql.sql).toContain('"collections"');
-    expect(sql.sql).toContain('"is_public" = $');
-    expect(sql.sql).toContain('"directory_unlisted" = $');
-    expect(sql.sql).toContain('"admin_hidden_from_directory" = $');
-    expect(sql.sql).toContain('"is_private" = $');
-    expect(sql.sql).toContain('"is_suspended" = $');
-    expect(sql.sql).toContain('"search_indexing_opt_out" = $');
-    expect(sql.sql).toContain("EXISTS");
-    expect(sql.sql.toLowerCase()).toContain(
-      'order by "collections"."updated_at" desc'
+    // Verify stable ordering (updated_at DESC, id DESC) for titles
+    expect(titlesSql.sql).toContain('"titles"');
+    expect(titlesSql.sql).toContain('"is_publishable" = $1');
+    expect(titlesSql.sql.toLowerCase()).toContain(
+      'order by "titles"."updated_at" desc, "titles"."id" desc'
     );
+    expect(titlesSql.sql.toLowerCase()).toContain("limit $");
+    expect(titlesSql.sql.toLowerCase()).toContain("offset $");
+
+    // Verify stable ordering for collections
+    expect(collectionsSql.sql).toContain('"collections"');
+    expect(collectionsSql.sql.toLowerCase()).toContain(
+      'order by "collections"."updated_at" desc, "collections"."id" desc'
+    );
+    expect(collectionsSql.sql.toLowerCase()).toContain("limit $");
+    expect(collectionsSql.sql.toLowerCase()).toContain("offset $");
+
+    // Verify stable ordering for profiles
+    expect(profilesSql.sql).toContain('"profiles"');
+    expect(profilesSql.sql.toLowerCase()).toContain(
+      'order by "profiles"."updated_at" desc, "profiles"."id" desc'
+    );
+    expect(profilesSql.sql.toLowerCase()).toContain("limit $");
+    expect(profilesSql.sql.toLowerCase()).toContain("offset $");
+  });
+});
+
+describe("Sitemap Chunk Sizing & URL Ranges", () => {
+  it("computes chunks and ranges correctly for 0 rows", () => {
+    const chunks = calculateChunksForType(0, 5000);
+    expect(chunks).toEqual([]);
   });
 
-  it("prints and verifies the real SQL for sitemap profiles", () => {
-    const query = buildSitemapProfilesQuery(5000, 0);
-    const sql = query.toSQL();
+  it("computes chunks and ranges correctly for exactly 5,000 rows", () => {
+    const chunks = calculateChunksForType(5000, 5000);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]).toEqual({
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
+  });
 
-    // Log the generated SQL for review
-    console.log("SITEMAP_PROFILES_SQL:\n", sql.sql);
+  it("computes chunks and ranges correctly for 5,001 rows", () => {
+    const chunks = calculateChunksForType(5001, 5000);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0]).toEqual({
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
+    expect(chunks[1]).toEqual({
+      pageIndex: 1,
+      offset: 5000,
+      limit: 5000,
+    });
+  });
 
-    expect(sql.sql).toContain('"profiles"');
-    expect(sql.sql).toContain('"is_private" = $');
-    expect(sql.sql).toContain('"is_suspended" = $');
-    expect(sql.sql).toContain('"search_indexing_opt_out" = $');
-    // Content verification subqueries
-    expect(sql.sql).toContain('EXISTS (SELECT 1 FROM "library_entries"');
-    expect(sql.sql).toContain('EXISTS (SELECT 1 FROM "reviews"');
-    expect(sql.sql).toContain('EXISTS (SELECT 1 FROM "collections"');
-    expect(sql.sql.toLowerCase()).toContain(
-      'order by "profiles"."updated_at" desc'
-    );
+  it("computes chunks and ranges correctly for 12,000 rows", () => {
+    const chunks = calculateChunksForType(12000, 5000);
+    expect(chunks).toHaveLength(3);
+    expect(chunks[0]).toEqual({
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
+    expect(chunks[1]).toEqual({
+      pageIndex: 1,
+      offset: 5000,
+      limit: 5000,
+    });
+    expect(chunks[2]).toEqual({
+      pageIndex: 2,
+      offset: 10000,
+      limit: 5000,
+    });
+  });
+
+  it("builds a complete deterministic sitemap plan matching chunk counts and assignments", () => {
+    const plan = buildSitemapPlan({
+      titles: 12000,
+      collections: 5001,
+      profiles: 5000,
+    });
+
+    // 1 static + 3 titles + 2 collections + 1 profile = 7 chunks total
+    expect(plan).toHaveLength(7);
+
+    // Chunk 0: Static
+    expect(plan[0]).toEqual({
+      id: 0,
+      type: "static",
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
+
+    // Chunks 1-3: Titles
+    expect(plan[1]).toEqual({
+      id: 1,
+      type: "titles",
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
+    expect(plan[2]).toEqual({
+      id: 2,
+      type: "titles",
+      pageIndex: 1,
+      offset: 5000,
+      limit: 5000,
+    });
+    expect(plan[3]).toEqual({
+      id: 3,
+      type: "titles",
+      pageIndex: 2,
+      offset: 10000,
+      limit: 5000,
+    });
+
+    // Chunks 4-5: Collections
+    expect(plan[4]).toEqual({
+      id: 4,
+      type: "collections",
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
+    expect(plan[5]).toEqual({
+      id: 5,
+      type: "collections",
+      pageIndex: 1,
+      offset: 5000,
+      limit: 5000,
+    });
+
+    // Chunk 6: Profiles
+    expect(plan[6]).toEqual({
+      id: 6,
+      type: "profiles",
+      pageIndex: 0,
+      offset: 0,
+      limit: 5000,
+    });
   });
 });

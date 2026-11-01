@@ -11,7 +11,7 @@ import { KanongramClient } from "./kanongram-client";
 import { DevBanner } from "@/components/layout/dev-banner";
 import type { MediaType } from "@/lib/types";
 
-import { getAppSetting } from "@/features/admin/settings-query";
+import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
   getSiteUrl,
   isMasterIndexingAllowed,
@@ -46,10 +46,7 @@ export async function generateMetadata({
     tab === "people";
 
   const siteUrl = getSiteUrl();
-  const setting = await getAppSetting<{ enabled: boolean }>(
-    "seo_indexing_enabled",
-    { enabled: false }
-  );
+  const setting = await getCachedSeoIndexingSetting();
   const masterIndexingAllowed = isMasterIndexingAllowed({
     appSettingEnabled: setting.value.enabled,
     nodeEnv: process.env.NODE_ENV,
