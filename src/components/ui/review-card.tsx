@@ -144,28 +144,37 @@ export function ReviewCard({
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={`/u/${review.username}`}
-            className="group focus-visible:ring-ring flex items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-1"
+            className="group focus-visible:ring-ring flex shrink-0 items-center rounded-md focus:outline-none focus-visible:ring-1"
           >
             <UserAvatar
               name={review.displayName}
               initials={review.userInitials}
               size="sm"
             />
-            <div className="flex min-w-0 flex-col">
-              <span className="text-text group-hover:text-accent-fg truncate text-xs font-semibold transition-colors">
-                {review.displayName}
-              </span>
-              <span className="text-muted truncate font-mono text-[11px]">
-                @{review.username} •{" "}
-                <Link
-                  href={`/review/${review.id}`}
-                  className="hover:text-text hover:underline focus-visible:outline-none"
-                >
-                  {review.createdAt}
-                </Link>
-              </span>
-            </div>
           </Link>
+          <div className="flex min-w-0 flex-col">
+            <Link
+              href={`/u/${review.username}`}
+              className="text-text hover:text-accent-fg focus-visible:ring-ring truncate text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-1"
+            >
+              {review.displayName}
+            </Link>
+            <span className="text-muted truncate font-mono text-[11px]">
+              <Link
+                href={`/u/${review.username}`}
+                className="hover:text-text hover:underline focus-visible:outline-none"
+              >
+                @{review.username}
+              </Link>
+              {" • "}
+              <Link
+                href={`/review/${review.id}`}
+                className="hover:text-text hover:underline focus-visible:outline-none"
+              >
+                {review.createdAt}
+              </Link>
+            </span>
+          </div>
         </div>
 
         {/* Distinct Pill Verdict Badge */}

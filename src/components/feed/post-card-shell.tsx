@@ -141,35 +141,43 @@ export function PostCardShell({
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href={`/u/${author.username}`}
-              className="group focus-visible:ring-ring flex items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-1"
+              className="group focus-visible:ring-ring flex shrink-0 items-center rounded-md focus:outline-none focus-visible:ring-1"
             >
               <UserAvatar
                 username={author.username}
                 avatarColor={author.avatarColor || undefined}
                 size="sm"
               />
-              <div className="min-w-0">
-                <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold transition-colors">
-                  {author.displayName || author.username}
-                </span>
-                <span className="text-muted block truncate font-mono text-[10px]">
-                  @{author.username}
-                </span>
-              </div>
             </Link>
-            <span className="text-muted font-mono text-[10px]">•</span>
-            {postId ? (
+            <div className="flex min-w-0 flex-col">
               <Link
-                href={`/post/${postId}`}
-                className="text-muted hover:text-text font-mono text-[10px] hover:underline focus-visible:outline-none"
+                href={`/u/${author.username}`}
+                className="text-text hover:text-accent-fg focus-visible:ring-ring block truncate text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-1"
               >
-                {formatRelativeTime(createdAt)}
+                {author.displayName || author.username}
               </Link>
-            ) : (
-              <span className="text-muted font-mono text-[10px]">
-                {formatRelativeTime(createdAt)}
+              <span className="text-muted flex items-center gap-1 font-mono text-[10px]">
+                <Link
+                  href={`/u/${author.username}`}
+                  className="hover:text-text truncate hover:underline focus-visible:outline-none"
+                >
+                  @{author.username}
+                </Link>
+                <span>•</span>
+                {postId ? (
+                  <Link
+                    href={`/post/${postId}`}
+                    className="hover:text-text shrink-0 hover:underline focus-visible:outline-none"
+                  >
+                    {formatRelativeTime(createdAt)}
+                  </Link>
+                ) : (
+                  <span className="shrink-0">
+                    {formatRelativeTime(createdAt)}
+                  </span>
+                )}
               </span>
-            )}
+            </div>
           </div>
 
           <PostTypeBadge type={postType} />
