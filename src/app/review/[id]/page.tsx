@@ -23,6 +23,7 @@ import { JsonLd, getBreadcrumbListJsonLd } from "@/features/seo/json-ld";
 import { getReviewByIdForPermalink } from "@/features/reviews/queries";
 import { getCommentsQuery } from "@/features/comments/queries";
 import { ReviewCard } from "@/components/ui/review-card";
+import { isValidUuid } from "@/lib/validation/deep-links";
 
 export const revalidate = 0;
 
@@ -34,6 +35,9 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
+  if (!isValidUuid(id)) {
+    notFound();
+  }
 
   const permalinksSetting = await getCachedPermalinkPagesSetting();
   if (!permalinksSetting.value.enabled) {
@@ -89,6 +93,9 @@ export async function generateMetadata({
 
 export default async function ReviewPermalinkPage({ params }: PageProps) {
   const { id } = await params;
+  if (!isValidUuid(id)) {
+    notFound();
+  }
 
   const permalinksSetting = await getCachedPermalinkPagesSetting();
   if (!permalinksSetting.value.enabled) {

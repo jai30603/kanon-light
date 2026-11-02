@@ -241,8 +241,8 @@ export function buildSitemapReviewsCountQuery() {
 
 /**
  * Query builder for counting posts eligible for sitemap.
- * Text posts (length >= 200 chars) or posts sharing publishable/valid entities
- * owned by public, non-suspended, non-opted-out users are eligible.
+ * Only text posts with length >= 200 chars owned by public, non-suspended,
+ * non-opted-out users are eligible (all other post types are noindex).
  */
 export function buildSitemapPostsCountQuery() {
   const authorCondition = and(
@@ -250,47 +250,17 @@ export function buildSitemapPostsCountQuery() {
     eq(schema.profiles.searchIndexingOptOut, false)
   );
 
-  const payloadCondition = or(
-    and(
-      eq(schema.posts.postType, "text_post"),
-      sql`char_length(${schema.posts.body}) >= ${MIN_INDEXABLE_POST_CHARS}`
-    ),
-    and(
-      eq(schema.posts.postType, "verdict_share"),
-      sql`EXISTS (
-        SELECT 1 FROM ${schema.titles} t
-        WHERE t.id = ${schema.posts.sharedTitleId}
-          AND t.is_publishable = true
-      )`
-    ),
-    and(
-      eq(schema.posts.postType, "review"),
-      sql`EXISTS (
-        SELECT 1 FROM ${schema.reviews} r
-        INNER JOIN ${schema.titles} t ON t.id = r.title_id
-        WHERE r.id = ${schema.posts.reviewId}
-          AND r.contains_spoilers = false
-          AND char_length(r.body) >= ${MIN_INDEXABLE_REVIEW_CHARS}
-          AND t.is_publishable = true
-      )`
-    ),
-    and(
-      eq(schema.posts.postType, "collection_share"),
-      sql`EXISTS (
-        SELECT 1 FROM ${schema.collections} c
-        WHERE c.id = ${schema.posts.collectionId}
-          AND c.is_public = true
-          AND c.directory_unlisted = false
-          AND c.admin_hidden_from_directory = false
-      )`
-    )
-  );
-
   return db
     .select({ count: sql<number>`count(*)::int` })
     .from(schema.posts)
     .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
-    .where(and(authorCondition, payloadCondition));
+    .where(
+      and(
+        authorCondition,
+        eq(schema.posts.postType, "text_post"),
+        sql`char_length(${schema.posts.body}) >= ${MIN_INDEXABLE_POST_CHARS}`
+      )
+    );
 }
 
 /**
@@ -643,6 +613,8 @@ export async function getCachedSitemapReviews(
 
 /**
  * Query builder for posts eligible for sitemap.
+ * Only text posts with length >= 200 chars owned by public, non-suspended,
+ * non-opted-out users are eligible (all other post types are noindex).
  * Uses deterministic total ordering (created_at DESC, id DESC).
  */
 export function buildSitemapPostsQuery(
@@ -654,42 +626,6 @@ export function buildSitemapPostsQuery(
     eq(schema.profiles.searchIndexingOptOut, false)
   );
 
-  const payloadCondition = or(
-    and(
-      eq(schema.posts.postType, "text_post"),
-      sql`char_length(${schema.posts.body}) >= ${MIN_INDEXABLE_POST_CHARS}`
-    ),
-    and(
-      eq(schema.posts.postType, "verdict_share"),
-      sql`EXISTS (
-        SELECT 1 FROM ${schema.titles} t
-        WHERE t.id = ${schema.posts.sharedTitleId}
-          AND t.is_publishable = true
-      )`
-    ),
-    and(
-      eq(schema.posts.postType, "review"),
-      sql`EXISTS (
-        SELECT 1 FROM ${schema.reviews} r
-        INNER JOIN ${schema.titles} t ON t.id = r.title_id
-        WHERE r.id = ${schema.posts.reviewId}
-          AND r.contains_spoilers = false
-          AND char_length(r.body) >= ${MIN_INDEXABLE_REVIEW_CHARS}
-          AND t.is_publishable = true
-      )`
-    ),
-    and(
-      eq(schema.posts.postType, "collection_share"),
-      sql`EXISTS (
-        SELECT 1 FROM ${schema.collections} c
-        WHERE c.id = ${schema.posts.collectionId}
-          AND c.is_public = true
-          AND c.directory_unlisted = false
-          AND c.admin_hidden_from_directory = false
-      )`
-    )
-  );
-
   return db
     .select({
       id: schema.posts.id,
@@ -697,7 +633,13 @@ export function buildSitemapPostsQuery(
     })
     .from(schema.posts)
     .innerJoin(schema.profiles, eq(schema.posts.userId, schema.profiles.id))
-    .where(and(authorCondition, payloadCondition))
+    .where(
+      and(
+        authorCondition,
+        eq(schema.posts.postType, "text_post"),
+        sql`char_length(${schema.posts.body}) >= ${MIN_INDEXABLE_POST_CHARS}`
+      )
+    )
     .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
     .limit(limit)
     .offset(offset);

@@ -26,6 +26,7 @@ import { TextPostCard } from "@/components/feed/text-post-card";
 import { CollectionPostCard } from "@/components/feed/collection-post-card";
 import { VerdictSharePostCard } from "@/components/feed/verdict-share-post-card";
 import { BadgePostCard } from "@/components/feed/badge-post-card";
+import { isValidUuid } from "@/lib/validation/deep-links";
 
 export const revalidate = 0;
 
@@ -37,6 +38,9 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
+  if (!isValidUuid(id)) {
+    notFound();
+  }
 
   const permalinksSetting = await getCachedPermalinkPagesSetting();
   if (!permalinksSetting.value.enabled) {
@@ -104,6 +108,9 @@ export async function generateMetadata({
 
 export default async function PostPermalinkPage({ params }: PageProps) {
   const { id } = await params;
+  if (!isValidUuid(id)) {
+    notFound();
+  }
 
   const permalinksSetting = await getCachedPermalinkPagesSetting();
   if (!permalinksSetting.value.enabled) {

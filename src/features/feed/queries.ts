@@ -18,6 +18,7 @@ import {
   decodeFeedCursor,
 } from "./rules";
 import { buildPostVisibilityCondition } from "./visibility";
+import { isValidUuid } from "@/lib/validation/deep-links";
 
 export interface FeedAuthor {
   id: string;
@@ -1283,6 +1284,9 @@ export async function getPostByIdForPermalink(
   postId: string,
   options: { viewerId?: string | null; viewerIsAdmin?: boolean } = {}
 ): Promise<PostPermalinkData | null> {
+  if (!isValidUuid(postId)) {
+    return null;
+  }
   const { viewerId = null, viewerIsAdmin = false } = options;
 
   const visibilityCondition = viewerIsAdmin

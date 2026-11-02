@@ -3,6 +3,14 @@ import { z } from "zod";
 const uuidSchema = z.string().uuid();
 
 /**
+ * Validates whether an input is a valid UUID string.
+ */
+export function isValidUuid(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  return uuidSchema.safeParse(raw.trim()).success;
+}
+
+/**
  * Validates deep link search parameters (e.g. review, comment, collection, or chat IDs).
  * Accepts a string, string[] (extracts the first item), or null/undefined.
  * Returns the valid UUID string, or null if missing, malformed, or not a valid UUID.

@@ -332,8 +332,8 @@ export interface PostIndexabilityInput {
  * 1. Master indexing is allowed
  * 2. Permalinks switch is enabled
  * 3. Author is public, non-suspended, and not opted out
- * 4. Text post length >= MIN_INDEXABLE_POST_CHARS (200)
- * 5. Shared title/review/collection meets public rights and non-spoiler invariants
+ * 4. Post type is strictly text_post with body length >= MIN_INDEXABLE_POST_CHARS (200)
+ * All other post types (verdict_share, collection_share, review, badge) are noindex.
  */
 export function isPostIndexable(input: PostIndexabilityInput): boolean {
   if (!input.masterIndexingAllowed || !input.permalinksEnabled) {
@@ -346,27 +346,11 @@ export function isPostIndexable(input: PostIndexabilityInput): boolean {
   ) {
     return false;
   }
-  if (input.sharedTitle && !input.sharedTitle.isPublishable) {
+  // Single rule: only text_post >= MIN_INDEXABLE_POST_CHARS is indexable
+  if (input.postType !== "text_post") {
     return false;
   }
-  if (input.review) {
-    if (input.review.isSpoiler || !input.review.titleIsPublishable) {
-      return false;
-    }
-  }
-  if (input.collection) {
-    if (
-      !input.collection.isPublic ||
-      input.collection.directoryUnlisted ||
-      input.collection.adminHiddenFromDirectory
-    ) {
-      return false;
-    }
-  }
-  if (
-    input.postType === "text_post" &&
-    input.bodyLength < MIN_INDEXABLE_POST_CHARS
-  ) {
+  if (input.bodyLength < MIN_INDEXABLE_POST_CHARS) {
     return false;
   }
   return true;

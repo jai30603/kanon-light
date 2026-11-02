@@ -5,6 +5,7 @@ import { eq, and, desc, inArray } from "drizzle-orm";
 import type { Review, MediaType } from "@/lib/types";
 import type { VerdictLevel } from "@/lib/verdict-config";
 import { buildReviewVisibilityCondition } from "./visibility";
+import { isValidUuid } from "@/lib/validation/deep-links";
 
 export interface TitleReviewsResult {
   items: Array<Review & { isLikedByViewer?: boolean }>;
@@ -328,6 +329,9 @@ export async function getReviewByIdForPermalink(
   reviewId: string,
   options: { viewerId?: string | null; viewerIsAdmin?: boolean } = {}
 ): Promise<ReviewPermalinkData | null> {
+  if (!isValidUuid(reviewId)) {
+    return null;
+  }
   const { viewerId = null, viewerIsAdmin = false } = options;
   const visibilityCondition = buildReviewVisibilityCondition({
     viewerId,

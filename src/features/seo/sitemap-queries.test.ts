@@ -13,6 +13,7 @@ import {
   calculateChunksForType,
   buildSitemapPlan,
 } from "./queries";
+import { isPostIndexable } from "./rules";
 
 describe("Sitemap Queries & SQL Invariants", () => {
   it("prints and verifies the real SQL for sitemap count queries", () => {
@@ -30,8 +31,12 @@ describe("Sitemap Queries & SQL Invariants", () => {
     console.log(profilesCountSql.sql);
     console.log("=== SITEMAP_REVIEWS_COUNT_SQL ===");
     console.log(reviewsCountSql.sql);
+    console.log("=== SITEMAP_REVIEWS_COUNT_PARAMS ===");
+    console.log(JSON.stringify(reviewsCountSql.params));
     console.log("=== SITEMAP_POSTS_COUNT_SQL ===");
     console.log(postsCountSql.sql);
+    console.log("=== SITEMAP_POSTS_COUNT_PARAMS ===");
+    console.log(JSON.stringify(postsCountSql.params));
 
     // Verify titles count SQL
     expect(titlesCountSql.sql).toContain('"titles"');
@@ -62,19 +67,39 @@ describe("Sitemap Queries & SQL Invariants", () => {
     );
     expect(profilesCountSql.sql).toContain("count(*)::int");
 
-    // Verify reviews count SQL
+    // Verify reviews count SQL (admin-hidden status carried by profiles.is_suspended)
     expect(reviewsCountSql.sql).toContain('"reviews"');
-    expect(reviewsCountSql.sql).toContain('"contains_spoilers" = $');
-    expect(reviewsCountSql.sql).toContain('"is_publishable" = $');
+    expect(reviewsCountSql.sql).toContain('"profiles"."is_suspended" = $');
+    expect(reviewsCountSql.sql).toContain('"profiles"."is_private" = $');
     expect(reviewsCountSql.sql).toContain('"search_indexing_opt_out" = $');
+    expect(reviewsCountSql.sql).toContain('"titles"."is_publishable" = $');
+    expect(reviewsCountSql.sql).toContain('"reviews"."contains_spoilers" = $');
     expect(reviewsCountSql.sql).toContain('char_length("reviews"."body") >= $');
     expect(reviewsCountSql.sql).toContain("count(*)::int");
+    expect(reviewsCountSql.params).toEqual([
+      false, // profiles.is_suspended (admin-hidden/suspended filter)
+      false, // profiles.is_private
+      false, // profiles.search_indexing_opt_out
+      true, // titles.is_publishable
+      false, // reviews.contains_spoilers
+      150, // MIN_INDEXABLE_REVIEW_CHARS
+    ]);
 
-    // Verify posts count SQL
+    // Verify posts count SQL (only text_post >= 200, admin-hidden status carried by profiles.is_suspended)
     expect(postsCountSql.sql).toContain('"posts"');
+    expect(postsCountSql.sql).toContain('"profiles"."is_suspended" = $');
+    expect(postsCountSql.sql).toContain('"profiles"."is_private" = $');
     expect(postsCountSql.sql).toContain('"search_indexing_opt_out" = $');
+    expect(postsCountSql.sql).toContain('"posts"."post_type" = $');
     expect(postsCountSql.sql).toContain('char_length("posts"."body") >= $');
     expect(postsCountSql.sql).toContain("count(*)::int");
+    expect(postsCountSql.params).toEqual([
+      false, // profiles.is_suspended (admin-hidden/suspended filter)
+      false, // profiles.is_private
+      false, // profiles.search_indexing_opt_out
+      "text_post", // strictly text_post only
+      200, // MIN_INDEXABLE_POST_CHARS
+    ]);
   });
 
   it("prints and verifies the real SQL for sitemap page queries with stable tie-breaker ordering", () => {
@@ -92,8 +117,12 @@ describe("Sitemap Queries & SQL Invariants", () => {
     console.log(profilesSql.sql);
     console.log("=== SITEMAP_REVIEWS_PAGE_SQL ===");
     console.log(reviewsSql.sql);
+    console.log("=== SITEMAP_REVIEWS_PAGE_PARAMS ===");
+    console.log(JSON.stringify(reviewsSql.params));
     console.log("=== SITEMAP_POSTS_PAGE_SQL ===");
     console.log(postsSql.sql);
+    console.log("=== SITEMAP_POSTS_PAGE_PARAMS ===");
+    console.log(JSON.stringify(postsSql.params));
 
     // Verify stable ordering (updated_at DESC, id DESC) for titles
     expect(titlesSql.sql).toContain('"titles"');
@@ -120,21 +149,95 @@ describe("Sitemap Queries & SQL Invariants", () => {
     expect(profilesSql.sql.toLowerCase()).toContain("limit $");
     expect(profilesSql.sql.toLowerCase()).toContain("offset $");
 
-    // Verify stable ordering for reviews
+    // Verify stable ordering and parameters for reviews
     expect(reviewsSql.sql).toContain('"reviews"');
     expect(reviewsSql.sql.toLowerCase()).toContain(
       'order by "reviews"."updated_at" desc, "reviews"."id" desc'
     );
     expect(reviewsSql.sql.toLowerCase()).toContain("limit $");
     expect(reviewsSql.sql.toLowerCase()).toContain("offset $");
+    expect(reviewsSql.params).toEqual([
+      false, // profiles.is_suspended (admin-hidden/suspended filter)
+      false, // profiles.is_private
+      false, // profiles.search_indexing_opt_out
+      true, // titles.is_publishable
+      false, // reviews.contains_spoilers
+      150, // MIN_INDEXABLE_REVIEW_CHARS
+      5000, // limit
+      5000, // offset
+    ]);
 
-    // Verify stable ordering for posts (created_at DESC, id DESC)
+    // Verify stable ordering and parameters for posts (created_at DESC, id DESC)
     expect(postsSql.sql).toContain('"posts"');
     expect(postsSql.sql.toLowerCase()).toContain(
       'order by "posts"."created_at" desc, "posts"."id" desc'
     );
     expect(postsSql.sql.toLowerCase()).toContain("limit $");
     expect(postsSql.sql.toLowerCase()).toContain("offset $");
+    expect(postsSql.params).toEqual([
+      false, // profiles.is_suspended (admin-hidden/suspended filter)
+      false, // profiles.is_private
+      false, // profiles.search_indexing_opt_out
+      "text_post", // strictly text_post only
+      200, // MIN_INDEXABLE_POST_CHARS
+      5000, // limit
+      5000, // offset
+    ]);
+  });
+
+  it("enforces that post sitemap predicate and isPostIndexable agree for every post_type", () => {
+    const postTypes = [
+      "text_post",
+      "review",
+      "verdict_share",
+      "collection_share",
+      "badge",
+    ];
+
+    const sitemapSql = buildSitemapPostsCountQuery().toSQL();
+
+    // In the sitemap query, only text_post is in the where clause
+    expect(sitemapSql.params).toContain("text_post");
+    expect(sitemapSql.params).not.toContain("review");
+    expect(sitemapSql.params).not.toContain("verdict_share");
+    expect(sitemapSql.params).not.toContain("collection_share");
+    expect(sitemapSql.params).not.toContain("badge");
+
+    // Verify isPostIndexable matches the exact same rule for every post type
+    for (const postType of postTypes) {
+      const eligibleLong = isPostIndexable({
+        masterIndexingAllowed: true,
+        permalinksEnabled: true,
+        postType,
+        bodyLength: 250,
+        author: {
+          isPrivate: false,
+          isSuspended: false,
+          searchIndexingOptOut: false,
+        },
+      });
+
+      const eligibleShort = isPostIndexable({
+        masterIndexingAllowed: true,
+        permalinksEnabled: true,
+        postType,
+        bodyLength: 50,
+        author: {
+          isPrivate: false,
+          isSuspended: false,
+          searchIndexingOptOut: false,
+        },
+      });
+
+      if (postType === "text_post") {
+        expect(eligibleLong).toBe(true);
+        expect(eligibleShort).toBe(false);
+      } else {
+        // Every other post type is strictly non-indexable in both sitemap and page
+        expect(eligibleLong).toBe(false);
+        expect(eligibleShort).toBe(false);
+      }
+    }
   });
 });
 

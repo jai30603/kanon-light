@@ -198,59 +198,24 @@ describe("Post Permalink Indexability Invariants", () => {
     ).toBe(false);
   });
 
-  it("returns false if sharedTitle is not publishable", () => {
-    expect(
-      isPostIndexable({
-        ...baseValidPost,
-        postType: "verdict_share",
-        sharedTitle: { isPublishable: false },
-      })
-    ).toBe(false);
+  it("returns false for all non-text post types (verdict_share, review, collection_share, badge)", () => {
+    // Non-text posts are noindex (underlying entities carry SEO)
     expect(
       isPostIndexable({
         ...baseValidPost,
         postType: "verdict_share",
         sharedTitle: { isPublishable: true },
       })
-    ).toBe(true);
-  });
+    ).toBe(false);
 
-  it("returns false if shared review is a spoiler or title unpublishable", () => {
-    expect(
-      isPostIndexable({
-        ...baseValidPost,
-        postType: "review",
-        review: { isSpoiler: true, titleIsPublishable: true },
-      })
-    ).toBe(false);
-    expect(
-      isPostIndexable({
-        ...baseValidPost,
-        postType: "review",
-        review: { isSpoiler: false, titleIsPublishable: false },
-      })
-    ).toBe(false);
     expect(
       isPostIndexable({
         ...baseValidPost,
         postType: "review",
         review: { isSpoiler: false, titleIsPublishable: true },
       })
-    ).toBe(true);
-  });
-
-  it("returns false if shared collection is unlisted or hidden", () => {
-    expect(
-      isPostIndexable({
-        ...baseValidPost,
-        postType: "collection_share",
-        collection: {
-          isPublic: true,
-          directoryUnlisted: true,
-          adminHiddenFromDirectory: false,
-        },
-      })
     ).toBe(false);
+
     expect(
       isPostIndexable({
         ...baseValidPost,
@@ -261,6 +226,13 @@ describe("Post Permalink Indexability Invariants", () => {
           adminHiddenFromDirectory: false,
         },
       })
-    ).toBe(true);
+    ).toBe(false);
+
+    expect(
+      isPostIndexable({
+        ...baseValidPost,
+        postType: "badge",
+      })
+    ).toBe(false);
   });
 });
