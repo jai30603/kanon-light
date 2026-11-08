@@ -10,12 +10,26 @@ export const metadata: Metadata = {
     "Manage your Kanon Light account, profile, and privacy preferences.",
 };
 
-export default async function SettingsPage() {
-  const session = await getCurrentUser();
+interface SettingsPageProps {
+  searchParams?: Promise<{ tab?: string }>;
+}
+
+export default async function SettingsPage(props: SettingsPageProps) {
+  const [session, resolvedSearchParams] = await Promise.all([
+    getCurrentUser(),
+    props.searchParams,
+  ]);
 
   if (!session) {
     redirect("/login?next=/settings");
   }
+
+  const initialTab =
+    resolvedSearchParams?.tab === "privacy" ||
+    resolvedSearchParams?.tab === "account" ||
+    resolvedSearchParams?.tab === "profile"
+      ? resolvedSearchParams.tab
+      : "profile";
 
   const user: SessionUser = {
     id: session.profile.id,
@@ -28,8 +42,15 @@ export default async function SettingsPage() {
     isPrivate: session.profile.isPrivate,
     shareLikesWithFollowers: session.profile.shareLikesWithFollowers,
     searchIndexingOptOut: session.profile.searchIndexingOptOut ?? false,
+    tasteCircleOptOut: session.profile.tasteCircleOptOut ?? false,
     role: session.profile.role,
   };
 
-  return <SettingsClient user={user} email={session.user.email || ""} />;
+  return (
+    <SettingsClient
+      user={user}
+      email={session.user.email || ""}
+      initialTab={initialTab}
+    />
+  );
 }

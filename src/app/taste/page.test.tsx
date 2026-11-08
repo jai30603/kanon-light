@@ -94,7 +94,7 @@ describe("/taste Page Rendering (Mock-only)", () => {
     const html = renderToStaticMarkup(jsx);
 
     expect(html).toContain("You have turned Taste Circle off");
-    expect(html).toContain('href="/settings?tab=privacy"');
+    expect(html).toContain('href="/settings?tab=privacy#taste-circle"');
   });
 
   it("renders status 'locked' with progress bar, link to /browse, and rating picker", async () => {

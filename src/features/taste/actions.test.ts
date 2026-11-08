@@ -1,0 +1,105 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { updateTasteOptOutAction } from "./actions";
+import { requireActiveUser } from "@/lib/auth/active-user";
+import { db } from "@/db";
+import { revalidatePath } from "next/cache";
+import type { CurrentUserSession } from "@/lib/auth/get-user";
+
+vi.mock("@/lib/auth/active-user", () => ({
+  requireActiveUser: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+}));
+
+vi.mock("@/db", () => ({
+  db: {
+    update: vi.fn(),
+  },
+}));
+
+vi.mock("@/lib/logger", () => ({
+  logger: {
+    error: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+  },
+}));
+
+describe("updateTasteOptOutAction", () => {
+  const mockedRequireActiveUser = vi.mocked(requireActiveUser);
+  const mockedDbUpdate = vi.mocked(db.update);
+  const mockedRevalidatePath = vi.mocked(revalidatePath);
+
+  const mockActiveSession = {
+    user: { id: "user-123" },
+    profile: { id: "user-123" },
+  } as unknown as CurrentUserSession;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("fails when unauthenticated", async () => {
+    mockedRequireActiveUser.mockResolvedValueOnce({
+      ok: false,
+      error: "Authentication required",
+      code: "unauthenticated",
+    });
+
+    const res = await updateTasteOptOutAction({ optOut: true });
+    expect(res.success).toBe(false);
+    expect(res.code).toBe("unauthenticated");
+    expect(mockedDbUpdate).not.toHaveBeenCalled();
+  });
+
+  it("fails when suspended", async () => {
+    mockedRequireActiveUser.mockResolvedValueOnce({
+      ok: false,
+      error: "Your account is suspended",
+      code: "suspended",
+    });
+
+    const res = await updateTasteOptOutAction({ optOut: true });
+    expect(res.success).toBe(false);
+    expect(res.code).toBe("suspended");
+    expect(mockedDbUpdate).not.toHaveBeenCalled();
+  });
+
+  it("fails on invalid input", async () => {
+    mockedRequireActiveUser.mockResolvedValueOnce({
+      ok: true,
+      user: mockActiveSession,
+    });
+
+    const res = await updateTasteOptOutAction({ optOut: "invalid" });
+    expect(res.success).toBe(false);
+    expect(mockedDbUpdate).not.toHaveBeenCalled();
+  });
+
+  it("updates caller's profile and revalidates /settings and /taste", async () => {
+    mockedRequireActiveUser.mockResolvedValueOnce({
+      ok: true,
+      user: mockActiveSession,
+    });
+
+    const whereMock = vi.fn().mockResolvedValueOnce([]);
+    const setMock = vi.fn().mockReturnValue({ where: whereMock });
+    mockedDbUpdate.mockReturnValueOnce({
+      set: setMock,
+    } as unknown as ReturnType<typeof db.update>);
+
+    const res = await updateTasteOptOutAction({ optOut: true });
+    expect(res.success).toBe(true);
+    expect(res.data).toEqual({ optOut: true });
+
+    expect(setMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tasteCircleOptOut: true,
+      })
+    );
+    expect(mockedRevalidatePath).toHaveBeenCalledWith("/settings");
+    expect(mockedRevalidatePath).toHaveBeenCalledWith("/taste");
+  });
+});

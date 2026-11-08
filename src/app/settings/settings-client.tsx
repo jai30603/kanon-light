@@ -18,6 +18,7 @@ import {
   logoutAllDevicesAction,
   deleteAccountAction,
 } from "@/features/profile/actions";
+import { updateTasteOptOutAction } from "@/features/taste/actions";
 import {
   User,
   Shield,
@@ -31,9 +32,14 @@ import { cn } from "@/lib/utils";
 export interface SettingsClientProps {
   user: SessionUser;
   email: string;
+  initialTab?: string;
 }
 
-export function SettingsClient({ user, email }: SettingsClientProps) {
+export function SettingsClient({
+  user,
+  email,
+  initialTab = "profile",
+}: SettingsClientProps) {
   const { toast } = useToast();
   const router = useRouter();
 
@@ -52,6 +58,9 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
   );
   const [searchIndexingOptOut, setSearchIndexingOptOut] = React.useState(
     user.searchIndexingOptOut ?? false
+  );
+  const [tasteCircleOptOut, setTasteCircleOptOut] = React.useState(
+    user.tasteCircleOptOut ?? false
   );
   const [privacyPending, setPrivacyPending] = React.useState(false);
 
@@ -220,6 +229,43 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
     }
   }
 
+  // Handle Taste Circle Opt-Out Toggle
+  async function handleToggleTasteCircle(appearInMatches: boolean) {
+    const optOut = !appearInMatches;
+    setTasteCircleOptOut(optOut);
+    setPrivacyPending(true);
+
+    try {
+      const res = await updateTasteOptOutAction({ optOut });
+      if (res.success) {
+        toast({
+          title: "Privacy Updated",
+          description: optOut
+            ? "You have opted out of Taste Circle matching."
+            : "You now appear in Taste Circle matches.",
+          type: "success",
+        });
+        router.refresh();
+      } else {
+        setTasteCircleOptOut(!optOut);
+        toast({
+          title: "Update Failed",
+          description: res.error || "Failed to update Taste Circle preference.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setTasteCircleOptOut(!optOut);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        type: "danger",
+      });
+    } finally {
+      setPrivacyPending(false);
+    }
+  }
+
   // Handle Email Change
   async function handleChangeEmail(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -363,7 +409,7 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
         </p>
       </div>
 
-      <Tabs defaultValue="profile" className="space-y-6">
+      <Tabs defaultValue={initialTab} className="space-y-6">
         <TabsList className="h-10">
           <TabsTrigger value="profile" className="gap-2 px-4">
             <User className="h-3.5 w-3.5" />
@@ -757,6 +803,45 @@ export function SettingsClient({ user, email }: SettingsClientProps) {
                     onChange={(e) =>
                       handleToggleSearchIndexing(e.target.checked)
                     }
+                    className="peer sr-only"
+                  />
+                  <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+                </label>
+              </div>
+            </div>
+
+            <div
+              id="taste-circle"
+              className="border-border scroll-mt-6 border-t pt-6"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-1">
+                  <h2 className="text-text text-sm font-semibold">
+                    Taste Circle
+                  </h2>
+                  <p className="text-text text-xs font-medium">
+                    Appear in other people&apos;s Taste Circle
+                  </p>
+                  <p className="text-text-secondary max-w-md text-xs">
+                    Turning this off hides you from other people&apos;s matches
+                    and from your own Taste Circle. Your ratings and reviews are
+                    not changed.
+                  </p>
+                  {isPrivate && (
+                    <p className="text-muted text-xs italic">
+                      Your profile is currently private. Private accounts are
+                      already excluded from Taste Circle discovery regardless of
+                      this setting.
+                    </p>
+                  )}
+                </div>
+                <label className="relative inline-flex shrink-0 cursor-pointer items-center select-none">
+                  <input
+                    type="checkbox"
+                    aria-label="Appear in other people's Taste Circle"
+                    checked={!tasteCircleOptOut}
+                    disabled={privacyPending}
+                    onChange={(e) => handleToggleTasteCircle(e.target.checked)}
                     className="peer sr-only"
                   />
                   <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>

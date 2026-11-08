@@ -94,6 +94,7 @@ export interface SessionUser {
   isPrivate?: boolean;
   shareLikesWithFollowers?: boolean;
   searchIndexingOptOut?: boolean;
+  tasteCircleOptOut?: boolean;
   role?: string;
 }
 
@@ -109,6 +110,7 @@ export interface UserProfile {
   role?: string;
   isSuspended?: boolean;
   searchIndexingOptOut?: boolean;
+  tasteCircleOptOut?: boolean;
   stats: {
     animeWatched: number;
     mangaRead: number;

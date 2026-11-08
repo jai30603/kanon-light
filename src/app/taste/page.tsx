@@ -201,7 +201,9 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                   size="sm"
                   className="rounded-full"
                 >
-                  <Link href="/settings?tab=privacy">Go to Settings</Link>
+                  <Link href="/settings?tab=privacy#taste-circle">
+                    Go to Settings
+                  </Link>
                 </Button>
               </div>
             </>
