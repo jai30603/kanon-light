@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Settings, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSidebarNavLinks } from "@/features/navigation/rules";
@@ -20,12 +20,7 @@ export interface SidebarProps {
   currentUser?: SessionUser | UserProfile | null;
 }
 
-function SidebarInner({
-  currentUser,
-}: {
-  currentUser?: SessionUser | UserProfile | null;
-  currentTab?: string | null;
-}) {
+export function Sidebar({ currentUser }: SidebarProps) {
   const pathname = usePathname();
   const isAdmin = currentUser?.role === "admin";
   const isAuthenticated = Boolean(currentUser);
@@ -34,7 +29,10 @@ function SidebarInner({
 
   return (
     <TooltipProvider delayDuration={200}>
-      <aside className="border-border bg-surface sticky top-0 z-30 hidden h-screen shrink-0 flex-col justify-between border-r transition-all md:flex md:w-16 md:p-3 lg:w-64 lg:p-5">
+      <aside
+        suppressHydrationWarning
+        className="border-border bg-surface sticky top-0 z-30 hidden h-screen shrink-0 flex-col justify-between border-r transition-all md:flex md:w-16 md:p-3 lg:w-64 lg:p-5"
+      >
         <div className="flex flex-col gap-6">
           {/* Logo Area */}
           <div className="flex items-center justify-center lg:justify-start">
@@ -165,25 +163,5 @@ function SidebarInner({
         </div>
       </aside>
     </TooltipProvider>
-  );
-}
-
-function SidebarWithParams({
-  currentUser,
-}: {
-  currentUser?: SessionUser | UserProfile | null;
-}) {
-  const searchParams = useSearchParams();
-  const currentTab = searchParams.get("tab");
-  return <SidebarInner currentUser={currentUser} currentTab={currentTab} />;
-}
-
-export function Sidebar({ currentUser }: SidebarProps) {
-  return (
-    <React.Suspense
-      fallback={<SidebarInner currentUser={currentUser} currentTab={null} />}
-    >
-      <SidebarWithParams currentUser={currentUser} />
-    </React.Suspense>
   );
 }
