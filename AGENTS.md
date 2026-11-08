@@ -322,6 +322,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ### Standing Security & Authentication Rules
 
+- **Profile load fails closed. Never fabricate a profile after a database error.**
 - **Client roles (`anon`, `authenticated`) never write. All writes go through server actions. New tables get SELECT policies only; any new INSERT/UPDATE/DELETE policy needs explicit approval.**
 - _*Never read or print .env* files or any secret values._*
 - **Never guess, brute-force or reuse credentials, and never sign in to any account the user has not given you. Never query auth.users.**

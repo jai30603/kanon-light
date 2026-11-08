@@ -72,24 +72,68 @@ export const getCurrentUser = cache(
       const initialAvatarColor =
         user.user_metadata?.avatar_color || "text-primary";
 
-      if (process.env.DATABASE_URL) {
+      if (process.env.DATABASE_URL || process.env.NODE_ENV === "test") {
+        let rows: Profile[];
         try {
-          const rows = await db
+          rows = await db
             .select()
             .from(profiles)
             .where(eq(profiles.id, user.id))
             .limit(1);
+        } catch (dbErr: unknown) {
+          // FAIL CLOSED: If the database select throws (connection error, timeout, missing column, etc.),
+          // do NOT fabricate a profile. Log the error and return null so the user is treated as
+          // signed out and protected routes redirect to /login.
+          console.error(
+            "Critical: Failed to load user profile from database. Failing closed.",
+            dbErr
+          );
+          logger.error(
+            "Critical: Failed to load user profile from database. Failing closed.",
+            dbErr
+          );
+          return null;
+        }
 
-          if (rows.length > 0) {
-            profile = rows[0];
-          } else {
-            // Logged-in user has no profile row in DB: create one automatically
+        if (rows.length > 0) {
+          // Row exists: return it exactly as loaded, preserving real role and isSuspended state.
+          profile = rows[0];
+        } else {
+          // Select succeeded and returned zero rows: a brand-new signup whose profile row does not exist yet.
+          // Try creating the profile row in the database.
+          try {
+            const inserted = await db
+              .insert(profiles)
+              .values({
+                id: user.id,
+                username: initialUsername,
+                displayName: initialDisplayName,
+                avatarColor: initialAvatarColor,
+                isPrivate: false,
+              })
+              .onConflictDoNothing()
+              .returning();
+
+            if (inserted.length > 0) {
+              profile = inserted[0];
+            } else {
+              const refetched = await db
+                .select()
+                .from(profiles)
+                .where(eq(profiles.id, user.id))
+                .limit(1);
+              if (refetched.length > 0) {
+                profile = refetched[0];
+              }
+            }
+          } catch {
+            // If unique collision on username, retry once with deterministic fallback username
             try {
-              const inserted = await db
+              const retryInserted = await db
                 .insert(profiles)
                 .values({
                   id: user.id,
-                  username: initialUsername,
+                  username: fallbackUsername,
                   displayName: initialDisplayName,
                   avatarColor: initialAvatarColor,
                   isPrivate: false,
@@ -97,48 +141,41 @@ export const getCurrentUser = cache(
                 .onConflictDoNothing()
                 .returning();
 
-              if (inserted.length > 0) {
-                profile = inserted[0];
-              } else {
-                const refetched = await db
-                  .select()
-                  .from(profiles)
-                  .where(eq(profiles.id, user.id))
-                  .limit(1);
-                if (refetched.length > 0) {
-                  profile = refetched[0];
-                }
+              if (retryInserted.length > 0) {
+                profile = retryInserted[0];
               }
             } catch {
-              // If unique collision on username, retry once with deterministic fallback username
-              try {
-                const retryInserted = await db
-                  .insert(profiles)
-                  .values({
-                    id: user.id,
-                    username: fallbackUsername,
-                    displayName: initialDisplayName,
-                    avatarColor: initialAvatarColor,
-                    isPrivate: false,
-                  })
-                  .onConflictDoNothing()
-                  .returning();
-
-                if (retryInserted.length > 0) {
-                  profile = retryInserted[0];
-                }
-              } catch {
-                // Graceful fallback to memory profile
-              }
+              // Insertion failed
             }
           }
-        } catch (dbErr) {
-          logger.error("Error fetching user profile from database", dbErr);
-        }
-      }
 
-      // Fallback profile object in memory if DB is offline or mock mode
-      if (!profile) {
+          // If still no profile row in DB, build minimal in-memory profile.
+          // This fallback is safe ONLY because the select succeeded and returned ZERO rows:
+          // a brand-new user with no profile row cannot possibly be suspended or an admin.
+          // Least privilege enforced: role is strictly "user", isSuspended is false.
+          if (!profile) {
+            profile = {
+              id: user.id,
+              username: initialUsername,
+              displayName: initialDisplayName,
+              bio: user.user_metadata?.bio || null,
+              avatarColor: initialAvatarColor,
+              isPrivate: false,
+              shareLikesWithFollowers: true,
+              searchIndexingOptOut: false,
+              tasteCircleOptOut: false,
+              tasteRatingsChangedAt: new Date(),
+              tasteComputedAt: null,
+              role: "user",
+              isSuspended: false,
+              feedSeenAt: null,
+              createdAt: new Date(user.created_at),
+              updatedAt: new Date(),
+            };
+          }
+        }
+      } else {
+        // Fallback profile for mock/build environments without DATABASE_URL
         profile = {
           id: user.id,
           username: initialUsername,
