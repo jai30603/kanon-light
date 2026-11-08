@@ -27,6 +27,13 @@ export const profiles = pgTable(
     searchIndexingOptOut: boolean("search_indexing_opt_out")
       .notNull()
       .default(false),
+    tasteCircleOptOut: boolean("taste_circle_opt_out").notNull().default(false),
+    tasteRatingsChangedAt: timestamp("taste_ratings_changed_at", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+    tasteComputedAt: timestamp("taste_computed_at", { withTimezone: true }),
     feedSeenAt: timestamp("feed_seen_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

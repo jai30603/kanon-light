@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   pgTable,
   primaryKey,
@@ -36,6 +37,7 @@ export const ratings = pgTable(
       table.userId,
       table.titleId
     ),
+    index("ratings_title_user_verdict_idx").on(table.titleId, table.userId),
   ]
 );
 

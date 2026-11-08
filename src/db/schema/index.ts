@@ -10,3 +10,4 @@ export * from "./news";
 export * from "./admin";
 export * from "./settings";
 export * from "./comments";
+export * from "./taste";
