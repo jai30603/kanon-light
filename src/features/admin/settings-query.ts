@@ -14,6 +14,7 @@ export interface AppSettingResult<T> {
 
 export const SEO_INDEXING_CACHE_TAG = "app-setting-seo-indexing";
 export const PERMALINK_PAGES_CACHE_TAG = "app-setting-permalink-pages";
+export const TASTE_CIRCLE_CONFIG_CACHE_TAG = "app-setting-taste-circle-config";
 
 /**
  * Direct un-cached query for an app setting from public.app_settings.
@@ -81,6 +82,11 @@ export async function getCachedSeoIndexingSetting(): Promise<
   }
 }
 
+import {
+  type TasteCircleConfig,
+  DEFAULT_TASTE_CIRCLE_CONFIG,
+} from "@/lib/validation/settings";
+
 /**
  * Cached getter for permalink pages master switch.
  * Wrapped with unstable_cache (60s revalidate, tagged with 'app-setting-permalink-pages').
@@ -140,5 +146,41 @@ export async function getAppSetting<T>(
   if (key === "permalink_pages_enabled") {
     return (await getCachedPermalinkPagesSetting()) as AppSettingResult<T>;
   }
+  if (key === "taste_circle_config") {
+    return (await getCachedTasteCircleConfigSetting()) as AppSettingResult<T>;
+  }
   return queryAppSettingDirect<T>(key, defaultValue);
+}
+
+const getCachedTasteCircleConfigInternal = unstable_cache(
+  async () => {
+    return queryAppSettingDirect<TasteCircleConfig>(
+      "taste_circle_config",
+      DEFAULT_TASTE_CIRCLE_CONFIG
+    );
+  },
+  ["taste_circle_config_setting"],
+  {
+    revalidate: 60,
+    tags: [TASTE_CIRCLE_CONFIG_CACHE_TAG],
+  }
+);
+
+export async function getCachedTasteCircleConfigSetting(): Promise<
+  AppSettingResult<TasteCircleConfig>
+> {
+  if (process.env.NODE_ENV === "test") {
+    return queryAppSettingDirect<TasteCircleConfig>(
+      "taste_circle_config",
+      DEFAULT_TASTE_CIRCLE_CONFIG
+    );
+  }
+  try {
+    return await getCachedTasteCircleConfigInternal();
+  } catch {
+    return queryAppSettingDirect<TasteCircleConfig>(
+      "taste_circle_config",
+      DEFAULT_TASTE_CIRCLE_CONFIG
+    );
+  }
 }

@@ -7,6 +7,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import {
   SEO_INDEXING_CACHE_TAG,
   PERMALINK_PAGES_CACHE_TAG,
+  TASTE_CIRCLE_CONFIG_CACHE_TAG,
 } from "@/features/admin/settings-query";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
@@ -74,6 +75,17 @@ export async function updateAppSettingAction(
         revalidatePath("/sitemap.xml");
       } catch (cacheErr) {
         logger.warn("Failed to revalidate permalink pages cache tag", cacheErr);
+      }
+    }
+
+    if (key === "taste_circle_config") {
+      try {
+        revalidateTag(TASTE_CIRCLE_CONFIG_CACHE_TAG, "max");
+      } catch (cacheErr) {
+        logger.warn(
+          "Failed to revalidate taste circle config cache tag",
+          cacheErr
+        );
       }
     }
 

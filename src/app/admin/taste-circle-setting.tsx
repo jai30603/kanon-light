@@ -1,0 +1,289 @@
+"use client";
+
+import * as React from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+import { updateAppSettingAction } from "@/features/admin/settings";
+import { Sparkles, Power, Loader2, Save } from "lucide-react";
+import type { TasteCircleConfig } from "@/lib/validation/settings";
+
+export function TasteCircleSetting({
+  initialConfig,
+}: {
+  initialConfig: TasteCircleConfig;
+}) {
+  const { toast } = useToast();
+  const [config, setConfig] = React.useState<TasteCircleConfig>(initialConfig);
+  const [isUpdating, setIsUpdating] = React.useState(false);
+
+  const handleToggle = async () => {
+    const nextEnabled = !config.enabled;
+    const nextConfig = { ...config, enabled: nextEnabled };
+    setConfig(nextConfig);
+    setIsUpdating(true);
+
+    try {
+      const res = await updateAppSettingAction({
+        key: "taste_circle_config",
+        value: nextConfig,
+      });
+
+      if (res.success) {
+        toast({
+          title: `Taste Circle ${nextEnabled ? "Enabled" : "Disabled"}`,
+          description: nextEnabled
+            ? "Taste Circle matching engine is active for eligible users."
+            : "Taste Circle matching engine is now disabled (kill switch active).",
+          type: nextEnabled ? "success" : "info",
+        });
+      } else {
+        setConfig(config); // rollback
+        toast({
+          title: "Failed to update Taste Circle setting",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setConfig(config); // rollback
+      toast({
+        title: "Network error",
+        description: "Failed to communicate with server.",
+        type: "danger",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const handleSaveParameters = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsUpdating(true);
+
+    try {
+      const res = await updateAppSettingAction({
+        key: "taste_circle_config",
+        value: config,
+      });
+
+      if (res.success) {
+        toast({
+          title: "Taste Circle Configuration Saved",
+          description:
+            "Matching thresholds and rating gates have been updated.",
+          type: "success",
+        });
+      } else {
+        toast({
+          title: "Failed to save configuration",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
+      }
+    } catch {
+      toast({
+        title: "Network error",
+        description: "Failed to communicate with server.",
+        type: "danger",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  return (
+    <Card className="flex flex-col justify-between p-6">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sparkles className="text-text-secondary h-5 w-5" />
+            <h3 className="text-text font-display text-base font-semibold">
+              Taste Circle Matching Engine
+            </h3>
+          </div>
+          <Button
+            type="button"
+            variant={config.enabled ? "primary" : "secondary"}
+            size="sm"
+            onClick={handleToggle}
+            disabled={isUpdating}
+            className="flex items-center gap-1.5 rounded-full"
+          >
+            {isUpdating ? (
+              <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />
+            ) : (
+              <Power className="h-3.5 w-3.5" />
+            )}
+            <span>{config.enabled ? "Disable Engine" : "Enable Engine"}</span>
+          </Button>
+        </div>
+
+        <p className="text-text-secondary text-sm">
+          Master kill switch and tuning thresholds for pairwise verdict scoring,
+          rating gates, and cache invalidation windows.
+        </p>
+
+        <div className="pt-1">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                config.enabled ? "bg-emerald-500" : "bg-zinc-500"
+              }`}
+            />
+            <span className="text-text text-sm font-medium">
+              Status:{" "}
+              {config.enabled
+                ? "Active (Engine Computing Matches)"
+                : "Disabled (Engine Returns Off)"}
+            </span>
+          </div>
+        </div>
+
+        <form onSubmit={handleSaveParameters} className="space-y-3 pt-2">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Min Shared Titles
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={50}
+                value={config.minShared}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    minShared: parseInt(e.target.value, 10) || 1,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Min Type Shared
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={20}
+                value={config.minTypeShared}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    minTypeShared: parseInt(e.target.value, 10) || 1,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Min Match %
+              </label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={config.minMatchPercent}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    minMatchPercent: parseInt(e.target.value, 10) || 0,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Baseline % (b)
+              </label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={config.baselinePercent}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    baselinePercent: parseInt(e.target.value, 10) || 0,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Gate Ratings
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={50}
+                value={config.gateRatings}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    gateRatings: parseInt(e.target.value, 10) || 1,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Goal Ratings
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={100}
+                value={config.goalRatings}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    goalRatings: parseInt(e.target.value, 10) || 1,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Cache Window (mins)
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={1440}
+                value={config.cacheMinutes}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    cacheMinutes: parseInt(e.target.value, 10) || 1,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div className="flex items-end">
+              <Button
+                type="submit"
+                variant="outline"
+                size="sm"
+                disabled={isUpdating}
+                className="w-full text-xs"
+              >
+                <Save className="mr-1 h-3.5 w-3.5" />
+                Save Tuning
+              </Button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </Card>
+  );
+}

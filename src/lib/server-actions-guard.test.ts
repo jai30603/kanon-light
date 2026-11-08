@@ -380,6 +380,8 @@ export const CLIENT_ACTION_GATING_ALLOWLIST: Record<string, string> = {
     "Admin surface protected by requireAdmin route layout",
   "src/app/admin/social-proof-feature-switch.tsx":
     "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/taste-circle-setting.tsx":
+    "Admin surface protected by requireAdmin route layout",
   "src/app/admin/users/users-client.tsx":
     "Admin surface protected by requireAdmin route layout",
 

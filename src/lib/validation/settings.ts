@@ -34,6 +34,16 @@ export const appSettingSchemas = {
   permalink_pages_enabled: z.object({
     enabled: z.boolean(),
   }),
+  taste_circle_config: z.object({
+    enabled: z.boolean().default(true),
+    minShared: z.number().int().min(1).max(50).default(5),
+    minTypeShared: z.number().int().min(1).max(20).default(3),
+    minMatchPercent: z.number().int().min(0).max(100).default(70),
+    gateRatings: z.number().int().min(1).max(50).default(5),
+    goalRatings: z.number().int().min(1).max(100).default(10),
+    cacheMinutes: z.number().int().min(1).max(1440).default(15),
+    baselinePercent: z.number().int().min(0).max(100).default(65),
+  }),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;
@@ -64,3 +74,18 @@ export const updateAppSettingSchema = z
       });
     }
   });
+
+export type TasteCircleConfig = z.infer<
+  typeof appSettingSchemas.taste_circle_config
+>;
+
+export const DEFAULT_TASTE_CIRCLE_CONFIG: TasteCircleConfig = {
+  enabled: true,
+  minShared: 5,
+  minTypeShared: 3,
+  minMatchPercent: 70,
+  gateRatings: 5,
+  goalRatings: 10,
+  cacheMinutes: 15,
+  baselinePercent: 65,
+};

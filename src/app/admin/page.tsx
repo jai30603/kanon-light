@@ -6,12 +6,17 @@ import { CollectionsDirectoryFeatureSwitch } from "./collections-directory-featu
 import { SocialProofFeatureSwitch } from "./social-proof-feature-switch";
 import { SeoIndexingSetting } from "./seo-indexing-setting";
 import { PermalinkPagesSetting } from "./permalink-pages-setting";
+import { TasteCircleSetting } from "./taste-circle-setting";
 import { GuestFeedPreviewSetting } from "./guest-feed-preview-setting";
 import { FeedOrderingSettings } from "./feed-ordering-settings";
 import {
   parseGuestFeedPreviewCount,
   DEFAULT_GUEST_FEED_PREVIEW_COUNT,
 } from "@/features/feed/rules";
+import {
+  DEFAULT_TASTE_CIRCLE_CONFIG,
+  type TasteCircleConfig,
+} from "@/lib/validation/settings";
 import { Card } from "@/components/ui/card";
 import {
   Users,
@@ -34,6 +39,7 @@ export default async function AdminDashboardPage() {
     socialProofRes,
     seoIndexingRes,
     permalinkPagesRes,
+    tasteCircleConfigRes,
     guestFeedRes,
     prioritizeFollowingRes,
     unseenWindowDaysRes,
@@ -54,6 +60,10 @@ export default async function AdminDashboardPage() {
     getAppSetting<{ enabled: boolean }>("permalink_pages_enabled", {
       enabled: true,
     }),
+    getAppSetting<TasteCircleConfig>(
+      "taste_circle_config",
+      DEFAULT_TASTE_CIRCLE_CONFIG
+    ),
     getAppSetting<number | { count: number }>(
       "guest_feed_preview_count",
       DEFAULT_GUEST_FEED_PREVIEW_COUNT
@@ -112,6 +122,7 @@ export default async function AdminDashboardPage() {
         <SocialProofFeatureSwitch initialEnabled={socialProofEnabled} />
         <SeoIndexingSetting initialEnabled={seoIndexingEnabled} />
         <PermalinkPagesSetting initialEnabled={permalinkPagesEnabled} />
+        <TasteCircleSetting initialConfig={tasteCircleConfigRes.value} />
         <FeedOrderingSettings
           initialPrioritizeFollowing={prioritizeFollowing}
           initialUnseenWindowDays={unseenWindowDays}
