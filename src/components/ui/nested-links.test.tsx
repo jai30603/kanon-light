@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ReviewCard } from "@/components/ui/review-card";
 import { PostCardShell } from "@/components/feed/post-card-shell";
 import { TasteMatchRow } from "@/components/taste/taste-match-row";
+import { RatingPicker } from "@/components/taste/rating-picker";
 import { MOCK_REVIEWS } from "@/lib/mock/data";
 
 // MOCK-ONLY REGRESSION TEST:
@@ -143,6 +144,30 @@ describe("Nested Links and Buttons Regression Tests (Mock-only)", () => {
 
     // Verify HTML contains profile link
     expect(html).toContain('href="/u/tastefriend"');
+
+    // Strict structural hierarchy assertion
+    assertNoNestedLinksOrButtons(html);
+  });
+
+  it("renders RatingPicker with no <a> inside <a> and no <a> inside <button>", () => {
+    const html = renderToStaticMarkup(
+      <RatingPicker
+        titles={[
+          {
+            id: "title-1",
+            slug: "frieren-beyond-journeys-end",
+            title: "Frieren: Beyond Journey's End",
+            type: "anime",
+            year: 2023,
+            format: "tv",
+            coverImageUrl: null,
+          },
+        ]}
+      />
+    );
+
+    // Verify HTML contains title link
+    expect(html).toContain('href="/title/frieren-beyond-journeys-end"');
 
     // Strict structural hierarchy assertion
     assertNoNestedLinksOrButtons(html);

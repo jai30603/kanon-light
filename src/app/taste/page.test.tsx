@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TastePage from "./page";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { getTasteMatches } from "@/features/taste/queries";
+import {
+  getTasteMatches,
+  getUnratedTitlesForViewer,
+} from "@/features/taste/queries";
 
 // MOCK-ONLY STATIC RENDER TESTS FOR /taste PAGE:
 // Verifies all states, filters, empty community, and strict verdict privacy rules.
@@ -11,6 +14,7 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`);
   }),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock("@/lib/auth/get-user", () => ({
@@ -19,6 +23,7 @@ vi.mock("@/lib/auth/get-user", () => ({
 
 vi.mock("@/features/taste/queries", () => ({
   getTasteMatches: vi.fn(),
+  getUnratedTitlesForViewer: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock("@/db", () => ({
@@ -40,6 +45,7 @@ vi.mock("@/hooks/use-require-auth", () => ({
 describe("/taste Page Rendering (Mock-only)", () => {
   const mockedGetCurrentUser = vi.mocked(getCurrentUser);
   const mockedGetTasteMatches = vi.mocked(getTasteMatches);
+  const mockedGetUnratedTitles = vi.mocked(getUnratedTitlesForViewer);
 
   const mockViewer = {
     user: { id: "viewer-123", email: "viewer@example.com" },
@@ -88,16 +94,27 @@ describe("/taste Page Rendering (Mock-only)", () => {
     const html = renderToStaticMarkup(jsx);
 
     expect(html).toContain("You have turned Taste Circle off");
-    expect(html).toContain('href="/settings"');
+    expect(html).toContain('href="/settings?tab=privacy"');
   });
 
-  it("renders status 'locked' with progress bar and link to /browse", async () => {
+  it("renders status 'locked' with progress bar, link to /browse, and rating picker", async () => {
     mockedGetTasteMatches.mockResolvedValueOnce({
       status: "locked",
       ratedCount: 2,
       gate: 5,
       goal: 10,
     });
+    mockedGetUnratedTitles.mockResolvedValueOnce([
+      {
+        id: "title-unrated-1",
+        slug: "frieren",
+        title: "Frieren: Beyond Journey's End",
+        type: "anime",
+        year: 2023,
+        format: "tv",
+        coverImageUrl: null,
+      },
+    ]);
 
     const jsx = await TastePage({});
     const html = renderToStaticMarkup(jsx);
@@ -107,9 +124,14 @@ describe("/taste Page Rendering (Mock-only)", () => {
     expect(html).toContain("5 needed");
     expect(html).toContain('href="/browse"');
     expect(html).toContain("Browse titles");
+
+    // Rating picker rendered on locked state
+    expect(html).toContain("Titles to Rate");
+    expect(html).toContain("Frieren");
+    expect(html).toContain("Select your verdict");
   });
 
-  it("renders status 'ok' with progress bar towards goal, ranked rows, and follow buttons", async () => {
+  it("renders status 'ok' with progress bar towards goal, ranked rows, and follow buttons without rating picker", async () => {
     mockedGetTasteMatches.mockResolvedValueOnce({
       status: "ok",
       matches: [
@@ -155,6 +177,9 @@ describe("/taste Page Rendering (Mock-only)", () => {
     // Goal progress bar
     expect(html).toContain("rated. Rate");
     expect(html).toContain("more to improve your chances of finding matches.");
+
+    // Rating picker must NOT be rendered on ok state
+    expect(html).not.toContain("Titles to Rate");
 
     // Match 1
     expect(html).toContain("Otaku King");

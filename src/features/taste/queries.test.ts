@@ -6,6 +6,7 @@ import {
   buildTasteRecomputeQuery,
   buildTasteReadQuery,
   getTasteMatches,
+  getUnratedTitlesForViewer,
 } from "./queries";
 import { DEFAULT_TASTE_CIRCLE_CONFIG } from "@/lib/validation/settings";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
@@ -265,5 +266,32 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
       expect(matchObj["libraryItems"]).toBeUndefined();
       expect(matchObj["entries"]).toBeUndefined();
     }
+  });
+
+  it("getUnratedTitlesForViewer returns unrated publishable titles ordered by popularity rank", async () => {
+    const mockTitles = [
+      {
+        id: "title-1",
+        slug: "frieren",
+        title: "Frieren: Beyond Journey's End",
+        type: "anime",
+        year: 2023,
+        format: "tv",
+        coverImageUrl: null,
+      },
+    ];
+
+    mockedDb.select.mockReturnValueOnce({
+      from: vi.fn().mockReturnValueOnce({
+        where: vi.fn().mockReturnValueOnce({
+          orderBy: vi.fn().mockReturnValueOnce({
+            limit: vi.fn().mockResolvedValueOnce(mockTitles),
+          }),
+        }),
+      }),
+    } as unknown as ReturnType<typeof db.select>);
+
+    const res = await getUnratedTitlesForViewer("user-1", { limit: 12 });
+    expect(res).toEqual(mockTitles);
   });
 });

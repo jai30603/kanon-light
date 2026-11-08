@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { and, eq, sql, type SQL } from "drizzle-orm";
+import { and, eq, sql, asc, desc, type SQL } from "drizzle-orm";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { buildTasteEligibilityCondition } from "./eligibility";
@@ -475,5 +475,72 @@ export async function getTasteMatches(
   } catch (error: unknown) {
     logger.error("getTasteMatches uncaught error:", error);
     return { status: "off", reason: "migration_not_applied" };
+  }
+}
+
+export interface UnratedTitleItem {
+  id: string;
+  slug: string;
+  title: string;
+  type: MediaType;
+  year: number | null;
+  format: string | null;
+  coverImageUrl: string | null;
+}
+
+export interface GetUnratedTitlesOptions {
+  type?: MediaType;
+  limit?: number;
+}
+
+/**
+ * Returns popular publishable titles that the viewer has not yet rated,
+ * used by the rating picker on the Taste Circle locked state.
+ */
+export async function getUnratedTitlesForViewer(
+  viewerId: string,
+  options: GetUnratedTitlesOptions = {}
+): Promise<UnratedTitleItem[]> {
+  const showDevUnpublished = isDevUnpublishedMode();
+  const publishCond = showDevUnpublished
+    ? undefined
+    : eq(schema.titles.isPublishable, true);
+
+  const notRatedCondition = sql`NOT EXISTS (
+    SELECT 1 FROM ${schema.ratings} r
+    WHERE r.title_id = ${schema.titles.id}
+      AND r.user_id = ${viewerId}::uuid
+  )`;
+
+  const conditions = [notRatedCondition];
+  if (publishCond) conditions.push(publishCond);
+  if (options.type) conditions.push(eq(schema.titles.type, options.type));
+
+  const limit = Math.min(Math.max(1, options.limit || 12), 48);
+
+  try {
+    const rows = await db
+      .select({
+        id: schema.titles.id,
+        slug: schema.titles.slug,
+        title: schema.titles.title,
+        type: schema.titles.type,
+        year: schema.titles.year,
+        format: schema.titles.format,
+        coverImageUrl: schema.titles.coverSourceUrl,
+      })
+      .from(schema.titles)
+      .where(and(...conditions))
+      .orderBy(
+        asc(schema.titles.sourcePopularityRank),
+        desc(schema.titles.year),
+        desc(schema.titles.createdAt)
+      )
+      .limit(limit);
+
+    return rows as UnratedTitleItem[];
+  } catch (err) {
+    logger.error("getUnratedTitlesForViewer error:", err);
+    return [];
   }
 }

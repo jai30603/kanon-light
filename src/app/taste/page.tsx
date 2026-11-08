@@ -3,9 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { getTasteMatches } from "@/features/taste/queries";
+import {
+  getTasteMatches,
+  getUnratedTitlesForViewer,
+  type UnratedTitleItem,
+} from "@/features/taste/queries";
 import { TasteMatchRow } from "@/components/taste/taste-match-row";
 import { CopyInviteButton } from "@/components/taste/copy-invite-button";
+import { RatingPicker } from "@/components/taste/rating-picker";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
 import { db } from "@/db";
@@ -28,6 +33,7 @@ interface TastePageProps {
   searchParams?: Promise<{
     type?: string | string[];
     limit?: string | string[];
+    pickerLimit?: string | string[];
   }>;
 }
 
@@ -43,13 +49,20 @@ const TYPE_PILLS: Array<{
   { label: "Novels", value: "novels", mediaType: "novel" },
 ];
 
-function buildTasteFilterUrl(typeValue: string, currentLimit?: number): string {
+function buildTasteFilterUrl(
+  typeValue: string,
+  currentLimit?: number,
+  currentPickerLimit?: number
+): string {
   const sp = new URLSearchParams();
   if (typeValue && typeValue !== "all") {
     sp.set("type", typeValue);
   }
   if (currentLimit && currentLimit > 30) {
     sp.set("limit", String(currentLimit));
+  }
+  if (currentPickerLimit && currentPickerLimit > 12) {
+    sp.set("pickerLimit", String(currentPickerLimit));
   }
   const qs = sp.toString();
   return qs ? `/taste?${qs}` : "/taste";
@@ -61,6 +74,18 @@ function buildShowMoreUrl(typeValue: string, nextLimit: number): string {
     sp.set("type", typeValue);
   }
   sp.set("limit", String(nextLimit));
+  return `/taste?${sp.toString()}`;
+}
+
+function buildPickerMoreUrl(
+  typeValue: string,
+  nextPickerLimit: number
+): string {
+  const sp = new URLSearchParams();
+  if (typeValue && typeValue !== "all") {
+    sp.set("type", typeValue);
+  }
+  sp.set("pickerLimit", String(nextPickerLimit));
   return `/taste?${sp.toString()}`;
 }
 
@@ -78,6 +103,9 @@ export default async function TastePage({ searchParams }: TastePageProps) {
   const rawLimit = Array.isArray(resolvedParams.limit)
     ? resolvedParams.limit[0]
     : resolvedParams.limit;
+  const rawPickerLimit = Array.isArray(resolvedParams.pickerLimit)
+    ? resolvedParams.pickerLimit[0]
+    : resolvedParams.pickerLimit;
 
   const activeTypeValue = rawType?.toLowerCase() || "all";
   const matchedPill = TYPE_PILLS.find((p) => p.value === activeTypeValue);
@@ -88,10 +116,24 @@ export default async function TastePage({ searchParams }: TastePageProps) {
     ? Math.min(100, Math.max(30, parsedLimit))
     : 30;
 
+  const parsedPickerLimit = parseInt(rawPickerLimit || "12", 10);
+  const currentPickerLimit = Number.isFinite(parsedPickerLimit)
+    ? Math.min(48, Math.max(12, parsedPickerLimit))
+    : 12;
+
   const tasteResult = await getTasteMatches(session.user.id, {
     type: selectedMediaType,
     limit: currentLimit,
   });
+
+  // Query unrated titles for locked state picker
+  let unratedTitles: UnratedTitleItem[] = [];
+  if (tasteResult.status === "locked") {
+    unratedTitles = await getUnratedTitlesForViewer(session.user.id, {
+      type: selectedMediaType,
+      limit: currentPickerLimit,
+    });
+  }
 
   // Query follow status for returned matches
   const followingSet = new Set<string>();
@@ -159,7 +201,7 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                   size="sm"
                   className="rounded-full"
                 >
-                  <Link href="/settings">Go to Settings</Link>
+                  <Link href="/settings?tab=privacy">Go to Settings</Link>
                 </Button>
               </div>
             </>
@@ -179,54 +221,122 @@ export default async function TastePage({ searchParams }: TastePageProps) {
 
       {/* Status: LOCKED */}
       {tasteResult.status === "locked" && (
-        <div className="bg-surface-2 border-border space-y-5 rounded-[var(--radius-card)] border p-6 text-center sm:p-8">
-          <div className="bg-surface border-border mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
-            <Sparkles className="text-primary h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="space-y-1.5">
-            <h2 className="font-display text-text text-xl font-bold">
-              Rate {Math.max(1, tasteResult.gate - tasteResult.ratedCount)} more{" "}
-              {tasteResult.gate - tasteResult.ratedCount === 1
-                ? "title"
-                : "titles"}{" "}
-              to open Taste Circle
-            </h2>
-            <p className="text-text-secondary mx-auto max-w-md text-sm">
-              Taste Circle unlocks once you have rated at least{" "}
-              {tasteResult.gate} titles.
-            </p>
+        <div className="space-y-6">
+          <div className="bg-surface-2 border-border space-y-5 rounded-[var(--radius-card)] border p-6 text-center sm:p-8">
+            <div className="bg-surface border-border mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
+              <Sparkles className="text-primary h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-display text-text text-xl font-bold">
+                Rate {Math.max(1, tasteResult.gate - tasteResult.ratedCount)}{" "}
+                more{" "}
+                {tasteResult.gate - tasteResult.ratedCount === 1
+                  ? "title"
+                  : "titles"}{" "}
+                to open Taste Circle
+              </h2>
+              <p className="text-text-secondary mx-auto max-w-md text-sm">
+                Taste Circle unlocks once you have rated at least{" "}
+                {tasteResult.gate} titles.
+              </p>
+            </div>
+
+            <div className="mx-auto max-w-xs space-y-1.5">
+              <div className="text-muted flex justify-between text-xs tabular-nums">
+                <span>{tasteResult.ratedCount} rated</span>
+                <span>{tasteResult.gate} needed</span>
+              </div>
+              <div className="bg-surface h-2 w-full overflow-hidden rounded-full">
+                <div
+                  className="bg-primary h-full transition-all duration-300"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.max(
+                        0,
+                        (tasteResult.ratedCount / tasteResult.gate) * 100
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <Button
+                asChild
+                variant="primary"
+                size="default"
+                className="rounded-full"
+              >
+                <Link href="/browse">Browse titles</Link>
+              </Button>
+            </div>
           </div>
 
-          <div className="mx-auto max-w-xs space-y-1.5">
-            <div className="text-muted flex justify-between text-xs tabular-nums">
-              <span>{tasteResult.ratedCount} rated</span>
-              <span>{tasteResult.gate} needed</span>
-            </div>
-            <div className="bg-surface h-2 w-full overflow-hidden rounded-full">
-              <div
-                className="bg-primary h-full transition-all duration-300"
-                style={{
-                  width: `${Math.min(
-                    100,
-                    Math.max(
-                      0,
-                      (tasteResult.ratedCount / tasteResult.gate) * 100
-                    )
-                  )}%`,
-                }}
-              />
-            </div>
-          </div>
+          {/* Rating Picker Section */}
+          <div className="space-y-4 pt-2">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <h3 className="font-display text-text text-base font-bold">
+                  Titles to Rate
+                </h3>
+                <p className="text-text-secondary text-xs">
+                  Rate popular titles to open your Taste Circle.
+                </p>
+              </div>
 
-          <div className="pt-1">
-            <Button
-              asChild
-              variant="primary"
-              size="default"
-              className="rounded-full"
-            >
-              <Link href="/browse">Browse titles</Link>
-            </Button>
+              {/* Type filter pills for picker */}
+              <nav
+                aria-label="Filter unrated titles by media type"
+                className="flex scrollbar-none items-center gap-2 overflow-x-auto pb-1"
+              >
+                {TYPE_PILLS.map((pill) => {
+                  const isActive = activeTypeValue === pill.value;
+                  return (
+                    <Link
+                      key={pill.value}
+                      href={buildTasteFilterUrl(
+                        pill.value,
+                        currentLimit,
+                        currentPickerLimit
+                      )}
+                      className={`focus-visible:ring-ring rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 sm:text-sm ${
+                        isActive
+                          ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                          : "bg-surface-2 text-text-secondary hover:text-text hover:bg-surface border-border/40 border"
+                      }`}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {pill.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <RatingPicker titles={unratedTitles} />
+
+            {/* Show more titles pagination */}
+            {unratedTitles.length >= currentPickerLimit && (
+              <div className="pt-2 text-center">
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="sm"
+                  className="rounded-full"
+                >
+                  <Link
+                    href={buildPickerMoreUrl(
+                      activeTypeValue,
+                      currentPickerLimit + 12
+                    )}
+                  >
+                    Show more titles
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}
