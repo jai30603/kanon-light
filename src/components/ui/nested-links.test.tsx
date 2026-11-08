@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReviewCard } from "@/components/ui/review-card";
 import { PostCardShell } from "@/components/feed/post-card-shell";
+import { TasteMatchRow } from "@/components/taste/taste-match-row";
 import { MOCK_REVIEWS } from "@/lib/mock/data";
 
 // MOCK-ONLY REGRESSION TEST:
@@ -117,6 +118,31 @@ describe("Nested Links and Buttons Regression Tests (Mock-only)", () => {
     expect(html).toContain('href="/u/otakureviewer"');
     expect(html).toContain('href="/post/post-xyz-789"');
     expect(html).toContain('href="/title/frieren-beyond-journeys-end"');
+
+    // Strict structural hierarchy assertion
+    assertNoNestedLinksOrButtons(html);
+  });
+
+  it("renders TasteMatchRow with no <a> inside <a> and no <a> inside <button>", () => {
+    const html = renderToStaticMarkup(
+      <TasteMatchRow
+        match={{
+          id: "user-abc-123",
+          username: "tastefriend",
+          displayName: "Taste Friend",
+          avatarColor: "text-primary",
+          matchPercent: 88,
+          sharedCount: 14,
+          confidence: "solid",
+          lowVariety: true,
+        }}
+        currentUserId="viewer-id"
+        isFollowing={false}
+      />
+    );
+
+    // Verify HTML contains profile link
+    expect(html).toContain('href="/u/tastefriend"');
 
     // Strict structural hierarchy assertion
     assertNoNestedLinksOrButtons(html);

@@ -1,9 +1,17 @@
 import * as React from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getTasteMatches } from "@/features/taste/queries";
+import { TasteMatchRow } from "@/components/taste/taste-match-row";
+import { CopyInviteButton } from "@/components/taste/copy-invite-button";
+import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
+import type { MediaType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -16,15 +24,97 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function TastePage() {
+interface TastePageProps {
+  searchParams?: Promise<{
+    type?: string | string[];
+    limit?: string | string[];
+  }>;
+}
+
+const TYPE_PILLS: Array<{
+  label: string;
+  value: string;
+  mediaType?: MediaType;
+}> = [
+  { label: "All", value: "all" },
+  { label: "Anime", value: "anime", mediaType: "anime" },
+  { label: "Manga", value: "manga", mediaType: "manga" },
+  { label: "Manhwa", value: "manhwa", mediaType: "manhwa" },
+  { label: "Novels", value: "novels", mediaType: "novel" },
+];
+
+function buildTasteFilterUrl(typeValue: string, currentLimit?: number): string {
+  const sp = new URLSearchParams();
+  if (typeValue && typeValue !== "all") {
+    sp.set("type", typeValue);
+  }
+  if (currentLimit && currentLimit > 30) {
+    sp.set("limit", String(currentLimit));
+  }
+  const qs = sp.toString();
+  return qs ? `/taste?${qs}` : "/taste";
+}
+
+function buildShowMoreUrl(typeValue: string, nextLimit: number): string {
+  const sp = new URLSearchParams();
+  if (typeValue && typeValue !== "all") {
+    sp.set("type", typeValue);
+  }
+  sp.set("limit", String(nextLimit));
+  return `/taste?${sp.toString()}`;
+}
+
+export default async function TastePage({ searchParams }: TastePageProps) {
   const session = await getCurrentUser();
 
   if (!session?.user) {
     redirect("/login?next=/taste");
   }
 
-  // Fetch initial taste matches for viewer
-  await getTasteMatches(session.user.id);
+  const resolvedParams = (await searchParams) || {};
+  const rawType = Array.isArray(resolvedParams.type)
+    ? resolvedParams.type[0]
+    : resolvedParams.type;
+  const rawLimit = Array.isArray(resolvedParams.limit)
+    ? resolvedParams.limit[0]
+    : resolvedParams.limit;
+
+  const activeTypeValue = rawType?.toLowerCase() || "all";
+  const matchedPill = TYPE_PILLS.find((p) => p.value === activeTypeValue);
+  const selectedMediaType: MediaType | undefined = matchedPill?.mediaType;
+
+  const parsedLimit = parseInt(rawLimit || "30", 10);
+  const currentLimit = Number.isFinite(parsedLimit)
+    ? Math.min(100, Math.max(30, parsedLimit))
+    : 30;
+
+  const tasteResult = await getTasteMatches(session.user.id, {
+    type: selectedMediaType,
+    limit: currentLimit,
+  });
+
+  // Query follow status for returned matches
+  const followingSet = new Set<string>();
+  if (tasteResult.status === "ok" && tasteResult.matches.length > 0) {
+    try {
+      const matchIds = tasteResult.matches.map((m) => m.id);
+      const followRows = await db
+        .select({ followingId: schema.follows.followingId })
+        .from(schema.follows)
+        .where(
+          and(
+            eq(schema.follows.followerId, session.user.id),
+            inArray(schema.follows.followingId, matchIds),
+            eq(schema.follows.status, "accepted")
+          )
+        );
+      for (const row of followRows) {
+        followingSet.add(row.followingId);
+      }
+    } catch {
+      // Non-critical; defaults to not following
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -49,8 +139,226 @@ export default async function TastePage() {
         </p>
       </header>
 
-      {/* Main content slot */}
-      <div id="taste-content" className="space-y-6" />
+      {/* Status: OFF */}
+      {tasteResult.status === "off" && (
+        <div className="bg-surface-2 border-border space-y-3 rounded-[var(--radius-card)] border p-6 text-center sm:p-8">
+          {tasteResult.reason === "opted_out" ? (
+            <>
+              <h2 className="font-display text-text text-lg font-bold">
+                You have turned Taste Circle off
+              </h2>
+              <p className="text-text-secondary mx-auto max-w-md text-sm">
+                Your verdicts are hidden from Taste Circle matching and you will
+                not see taste matches. You can re-enable Taste Circle at any
+                time in your Settings.
+              </p>
+              <div className="pt-2">
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="sm"
+                  className="rounded-full"
+                >
+                  <Link href="/settings">Go to Settings</Link>
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="font-display text-text text-lg font-bold">
+                Taste Circle is currently unavailable
+              </h2>
+              <p className="text-text-secondary mx-auto max-w-md text-sm">
+                The Taste Circle matching engine is temporarily disabled. Check
+                back soon.
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Status: LOCKED */}
+      {tasteResult.status === "locked" && (
+        <div className="bg-surface-2 border-border space-y-5 rounded-[var(--radius-card)] border p-6 text-center sm:p-8">
+          <div className="bg-surface border-border mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
+            <Sparkles className="text-primary h-6 w-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="font-display text-text text-xl font-bold">
+              Rate {Math.max(1, tasteResult.gate - tasteResult.ratedCount)} more{" "}
+              {tasteResult.gate - tasteResult.ratedCount === 1
+                ? "title"
+                : "titles"}{" "}
+              to open Taste Circle
+            </h2>
+            <p className="text-text-secondary mx-auto max-w-md text-sm">
+              Taste Circle unlocks once you have rated at least{" "}
+              {tasteResult.gate} titles.
+            </p>
+          </div>
+
+          <div className="mx-auto max-w-xs space-y-1.5">
+            <div className="text-muted flex justify-between text-xs tabular-nums">
+              <span>{tasteResult.ratedCount} rated</span>
+              <span>{tasteResult.gate} needed</span>
+            </div>
+            <div className="bg-surface h-2 w-full overflow-hidden rounded-full">
+              <div
+                className="bg-primary h-full transition-all duration-300"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.max(
+                      0,
+                      (tasteResult.ratedCount / tasteResult.gate) * 100
+                    )
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="pt-1">
+            <Button
+              asChild
+              variant="primary"
+              size="default"
+              className="rounded-full"
+            >
+              <Link href="/browse">Browse titles</Link>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Status: OK */}
+      {tasteResult.status === "ok" && (
+        <div className="space-y-6">
+          {/* Progress bar towards goal */}
+          {tasteResult.ratedCount < tasteResult.goal && (
+            <div className="bg-surface-2 border-border/60 space-y-2 rounded-[var(--radius-card)] border p-4">
+              <div className="text-text-secondary flex items-center justify-between text-xs sm:text-sm">
+                <span>
+                  <strong className="text-text tabular-nums">
+                    {tasteResult.ratedCount}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="text-text tabular-nums">
+                    {tasteResult.goal}
+                  </strong>{" "}
+                  rated. Rate{" "}
+                  <strong className="text-primary tabular-nums">
+                    {tasteResult.goal - tasteResult.ratedCount}
+                  </strong>{" "}
+                  more to improve your chances of finding matches.
+                </span>
+                <span className="text-muted text-xs tabular-nums">
+                  {Math.round(
+                    (tasteResult.ratedCount / tasteResult.goal) * 100
+                  )}
+                  %
+                </span>
+              </div>
+              <div className="bg-surface h-1.5 w-full overflow-hidden rounded-full">
+                <div
+                  className="bg-primary h-full transition-all duration-300"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.max(
+                        0,
+                        (tasteResult.ratedCount / tasteResult.goal) * 100
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Type filter pills */}
+          <nav
+            aria-label="Filter taste matches by media type"
+            className="flex scrollbar-none items-center gap-2 overflow-x-auto pb-1"
+          >
+            {TYPE_PILLS.map((pill) => {
+              const isActive = activeTypeValue === pill.value;
+              return (
+                <Link
+                  key={pill.value}
+                  href={buildTasteFilterUrl(pill.value, currentLimit)}
+                  className={`focus-visible:ring-ring rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 sm:text-sm ${
+                    isActive
+                      ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                      : "bg-surface-2 text-text-secondary hover:text-text hover:bg-surface border-border/40 border"
+                  }`}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  {pill.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Matches list */}
+          {tasteResult.matches.length > 0 && (
+            <div className="space-y-3" role="feed" aria-label="Taste matches">
+              {tasteResult.matches.map((match) => (
+                <TasteMatchRow
+                  key={match.id}
+                  match={match}
+                  currentUserId={session.user.id}
+                  isFollowing={followingSet.has(match.id)}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Empty community: fewer than 3 total matches */}
+          {tasteResult.total < 3 && (
+            <div className="bg-surface-2 border-border space-y-4 rounded-[var(--radius-card)] border p-6 text-center sm:p-8">
+              <div className="space-y-1.5">
+                <h2 className="font-display text-text text-lg font-bold sm:text-xl">
+                  Your circle is still forming
+                </h2>
+                <p className="text-text-secondary mx-auto max-w-md text-sm">
+                  Rate more titles and invite friends who read or watch what you
+                  do to discover your closest taste matches.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <CopyInviteButton />
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="sm"
+                  className="rounded-full"
+                >
+                  <Link href="/browse">Rate titles</Link>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Show more pagination */}
+          {tasteResult.total > tasteResult.matches.length && (
+            <div className="pt-2 text-center">
+              <Button
+                asChild
+                variant="secondary"
+                size="default"
+                className="rounded-full"
+              >
+                <Link
+                  href={buildShowMoreUrl(activeTypeValue, currentLimit + 30)}
+                >
+                  Show more
+                </Link>
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
