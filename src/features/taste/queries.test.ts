@@ -196,7 +196,21 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
       }),
     } as unknown as ReturnType<typeof db.select>);
 
-    // 3. Mock execute for readQuery
+    // 3. Mock rating distribution query for viewer (balanced: 8 vs 7)
+    mockedDb.select.mockReturnValueOnce({
+      from: vi.fn().mockReturnValueOnce({
+        innerJoin: vi.fn().mockReturnValueOnce({
+          where: vi.fn().mockReturnValueOnce({
+            groupBy: vi.fn().mockResolvedValueOnce([
+              { verdict: 3, count: 8 },
+              { verdict: 4, count: 7 },
+            ]),
+          }),
+        }),
+      }),
+    } as unknown as ReturnType<typeof db.select>);
+
+    // 4. Mock execute for readQuery
     mockedDb.execute.mockResolvedValueOnce({
       rows: [
         {
@@ -220,7 +234,7 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
       ],
     } as unknown as never);
 
-    // 4. Mock rating distribution query for candidate
+    // 5. Mock rating distribution query for candidate
     mockedDb.select.mockReturnValueOnce({
       from: vi.fn().mockReturnValueOnce({
         innerJoin: vi.fn().mockReturnValueOnce({
@@ -237,6 +251,7 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
     const res = await getTasteMatches("user-1");
     expect(res.status).toBe("ok");
     if (res.status === "ok") {
+      expect(res.viewerLowVariety).toBe(false);
       expect(res.matches).toHaveLength(1);
       const match = res.matches[0];
 
@@ -265,6 +280,57 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
       expect(matchObj["library"]).toBeUndefined();
       expect(matchObj["libraryItems"]).toBeUndefined();
       expect(matchObj["entries"]).toBeUndefined();
+    }
+  });
+
+  it("detects viewer low variety when viewer rates mostly one verdict", async () => {
+    // 1. Mock viewer profile
+    mockedDb.select.mockReturnValueOnce({
+      from: vi.fn().mockReturnValueOnce({
+        where: vi.fn().mockReturnValueOnce({
+          limit: vi.fn().mockResolvedValueOnce([
+            {
+              tasteCircleOptOut: false,
+              tasteRatingsChangedAt: new Date(Date.now() - 10000),
+              tasteComputedAt: new Date(Date.now()),
+            },
+          ]),
+        }),
+      }),
+    } as unknown as ReturnType<typeof db.select>);
+
+    // 2. Mock viewer count query returning 12 ratings
+    mockedDb.select.mockReturnValueOnce({
+      from: vi.fn().mockReturnValueOnce({
+        innerJoin: vi.fn().mockReturnValueOnce({
+          where: vi.fn().mockResolvedValueOnce([{ count: 12 }]),
+        }),
+      }),
+    } as unknown as ReturnType<typeof db.select>);
+
+    // 3. Mock rating distribution query for viewer (11 of 12 are Masterpiece = 91.6% > 80%)
+    mockedDb.select.mockReturnValueOnce({
+      from: vi.fn().mockReturnValueOnce({
+        innerJoin: vi.fn().mockReturnValueOnce({
+          where: vi.fn().mockReturnValueOnce({
+            groupBy: vi.fn().mockResolvedValueOnce([
+              { verdict: 4, count: 11 },
+              { verdict: 3, count: 1 },
+            ]),
+          }),
+        }),
+      }),
+    } as unknown as ReturnType<typeof db.select>);
+
+    // 4. Mock execute for readQuery
+    mockedDb.execute.mockResolvedValueOnce({
+      rows: [],
+    } as unknown as never);
+
+    const res = await getTasteMatches("user-1");
+    expect(res.status).toBe("ok");
+    if (res.status === "ok") {
+      expect(res.viewerLowVariety).toBe(true);
     }
   });
 

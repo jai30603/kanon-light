@@ -412,6 +412,14 @@ export default async function TastePage({ searchParams }: TastePageProps) {
             })}
           </nav>
 
+          {/* Rate-more nudge for one-verdict raters */}
+          {tasteResult.viewerLowVariety && (
+            <p className="text-muted text-xs sm:text-sm">
+              Most of your ratings are the same verdict. Rating a few titles
+              differently gives better matches.
+            </p>
+          )}
+
           {/* Matches list */}
           {tasteResult.matches.length > 0 && (
             <div className="space-y-3" role="feed" aria-label="Taste matches">

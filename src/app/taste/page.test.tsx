@@ -205,6 +205,29 @@ describe("/taste Page Rendering (Mock-only)", () => {
 
     // Follow button
     expect(html).toContain("Follow");
+
+    // Viewer low variety nudge absent for balanced distribution
+    expect(html).not.toContain(
+      "Most of your ratings are the same verdict. Rating a few titles differently gives better matches."
+    );
+  });
+
+  it("renders rate-more nudge when viewer has low variety in verdicts", async () => {
+    mockedGetTasteMatches.mockResolvedValueOnce({
+      status: "ok",
+      matches: [],
+      total: 0,
+      ratedCount: 12,
+      goal: 10,
+      viewerLowVariety: true,
+    });
+
+    const jsx = await TastePage({});
+    const html = renderToStaticMarkup(jsx);
+
+    expect(html).toContain(
+      "Most of your ratings are the same verdict. Rating a few titles differently gives better matches."
+    );
   });
 
   it("renders empty community state when total matches is fewer than 3", async () => {

@@ -53,6 +53,7 @@ export type TasteMatchesResult =
       total: number;
       ratedCount: number;
       goal: number;
+      viewerLowVariety?: boolean;
     };
 
 /**
@@ -252,6 +253,33 @@ export async function getTasteMatches(
       };
     }
 
+    // 4b. Check if viewer's own ratings trigger low-variety heuristic
+    let viewerLowVariety = false;
+    if (ratedCount >= 10) {
+      try {
+        const viewerDistRows = await db
+          .select({
+            verdict: schema.ratings.verdict,
+            count: sql<number>`cast(count(*) as int)`,
+          })
+          .from(schema.ratings)
+          .innerJoin(
+            schema.titles,
+            eq(schema.ratings.titleId, schema.titles.id)
+          )
+          .where(and(eq(schema.ratings.userId, viewerId), publishCheck))
+          .groupBy(schema.ratings.verdict);
+
+        const viewerDist: Record<number, number> = {};
+        for (const row of viewerDistRows) {
+          viewerDist[row.verdict] = Number(row.count);
+        }
+        viewerLowVariety = isLowVariety(viewerDist);
+      } catch (distErr: unknown) {
+        logger.warn("Failed to check viewer rating variety:", distErr);
+      }
+    }
+
     // 5. Check if pair cache recomputation is needed for viewer
     const isCacheStale =
       !viewerProfile.tasteComputedAt ||
@@ -326,6 +354,7 @@ export async function getTasteMatches(
         total: 0,
         ratedCount,
         goal: config.goalRatings,
+        viewerLowVariety,
       };
     }
 
@@ -333,34 +362,39 @@ export async function getTasteMatches(
     const candidateIds = rawRows.map((r) => r.candidate_id);
     const lowVarietyMap = new Map<string, boolean>();
 
-    try {
-      const ratingDistRows = await db
-        .select({
-          userId: schema.ratings.userId,
-          verdict: schema.ratings.verdict,
-          count: sql<number>`cast(count(*) as int)`,
-        })
-        .from(schema.ratings)
-        .innerJoin(schema.titles, eq(schema.ratings.titleId, schema.titles.id))
-        .where(
-          and(sql`${schema.ratings.userId} IN ${candidateIds}`, publishCheck)
-        )
-        .groupBy(schema.ratings.userId, schema.ratings.verdict);
+    if (candidateIds.length > 0) {
+      try {
+        const ratingDistRows = await db
+          .select({
+            userId: schema.ratings.userId,
+            verdict: schema.ratings.verdict,
+            count: sql<number>`cast(count(*) as int)`,
+          })
+          .from(schema.ratings)
+          .innerJoin(
+            schema.titles,
+            eq(schema.ratings.titleId, schema.titles.id)
+          )
+          .where(
+            and(sql`${schema.ratings.userId} IN ${candidateIds}`, publishCheck)
+          )
+          .groupBy(schema.ratings.userId, schema.ratings.verdict);
 
-      const userDistMap = new Map<string, Record<number, number>>();
-      for (const row of ratingDistRows) {
-        if (!userDistMap.has(row.userId)) {
-          userDistMap.set(row.userId, {});
+        const userDistMap = new Map<string, Record<number, number>>();
+        for (const row of ratingDistRows) {
+          if (!userDistMap.has(row.userId)) {
+            userDistMap.set(row.userId, {});
+          }
+          userDistMap.get(row.userId)![row.verdict] = Number(row.count);
         }
-        userDistMap.get(row.userId)![row.verdict] = Number(row.count);
-      }
 
-      for (const cid of candidateIds) {
-        const dist = userDistMap.get(cid) || {};
-        lowVarietyMap.set(cid, isLowVariety(dist));
+        for (const cid of candidateIds) {
+          const dist = userDistMap.get(cid) || {};
+          lowVarietyMap.set(cid, isLowVariety(dist));
+        }
+      } catch (distErr: unknown) {
+        logger.warn("Failed to fetch candidate rating distributions:", distErr);
       }
-    } catch (distErr: unknown) {
-      logger.warn("Failed to fetch candidate rating distributions:", distErr);
     }
 
     // 8. Filter by minimum thresholds, score, and rank
@@ -471,6 +505,7 @@ export async function getTasteMatches(
       total,
       ratedCount,
       goal: config.goalRatings,
+      viewerLowVariety,
     };
   } catch (error: unknown) {
     logger.error("getTasteMatches uncaught error:", error);
