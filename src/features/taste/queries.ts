@@ -47,7 +47,13 @@ export type TasteMatchesResult =
       reason?: "disabled" | "opted_out" | "migration_not_applied";
     }
   | { status: "locked"; ratedCount: number; gate: number; goal: number }
-  | { status: "ok"; matches: TasteMatchItem[]; total: number };
+  | {
+      status: "ok";
+      matches: TasteMatchItem[];
+      total: number;
+      ratedCount: number;
+      goal: number;
+    };
 
 /**
  * Builds the SQL query for recomputing pair rows between the viewer and all users
@@ -314,7 +320,13 @@ export async function getTasteMatches(
     }
 
     if (rawRows.length === 0) {
-      return { status: "ok", matches: [], total: 0 };
+      return {
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount,
+        goal: config.goalRatings,
+      };
     }
 
     // 7. Check low-variety status for candidate users in batch
@@ -457,6 +469,8 @@ export async function getTasteMatches(
       status: "ok",
       matches: paged,
       total,
+      ratedCount,
+      goal: config.goalRatings,
     };
   } catch (error: unknown) {
     logger.error("getTasteMatches uncaught error:", error);

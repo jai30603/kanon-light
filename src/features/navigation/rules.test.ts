@@ -8,7 +8,7 @@ import {
 
 describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
   describe("Desktop Sidebar Navigation", () => {
-    it("hides Library and Admin for guests", () => {
+    it("hides Library, Taste Circle and Admin for guests", () => {
       const links = getSidebarNavLinks(false);
       const labels = links.map((l) => l.label);
 
@@ -17,18 +17,21 @@ describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
       expect(labels).toContain("Collections");
       expect(labels).toContain("Kanongram");
       expect(labels).not.toContain("Library");
+      expect(labels).not.toContain("Taste Circle");
       expect(labels).not.toContain("Admin");
     });
 
-    it("shows Library for authenticated users and Admin only for admins", () => {
+    it("shows Library and Taste Circle for authenticated users and Admin only for admins", () => {
       const userLinks = getSidebarNavLinks(true, false);
       const userLabels = userLinks.map((l) => l.label);
       expect(userLabels).toContain("Library");
+      expect(userLabels).toContain("Taste Circle");
       expect(userLabels).not.toContain("Admin");
 
       const adminLinks = getSidebarNavLinks(true, true);
       const adminLabels = adminLinks.map((l) => l.label);
       expect(adminLabels).toContain("Library");
+      expect(adminLabels).toContain("Taste Circle");
       expect(adminLabels).toContain("Admin");
     });
   });

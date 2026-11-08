@@ -5,6 +5,7 @@ import {
   Rss,
   Bookmark,
   ShieldCheck,
+  Sparkles,
   MessageCircle,
   Users,
   Tv,
@@ -62,6 +63,7 @@ export function getSidebarNavLinks(
 
   if (isAuthenticated) {
     links.push({ label: "Library", href: "/library", icon: Bookmark });
+    links.push({ label: "Taste Circle", href: "/taste", icon: Sparkles });
     if (isAdmin) {
       links.push({ label: "Admin", href: "/admin", icon: ShieldCheck });
     }
