@@ -34,4 +34,3 @@ export function buildTasteEligibilityCondition(
 
   return and(notSelf, notSuspended, notPrivate, notOptedOut, blockCheck)!;
 }
-

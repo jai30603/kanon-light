@@ -17,6 +17,7 @@ import {
   DEFAULT_TASTE_CIRCLE_CONFIG,
   type TasteCircleConfig,
 } from "@/lib/validation/settings";
+import { getTasteDiagnostics } from "@/features/taste/diagnostics";
 import { Card } from "@/components/ui/card";
 import {
   Users,
@@ -43,6 +44,7 @@ export default async function AdminDashboardPage() {
     guestFeedRes,
     prioritizeFollowingRes,
     unseenWindowDaysRes,
+    tasteDiagnosticsRes,
   ] = await Promise.all([
     getAdminStatsAction(),
     getAppSetting<{ enabled: boolean }>("comments_enabled", {
@@ -72,6 +74,7 @@ export default async function AdminDashboardPage() {
       enabled: true,
     }),
     getAppSetting<number | { days: number }>("feed_unseen_window_days", 3),
+    getTasteDiagnostics(),
   ]);
 
   const stats = statsRes.data || {
@@ -122,7 +125,10 @@ export default async function AdminDashboardPage() {
         <SocialProofFeatureSwitch initialEnabled={socialProofEnabled} />
         <SeoIndexingSetting initialEnabled={seoIndexingEnabled} />
         <PermalinkPagesSetting initialEnabled={permalinkPagesEnabled} />
-        <TasteCircleSetting initialConfig={tasteCircleConfigRes.value} />
+        <TasteCircleSetting
+          initialConfig={tasteCircleConfigRes.value}
+          initialDiagnostics={tasteDiagnosticsRes}
+        />
         <FeedOrderingSettings
           initialPrioritizeFollowing={prioritizeFollowing}
           initialUnseenWindowDays={unseenWindowDays}

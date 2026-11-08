@@ -39,6 +39,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 28. [Known Follow-ups & Deferred Items](#28-known-follow-ups--deferred-items)
 29. [Verification Commands](#29-verification-commands)
 30. [SEO Architecture & Search Indexing Controls](#30-seo-architecture--search-indexing-controls)
+31. [Taste Circle Matching Engine Architecture](#31-taste-circle-matching-engine-architecture)
 
 ---
 
@@ -851,6 +852,53 @@ Before turning on `seo_indexing_enabled` in production:
 2. Confirm test or staff accounts needing privacy have `is_private = true` or `search_indexing_opt_out = true`.
 3. Verify that only cleared, publishable catalog records have `is_publishable = true`.
 4. Inspect `/robots.txt` and `/sitemap.xml` to verify proper directives and URL lists.
+
+---
+
+## 31. Taste Circle Matching Engine Architecture
+
+Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a percentage match and surfacing like-minded members while strictly protecting user privacy.
+
+### Verdict Source of Truth & Invariants
+
+- **Verdicts Table Only**: Matches are derived exclusively from the canonical `ratings` table (`ratings.verdict` smallint 1 to 4: Skip=1, Decent=2, Recommended=3, Masterpiece=4). `reviews.verdict` is completely ignored.
+- **Publishable Titles Only**: Only titles with `titles.is_publishable = true` count toward taste matches, ratings gates, and pair cache computations (honoring `isDevUnpublishedMode()` for local development).
+- **Agreement Formula**: Agreement per shared title is an integer point scale: `(3 - |a - b|)` points out of 3 (identical=3 pts, 1 tier apart=2 pts, 2 tiers apart=1 pt, opposite=0 pts).
+- **Match Percentage**: `round(100 * sum(points) / (3 * n))`, rounding half up (e.g. 62.5% becomes 63%).
+- **Minimum Shared Threshold**: Configured via `app_settings.taste_circle_config` (`minSharedOverall: 5`, `minSharedPerType: 3`). When shared titles $n < \text{minSharedOverall}$, no match percentage exists (`null`).
+- **Confidence Bands**: Based purely on shared count $n$:
+  - $5 \le n \le 9$: `early_read`
+  - $10 \le n \le 24$: `solid`
+  - $n \ge 25$: `very_solid`
+- **Low Variety Tag**: Informational tag flagged when a user has $\ge 10$ publishable ratings and $> 80\%$ of them are a single verdict tier (e.g. 9/10 Masterpiece). This tag does not modify score, cap, or ranking.
+- **Internal Ranking Score**: Bayesian dampening formula `(sum(points)/3 + k * b) / (n + k)` with default $k=5, b = \text{baselinePercent}/100$. Deterministic sorting: ranking score desc, shared count desc, candidate user id asc.
+
+### Pair Cache & Performance (`taste_pair_cache`)
+
+- **Pair Normalization**: The `taste_pair_cache` table maintains exactly one row per pair with invariant `CHECK (user_a < user_b)`.
+- **Pre-Aggregated Points & Breakdown**: Stores overall `shared_count` and `points`, plus per-type breakdown (`shared_anime`, `points_anime`, `shared_manga`, `points_manga`, `shared_manhwa`, `points_manhwa`, `shared_novel`, `points_novel`).
+- **Trigger-Driven Invalidation**: A PostgreSQL trigger on `ratings` (`handle_taste_ratings_change`) updates `profiles.taste_ratings_changed_at = now()` whenever ratings are inserted, updated, or deleted.
+- **On-Demand Recomputation**: Match queries check if `taste_computed_at` is older than `taste_ratings_changed_at` (with a 15-minute cache window). When stale, an atomic `INSERT ... ON CONFLICT (user_a, user_b) DO UPDATE` recomputes the viewer's pair rows.
+- **RLS & Access Security**: Client roles (`PUBLIC`, `anon`, `authenticated`) have zero direct access to `taste_pair_cache`. It is accessed strictly through trusted server functions.
+
+### Eligibility, Privacy & Rating Gate
+
+- **Dynamic Visibility Filter**: Evaluated dynamically on EVERY query (never cached):
+  - Candidate is not the viewer
+  - Candidate is not suspended (`profiles.is_suspended = false`)
+  - Candidate is not private (`profiles.is_private = false`)
+  - Candidate has not opted out (`profiles.taste_circle_opt_out = false`)
+  - No two-way block between viewer and candidate (`blocks` table)
+- **User Opt-Out**: Users can opt out via Settings -> Privacy (`taste_circle_opt_out = true`). When opted out, the user disappears from all Taste Circle matching and cannot view other users' matches.
+- **Viewer Rating Gate**: A viewer must have $\ge \text{gateRatings}$ (default 5) publishable ratings to unlock Taste Circle matches. Below this gate, `getTasteMatches` returns `status: "locked"`, reporting current progress and goal.
+- **Strict Privacy Invariant**: Match results return only candidate profile identifiers, match percentages, confidence bands, low-variety status, and per-type breakdowns. Zero individual ratings, library items, or candidate verdict distributions are exposed.
+
+### Admin Controls & Diagnostics
+
+- **Configuration Settings**: `app_settings.taste_circle_config` (`enabled`, `minSharedOverall`, `minSharedPerType`, `baselinePercent`, `gateRatings`, `goalRatings`, `cacheMinutes`).
+- **Master Kill Switch**: When `enabled: false`, the matching engine immediately returns `status: "off"` without performing recomputation or querying pairs.
+- **Privacy-Safe Diagnostics**: `getTasteDiagnostics()` calculates purely aggregate metrics (`eligibleUsersCount`, `usersAtOrAboveGateCount`, `lowVarietyUsersCount`, `cachedPairsCount`, and a 10-point match percentage histogram `0-9` through `90-100`). Zero usernames or individual ratings are ever retrieved or exposed.
+- **Fail-Soft Safety**: All Taste Circle queries and diagnostics fail soft with clean fallbacks and warning logs if migration `0030_taste_circle_pair_cache.sql` has not yet been applied to the database.
 
 ---
 

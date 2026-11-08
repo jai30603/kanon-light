@@ -6,13 +6,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { updateAppSettingAction } from "@/features/admin/settings";
-import { Sparkles, Power, Loader2, Save } from "lucide-react";
+import {
+  Sparkles,
+  Power,
+  Loader2,
+  Save,
+  BarChart3,
+  AlertCircle,
+} from "lucide-react";
 import type { TasteCircleConfig } from "@/lib/validation/settings";
+import type { TasteDiagnosticsResult } from "@/features/taste/diagnostics";
 
 export function TasteCircleSetting({
   initialConfig,
+  initialDiagnostics,
 }: {
   initialConfig: TasteCircleConfig;
+  initialDiagnostics?: TasteDiagnosticsResult;
 }) {
   const { toast } = useToast();
   const [config, setConfig] = React.useState<TasteCircleConfig>(initialConfig);
@@ -283,6 +293,86 @@ export function TasteCircleSetting({
             </div>
           </div>
         </form>
+
+        {/* Diagnostics & Match Distribution */}
+        {initialDiagnostics && (
+          <div className="border-border mt-2 space-y-3 border-t pt-4">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="text-text-secondary h-4 w-4" />
+              <h4 className="font-display text-text text-sm font-semibold">
+                Engine Diagnostics & Privacy-Safe Aggregates
+              </h4>
+            </div>
+
+            {initialDiagnostics.status === "migration_not_applied" && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-400">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{initialDiagnostics.message}</span>
+              </div>
+            )}
+
+            {initialDiagnostics.status === "ready" && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="border-border bg-surface-2 rounded-xl border p-2.5">
+                    <span className="text-muted block text-[11px]">
+                      Eligible Users
+                    </span>
+                    <span className="text-text text-sm font-bold tabular-nums">
+                      {initialDiagnostics.data.eligibleUsersCount.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="border-border bg-surface-2 rounded-xl border p-2.5">
+                    <span className="text-muted block text-[11px]">
+                      At/Above Gate ({config.gateRatings}+ ratings)
+                    </span>
+                    <span className="text-text text-sm font-bold tabular-nums">
+                      {initialDiagnostics.data.usersAtOrAboveGateCount.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="border-border bg-surface-2 rounded-xl border p-2.5">
+                    <span className="text-muted block text-[11px]">
+                      Low Variety Users
+                    </span>
+                    <span className="text-text text-sm font-bold tabular-nums">
+                      {initialDiagnostics.data.lowVarietyUsersCount.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="border-border bg-surface-2 rounded-xl border p-2.5">
+                    <span className="text-muted block text-[11px]">
+                      Cached Pairs
+                    </span>
+                    <span className="text-text text-sm font-bold tabular-nums">
+                      {initialDiagnostics.data.cachedPairsCount.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Match % Distribution Histogram */}
+                <div>
+                  <span className="text-muted mb-1.5 block text-[11px] font-medium">
+                    Match Percentage Distribution (10-point buckets)
+                  </span>
+                  <div className="grid grid-cols-10 gap-1 text-center">
+                    {initialDiagnostics.data.histogram.map((b) => (
+                      <div
+                        key={b.bucket}
+                        className="border-border bg-surface-2 rounded-lg border px-0.5 py-1.5"
+                      >
+                        <div className="text-muted truncate text-[10px]">
+                          {b.bucket}
+                        </div>
+                        <div className="text-text mt-0.5 text-xs font-bold tabular-nums">
+                          {b.count}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </Card>
   );
