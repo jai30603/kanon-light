@@ -93,4 +93,3 @@ describe("Taste Circle Admin Diagnostics (Privacy-Safe Aggregates)", () => {
     consoleErrorSpy.mockRestore();
   });
 });
-

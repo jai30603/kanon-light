@@ -55,7 +55,8 @@ export type TasteMatchesResult =
  */
 export function buildTasteRecomputeQuery(
   viewerId: string,
-  showDevUnpublished: boolean
+  showDevUnpublished: boolean,
+  minShared: number
 ) {
   const publishCheck = showDevUnpublished
     ? sql`true`
@@ -94,35 +95,43 @@ export function buildTasteRecomputeQuery(
         coalesce(sum(pts) FILTER (WHERE title_type = 'novel'), 0)::int AS points_novel
       FROM shared_ratings
       GROUP BY user_a, user_b
+      HAVING count(*) >= ${minShared}
+    ),
+    upserted AS (
+      INSERT INTO ${schema.tastePairCache} (
+        user_a, user_b, shared_count, points,
+        shared_anime, points_anime,
+        shared_manga, points_manga,
+        shared_manhwa, points_manhwa,
+        shared_novel, points_novel,
+        updated_at
+      )
+      SELECT 
+        user_a, user_b, shared_count, points,
+        shared_anime, points_anime,
+        shared_manga, points_manga,
+        shared_manhwa, points_manhwa,
+        shared_novel, points_novel,
+        now()
+      FROM pair_aggregates
+      ORDER BY user_a, user_b
+      ON CONFLICT (user_a, user_b) DO UPDATE SET
+        shared_count = EXCLUDED.shared_count,
+        points = EXCLUDED.points,
+        shared_anime = EXCLUDED.shared_anime,
+        points_anime = EXCLUDED.points_anime,
+        shared_manga = EXCLUDED.shared_manga,
+        points_manga = EXCLUDED.points_manga,
+        shared_manhwa = EXCLUDED.shared_manhwa,
+        points_manhwa = EXCLUDED.points_manhwa,
+        shared_novel = EXCLUDED.shared_novel,
+        points_novel = EXCLUDED.points_novel,
+        updated_at = now()
+      RETURNING user_a, user_b
     )
-    INSERT INTO ${schema.tastePairCache} (
-      user_a, user_b, shared_count, points,
-      shared_anime, points_anime,
-      shared_manga, points_manga,
-      shared_manhwa, points_manhwa,
-      shared_novel, points_novel,
-      updated_at
-    )
-    SELECT 
-      user_a, user_b, shared_count, points,
-      shared_anime, points_anime,
-      shared_manga, points_manga,
-      shared_manhwa, points_manhwa,
-      shared_novel, points_novel,
-      now()
-    FROM pair_aggregates
-    ON CONFLICT (user_a, user_b) DO UPDATE SET
-      shared_count = EXCLUDED.shared_count,
-      points = EXCLUDED.points,
-      shared_anime = EXCLUDED.shared_anime,
-      points_anime = EXCLUDED.points_anime,
-      shared_manga = EXCLUDED.shared_manga,
-      points_manga = EXCLUDED.points_manga,
-      shared_manhwa = EXCLUDED.shared_manhwa,
-      points_manhwa = EXCLUDED.points_manhwa,
-      shared_novel = EXCLUDED.shared_novel,
-      points_novel = EXCLUDED.points_novel,
-      updated_at = now();
+    DELETE FROM ${schema.tastePairCache}
+    WHERE (user_a = ${viewerId}::uuid OR user_b = ${viewerId}::uuid)
+      AND (user_a, user_b) NOT IN (SELECT user_a, user_b FROM pair_aggregates);
   `;
 }
 
@@ -148,12 +157,12 @@ export function buildTasteReadQuery(
       c.points_manhwa,
       c.shared_novel,
       c.points_novel,
-      p.id AS candidate_id,
-      p.username,
-      p.display_name,
-      p.avatar_color
+      ${schema.profiles.id} AS candidate_id,
+      ${schema.profiles.username},
+      ${schema.profiles.displayName},
+      ${schema.profiles.avatarColor}
     FROM ${schema.tastePairCache} c
-    INNER JOIN ${schema.profiles} p ON p.id = (CASE WHEN c.user_a = ${viewerId}::uuid THEN c.user_b ELSE c.user_a END)
+    INNER JOIN ${schema.profiles} ON ${schema.profiles.id} = (CASE WHEN c.user_a = ${viewerId}::uuid THEN c.user_b ELSE c.user_a END)
     WHERE (c.user_a = ${viewerId}::uuid OR c.user_b = ${viewerId}::uuid)
       AND (${eligibilityCondition})
   `;
@@ -248,14 +257,16 @@ export async function getTasteMatches(
       try {
         const recomputeQuery = buildTasteRecomputeQuery(
           viewerId,
-          showDevUnpublished
+          showDevUnpublished,
+          config.minShared
         );
-        await db.execute(recomputeQuery);
-
-        await db
-          .update(schema.profiles)
-          .set({ tasteComputedAt: new Date() })
-          .where(eq(schema.profiles.id, viewerId));
+        await db.transaction(async (tx) => {
+          await tx.execute(recomputeQuery);
+          await tx
+            .update(schema.profiles)
+            .set({ tasteComputedAt: sql`now()` })
+            .where(eq(schema.profiles.id, viewerId));
+        });
       } catch (recomputeErr: unknown) {
         logger.warn(
           "Taste pair cache recompute failed (migration may be unapplied):",

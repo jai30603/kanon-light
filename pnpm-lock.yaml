@@ -248,7 +248,7 @@ importers:
         version: 2.1.1
       drizzle-orm:
         specifier: ^0.45.3
-        version: 0.45.3(@types/pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.3(@electric-sql/pglite@0.5.15)(@types/pg@8.23.1)(postgres@3.4.9)
       html-to-image:
         specifier: ^1.11.13
         version: 1.11.13
@@ -283,6 +283,9 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
+      "@electric-sql/pglite":
+        specifier: ^0.5.15
+        version: 0.5.15
       "@tailwindcss/postcss":
         specifier: ^4
         version: 4.3.3
@@ -333,7 +336,7 @@ importers:
         version: 16.6.1
       drizzle-orm:
         specifier: ^0.45.3
-        version: 0.45.3(@types/pg@8.23.1)(postgres@3.4.9)
+        version: 0.45.3(@electric-sql/pglite@0.5.15)(@types/pg@8.23.1)(postgres@3.4.9)
       fast-xml-parser:
         specifier: ^5.11.2
         version: 5.11.2
@@ -481,6 +484,12 @@ packages:
     resolution:
       {
         integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==,
+      }
+
+  "@electric-sql/pglite@0.5.15":
+    resolution:
+      {
+        integrity: sha512-ERZWgaRTxueGV4cvL1tfpAOzFCWTXoUtbCBqnf2FhHDVs/so9eAKaanvrwWF9Dntx7BYsmFQujVQ0/B4S8Mmiw==,
       }
 
   "@emnapi/core@1.10.0":
@@ -6005,6 +6014,8 @@ snapshots:
 
   "@drizzle-team/brocli@0.10.2": {}
 
+  "@electric-sql/pglite@0.5.15": {}
+
   "@emnapi/core@1.10.0":
     dependencies:
       "@emnapi/wasi-threads": 1.2.1
@@ -7551,8 +7562,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.3(@types/pg@8.23.1)(postgres@3.4.9):
+  drizzle-orm@0.45.3(@electric-sql/pglite@0.5.15)(@types/pg@8.23.1)(postgres@3.4.9):
     optionalDependencies:
+      "@electric-sql/pglite": 0.5.15
       "@types/pg": 8.23.1
       postgres: 3.4.9
 

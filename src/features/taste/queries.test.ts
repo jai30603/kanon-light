@@ -18,13 +18,15 @@ vi.mock("@/features/admin/settings-query", () => ({
 }));
 
 vi.mock("@/db", () => {
-  return {
-    db: {
-      select: vi.fn(),
-      execute: vi.fn(),
-      update: vi.fn(),
-    },
+  const mockDb = {
+    select: vi.fn(),
+    execute: vi.fn(),
+    update: vi.fn(),
+    transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+      cb(mockDb)
+    ),
   };
+  return { db: mockDb };
 });
 
 describe("Taste Circle SQL Builders & Invariants", () => {
@@ -53,7 +55,7 @@ describe("Taste Circle SQL Builders & Invariants", () => {
 
   it("prints and verifies the real .toSQL() for buildTasteRecomputeQuery with parameters", () => {
     const viewerId = "11111111-1111-1111-1111-111111111111";
-    const recomputeQuery = buildTasteRecomputeQuery(viewerId, false);
+    const recomputeQuery = buildTasteRecomputeQuery(viewerId, false, 5);
     const { sql: sqlStr, params } = pgDialect.sqlToQuery(recomputeQuery);
 
     console.log("=== TASTE_RECOMPUTE_SQL ===");
@@ -63,8 +65,13 @@ describe("Taste Circle SQL Builders & Invariants", () => {
 
     expect(sqlStr).toContain('INSERT INTO "taste_pair_cache"');
     expect(sqlStr).toContain("t.is_publishable = true");
+    expect(sqlStr).toContain("HAVING count(*) >= $");
+    expect(sqlStr).toContain("ORDER BY user_a, user_b");
     expect(sqlStr).toContain("ON CONFLICT (user_a, user_b) DO UPDATE SET");
+    expect(sqlStr).toContain('DELETE FROM "taste_pair_cache"');
+    expect(sqlStr).toContain("(user_a, user_b) NOT IN");
     expect(params).toContain(viewerId);
+    expect(params).toContain(5);
   });
 
   it("prints and verifies the real .toSQL() for buildTasteReadQuery with parameters", () => {
@@ -79,7 +86,8 @@ describe("Taste Circle SQL Builders & Invariants", () => {
     console.log(JSON.stringify(params));
 
     expect(sqlStr).toContain('FROM "taste_pair_cache"');
-    expect(sqlStr).toContain('INNER JOIN "profiles"');
+    expect(sqlStr).toContain('INNER JOIN "profiles" ON "profiles"."id" =');
+    expect(sqlStr).not.toContain('INNER JOIN "profiles" p');
     expect(sqlStr).toContain("c.user_a = $");
     expect(sqlStr).toContain("c.user_b = $");
     expect(params).toContain(viewerId);
