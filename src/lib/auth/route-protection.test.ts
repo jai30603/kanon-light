@@ -52,6 +52,16 @@ describe("Route Protection Logic", () => {
       expect(result).toEqual({ redirectUrl: "/login?next=%2Ftaste" });
     });
 
+    it("should redirect unauthenticated user from /taste/compare/someone to /login with next param", () => {
+      const result = getRouteRedirect({
+        pathname: "/taste/compare/someone",
+        isAuthenticated: false,
+      });
+      expect(result).toEqual({
+        redirectUrl: "/login?next=%2Ftaste%2Fcompare%2Fsomeone",
+      });
+    });
+
     it("should allow authenticated user on /settings", () => {
       const result = getRouteRedirect({
         pathname: "/settings",
@@ -71,6 +81,14 @@ describe("Route Protection Logic", () => {
     it("should allow authenticated user on /taste", () => {
       const result = getRouteRedirect({
         pathname: "/taste",
+        isAuthenticated: true,
+      });
+      expect(result).toBeNull();
+    });
+
+    it("should allow authenticated user on /taste/compare/someone", () => {
+      const result = getRouteRedirect({
+        pathname: "/taste/compare/someone",
         isAuthenticated: true,
       });
       expect(result).toBeNull();
