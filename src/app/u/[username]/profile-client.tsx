@@ -65,6 +65,7 @@ export interface ProfileClientViewProps {
   followingList: FollowUserItem[];
   pendingRequests: PendingFollowRequest[];
   collections: CollectionSummary[];
+  tasteMatchPercent?: number | null;
 }
 
 export function ProfileClientView({
@@ -82,6 +83,7 @@ export function ProfileClientView({
   followingList,
   pendingRequests,
   collections,
+  tasteMatchPercent = null,
 }: ProfileClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -237,9 +239,19 @@ export function ProfileClientView({
                       </span>
                     )}
                   </div>
-                  <span className="text-muted font-mono text-xs">
-                    @{profile.username}
-                  </span>
+                  <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                    <span className="text-muted font-mono text-xs">
+                      @{profile.username}
+                    </span>
+                    {typeof tasteMatchPercent === "number" && (
+                      <Link
+                        href={`/taste/compare/${profile.username}`}
+                        className="bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 hover:border-primary/50 focus-visible:ring-ring inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+                      >
+                        {tasteMatchPercent}% taste match
+                      </Link>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-end">
@@ -248,16 +260,19 @@ export function ProfileClientView({
                     currentUserId &&
                     !isBlocked &&
                     !isBlockedRestricted && (
-                      <Link href={`/kanongram?tab=chats&target=${profile.id}`}>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="gap-1.5"
+                      <Button
+                        asChild
+                        variant="secondary"
+                        size="sm"
+                        className="gap-1.5"
+                      >
+                        <Link
+                          href={`/kanongram?tab=chats&target=${profile.id}`}
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                           <span>Message</span>
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     )}
 
                   {/* Follow Button (for non-owners) */}

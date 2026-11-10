@@ -58,6 +58,7 @@ export interface GetTasteCompareOptions {
   differLimit?: number;
   viewerIsAdmin?: boolean;
   allowPerTitleVerdicts?: boolean;
+  summaryOnly?: boolean;
 }
 
 /**
@@ -325,6 +326,36 @@ export async function getTasteCompareData(
   );
   const calculatedConfidence = confidenceBand(sharedCount, config.minShared);
 
+  if (options.summaryOnly) {
+    return {
+      viewer: {
+        id: viewerProfile.id,
+        username: viewerProfile.username,
+        displayName: viewerProfile.displayName,
+        avatarColor: viewerProfile.avatarColor,
+      },
+      target: {
+        id: targetProfile.id,
+        username: targetProfile.username,
+        displayName: targetProfile.displayName,
+        avatarColor: targetProfile.avatarColor,
+        isPrivate: targetProfile.isPrivate,
+      },
+      sharedCount,
+      matchPercent: calculatedMatchPercent,
+      confidence: calculatedConfidence,
+      typeBreakdown: [],
+      canViewPerTitleVerdicts: false,
+      agreedTitles: [],
+      differedTitles: [],
+      totalAgreedCount: 0,
+      totalDifferedCount: 0,
+      agreeLimit: 10,
+      differLimit: 10,
+      minShared: config.minShared,
+    };
+  }
+
   // Per-type breakdown
   const typeMap = new Map<MediaType, LiveCompareRow[]>();
   for (const row of rawRows) {
@@ -412,4 +443,20 @@ export async function getTasteCompareData(
     differLimit,
     minShared: config.minShared,
   };
+}
+
+/**
+ * Quick evaluation of match percentage for user profile taste chip.
+ * Returns null if not eligible or if shared count is below minimum.
+ */
+export async function getTasteMatchChip(
+  viewerId: string,
+  targetUsername: string,
+  options: { viewerIsAdmin?: boolean } = {}
+): Promise<number | null> {
+  const data = await getTasteCompareData(viewerId, targetUsername, {
+    viewerIsAdmin: options.viewerIsAdmin,
+    summaryOnly: true,
+  });
+  return data?.matchPercent ?? null;
 }

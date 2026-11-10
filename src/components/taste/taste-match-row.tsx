@@ -57,10 +57,14 @@ export function TasteMatchRow({
 
       {/* Match details and follow button */}
       <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap sm:justify-end sm:gap-4">
-        {/* Match score & metadata lockup */}
-        <div className="flex flex-col items-start text-left sm:items-end sm:text-right">
+        {/* Match score & metadata lockup (links to compare page) */}
+        <Link
+          href={`/taste/compare/${match.username}`}
+          className="group/score focus-visible:ring-ring flex flex-col items-start rounded-lg p-0.5 text-left transition-colors focus:outline-none focus-visible:ring-2 sm:items-end sm:text-right"
+          aria-label={`Compare verdicts with ${match.displayName || match.username}: ${match.matchPercent}% match`}
+        >
           <div className="flex items-center gap-1.5">
-            <span className="font-display text-primary text-lg font-bold tabular-nums sm:text-xl">
+            <span className="font-display text-primary text-lg font-bold tabular-nums group-hover/score:underline sm:text-xl">
               {match.matchPercent}%
             </span>
             <span className="text-text-secondary text-xs font-medium">
@@ -68,7 +72,7 @@ export function TasteMatchRow({
             </span>
           </div>
           <span className="text-muted text-xs tabular-nums">{titlesLabel}</span>
-        </div>
+        </Link>
 
         {/* Confidence and low variety tags */}
         <div className="flex flex-wrap items-center gap-1.5">

@@ -142,8 +142,9 @@ describe("Nested Links and Buttons Regression Tests (Mock-only)", () => {
       />
     );
 
-    // Verify HTML contains profile link
+    // Verify HTML contains profile link and compare link
     expect(html).toContain('href="/u/tastefriend"');
+    expect(html).toContain('href="/taste/compare/tastefriend"');
 
     // Strict structural hierarchy assertion
     assertNoNestedLinksOrButtons(html);

@@ -12,6 +12,7 @@ import {
   getPendingFollowRequests,
 } from "@/features/follows/queries";
 import { getUserCollections } from "@/features/collections/queries";
+import { getTasteMatchChip } from "@/features/taste/compare";
 import { ProfileClientView } from "./profile-client";
 import { Metadata } from "next";
 import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
@@ -132,7 +133,15 @@ export default async function ProfilePage({ params }: PageProps) {
     );
   }
 
-  // Fetch social data in parallel (if blocked in either direction, zero out social data to prevent leaking)
+  // Fetch social & taste match data in parallel (if blocked in either direction, zero out social data to prevent leaking)
+  const shouldComputeTasteMatch = Boolean(
+    currentUserId &&
+    !isOwner &&
+    !profile.isSuspended &&
+    !isBlockedRestricted &&
+    !isPrivateRestricted
+  );
+
   const [
     followCounts,
     followRelationship,
@@ -140,6 +149,7 @@ export default async function ProfilePage({ params }: PageProps) {
     followingList,
     pendingRequests,
     collections,
+    tasteMatchPercent,
   ] = await Promise.all([
     isBlockedRestricted
       ? Promise.resolve({ followersCount: 0, followingCount: 0 })
@@ -157,6 +167,9 @@ export default async function ProfilePage({ params }: PageProps) {
       : getUserCollections(profile.id, currentUserId, {
           viewerIsAdmin,
         }),
+    shouldComputeTasteMatch
+      ? getTasteMatchChip(currentUserId!, cleanUsername, { viewerIsAdmin })
+      : Promise.resolve(null),
   ]);
 
   const siteUrl = getSiteUrl() || "https://kanonlight.com";
@@ -190,6 +203,7 @@ export default async function ProfilePage({ params }: PageProps) {
         followingList={followingList}
         pendingRequests={pendingRequests}
         collections={collections}
+        tasteMatchPercent={tasteMatchPercent}
       />
     </>
   );
