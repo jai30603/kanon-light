@@ -292,6 +292,36 @@ export function TasteCircleSetting({
               </Button>
             </div>
           </div>
+
+          {/* Feature toggles */}
+          <div className="border-border/60 flex flex-wrap items-center gap-6 border-t pt-3">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={config.summaryEnabled ?? true}
+                onChange={(e) =>
+                  setConfig({ ...config, summaryEnabled: e.target.checked })
+                }
+                className="accent-primary rounded"
+              />
+              <span className="text-text text-xs font-medium">
+                Shared Taste Summary
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={config.shareEnabled ?? true}
+                onChange={(e) =>
+                  setConfig({ ...config, shareEnabled: e.target.checked })
+                }
+                className="accent-primary rounded"
+              />
+              <span className="text-text text-xs font-medium">
+                Share to Kanongram
+              </span>
+            </label>
+          </div>
         </form>
 
         {/* Diagnostics & Match Distribution */}

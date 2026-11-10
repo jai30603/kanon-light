@@ -4,7 +4,7 @@ import { UserAvatar } from "@/components/ui/avatar";
 import { VerdictBadge } from "@/components/ui/badge";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Compass } from "lucide-react";
+import { ArrowLeft, Compass, Sparkles } from "lucide-react";
 import type {
   TasteCompareData,
   CompareTitleItem,
@@ -131,6 +131,8 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
     agreeLimit,
     differLimit,
     minShared,
+    summary,
+    summaryEnabled,
   } = data;
 
   const isBelowMinimum = sharedCount < minShared || matchPercent === null;
@@ -250,6 +252,21 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
           </div>
         )}
       </div>
+
+      {/* Shared Taste Summary (only when canViewPerTitleVerdicts, not below minimum, and summaryEnabled) */}
+      {summary &&
+        canViewPerTitleVerdicts &&
+        !isBelowMinimum &&
+        summaryEnabled && (
+          <div className="bg-surface-2 border-border/80 flex items-center gap-3.5 rounded-[var(--radius-card)] border p-4 sm:p-5">
+            <div className="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+              <Sparkles className="h-4.5 w-4.5" />
+            </div>
+            <p className="text-text text-sm leading-relaxed font-medium sm:text-base">
+              {summary}
+            </p>
+          </div>
+        )}
 
       {/* Below minimum state: CTA to browse */}
       {isBelowMinimum ? (

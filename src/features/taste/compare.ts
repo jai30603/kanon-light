@@ -2,10 +2,11 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { and, eq, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, or, sql, inArray, type SQL } from "drizzle-orm";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { matchPercent, confidenceBand, type ConfidenceBand } from "./scoring";
+import { generateSharedTasteSummary } from "./summary";
 import type { MediaType } from "@/lib/types";
 
 export interface CompareTitleItem {
@@ -19,6 +20,7 @@ export interface CompareTitleItem {
   viewerVerdict: number;
   targetVerdict: number;
   points: number;
+  genres?: string[];
 }
 
 export interface TasteCompareData {
@@ -51,6 +53,9 @@ export interface TasteCompareData {
   agreeLimit: number;
   differLimit: number;
   minShared: number;
+  summary: string | null;
+  summaryEnabled: boolean;
+  shareEnabled: boolean;
 }
 
 export interface GetTasteCompareOptions {
@@ -353,7 +358,38 @@ export async function getTasteCompareData(
       agreeLimit: 10,
       differLimit: 10,
       minShared: config.minShared,
+      summary: null,
+      summaryEnabled: config.summaryEnabled ?? true,
+      shareEnabled: config.shareEnabled ?? true,
     };
+  }
+
+  // Fetch genre mappings for shared titles
+  const titleIds = rawRows.map((r) => r.title_id);
+  const titleGenresMap = new Map<string, string[]>();
+
+  if (titleIds.length > 0) {
+    try {
+      const genreRows = await db
+        .select({
+          titleId: schema.titleGenres.titleId,
+          genreName: schema.genres.name,
+        })
+        .from(schema.titleGenres)
+        .innerJoin(
+          schema.genres,
+          eq(schema.titleGenres.genreId, schema.genres.id)
+        )
+        .where(inArray(schema.titleGenres.titleId, titleIds));
+
+      for (const gr of genreRows) {
+        const list = titleGenresMap.get(gr.titleId) || [];
+        list.push(gr.genreName);
+        titleGenresMap.set(gr.titleId, list);
+      }
+    } catch {
+      // Graceful fallback if genre table lookup fails
+    }
   }
 
   // Per-type breakdown
@@ -386,7 +422,7 @@ export async function getTasteCompareData(
   }
   typeBreakdown.sort((a, b) => b.sharedCount - a.sharedCount);
 
-  // Map to structured title objects
+  // Map to structured title objects with attached genres
   const mappedTitles: CompareTitleItem[] = rawRows.map((r) => ({
     id: r.title_id,
     slug: r.slug,
@@ -398,6 +434,7 @@ export async function getTasteCompareData(
     viewerVerdict: Number(r.viewer_verdict),
     targetVerdict: Number(r.target_verdict),
     points: Number(r.points),
+    genres: titleGenresMap.get(r.title_id) || [],
   }));
 
   const agreeLimit = clampLimit(options.agreeLimit, 10, 50);
@@ -415,6 +452,16 @@ export async function getTasteCompareData(
         .filter((r) => r.viewerVerdict !== r.targetVerdict)
         .sort((a, b) => a.points - b.points || (b.year ?? 0) - (a.year ?? 0))
     : [];
+
+  const isBelowMinimum =
+    sharedCount < config.minShared || calculatedMatchPercent === null;
+
+  const summary =
+    config.summaryEnabled !== false &&
+    canViewPerTitleVerdicts &&
+    !isBelowMinimum
+      ? generateSharedTasteSummary(mappedTitles)
+      : null;
 
   return {
     viewer: {
@@ -442,6 +489,9 @@ export async function getTasteCompareData(
     agreeLimit,
     differLimit,
     minShared: config.minShared,
+    summary,
+    summaryEnabled: config.summaryEnabled ?? true,
+    shareEnabled: config.shareEnabled ?? true,
   };
 }
 

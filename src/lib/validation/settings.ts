@@ -43,6 +43,8 @@ export const appSettingSchemas = {
     goalRatings: z.number().int().min(1).max(100).default(10),
     cacheMinutes: z.number().int().min(1).max(1440).default(15),
     baselinePercent: z.number().int().min(0).max(100).default(65),
+    summaryEnabled: z.boolean().default(true),
+    shareEnabled: z.boolean().default(true),
   }),
 } as const;
 
@@ -88,4 +90,6 @@ export const DEFAULT_TASTE_CIRCLE_CONFIG: TasteCircleConfig = {
   goalRatings: 10,
   cacheMinutes: 15,
   baselinePercent: 65,
+  summaryEnabled: true,
+  shareEnabled: true,
 };

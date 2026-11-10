@@ -100,6 +100,10 @@ describe("/taste/compare/[username] Page Rendering (Mock-only)", () => {
     agreeLimit: 10,
     differLimit: 10,
     minShared: 5,
+    summary:
+      "You both love psychological and thriller. You differ most on romance.",
+    summaryEnabled: true,
+    shareEnabled: true,
   };
 
   beforeEach(() => {
@@ -226,6 +230,25 @@ describe("/taste/compare/[username] Page Rendering (Mock-only)", () => {
       expect(html).toContain("Frieren: Beyond Journey&#x27;s End");
       expect(html).toContain("Where you differ");
       expect(html).toContain("Neon Genesis Evangelion");
+
+      // Shared taste summary
+      expect(html).toContain(
+        "You both love psychological and thriller. You differ most on romance."
+      );
+    });
+
+    it("hides summary when summaryEnabled is false in admin config", async () => {
+      mockedGetTasteCompareData.mockResolvedValueOnce({
+        ...mockCompareData,
+        summaryEnabled: false,
+      });
+
+      const jsx = await TasteComparePage({
+        params: Promise.resolve({ username: "target_fan" }),
+      });
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toContain("You both love psychological and thriller");
     });
 
     it("renders below-minimum state without match % when sharedCount < minShared", async () => {

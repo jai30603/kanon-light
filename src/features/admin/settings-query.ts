@@ -16,6 +16,12 @@ export const SEO_INDEXING_CACHE_TAG = "app-setting-seo-indexing";
 export const PERMALINK_PAGES_CACHE_TAG = "app-setting-permalink-pages";
 export const TASTE_CIRCLE_CONFIG_CACHE_TAG = "app-setting-taste-circle-config";
 
+import {
+  type TasteCircleConfig,
+  DEFAULT_TASTE_CIRCLE_CONFIG,
+  appSettingSchemas,
+} from "@/lib/validation/settings";
+
 /**
  * Direct un-cached query for an app setting from public.app_settings.
  */
@@ -32,6 +38,14 @@ async function queryAppSettingDirect<T>(
 
     if (!row) {
       return { success: true, value: defaultValue };
+    }
+
+    if (key === "taste_circle_config") {
+      const parsed = appSettingSchemas.taste_circle_config.safeParse(row.value);
+      const normalized = parsed.success
+        ? parsed.data
+        : { ...DEFAULT_TASTE_CIRCLE_CONFIG, ...(row.value as object) };
+      return { success: true, value: normalized as T };
     }
 
     return { success: true, value: row.value as T };
@@ -81,11 +95,6 @@ export async function getCachedSeoIndexingSetting(): Promise<
     });
   }
 }
-
-import {
-  type TasteCircleConfig,
-  DEFAULT_TASTE_CIRCLE_CONFIG,
-} from "@/lib/validation/settings";
 
 /**
  * Cached getter for permalink pages master switch.
