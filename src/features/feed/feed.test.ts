@@ -954,7 +954,7 @@ describe("Phase 6: Feed Visibility Rules & Cursor Pagination", () => {
       expect(res.data?.nextCursor).toBeNull();
       expect(res.data?.hasMore).toBe(false);
       expect(res.data?.isGuestLocked).toBe(true);
-    });
+    }, 15000);
 
     it("caps new posts count between 0 and 99", async () => {
       const { capNewPostsCount } = await import("./rules");

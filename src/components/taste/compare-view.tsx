@@ -1,14 +1,12 @@
-"use client";
-
 import * as React from "react";
 import Link from "next/link";
 import { UserAvatar } from "@/components/ui/avatar";
 import { VerdictBadge } from "@/components/ui/badge";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { Button } from "@/components/ui/button";
-import { CreatePostDialog } from "@/components/feed/create-post-dialog";
+import { TasteShareButton } from "@/components/taste/taste-share-button";
 import { buildTasteShareText } from "@/features/taste/summary";
-import { ArrowLeft, Compass, Sparkles, Share2 } from "lucide-react";
+import { ArrowLeft, Compass, Sparkles } from "lucide-react";
 import type {
   TasteCompareData,
   CompareTitleItem,
@@ -140,7 +138,6 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
     shareEnabled,
   } = data;
 
-  const [isShareDialogOpen, setIsShareDialogOpen] = React.useState(false);
   const isBelowMinimum = sharedCount < minShared || matchPercent === null;
 
   const canShare =
@@ -149,15 +146,15 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
     !target.isPrivate &&
     matchPercent !== null;
 
-  const shareText = React.useMemo(() => {
-    if (!canShare || matchPercent === null) return "";
-    return buildTasteShareText({
-      matchPercent,
-      targetUsername: target.username,
-      sharedCount,
-      summary,
-    });
-  }, [canShare, matchPercent, target.username, sharedCount, summary]);
+  const shareText =
+    canShare && matchPercent !== null
+      ? buildTasteShareText({
+          matchPercent,
+          targetUsername: target.username,
+          sharedCount,
+          summary,
+        })
+      : "";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
@@ -171,18 +168,7 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
           Back to Taste Circle
         </Link>
 
-        {canShare && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setIsShareDialogOpen(true)}
-            className="gap-1.5 text-xs font-semibold"
-          >
-            <Share2 className="text-primary h-3.5 w-3.5" />
-            Share to Kanongram
-          </Button>
-        )}
+        <TasteShareButton shareText={shareText} enabled={canShare} />
       </div>
 
       {/* Header comparison card */}
@@ -426,17 +412,6 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
             </section>
           </div>
         )
-      )}
-
-      {/* Share Dialog */}
-      {canShare && (
-        <CreatePostDialog
-          open={isShareDialogOpen}
-          onOpenChange={setIsShareDialogOpen}
-          initialText={shareText}
-          initialMode="text_post"
-          currentUserId={viewer.id}
-        />
       )}
     </div>
   );

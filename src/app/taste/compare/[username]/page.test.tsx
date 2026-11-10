@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import TasteComparePage from "./page";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getTasteCompareData } from "@/features/taste/compare";
+import { TasteShareButton } from "@/components/taste/taste-share-button";
+import { buildTasteShareText } from "@/features/taste/summary";
 
 // MOCK-ONLY STATIC RENDER & PRIVACY TESTS FOR /taste/compare/[username] PAGE
 
@@ -352,6 +354,27 @@ describe("/taste/compare/[username] Page Rendering (Mock-only)", () => {
       const html = renderToStaticMarkup(jsx);
 
       expect(html).not.toContain("Share to Kanongram");
+    });
+
+    it("TasteShareButton props contain only prefilled text and enabled flag, with zero title names or verdicts", () => {
+      const shareText = buildTasteShareText({
+        matchPercent: 88,
+        targetUsername: "target_fan",
+        sharedCount: 12,
+        summary: "You both love Action and Fantasy.",
+      });
+
+      const jsx = <TasteShareButton shareText={shareText} enabled={true} />;
+      expect(jsx.props.shareText).toBe(shareText);
+      expect(jsx.props.enabled).toBe(true);
+
+      // Verify client component props never contain title names, title IDs, or verdicts
+      expect(jsx.props.shareText).not.toContain("Steins;Gate");
+      expect(jsx.props.shareText).not.toContain("Frieren");
+      expect(jsx.props.shareText).not.toContain("Masterpiece");
+      expect(jsx.props.shareText).not.toContain("Recommended");
+      expect(jsx.props.shareText).not.toContain("Decent");
+      expect(jsx.props.shareText).not.toContain("Skip");
     });
 
     it("page output never contains forbidden auth or private fields", async () => {
