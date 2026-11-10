@@ -32,6 +32,8 @@ export interface CreatePostDialogProps {
   onOpenChange: (open: boolean) => void;
   currentUserId?: string | null;
   onPostCreated?: (post: FeedPost) => void;
+  initialText?: string;
+  initialMode?: "menu" | "text_post";
 }
 
 export function CreatePostDialog({
@@ -39,18 +41,29 @@ export function CreatePostDialog({
   onOpenChange,
   currentUserId,
   onPostCreated,
+  initialText = "",
+  initialMode = "menu",
 }: CreatePostDialogProps) {
   const { toast } = useToast();
   const { requireAuth } = useRequireAuth();
   const prefersReducedMotion = usePrefersReducedMotion();
-  const [mode, setMode] = React.useState<"menu" | "text_post">("menu");
-  const [textPostBody, setTextPostBody] = React.useState("");
+  const [mode, setMode] = React.useState<"menu" | "text_post">(initialMode);
+  const [textPostBody, setTextPostBody] = React.useState(initialText);
   const [isPosting, setIsPosting] = React.useState(false);
+  const [prevOpen, setPrevOpen] = React.useState(open);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setTextPostBody(initialText);
+      setMode(initialMode);
+    }
+  }
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
-      setMode("menu");
-      setTextPostBody("");
+      setMode(initialMode);
+      setTextPostBody(initialText);
       setIsPosting(false);
     }
     onOpenChange(nextOpen);

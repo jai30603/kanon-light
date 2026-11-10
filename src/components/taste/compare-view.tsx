@@ -1,10 +1,14 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { UserAvatar } from "@/components/ui/avatar";
 import { VerdictBadge } from "@/components/ui/badge";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Compass, Sparkles } from "lucide-react";
+import { CreatePostDialog } from "@/components/feed/create-post-dialog";
+import { buildTasteShareText } from "@/features/taste/summary";
+import { ArrowLeft, Compass, Sparkles, Share2 } from "lucide-react";
 import type {
   TasteCompareData,
   CompareTitleItem,
@@ -133,14 +137,32 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
     minShared,
     summary,
     summaryEnabled,
+    shareEnabled,
   } = data;
 
+  const [isShareDialogOpen, setIsShareDialogOpen] = React.useState(false);
   const isBelowMinimum = sharedCount < minShared || matchPercent === null;
+
+  const canShare =
+    shareEnabled &&
+    !isBelowMinimum &&
+    !target.isPrivate &&
+    matchPercent !== null;
+
+  const shareText = React.useMemo(() => {
+    if (!canShare || matchPercent === null) return "";
+    return buildTasteShareText({
+      matchPercent,
+      targetUsername: target.username,
+      sharedCount,
+      summary,
+    });
+  }, [canShare, matchPercent, target.username, sharedCount, summary]);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
-      {/* Back button */}
-      <div>
+      {/* Top navigation & Share action */}
+      <div className="flex items-center justify-between gap-3">
         <Link
           href="/taste"
           className="text-text-secondary hover:text-text focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-md text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2"
@@ -148,6 +170,19 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
           <ArrowLeft className="h-4 w-4" />
           Back to Taste Circle
         </Link>
+
+        {canShare && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsShareDialogOpen(true)}
+            className="gap-1.5 text-xs font-semibold"
+          >
+            <Share2 className="text-primary h-3.5 w-3.5" />
+            Share to Kanongram
+          </Button>
+        )}
       </div>
 
       {/* Header comparison card */}
@@ -391,6 +426,17 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
             </section>
           </div>
         )
+      )}
+
+      {/* Share Dialog */}
+      {canShare && (
+        <CreatePostDialog
+          open={isShareDialogOpen}
+          onOpenChange={setIsShareDialogOpen}
+          initialText={shareText}
+          initialMode="text_post"
+          currentUserId={viewer.id}
+        />
       )}
     </div>
   );

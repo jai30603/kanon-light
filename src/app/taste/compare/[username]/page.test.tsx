@@ -299,6 +299,61 @@ describe("/taste/compare/[username] Page Rendering (Mock-only)", () => {
       expect(html).not.toContain("Neon Genesis Evangelion");
     });
 
+    it("renders 'Share to Kanongram' button when eligible, not below minimum, and target is public", async () => {
+      const jsx = await TasteComparePage({
+        params: Promise.resolve({ username: "target_fan" }),
+      });
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).toContain("Share to Kanongram");
+    });
+
+    it("hides 'Share to Kanongram' button when shareEnabled is false in config", async () => {
+      mockedGetTasteCompareData.mockResolvedValueOnce({
+        ...mockCompareData,
+        shareEnabled: false,
+      });
+
+      const jsx = await TasteComparePage({
+        params: Promise.resolve({ username: "target_fan" }),
+      });
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toContain("Share to Kanongram");
+    });
+
+    it("hides 'Share to Kanongram' button when target account is private", async () => {
+      mockedGetTasteCompareData.mockResolvedValueOnce({
+        ...mockCompareData,
+        target: {
+          ...mockCompareData.target,
+          isPrivate: true,
+        },
+      });
+
+      const jsx = await TasteComparePage({
+        params: Promise.resolve({ username: "target_fan" }),
+      });
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toContain("Share to Kanongram");
+    });
+
+    it("hides 'Share to Kanongram' button when match is below minimum shared ratings", async () => {
+      mockedGetTasteCompareData.mockResolvedValueOnce({
+        ...mockCompareData,
+        sharedCount: 3,
+        matchPercent: null,
+      });
+
+      const jsx = await TasteComparePage({
+        params: Promise.resolve({ username: "target_fan" }),
+      });
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toContain("Share to Kanongram");
+    });
+
     it("page output never contains forbidden auth or private fields", async () => {
       const jsx = await TasteComparePage({
         params: Promise.resolve({ username: "target_fan" }),

@@ -153,3 +153,30 @@ export function generateSharedTasteSummary(
 
   return null;
 }
+
+/**
+ * Builds the canonical prefilled text for sharing a Taste Circle compare result to Kanongram.
+ * Format: "I'm an {N}% taste match with @{username} ({shared} shared titles)."
+ * plus the summary's first sentence if present.
+ * NEVER includes title names or per-title verdicts.
+ */
+export function buildTasteShareText(params: {
+  matchPercent: number;
+  targetUsername: string;
+  sharedCount: number;
+  summary?: string | null;
+}): string {
+  const base = `I'm an ${params.matchPercent}% taste match with @${params.targetUsername} (${params.sharedCount} shared titles).`;
+
+  if (!params.summary) {
+    return base;
+  }
+
+  const dotIdx = params.summary.indexOf(".");
+  const firstSentence =
+    dotIdx !== -1
+      ? params.summary.slice(0, dotIdx + 1).trim()
+      : params.summary.trim();
+
+  return firstSentence ? `${base} ${firstSentence}` : base;
+}

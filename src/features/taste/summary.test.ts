@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   generateSharedTasteSummary,
+  buildTasteShareText,
   type SharedTitleForSummary,
 } from "./summary";
 
@@ -207,6 +208,69 @@ describe("Shared Taste Summary Generator (Pure, deterministic)", () => {
       expect(res).not.toContain("Steins;Gate");
       expect(res).not.toContain("4");
       expect(res).not.toContain("Masterpiece");
+    });
+  });
+
+  describe("Kanongram Share Text Builder", () => {
+    it("formats text correctly without summary", () => {
+      const text = buildTasteShareText({
+        matchPercent: 85,
+        targetUsername: "jail",
+        sharedCount: 12,
+        summary: null,
+      });
+
+      expect(text).toBe(
+        "I'm an 85% taste match with @jail (12 shared titles)."
+      );
+    });
+
+    it("appends only the first sentence of the summary when summary is present", () => {
+      const text = buildTasteShareText({
+        matchPercent: 88,
+        targetUsername: "lin",
+        sharedCount: 20,
+        summary:
+          "You both love psychological and thriller. You differ most on romance.",
+      });
+
+      expect(text).toBe(
+        "I'm an 88% taste match with @lin (20 shared titles). You both love psychological and thriller."
+      );
+    });
+
+    it("appends full single-sentence summary when only one sentence is present", () => {
+      const text = buildTasteShareText({
+        matchPercent: 91,
+        targetUsername: "jai",
+        sharedCount: 15,
+        summary: "You both love sci-fi.",
+      });
+
+      expect(text).toBe(
+        "I'm an 91% taste match with @jai (15 shared titles). You both love sci-fi."
+      );
+    });
+
+    it("never contains title names or per-title verdicts", () => {
+      const fixtureTitles = [
+        "Attack on Titan",
+        "Fullmetal Alchemist: Brotherhood",
+        "Masterpiece",
+        "Skip",
+      ];
+
+      const text = buildTasteShareText({
+        matchPercent: 78,
+        targetUsername: "anime_buff",
+        sharedCount: 8,
+        summary:
+          "You both love action and adventure. You differ most on mecha.",
+      });
+
+      for (const forbidden of fixtureTitles) {
+        expect(text).not.toContain(forbidden);
+      }
     });
   });
 
