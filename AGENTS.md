@@ -896,10 +896,30 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
 
 ### Admin Controls & Diagnostics
 
-- **Configuration Settings**: `app_settings.taste_circle_config` (`enabled`, `minSharedOverall`, `minSharedPerType`, `baselinePercent`, `gateRatings`, `goalRatings`, `cacheMinutes`).
+- **Configuration Settings**: `app_settings.taste_circle_config` (`enabled`, `minSharedOverall`, `minSharedPerType`, `baselinePercent`, `gateRatings`, `goalRatings`, `cacheMinutes`, `summaryEnabled`, `shareEnabled`).
+- **Feature Toggles**:
+  - `summaryEnabled`: Controls generation and display of the shared-taste genre summary on `/taste/compare/[username]`. Defaults to `true`.
+  - `shareEnabled`: Controls visibility of the "Share to Kanongram" button on `/taste/compare/[username]`. Defaults to `true`.
 - **Master Kill Switch**: When `enabled: false`, the matching engine immediately returns `status: "off"` without performing recomputation or querying pairs.
 - **Privacy-Safe Diagnostics**: `getTasteDiagnostics()` calculates purely aggregate metrics (`eligibleUsersCount`, `usersAtOrAboveGateCount`, `lowVarietyUsersCount`, `cachedPairsCount`, and a 10-point match percentage histogram `0-9` through `90-100`). Zero usernames or individual ratings are ever retrieved or exposed.
 - **Fail-Soft Safety**: All Taste Circle queries and diagnostics fail soft with clean fallbacks and warning logs if migration `0030_taste_circle_pair_cache.sql` has not yet been applied to the database.
+
+### Shared-Taste Summary Engine & Kanongram Sharing
+
+- **Summary Generation (`src/features/taste/summary.ts`)**:
+  - Pure, deterministic, zero AI or LLM dependencies.
+  - Aggregates genres across publishable shared titles.
+  - **"Both Love" Genres**: Genres where BOTH users' verdicts are $\ge 3$ (Recommended or Masterpiece), requiring $\ge 2$ shared titles per genre. Top 2 genres by title count are picked (tie-broken alphabetically).
+  - **"Differ Most" Genre**: The genre with highest mean disagreement $|a - b|$ among genres with $\ge 2$ shared titles and mean difference $> 0$. Automatically excludes any genre already selected in "Both Love" to avoid contradictory output.
+  - **Templates**: At most two sentences (`"You both love X and Y."` or `"You both love X."`, followed optionally by `"You differ most on Z."`). Returns `null` if thresholds are not met or genre data is missing.
+  - **Zero Leakage Invariant**: The summary never discloses title names, title IDs, specific ratings, or per-title verdicts.
+  - **Display Gating**: Only rendered when `summaryEnabled = true`, `canViewPerTitleVerdicts = true`, and the match meets the minimum shared threshold (`!isBelowMinimum`).
+- **Share to Kanongram (`buildTasteShareText`)**:
+  - Compare page features a "Share to Kanongram" button in the action bar (sibling to navigation, never wrapped in a link).
+  - Opens the existing `CreatePostDialog` directly with `initialMode="text_post"` and prefilled body: `"I'm an {N}% taste match with @{username} ({shared} shared titles)."` followed by the summary's first sentence if available.
+  - User can freely edit, expand, or discard the prefilled text before posting.
+  - Posts via existing `createTextPostAction` with full character length validation (1–500 chars) and 30 posts / 10 min rate limiting. Zero new server actions.
+  - **Strict Sharing Gating**: Button is completely hidden if `shareEnabled = false`, if the pair is below the minimum shared threshold (`isBelowMinimum = true`), if the target profile is private (`isPrivate = true`), or if match percentage is `null`.
 
 ---
 
