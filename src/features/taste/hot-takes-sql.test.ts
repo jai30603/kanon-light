@@ -16,9 +16,51 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { buildHotTakesQuery } from "./hot-takes";
+import { sql } from "drizzle-orm";
+import * as schema from "@/db/schema";
+import {
+  buildHotTakesQuery,
+  type BuildHotTakesQueryOptions,
+} from "./hot-takes";
 
 const pgDialect = new PgDialect();
+
+/**
+ * Old Hot Takes SQL query that aggregates the full ratings table live.
+ * Kept strictly inside this test file to prove query equivalence.
+ */
+function buildOldHotTakesQuery(
+  viewerId: string,
+  options: BuildHotTakesQueryOptions
+) {
+  const limit = options.limit ?? 5;
+  const publishCheck = options.isDevMode
+    ? sql`true`
+    : sql`t.is_publishable = true`;
+
+  return sql`
+    SELECT
+      t.id AS title_id,
+      t.slug,
+      t.title,
+      t.type,
+      t.year,
+      t.cover_image_url,
+      vr.verdict AS viewer_verdict,
+      round(avg(r.verdict)::numeric, 0)::int AS rounded_community_verdict,
+      abs(vr.verdict - avg(r.verdict))::float AS gap
+    FROM ${schema.ratings} vr
+    INNER JOIN ${schema.titles} t ON t.id = vr.title_id
+    INNER JOIN ${schema.ratings} r ON r.title_id = vr.title_id AND r.user_id != ${viewerId}::uuid
+    WHERE vr.user_id = ${viewerId}::uuid
+      AND (${publishCheck})
+    GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_image_url, vr.verdict
+    HAVING count(r.id) >= ${options.minRaters}
+       AND abs(vr.verdict - avg(r.verdict)) >= ${options.minGap}
+    ORDER BY abs(vr.verdict - avg(r.verdict)) DESC, t.id ASC
+    LIMIT ${limit};
+  `;
+}
 
 describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
   let pglite: PGlite;
@@ -63,6 +105,86 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
 
       CREATE INDEX idx_ratings_title_user ON ratings(title_id, user_id);
       CREATE INDEX idx_ratings_user ON ratings(user_id);
+
+      CREATE TABLE titles_verdict_summary (
+        title_id uuid PRIMARY KEY REFERENCES titles(id) ON DELETE CASCADE,
+        v1_count integer NOT NULL DEFAULT 0,
+        v2_count integer NOT NULL DEFAULT 0,
+        v3_count integer NOT NULL DEFAULT 0,
+        v4_count integer NOT NULL DEFAULT 0,
+        total_count integer NOT NULL DEFAULT 0,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      CREATE OR REPLACE FUNCTION handle_verdict_summary_update()
+      RETURNS TRIGGER
+      LANGUAGE plpgsql
+      AS $$
+      DECLARE
+        t_id uuid;
+        v_old smallint;
+        v_new smallint;
+      BEGIN
+        IF (TG_OP = 'INSERT') THEN
+          t_id := NEW.title_id;
+          v_new := NEW.verdict;
+          INSERT INTO titles_verdict_summary (
+            title_id, v1_count, v2_count, v3_count, v4_count, total_count, updated_at
+          )
+          VALUES (
+            t_id,
+            CASE WHEN v_new = 1 THEN 1 ELSE 0 END,
+            CASE WHEN v_new = 2 THEN 1 ELSE 0 END,
+            CASE WHEN v_new = 3 THEN 1 ELSE 0 END,
+            CASE WHEN v_new = 4 THEN 1 ELSE 0 END,
+            1,
+            now()
+          )
+          ON CONFLICT (title_id) DO UPDATE SET
+            v1_count = titles_verdict_summary.v1_count + (CASE WHEN v_new = 1 THEN 1 ELSE 0 END),
+            v2_count = titles_verdict_summary.v2_count + (CASE WHEN v_new = 2 THEN 1 ELSE 0 END),
+            v3_count = titles_verdict_summary.v3_count + (CASE WHEN v_new = 3 THEN 1 ELSE 0 END),
+            v4_count = titles_verdict_summary.v4_count + (CASE WHEN v_new = 4 THEN 1 ELSE 0 END),
+            total_count = titles_verdict_summary.total_count + 1,
+            updated_at = now();
+
+        ELSIF (TG_OP = 'UPDATE') THEN
+          t_id := NEW.title_id;
+          v_old := OLD.verdict;
+          v_new := NEW.verdict;
+          IF (v_old != v_new) THEN
+            UPDATE titles_verdict_summary
+            SET
+              v1_count = GREATEST(0, v1_count - (CASE WHEN v_old = 1 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 1 THEN 1 ELSE 0 END)),
+              v2_count = GREATEST(0, v2_count - (CASE WHEN v_old = 2 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 2 THEN 1 ELSE 0 END)),
+              v3_count = GREATEST(0, v3_count - (CASE WHEN v_old = 3 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 3 THEN 1 ELSE 0 END)),
+              v4_count = GREATEST(0, v4_count - (CASE WHEN v_old = 4 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 4 THEN 1 ELSE 0 END)),
+              updated_at = now()
+            WHERE title_id = t_id;
+          END IF;
+
+        ELSIF (TG_OP = 'DELETE') THEN
+          t_id := OLD.title_id;
+          v_old := OLD.verdict;
+          UPDATE titles_verdict_summary
+          SET
+            v1_count = GREATEST(0, v1_count - (CASE WHEN v_old = 1 THEN 1 ELSE 0 END)),
+            v2_count = GREATEST(0, v2_count - (CASE WHEN v_old = 2 THEN 1 ELSE 0 END)),
+            v3_count = GREATEST(0, v3_count - (CASE WHEN v_old = 3 THEN 1 ELSE 0 END)),
+            v4_count = GREATEST(0, v4_count - (CASE WHEN v_old = 4 THEN 1 ELSE 0 END)),
+            total_count = GREATEST(0, total_count - 1),
+            updated_at = now()
+          WHERE title_id = t_id;
+        END IF;
+
+        RETURN NULL;
+      END;
+      $$;
+
+      CREATE TRIGGER ratings_verdict_summary_trigger
+        AFTER INSERT OR UPDATE OR DELETE ON ratings
+        FOR EACH ROW
+        EXECUTE FUNCTION handle_verdict_summary_update();
 
       INSERT INTO profiles (id, username, is_suspended) VALUES
         ('${viewerId}', 'viewer', false),
@@ -260,8 +382,94 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
 
     const planText = planResult.rows.map((r) => r["QUERY PLAN"]).join("\n");
     console.log("=== HOT_TAKES_EXPLAIN_PLAN ===\n" + planText);
-    // Verify query parses and plans cleanly with joins
-    expect(planText).toContain("Aggregate");
+    // Verify query plans cleanly with titles_verdict_summary join
+    expect(planText).toContain("titles_verdict_summary");
     expect(planText).toBeDefined();
+  });
+
+  it("proves equivalence between old ratings-aggregating query and new summary query", async () => {
+    // Insert several titles with diverse scenarios:
+    // 1. Title A: viewer=1, userA=4, userB=4 -> comm avg=4.0, comm count=2, gap=3.0 (qualifies)
+    // 2. Title B: viewer=4, userA=1, userB=1 -> comm avg=1.0, comm count=2, gap=3.0 (qualifies)
+    // 3. Title C (below-minimum raters): viewer=1, userA=4 (comm count=1 < 2) -> excluded in both
+    // 4. Title D (non-publishable title): is_publishable=false, viewer=1, userA=4, userB=4 -> excluded in prod, included in dev
+    // 5. Title E (below gap threshold): viewer=3, userA=4, userB=3 -> comm avg=3.5, gap=0.5 < 1.5 -> excluded in both
+    // 6. Title F (exactly at the gap): viewer=1, userA=3, userB=2 -> comm avg=2.5, gap=1.5 >= 1.5 -> qualifies in both
+    await pglite.exec(`
+      INSERT INTO titles (id, slug, title, type, is_publishable) VALUES
+        ('30000000-0000-0000-0000-000000000001', 'eq-1', 'Equiv 1', 'anime', true),
+        ('30000000-0000-0000-0000-000000000002', 'eq-2', 'Equiv 2', 'anime', true),
+        ('30000000-0000-0000-0000-000000000003', 'eq-3', 'Equiv 3 (Below Raters)', 'anime', true),
+        ('30000000-0000-0000-0000-000000000004', 'eq-4', 'Equiv 4 (Unpublished)', 'anime', false),
+        ('30000000-0000-0000-0000-000000000005', 'eq-5', 'Equiv 5 (Below Gap)', 'anime', true),
+        ('30000000-0000-0000-0000-000000000006', 'eq-6', 'Equiv 6 (Exact Gap)', 'anime', true);
+
+      INSERT INTO ratings (id, user_id, title_id, verdict) VALUES
+        -- Title 1
+        (gen_random_uuid(), '${viewerId}', '30000000-0000-0000-0000-000000000001', 1),
+        (gen_random_uuid(), '${userA}', '30000000-0000-0000-0000-000000000001', 4),
+        (gen_random_uuid(), '${userB}', '30000000-0000-0000-0000-000000000001', 4),
+        -- Title 2
+        (gen_random_uuid(), '${viewerId}', '30000000-0000-0000-0000-000000000002', 4),
+        (gen_random_uuid(), '${userA}', '30000000-0000-0000-0000-000000000002', 1),
+        (gen_random_uuid(), '${userB}', '30000000-0000-0000-0000-000000000002', 1),
+        -- Title 3 (below min raters)
+        (gen_random_uuid(), '${viewerId}', '30000000-0000-0000-0000-000000000003', 1),
+        (gen_random_uuid(), '${userA}', '30000000-0000-0000-0000-000000000003', 4),
+        -- Title 4 (unpublished)
+        (gen_random_uuid(), '${viewerId}', '30000000-0000-0000-0000-000000000004', 1),
+        (gen_random_uuid(), '${userA}', '30000000-0000-0000-0000-000000000004', 4),
+        (gen_random_uuid(), '${userB}', '30000000-0000-0000-0000-000000000004', 4),
+        -- Title 5 (below gap)
+        (gen_random_uuid(), '${viewerId}', '30000000-0000-0000-0000-000000000005', 3),
+        (gen_random_uuid(), '${userA}', '30000000-0000-0000-0000-000000000005', 4),
+        (gen_random_uuid(), '${userB}', '30000000-0000-0000-0000-000000000005', 3),
+        -- Title 6 (exactly at gap 1.5)
+        (gen_random_uuid(), '${viewerId}', '30000000-0000-0000-0000-000000000006', 1),
+        (gen_random_uuid(), '${userA}', '30000000-0000-0000-0000-000000000006', 3),
+        (gen_random_uuid(), '${userB}', '30000000-0000-0000-0000-000000000006', 2);
+    `);
+
+    // 1. Production Mode comparison
+    const newProd = buildHotTakesQuery(viewerId, {
+      minRaters: 2,
+      minGap: 1.5,
+      isDevMode: false,
+    });
+    const oldProd = buildOldHotTakesQuery(viewerId, {
+      minRaters: 2,
+      minGap: 1.5,
+      isDevMode: false,
+    });
+
+    const newProdComp = pgDialect.sqlToQuery(newProd);
+    const oldProdComp = pgDialect.sqlToQuery(oldProd);
+
+    const newProdRes = await pglite.query(newProdComp.sql, newProdComp.params);
+    const oldProdRes = await pglite.query(oldProdComp.sql, oldProdComp.params);
+
+    expect(newProdRes.rows).toEqual(oldProdRes.rows);
+    expect(newProdRes.rows.length).toBe(3); // eq-1, eq-2, eq-6
+
+    // 2. Dev Mode comparison (includes unpublished title 4)
+    const newDev = buildHotTakesQuery(viewerId, {
+      minRaters: 2,
+      minGap: 1.5,
+      isDevMode: true,
+    });
+    const oldDev = buildOldHotTakesQuery(viewerId, {
+      minRaters: 2,
+      minGap: 1.5,
+      isDevMode: true,
+    });
+
+    const newDevComp = pgDialect.sqlToQuery(newDev);
+    const oldDevComp = pgDialect.sqlToQuery(oldDev);
+
+    const newDevRes = await pglite.query(newDevComp.sql, newDevComp.params);
+    const oldDevRes = await pglite.query(oldDevComp.sql, oldDevComp.params);
+
+    expect(newDevRes.rows).toEqual(oldDevRes.rows);
+    expect(newDevRes.rows.length).toBe(4); // eq-1, eq-2, eq-4, eq-6
   });
 });

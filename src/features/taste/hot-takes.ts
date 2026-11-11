@@ -56,14 +56,16 @@ export interface BuildHotTakesQueryOptions {
  * Invariants enforced:
  * 1. Publishable titles only (with dev mode override).
  * 2. Viewer rated the title (vr.user_id = viewerId).
- * 3. Community raters exclude the viewer (r.user_id != viewerId).
- * 4. Aligned with title-page aggregates: all ratings on the viewer's rated titles
- *    are included; deleted users are cascaded/excluded by foreign key.
- * 5. Minimum other rater threshold enforced (count(r.id) >= minRaters).
- * 6. Minimum disagreement gap enforced (abs(vr.verdict - avg(r.verdict)) >= minGap).
- * 7. Results capped (default 5). SCALE NOTE: The query aggregates every rating
- *    on the viewer's rated titles prior to grouping and having; it is NOT bounded
- *    by LIMIT during aggregation and is a scale-benchmark item.
+ * 3. Community raters and average exclude the viewer by subtracting the viewer's own verdict
+ *    from trigger-maintained per-title counts (titles_verdict_summary):
+ *    average = (sum - viewer) / (count - 1).
+ * 4. Aligned with title-page aggregates: counts in titles_verdict_summary include all ratings;
+ *    deleted users are cascaded/excluded by foreign key.
+ * 5. Minimum other rater threshold enforced ((s.total_count - 1) >= minRaters).
+ * 6. Minimum disagreement gap enforced (abs(vr.verdict - comm_avg) >= minGap).
+ * 7. Results capped (default 5). SCALE NOTE: The query joins trigger-maintained
+ *    titles_verdict_summary on PK (title_id) for only the titles the viewer rated,
+ *    achieving O(1) PK lookup per title instead of aggregating the entire ratings table.
  * 8. PRIVACY: Only rounded community verdict is returned for label derivation.
  *    Exact average, rater count, and other users' individual verdicts are NEVER returned.
  */
@@ -76,6 +78,11 @@ export function buildHotTakesQuery(
     ? sql`true`
     : sql`t.is_publishable = true`;
 
+  const commSumSql = sql`((1 * s.v1_count + 2 * s.v2_count + 3 * s.v3_count + 4 * s.v4_count) - vr.verdict)`;
+  const commCountSql = sql`(s.total_count - 1)`;
+  const commAvgSql = sql`(${commSumSql}::numeric / nullif(${commCountSql}, 0))`;
+  const gapSql = sql`abs(vr.verdict - ${commAvgSql})`;
+
   return sql`
     SELECT
       t.id AS title_id,
@@ -85,17 +92,16 @@ export function buildHotTakesQuery(
       t.year,
       t.cover_image_url,
       vr.verdict AS viewer_verdict,
-      round(avg(r.verdict)::numeric, 0)::int AS rounded_community_verdict,
-      abs(vr.verdict - avg(r.verdict))::float AS gap
+      round(${commAvgSql}, 0)::int AS rounded_community_verdict,
+      ${gapSql}::float AS gap
     FROM ${schema.ratings} vr
     INNER JOIN ${schema.titles} t ON t.id = vr.title_id
-    INNER JOIN ${schema.ratings} r ON r.title_id = vr.title_id AND r.user_id != ${viewerId}::uuid
+    INNER JOIN ${schema.titlesVerdictSummary} s ON s.title_id = vr.title_id
     WHERE vr.user_id = ${viewerId}::uuid
       AND (${publishCheck})
-    GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_image_url, vr.verdict
-    HAVING count(r.id) >= ${options.minRaters}
-       AND abs(vr.verdict - avg(r.verdict)) >= ${options.minGap}
-    ORDER BY abs(vr.verdict - avg(r.verdict)) DESC, t.id ASC
+      AND ${commCountSql} >= ${options.minRaters}
+      AND ${gapSql} >= ${options.minGap}
+    ORDER BY ${gapSql} DESC, t.id ASC
     LIMIT ${limit};
   `;
 }

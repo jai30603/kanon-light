@@ -83,6 +83,7 @@ async function runBenchmarkForN(
 ): Promise<{
   timings: BenchmarkTimings;
   explainPlan?: string;
+  hotTakesExplain?: string;
   totalRatings: number;
 }> {
   const pglite = new PGlite();
@@ -146,6 +147,16 @@ async function runBenchmarkForN(
       updated_at timestamptz NOT NULL DEFAULT now(),
       CONSTRAINT taste_pair_cache_user_order_check CHECK (user_a < user_b),
       PRIMARY KEY (user_a, user_b)
+    );
+
+    CREATE TABLE titles_verdict_summary (
+      title_id uuid PRIMARY KEY REFERENCES titles(id) ON DELETE CASCADE,
+      v1_count integer NOT NULL DEFAULT 0,
+      v2_count integer NOT NULL DEFAULT 0,
+      v3_count integer NOT NULL DEFAULT 0,
+      v4_count integer NOT NULL DEFAULT 0,
+      total_count integer NOT NULL DEFAULT 0,
+      updated_at timestamptz NOT NULL DEFAULT now()
     );
   `);
 
@@ -267,6 +278,20 @@ async function runBenchmarkForN(
     ratingValues.length = 0;
   }
 
+  // Populate titles_verdict_summary from ratings
+  await pglite.exec(`
+    INSERT INTO titles_verdict_summary (title_id, v1_count, v2_count, v3_count, v4_count, total_count)
+    SELECT
+      title_id,
+      count(*) FILTER (WHERE verdict = 1)::int AS v1_count,
+      count(*) FILTER (WHERE verdict = 2)::int AS v2_count,
+      count(*) FILTER (WHERE verdict = 3)::int AS v3_count,
+      count(*) FILTER (WHERE verdict = 4)::int AS v4_count,
+      count(*)::int AS total_count
+    FROM ratings
+    GROUP BY title_id;
+  `);
+
   // 6. Benchmark Queries (5 runs each, recording median & worst)
   const eligibility = buildTasteEligibilityCondition({ viewerId });
   const recomputeQuery = buildTasteRecomputeQuery(viewerId, false, 5);
@@ -329,6 +354,7 @@ async function runBenchmarkForN(
   const groupBench = await measureQuery(groupSql, groupParams);
 
   let explainPlan: string | undefined;
+  let hotTakesExplain: string | undefined;
   if (printExplain) {
     try {
       const explainRes = await pglite.query<{ ["QUERY PLAN"]: string }>(
@@ -342,6 +368,24 @@ async function runBenchmarkForN(
         recomputeParams
       );
       explainPlan = fallbackRes.rows.map((r) => r["QUERY PLAN"]).join("\n");
+    }
+
+    try {
+      const htExplainRes = await pglite.query<{ ["QUERY PLAN"]: string }>(
+        `EXPLAIN (ANALYZE, BUFFERS) ${hotTakesSql}`,
+        hotTakesParams
+      );
+      hotTakesExplain = htExplainRes.rows
+        .map((r) => r["QUERY PLAN"])
+        .join("\n");
+    } catch {
+      const fallbackHtRes = await pglite.query<{ ["QUERY PLAN"]: string }>(
+        `EXPLAIN ${hotTakesSql}`,
+        hotTakesParams
+      );
+      hotTakesExplain = fallbackHtRes.rows
+        .map((r) => r["QUERY PLAN"])
+        .join("\n");
     }
   }
 
@@ -359,6 +403,7 @@ async function runBenchmarkForN(
       groupWorst: groupBench.worst,
     },
     explainPlan,
+    hotTakesExplain,
     totalRatings: ratingCount,
   };
 }
@@ -412,6 +457,9 @@ describe(
 
       console.log("\n### Recompute Query Execution Plan at N=5000 Users:\n");
       console.log(res5000.explainPlan);
+
+      console.log("\n### Hot Takes Query Execution Plan at N=5000 Users:\n");
+      console.log(res5000.hotTakesExplain);
     });
   }
 );

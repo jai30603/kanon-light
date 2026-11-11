@@ -948,26 +948,25 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
 - **Qualification Criteria**:
   - **Community Raters**: At least `hotTakeMinRaters` (default 20, bounds 5–1000) non-viewer community ratings on the title, strictly excluding suspended profiles (`profiles.is_suspended = false`).
   - **Disagreement Gap**: Absolute gap between viewer verdict $v \in \{1, 2, 3, 4\}$ and community arithmetic mean $\bar{x} \in [1.0, 4.0]$ is $\ge \text{hotTakeMinGap}$ (default 1.5, bounds 1.0–3.0).
-- **Single SQL Query & Scale-Benchmark Invariant**:
-  - Aggregates community ratings on titles the viewer rated using a single indexed query:
+- **Single SQL Query from Trigger-Maintained Per-Title Verdict Counts**:
+  - Uses `titles_verdict_summary` (`s`) joined on `titles` and the viewer's `ratings` (`vr`):
     ```sql
     SELECT t.id, t.slug, t.title, t.type, t.year, t.cover_image_url,
            vr.verdict AS viewer_verdict,
-           ROUND(AVG(r.verdict)) AS rounded_community_verdict,
-           ABS(vr.verdict - AVG(r.verdict)) AS gap
+           round((((1*s.v1_count + 2*s.v2_count + 3*s.v3_count + 4*s.v4_count) - vr.verdict)::numeric / nullif(s.total_count - 1, 0)), 0)::int AS rounded_community_verdict,
+           abs(vr.verdict - (((1*s.v1_count + 2*s.v2_count + 3*s.v3_count + 4*s.v4_count) - vr.verdict)::numeric / nullif(s.total_count - 1, 0)))::float AS gap
     FROM ratings vr
     JOIN titles t ON t.id = vr.title_id
-    JOIN ratings r ON r.title_id = vr.title_id AND r.user_id != $viewer_id
+    JOIN titles_verdict_summary s ON s.title_id = vr.title_id
     WHERE vr.user_id = $viewer_id
       AND (t.is_publishable = true)
-    GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_image_url, vr.verdict
-    HAVING COUNT(r.id) >= $min_raters
-       AND ABS(vr.verdict - AVG(r.verdict)) >= $min_gap
-    ORDER BY gap DESC
+      AND (s.total_count - 1) >= $min_raters
+      AND abs(vr.verdict - (((1*s.v1_count + 2*s.v2_count + 3*s.v3_count + 4*s.v4_count) - vr.verdict)::numeric / nullif(s.total_count - 1, 0))) >= $min_gap
+    ORDER BY gap DESC, t.id ASC
     LIMIT $limit;
     ```
-  - **Scale Note**: The query aggregates every community rating on all titles rated by the viewer prior to grouping and filtering. It is not bounded by LIMIT during aggregation and represents a scale-benchmark item.
-  - Leverages index on `ratings(user_id, title_id)` for the viewer's ratings and index on `ratings(title_id)` for joining community ratings. Aligned with title-page aggregates: all stored ratings in `ratings` are included, while deleted accounts are cascaded away on profile deletion.
+  - **Scale Invariant**: Community figures come directly from trigger-maintained per-title counts (`titles_verdict_summary`) on the viewer's rated titles, subtracting the viewer's own verdict: `average = (sum - viewer) / (count - 1)`. Eliminates live aggregation over the `ratings` table; execution scales at $O(1)$ PK lookups per viewer title (~2-3ms execution time even at $N=5,000$).
+  - Aligned with title-page aggregates: all stored ratings in `ratings` (and maintained in `titles_verdict_summary`) are included, while deleted accounts are cascaded away on profile deletion.
 - **Zero Disclosure & Strict Privacy Rule**:
   - The UI displays: title cover, title link, viewer's own verdict badge, and a friendly community indicator: `"Community leans {Skip|Decent|Recommended|Masterpiece}"`.
   - **Strictly Prohibited**: Never exposes another user's identity or verdict, never displays exact float averages (e.g. `2.84`), and never exposes community rater counts (e.g. `23 ratings`).
@@ -1106,7 +1105,7 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
   - **Group Query**: $2.51\text{ms} \to 2.62\text{ms}$ ($1.04\times$ growth factor, strictly $O(1)$ flat execution time; filters directly on member user IDs).
   - **Ranked Read Query**: $21.98\text{ms} \to 96.95\text{ms}$ ($4.41\times$ growth factor, sub-linear on candidate pair volume).
   - **Cache Recompute Query**: $33.86\text{ms} \to 226.02\text{ms}$ ($6.68\times$ growth factor, scales well under linear growth for full pair aggregation).
-  - **Hot Takes Query**: $16.99\text{ms} \to 338.57\text{ms}$ ($19.93\times$ growth factor, scales linearly with community rating volume across the viewer's 80 rated titles).
+  - **Hot Takes Query**: $2.32\text{ms} \to 3.49\text{ms}$ ($1.50\times$ growth factor; joining trigger-maintained `titles_verdict_summary` achieves flat $O(1)$ PK lookup per viewer title instead of aggregating community ratings).
 - **Environment Invariant**: PGlite execution in memory is not identical to Supabase cloud PostgreSQL. The architectural takeaway is the relative growth factor profile ($O(1)$ flat vs sub-linear vs linear) as $N$ scales.
 
 ### Match Validation Tool (Statistical Permutation Baseline)
@@ -1123,8 +1122,8 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
 
 Thresholds derived directly from empirical benchmark growth factors:
 
-- **Scale Trigger 1: Hot Takes Materialized Averages (Trigger: $> 5,000$ active raters)**:
-  - Growth factor is $19.93\times$ ($20\times$ time for $10\times$ users due to Zipf fanout on community titles). When community rating volume causes hot takes query latency to exceed acceptable interactive thresholds ($> 200\text{ms}$), migrate Hot Takes from live full aggregation to pre-aggregated title averages (`titles_verdict_summary.avg_verdict`).
+- **Scale Trigger 1: Hot Takes Pre-Aggregation (Resolved in Prompt 10)**:
+  - Migrated from live ratings aggregation to trigger-maintained per-title counts (`titles_verdict_summary`), subtracting viewer's verdict: `average = (sum - viewer) / (count - 1)`. Latency dropped from $338\text{ms}$ to $3.49\text{ms}$ at $N=5,000$ ($1.50\times$ flat scaling). No further pre-aggregation trigger needed.
 - **Scale Trigger 2: Cache Recompute Async Queue (Trigger: $> 10,000$ active users or $> 500,000$ total ratings)**:
   - Growth factor is $6.68\times$ ($226\text{ms}$ in PGlite at $N=5,000$). At scale, full recomputations for heavy raters should transition from synchronous request-blocking execution to background job workers or incremental delta updates.
 - **Scale Trigger 3: Keyset Cursor Pagination on `/taste` (Trigger: $> 100$ qualifying matches per viewer)**:
