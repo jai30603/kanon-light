@@ -217,4 +217,3 @@ describe("Taste Group Circles Real SQL Tests (PGlite)", () => {
     expect(result.rows[0].spread).toBe(1);
   });
 });
-

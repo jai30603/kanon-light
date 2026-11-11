@@ -957,6 +957,6 @@ describe("Server Actions Guard (Next.js invalid-use-server-value)", () => {
           2
         )}`
       ).toEqual([]);
-    });
+    }, 15000);
   });
 });

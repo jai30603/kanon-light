@@ -31,6 +31,32 @@ vi.mock("@/features/taste/hot-takes", () => ({
   getHotTakesForViewer: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock("@/features/admin/settings-query", () => ({
+  getCachedTasteCircleConfigSetting: vi.fn().mockResolvedValue({
+    value: {
+      enabled: true,
+      minShared: 5,
+      minTypeShared: 3,
+      minMatchPercent: 70,
+      gateRatings: 5,
+      goalRatings: 10,
+      cacheMinutes: 15,
+      baselinePercent: 65,
+      summaryEnabled: true,
+      shareEnabled: true,
+      twinEnabled: true,
+      twinMinPercent: 85,
+      twinMinShared: 25,
+      hotTakesEnabled: true,
+      hotTakeMinRaters: 20,
+      hotTakeMinGap: 1.5,
+      groupEnabled: true,
+      groupMaxMembers: 4,
+    },
+    updatedAt: new Date(),
+  }),
+}));
+
 vi.mock("@/db", () => ({
   db: {
     select: vi.fn().mockReturnValue({

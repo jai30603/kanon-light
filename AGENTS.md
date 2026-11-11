@@ -990,6 +990,49 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
   - Posts via existing `createTextPostAction` with full character length validation (1–500 chars) and 30 posts / 10 min rate limiting. Zero new server actions.
   - **Strict Sharing Gating**: Button is completely hidden if `shareEnabled = false`, if the pair is below the minimum shared threshold (`isBelowMinimum = true`), if the target profile is private (`isPrivate = true`), or if match percentage is `null`.
 
+### Group Circles Architecture (`/taste/group`)
+
+- **Route & Access Controls**:
+  - Server component at `/taste/group`, protected by middleware (`PROTECTED_ROUTES`), tagged `<meta name="robots" content="noindex, nofollow" />`.
+  - Accessible via "Compare a group" button on `/taste` (when `status === "ok"` and `groupEnabled !== false`).
+- **Input Sanitization & Validation**:
+  - Query parameter `?with=username1,username2,...` accepts comma-separated or repeated usernames.
+  - Normalization: lowercased, trimmed, de-duplicated, viewer's own username stripped.
+  - Size constraints: minimum 2 other members, maximum `groupMaxMembers` (default 4, bounds 2–6).
+  - Validation: If `< 2` or `> groupMaxMembers`, renders the picker form with clear inline feedback (`status: "invalid_count"`), never a 404.
+- **Fail-Closed Member Eligibility**:
+  - Reuses `verifyTasteMemberEligibility` from compare page for every member.
+  - Validates: kill switch, viewer rating gate and opt-out, member existence, member not suspended, member not opted out, mutual block check, private profile accepted-follower check.
+  - If ANY member fails eligibility, fails closed immediately with uniform `notFound()`, never leaking which member caused failure.
+- **Privacy Shape**:
+  - Strictly private to the viewer; stores zero state and emits zero notifications.
+  - Displays only the viewer's own match % and shared count with each individual member.
+  - **STRICT PRIVACY INVARIANT**: Member-vs-member match percentages, scores, and comparisons are NEVER calculated, returned, or displayed.
+- **Group Titles Engine & Single SQL Query**:
+  - Single SQL query groups ratings by title on publishable titles where `r.user_id = ANY($all_user_ids)` with `HAVING count(DISTINCT r.user_id) = $group_size`:
+    ```sql
+    SELECT t.id AS title_id, t.slug, t.title, t.type, t.year, t.cover_source_url,
+           min(r.verdict)::int AS min_verdict,
+           max(r.verdict)::int AS max_verdict,
+           (max(r.verdict) - min(r.verdict))::int AS spread,
+           json_agg(json_build_object('userId', r.user_id, 'verdict', r.verdict)) AS member_verdicts
+    FROM ratings r
+    JOIN titles t ON t.id = r.title_id
+    WHERE r.user_id = ANY($all_user_ids)
+      AND (t.is_publishable = true)
+    GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_source_url
+    HAVING count(DISTINCT r.user_id) = $group_size
+    ORDER BY (max(r.verdict) - min(r.verdict)) ASC, t.source_popularity_rank ASC NULLS LAST, t.year DESC NULLS LAST, t.id DESC;
+    ```
+  - Categorization:
+    - "Everyone agrees": `spread <= 1` (within 1 verdict tier of each other).
+    - "Split verdicts": `spread >= 2` (at least 2 verdict tiers apart).
+  - Low-consensus state: If fewer than 3 total shared titles exist, renders "Not enough titles you all rated yet" with link to `/browse` and omits lists.
+  - Member verdict visibility follows the existing library rule: if `canViewPerTitleVerdicts` is false for a member, their verdict is masked as "Rated" (only count/participation is shown), strictly protecting private library verdicts.
+- **Admin Parity**:
+  - `groupEnabled` (default `true`) and `groupMaxMembers` (default `4`, bounds 2–6) in `taste_circle_config`.
+  - When disabled, `/taste/group` renders a disabled card and the "Compare a group" link on `/taste` is hidden.
+
 ---
 
 <!-- BEGIN:nextjs-agent-rules -->

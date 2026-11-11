@@ -347,4 +347,3 @@ describe("/taste/group Page Rendering (Mock-only)", () => {
     });
   });
 });
-
