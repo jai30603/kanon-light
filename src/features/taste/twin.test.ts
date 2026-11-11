@@ -84,7 +84,54 @@ describe("Taste Twin Pure Rules & Threshold Boundaries (Pure functions)", () => 
         expect(parsed.data.twinEnabled).toBe(true);
         expect(parsed.data.twinMinPercent).toBe(85);
         expect(parsed.data.twinMinShared).toBe(25);
+        expect(parsed.data.hotTakesEnabled).toBe(true);
+        expect(parsed.data.hotTakeMinRaters).toBe(20);
+        expect(parsed.data.hotTakeMinGap).toBe(1.5);
       }
+    });
+
+    it("enforces bounds validation on hotTakeMinRaters (5 to 1000)", () => {
+      const underMin = appSettingSchemas.taste_circle_config.safeParse({
+        hotTakeMinRaters: 4,
+      });
+      expect(underMin.success).toBe(false);
+
+      const overMax = appSettingSchemas.taste_circle_config.safeParse({
+        hotTakeMinRaters: 1001,
+      });
+      expect(overMax.success).toBe(false);
+
+      const atMin = appSettingSchemas.taste_circle_config.safeParse({
+        hotTakeMinRaters: 5,
+      });
+      expect(atMin.success).toBe(true);
+
+      const atMax = appSettingSchemas.taste_circle_config.safeParse({
+        hotTakeMinRaters: 1000,
+      });
+      expect(atMax.success).toBe(true);
+    });
+
+    it("enforces bounds validation on hotTakeMinGap (1.0 to 3.0)", () => {
+      const underMin = appSettingSchemas.taste_circle_config.safeParse({
+        hotTakeMinGap: 0.9,
+      });
+      expect(underMin.success).toBe(false);
+
+      const overMax = appSettingSchemas.taste_circle_config.safeParse({
+        hotTakeMinGap: 3.1,
+      });
+      expect(overMax.success).toBe(false);
+
+      const atMin = appSettingSchemas.taste_circle_config.safeParse({
+        hotTakeMinGap: 1.0,
+      });
+      expect(atMin.success).toBe(true);
+
+      const atMax = appSettingSchemas.taste_circle_config.safeParse({
+        hotTakeMinGap: 3.0,
+      });
+      expect(atMax.success).toBe(true);
     });
 
     it("enforces bounds validation on twinMinPercent (50 to 100)", () => {

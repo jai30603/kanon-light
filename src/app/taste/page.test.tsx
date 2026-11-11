@@ -6,6 +6,7 @@ import {
   getTasteMatches,
   getUnratedTitlesForViewer,
 } from "@/features/taste/queries";
+import { getHotTakesForViewer } from "@/features/taste/hot-takes";
 
 // MOCK-ONLY STATIC RENDER TESTS FOR /taste PAGE:
 // Verifies all states, filters, empty community, and strict verdict privacy rules.
@@ -24,6 +25,10 @@ vi.mock("@/lib/auth/get-user", () => ({
 vi.mock("@/features/taste/queries", () => ({
   getTasteMatches: vi.fn(),
   getUnratedTitlesForViewer: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("@/features/taste/hot-takes", () => ({
+  getHotTakesForViewer: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock("@/db", () => ({
@@ -46,6 +51,7 @@ describe("/taste Page Rendering (Mock-only)", () => {
   const mockedGetCurrentUser = vi.mocked(getCurrentUser);
   const mockedGetTasteMatches = vi.mocked(getTasteMatches);
   const mockedGetUnratedTitles = vi.mocked(getUnratedTitlesForViewer);
+  const mockedGetHotTakes = vi.mocked(getHotTakesForViewer);
 
   const mockViewer = {
     user: { id: "viewer-123", email: "viewer@example.com" },
@@ -410,6 +416,109 @@ describe("/taste Page Rendering (Mock-only)", () => {
         ratedCount: 10,
         goal: 10,
       });
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>).)*<a\b/i);
+      expect(html).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>).)*<a\b/i);
+      expect(html).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>).)*<button\b/i);
+    });
+  });
+
+  describe("Hot Takes Section (Mock-only)", () => {
+    const mockHotTakes = [
+      {
+        id: "t-1",
+        title: "Controversial Masterpiece",
+        slug: "controversial-masterpiece",
+        type: "anime" as const,
+        year: 2023,
+        coverImageUrl: null,
+        viewerVerdict: 4 as const,
+        communityVerdictLabel: "Skip" as const,
+      },
+      {
+        id: "t-2",
+        title: "Overrated Classic",
+        slug: "overrated-classic",
+        type: "manga" as const,
+        year: 2020,
+        coverImageUrl: null,
+        viewerVerdict: 1 as const,
+        communityVerdictLabel: "Masterpiece" as const,
+      },
+    ];
+
+    it("renders 'Your hot takes' section with title, viewer verdict, and community leans label when returned", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount: 10,
+        goal: 10,
+      });
+      mockedGetHotTakes.mockResolvedValueOnce(mockHotTakes);
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).toContain("Your Hot Takes");
+      expect(html).toContain('data-testid="hot-takes-section"');
+      expect(html).toContain("Controversial Masterpiece");
+      expect(html).toContain("Community leans Skip");
+      expect(html).toContain("Overrated Classic");
+      expect(html).toContain("Community leans Masterpiece");
+      expect(html).toContain('href="/title/controversial-masterpiece"');
+      expect(html).toContain('href="/title/overrated-classic"');
+    });
+
+    it("does NOT render 'Your hot takes' section when hotTakes is empty", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount: 10,
+        goal: 10,
+      });
+      mockedGetHotTakes.mockResolvedValueOnce([]);
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toContain("Your Hot Takes");
+      expect(html).not.toContain('data-testid="hot-takes-section"');
+    });
+
+    it("strictly protects privacy: never contains another user's verdict, exact float average, or rater count", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount: 10,
+        goal: 10,
+      });
+      mockedGetHotTakes.mockResolvedValueOnce(mockHotTakes);
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      // Verify no exact float averages or rater counts are disclosed
+      expect(html).not.toMatch(/\b(?:average|avg|score)\s*[:=]?\s*\d+\.\d+/i);
+      expect(html).not.toMatch(/\b\d+\s*(?:raters|ratings|votes|reviews)\b/i);
+      expect(html).not.toMatch(/\b\d+\.\d+\s*\/\s*4\b/);
+      expect(html).not.toMatch(/\b\d+\.\d+\s*\/\s*10\b/);
+    });
+
+    it("contains zero nested links or buttons in the page output when hot takes section is rendered", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount: 10,
+        goal: 10,
+      });
+      mockedGetHotTakes.mockResolvedValueOnce(mockHotTakes);
 
       const jsx = await TastePage({});
       const html = renderToStaticMarkup(jsx);

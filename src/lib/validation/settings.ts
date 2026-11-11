@@ -48,6 +48,9 @@ export const appSettingSchemas = {
     twinEnabled: z.boolean().default(true),
     twinMinPercent: z.number().int().min(50).max(100).default(85),
     twinMinShared: z.number().int().min(5).max(200).default(25),
+    hotTakesEnabled: z.boolean().default(true),
+    hotTakeMinRaters: z.number().int().min(5).max(1000).default(20),
+    hotTakeMinGap: z.number().min(1).max(3).default(1.5),
   }),
 } as const;
 
@@ -98,4 +101,7 @@ export const DEFAULT_TASTE_CIRCLE_CONFIG: TasteCircleConfig = {
   twinEnabled: true,
   twinMinPercent: 85,
   twinMinShared: 25,
+  hotTakesEnabled: true,
+  hotTakeMinRaters: 20,
+  hotTakeMinGap: 1.5,
 };

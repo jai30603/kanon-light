@@ -315,6 +315,43 @@ export function TasteCircleSetting({
                 className="mt-1 text-xs"
               />
             </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Hot Take Min Raters
+              </label>
+              <Input
+                type="number"
+                min={5}
+                max={1000}
+                value={config.hotTakeMinRaters ?? 20}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    hotTakeMinRaters: parseInt(e.target.value, 10) || 5,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Hot Take Min Gap
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={3}
+                step={0.1}
+                value={config.hotTakeMinGap ?? 1.5}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    hotTakeMinGap: parseFloat(e.target.value) || 1,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
             <div className="flex items-end">
               <Button
                 type="submit"
@@ -330,8 +367,9 @@ export function TasteCircleSetting({
           </div>
 
           <p className="text-muted text-[11px] leading-relaxed">
-            Taste Twin thresholds: minimum match % and shared titles required to
-            qualify. Low values (e.g. 5 shared titles) are for testing only.
+            Taste Twin thresholds (min match %, shared count) and Hot Takes
+            thresholds (min raters, verdict gap). Low values (e.g. 5 shared
+            titles or raters) are for testing only.
           </p>
 
           {/* Feature toggles */}
@@ -347,6 +385,19 @@ export function TasteCircleSetting({
               />
               <span className="text-text text-xs font-medium">
                 Taste Twin Badge
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={config.hotTakesEnabled ?? true}
+                onChange={(e) =>
+                  setConfig({ ...config, hotTakesEnabled: e.target.checked })
+                }
+                className="accent-primary rounded"
+              />
+              <span className="text-text text-xs font-medium">
+                Hot Takes Section
               </span>
             </label>
             <label className="flex cursor-pointer items-center gap-2">

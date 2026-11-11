@@ -14,7 +14,12 @@ import { RatingPicker } from "@/components/taste/rating-picker";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/avatar";
 import { FollowButton } from "@/components/profile/follow-button";
-import { Sparkles } from "lucide-react";
+import { VerdictBadge } from "@/components/ui/badge";
+import { Sparkles, Flame } from "lucide-react";
+import {
+  getHotTakesForViewer,
+  type HotTakeItem,
+} from "@/features/taste/hot-takes";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
@@ -164,6 +169,11 @@ export default async function TastePage({ searchParams }: TastePageProps) {
     tasteResult.status === "ok"
       ? tasteResult.matches.find((m) => m.isTasteTwin)
       : undefined;
+
+  let hotTakes: HotTakeItem[] = [];
+  if (tasteResult.status === "ok") {
+    hotTakes = await getHotTakesForViewer(session.user.id);
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -503,6 +513,62 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* Your Hot Takes section (up to 5 titles, only if any qualify) */}
+          {hotTakes.length > 0 && (
+            <section
+              data-testid="hot-takes-section"
+              className="border-border bg-surface-2 space-y-3 rounded-[var(--radius-card)] border p-5 sm:p-6"
+              aria-label="Your hot takes"
+            >
+              <div className="flex items-center gap-2">
+                <Flame className="text-brand-red h-4 w-4" />
+                <h3 className="font-display text-text text-base font-bold">
+                  Your Hot Takes
+                </h3>
+              </div>
+              <p className="text-muted text-xs">
+                Titles where your verdict strongly differed from the community
+                consensus.
+              </p>
+
+              <div className="space-y-2.5 pt-1">
+                {hotTakes.map((take) => (
+                  <div
+                    key={take.id}
+                    className="border-border/70 bg-surface flex flex-col justify-between gap-3 rounded-xl border p-3 sm:flex-row sm:items-center"
+                  >
+                    {/* Sibling title link */}
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Link
+                        href={`/title/${take.slug}`}
+                        className="text-text hover:text-primary focus-visible:ring-ring line-clamp-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+                      >
+                        {take.title}
+                      </Link>
+                      {take.year && (
+                        <span className="text-muted text-xs tabular-nums">
+                          ({take.year})
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Verdict and Community leans label */}
+                    <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-muted text-xs">You:</span>
+                        <VerdictBadge verdict={take.viewerVerdict} />
+                      </div>
+                      <span className="text-muted/40 font-mono text-xs">•</span>
+                      <span className="border-border/60 bg-surface-2 text-text-secondary rounded-full border px-2.5 py-0.5 text-xs font-medium">
+                        Community leans {take.communityVerdictLabel}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
 
           {/* Matches list */}
