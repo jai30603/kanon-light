@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { UserAvatar } from "@/components/ui/avatar";
 import { FollowButton } from "@/components/profile/follow-button";
+import { ChevronRight } from "lucide-react";
 import type { TasteMatchItem } from "@/features/taste/queries";
 import type { ConfidenceBand } from "@/features/taste/scoring";
 
@@ -57,14 +58,10 @@ export function TasteMatchRow({
 
       {/* Match details and follow button */}
       <div className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap sm:justify-end sm:gap-4">
-        {/* Match score & metadata lockup (links to compare page) */}
-        <Link
-          href={`/taste/compare/${match.username}`}
-          className="group/score focus-visible:ring-ring flex flex-col items-start rounded-lg p-0.5 text-left transition-colors focus:outline-none focus-visible:ring-2 sm:items-end sm:text-right"
-          aria-label={`Compare verdicts with ${match.displayName || match.username}: ${match.matchPercent}% match`}
-        >
+        {/* Match score & metadata lockup (plain text) */}
+        <div className="flex flex-col items-start text-left sm:items-end sm:text-right">
           <div className="flex items-center gap-1.5">
-            <span className="font-display text-primary text-lg font-bold tabular-nums group-hover/score:underline sm:text-xl">
+            <span className="font-display text-primary text-lg font-bold tabular-nums sm:text-xl">
               {match.matchPercent}%
             </span>
             <span className="text-text-secondary text-xs font-medium">
@@ -72,6 +69,16 @@ export function TasteMatchRow({
             </span>
           </div>
           <span className="text-muted text-xs tabular-nums">{titlesLabel}</span>
+        </div>
+
+        {/* Visible Compare text link with chevron icon as a sibling */}
+        <Link
+          href={`/taste/compare/${match.username}`}
+          className="text-primary hover:text-primary-hover focus-visible:ring-ring inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+          aria-label={`Compare verdicts with ${match.displayName || match.username}`}
+        >
+          <span>Compare</span>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
         </Link>
 
         {/* Confidence and low variety tags */}

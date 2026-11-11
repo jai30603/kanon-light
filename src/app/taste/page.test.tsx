@@ -391,7 +391,7 @@ describe("/taste Page Rendering (Mock-only)", () => {
       expect(html).toContain("92%");
       expect(html).toContain("30 shared titles");
       expect(html).toContain('href="/taste/compare/twinuser"');
-      expect(html).toContain("Compare taste");
+      expect(html).toContain("Compare");
     });
 
     it("does NOT render 'Your taste twin' card when no match qualifies", async () => {

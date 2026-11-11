@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/avatar";
 import { FollowButton } from "@/components/profile/follow-button";
 import { VerdictBadge } from "@/components/ui/badge";
-import { Sparkles, Flame } from "lucide-react";
+import { Sparkles, Flame, ChevronRight } from "lucide-react";
 import {
   getHotTakesForViewer,
   type HotTakeItem,
@@ -601,16 +601,14 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Button
-                      asChild
-                      variant="primary"
-                      size="sm"
-                      className="rounded-full font-semibold"
+                    <Link
+                      href={`/taste/compare/${tasteTwin.username}`}
+                      className="text-primary hover:text-primary-hover focus-visible:ring-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+                      aria-label={`Compare verdicts with ${tasteTwin.displayName || tasteTwin.username}`}
                     >
-                      <Link href={`/taste/compare/${tasteTwin.username}`}>
-                        Compare taste
-                      </Link>
-                    </Button>
+                      <span>Compare</span>
+                      <ChevronRight className="h-4 w-4 shrink-0" />
+                    </Link>
                     <FollowButton
                       targetUserId={tasteTwin.id}
                       targetUsername={tasteTwin.username}
