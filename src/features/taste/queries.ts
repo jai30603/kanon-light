@@ -16,6 +16,7 @@ import {
   type MatchCandidate,
 } from "./scoring";
 import { isTasteTwin } from "./twin";
+import type { TasteCircleConfig } from "@/lib/validation/settings";
 import type { MediaType } from "@/lib/types";
 import { logger } from "@/lib/logger";
 
@@ -136,11 +137,17 @@ export function buildTasteRecomputeQuery(
         shared_novel = EXCLUDED.shared_novel,
         points_novel = EXCLUDED.points_novel,
         updated_at = now()
+      RETURNING user_a, user_b, (xmax = 0) AS is_insert, shared_count, points
+    ),
+    deleted AS (
+      DELETE FROM ${schema.tastePairCache}
+      WHERE (user_a = ${viewerId}::uuid OR user_b = ${viewerId}::uuid)
+        AND (user_a, user_b) NOT IN (SELECT user_a, user_b FROM pair_aggregates)
       RETURNING user_a, user_b
     )
-    DELETE FROM ${schema.tastePairCache}
-    WHERE (user_a = ${viewerId}::uuid OR user_b = ${viewerId}::uuid)
-      AND (user_a, user_b) NOT IN (SELECT user_a, user_b FROM pair_aggregates);
+    SELECT u.user_a, u.user_b, u.is_insert, u.shared_count, u.points
+    FROM upserted u
+    LEFT JOIN (SELECT count(*) AS del_cnt FROM deleted) d ON true;
   `;
 }
 
@@ -175,6 +182,116 @@ export function buildTasteReadQuery(
     WHERE (c.user_a = ${viewerId}::uuid OR c.user_b = ${viewerId}::uuid)
       AND (${eligibilityCondition})
   `;
+}
+
+/**
+ * Dispatches taste match notifications after a recompute.
+ * Strictly opt-in, rate limited, and best-effort.
+ */
+export async function triggerMatchNotificationsAfterRecompute({
+  viewerId,
+  upsertedPairs,
+  config,
+}: {
+  viewerId: string;
+  upsertedPairs: Array<{
+    user_a: string;
+    user_b: string;
+    is_insert: boolean;
+    shared_count: number;
+    points: number;
+  }>;
+  config: TasteCircleConfig;
+}): Promise<number> {
+  if (!config.notificationsEnabled) return 0;
+
+  // 1. Filter for newly inserted pairs meeting minimum shared and match %
+  const qualifyingPairs = upsertedPairs.filter((p) => {
+    if (!p.is_insert) return false;
+    const shared = Number(p.shared_count);
+    if (shared < config.minShared) return false;
+    const pct = matchPercent(Number(p.points), shared, config.minShared);
+    if (pct === null || pct < config.minMatchPercent) return false;
+    return true;
+  });
+
+  if (qualifyingPairs.length === 0) return 0;
+
+  // 2. Identify candidate counterparts (B != viewerId)
+  // Deduplicate so B receives at most one notification per recompute run
+  const candidateCounterpartIds = new Set<string>();
+  for (const pair of qualifyingPairs) {
+    const counterpartId = pair.user_a === viewerId ? pair.user_b : pair.user_a;
+    if (counterpartId && counterpartId !== viewerId) {
+      candidateCounterpartIds.add(counterpartId);
+    }
+  }
+
+  if (candidateCounterpartIds.size === 0) return 0;
+
+  const candidateIdsArray = Array.from(candidateCounterpartIds);
+  const cooldownDays = config.notifyCooldownDays ?? 7;
+
+  // 3. Atomically check recipient eligibility & cooldown, update timestamp, and insert notifications
+  const notifyQuery = sql`
+    WITH eligible_recipients AS (
+      SELECT p.id
+      FROM ${schema.profiles} p
+      WHERE p.id IN (${sql.join(
+        candidateIdsArray.map((id) => sql`${id}::uuid`),
+        sql`, `
+      )})
+        AND p.taste_match_notifications = true
+        AND p.is_suspended = false
+        AND p.taste_circle_opt_out = false
+        AND (
+          p.taste_last_notified_at IS NULL
+          OR p.taste_last_notified_at <= now() - (${cooldownDays} || ' days')::interval
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM ${schema.blocks} b
+          WHERE (b.blocker_id = ${viewerId}::uuid AND b.blocked_id = p.id)
+             OR (b.blocker_id = p.id AND b.blocked_id = ${viewerId}::uuid)
+        )
+        AND (
+          p.is_private = false
+          OR EXISTS (
+            SELECT 1 FROM ${schema.follows} f
+            WHERE f.follower_id = ${viewerId}::uuid
+              AND f.following_id = p.id
+              AND f.status = 'accepted'
+          )
+        )
+        AND (
+          (SELECT is_private FROM ${schema.profiles} WHERE id = ${viewerId}::uuid) = false
+          OR EXISTS (
+            SELECT 1 FROM ${schema.follows} f
+            WHERE f.follower_id = p.id
+              AND f.following_id = ${viewerId}::uuid
+              AND f.status = 'accepted'
+          )
+        )
+    ),
+    updated_profiles AS (
+      UPDATE ${schema.profiles}
+      SET taste_last_notified_at = now()
+      WHERE id IN (SELECT id FROM eligible_recipients)
+      RETURNING id
+    ),
+    inserted_notifications AS (
+      INSERT INTO ${schema.notifications} (recipient_id, type, is_read)
+      SELECT id, 'taste_matches', false
+      FROM eligible_recipients
+      RETURNING id
+    )
+    SELECT count(*)::int AS count FROM inserted_notifications;
+  `;
+
+  const res = await db.execute<{ count: number }>(notifyQuery);
+  const rows = Array.isArray(res)
+    ? res
+    : ((res as { rows?: Array<{ count: number }> }).rows ?? []);
+  return Number(rows[0]?.count ?? 0);
 }
 
 /**
@@ -296,13 +413,47 @@ export async function getTasteMatches(
           showDevUnpublished,
           config.minShared
         );
+        let recomputeResult: Array<{
+          user_a: string;
+          user_b: string;
+          is_insert: boolean;
+          shared_count: number;
+          points: number;
+        }> = [];
+
         await db.transaction(async (tx) => {
-          await tx.execute(recomputeQuery);
+          const res = await tx.execute<{
+            user_a: string;
+            user_b: string;
+            is_insert: boolean;
+            shared_count: number;
+            points: number;
+          }>(recomputeQuery);
+          recomputeResult = Array.isArray(res)
+            ? res
+            : ((res as { rows?: typeof recomputeResult }).rows ?? []);
+
           await tx
             .update(schema.profiles)
             .set({ tasteComputedAt: sql`now()` })
             .where(eq(schema.profiles.id, viewerId));
         });
+
+        // Best effort: trigger match notifications if enabled
+        if (config.notificationsEnabled) {
+          try {
+            await triggerMatchNotificationsAfterRecompute({
+              viewerId,
+              upsertedPairs: recomputeResult,
+              config,
+            });
+          } catch (notifErr: unknown) {
+            logger.warn(
+              "Taste match notifications dispatch failed (best effort):",
+              notifErr
+            );
+          }
+        }
       } catch (recomputeErr: unknown) {
         logger.warn(
           "Taste pair cache recompute failed (migration may be unapplied):",

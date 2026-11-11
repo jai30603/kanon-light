@@ -341,6 +341,7 @@ describe("Phase 7: In-App Real-Time Notifications & Inbox", () => {
 
     it("generates correct linkUrl for post_like, review comments, collection comments, and message chats", () => {
       expect(buildNotificationLink({ type: "post_like" })).toBe("/kanongram");
+      expect(buildNotificationLink({ type: "taste_matches" })).toBe("/taste");
 
       expect(
         buildNotificationLink({

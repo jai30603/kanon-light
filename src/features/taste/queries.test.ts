@@ -7,6 +7,7 @@ import {
   buildTasteReadQuery,
   getTasteMatches,
   getUnratedTitlesForViewer,
+  triggerMatchNotificationsAfterRecompute,
 } from "./queries";
 import { DEFAULT_TASTE_CIRCLE_CONFIG } from "@/lib/validation/settings";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
@@ -360,5 +361,26 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
 
     const res = await getUnratedTitlesForViewer("user-1", { limit: 12 });
     expect(res).toEqual(mockTitles);
+  });
+
+  it("triggerMatchNotificationsAfterRecompute returns 0 when notificationsEnabled is false", async () => {
+    const res = await triggerMatchNotificationsAfterRecompute({
+      viewerId: "user-1",
+      upsertedPairs: [
+        {
+          user_a: "user-1",
+          user_b: "user-2",
+          is_insert: true,
+          shared_count: 10,
+          points: 30,
+        },
+      ],
+      config: {
+        ...DEFAULT_TASTE_CIRCLE_CONFIG,
+        notificationsEnabled: false,
+      },
+    });
+    expect(res).toBe(0);
+    expect(mockedDb.execute).not.toHaveBeenCalled();
   });
 });

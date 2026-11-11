@@ -42,7 +42,8 @@ describe("Taste Circle Admin Diagnostics (Privacy-Safe Aggregates)", () => {
         { bucket: "70-79", count: 45 },
         { bucket: "80-89", count: 30 },
         { bucket: "90-100", count: 10 },
-      ] as unknown as never);
+      ] as unknown as never)
+      .mockResolvedValueOnce([{ count: 18 }] as unknown as never);
 
     const result = await getTasteDiagnostics();
 
@@ -52,6 +53,7 @@ describe("Taste Circle Admin Diagnostics (Privacy-Safe Aggregates)", () => {
       expect(result.data.usersAtOrAboveGateCount).toBe(25);
       expect(result.data.lowVarietyUsersCount).toBe(3);
       expect(result.data.cachedPairsCount).toBe(120);
+      expect(result.data.usersOptedInToMatchNotificationsCount).toBe(18);
 
       // Verify all 10 standard histogram buckets are present
       expect(result.data.histogram).toHaveLength(10);

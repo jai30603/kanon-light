@@ -20,6 +20,7 @@ import {
   MessageSquare,
   MessageSquarePlus,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +65,9 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
     setIsOpen(false);
 
     switch (n.type) {
+      case "taste_matches":
+        router.push("/taste");
+        break;
       case "follow_request":
         router.push(`/u/${currentUsername}`);
         break;
@@ -190,93 +194,112 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                 >
                   {/* Actor Avatar with Type Badge Overlay */}
                   <div className="relative shrink-0">
-                    <UserAvatar
-                      username={n.actor?.username}
-                      avatarColor={n.actor?.avatarColor}
-                      size="sm"
-                    />
-                    <div
-                      className={cn(
-                        "border-surface absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full border shadow-xs",
-                        n.type === "follow_request" && "bg-amber text-black",
-                        n.type === "follow_accepted" && "bg-cyan text-black",
-                        n.type === "new_follower" && "bg-primary text-black",
-                        (n.type === "review_like" || n.type === "post_like") &&
-                          "bg-rose text-white",
-                        (n.type === "comment" ||
-                          n.type === "reply" ||
-                          (n.type === "message" && !isMsgRequest)) &&
-                          "bg-cyan text-black",
-                        n.type === "message" &&
-                          isMsgRequest &&
-                          "bg-amber text-black"
-                      )}
-                    >
-                      {n.type === "follow_request" && (
-                        <UserPlus className="h-2.5 w-2.5" />
-                      )}
-                      {n.type === "follow_accepted" && (
-                        <UserCheck className="h-2.5 w-2.5" />
-                      )}
-                      {n.type === "new_follower" && (
-                        <UserPlus className="h-2.5 w-2.5" />
-                      )}
-                      {(n.type === "review_like" || n.type === "post_like") && (
-                        <Heart className="h-2.5 w-2.5 fill-current" />
-                      )}
-                      {(n.type === "comment" ||
-                        n.type === "reply" ||
-                        (n.type === "message" && !isMsgRequest)) && (
-                        <MessageSquare className="h-2.5 w-2.5" />
-                      )}
-                      {n.type === "message" && isMsgRequest && (
-                        <MessageSquarePlus className="h-2.5 w-2.5" />
-                      )}
-                    </div>
+                    {n.type === "taste_matches" ? (
+                      <div className="bg-primary/10 border-primary/30 text-accent-fg flex h-8 w-8 items-center justify-center rounded-full border">
+                        <Sparkles className="h-4 w-4" />
+                      </div>
+                    ) : (
+                      <>
+                        <UserAvatar
+                          username={n.actor?.username}
+                          avatarColor={n.actor?.avatarColor}
+                          size="sm"
+                        />
+                        <div
+                          className={cn(
+                            "border-surface absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full border shadow-xs",
+                            n.type === "follow_request" &&
+                              "bg-amber text-black",
+                            n.type === "follow_accepted" &&
+                              "bg-cyan text-black",
+                            n.type === "new_follower" &&
+                              "bg-primary text-black",
+                            (n.type === "review_like" ||
+                              n.type === "post_like") &&
+                              "bg-rose text-white",
+                            (n.type === "comment" ||
+                              n.type === "reply" ||
+                              (n.type === "message" && !isMsgRequest)) &&
+                              "bg-cyan text-black",
+                            n.type === "message" &&
+                              isMsgRequest &&
+                              "bg-amber text-black"
+                          )}
+                        >
+                          {n.type === "follow_request" && (
+                            <UserPlus className="h-2.5 w-2.5" />
+                          )}
+                          {n.type === "follow_accepted" && (
+                            <UserCheck className="h-2.5 w-2.5" />
+                          )}
+                          {n.type === "new_follower" && (
+                            <UserPlus className="h-2.5 w-2.5" />
+                          )}
+                          {(n.type === "review_like" ||
+                            n.type === "post_like") && (
+                            <Heart className="h-2.5 w-2.5 fill-current" />
+                          )}
+                          {(n.type === "comment" ||
+                            n.type === "reply" ||
+                            (n.type === "message" && !isMsgRequest)) && (
+                            <MessageSquare className="h-2.5 w-2.5" />
+                          )}
+                          {n.type === "message" && isMsgRequest && (
+                            <MessageSquarePlus className="h-2.5 w-2.5" />
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   {/* Message Content */}
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="text-text text-xs leading-snug">
-                      <span className="font-semibold">{actorName}</span>{" "}
-                      {n.type === "follow_request" && (
-                        <span>requested to follow your private profile.</span>
-                      )}
-                      {n.type === "follow_accepted" && (
-                        <span>accepted your follow request.</span>
-                      )}
-                      {n.type === "new_follower" && (
-                        <span>started following you.</span>
-                      )}
-                      {n.type === "review_like" && (
-                        <span>
-                          liked your review of{" "}
-                          <span className="text-accent-fg font-medium">
-                            {n.title?.title || "a title"}
+                    {n.type === "taste_matches" ? (
+                      <p className="text-text text-xs leading-snug font-medium">
+                        You have new Taste Circle matches
+                      </p>
+                    ) : (
+                      <p className="text-text text-xs leading-snug">
+                        <span className="font-semibold">{actorName}</span>{" "}
+                        {n.type === "follow_request" && (
+                          <span>requested to follow your private profile.</span>
+                        )}
+                        {n.type === "follow_accepted" && (
+                          <span>accepted your follow request.</span>
+                        )}
+                        {n.type === "new_follower" && (
+                          <span>started following you.</span>
+                        )}
+                        {n.type === "review_like" && (
+                          <span>
+                            liked your review of{" "}
+                            <span className="text-accent-fg font-medium">
+                              {n.title?.title || "a title"}
+                            </span>
+                            .
                           </span>
-                          .
-                        </span>
-                      )}
-                      {n.type === "post_like" && (
-                        <span>liked your post on Kanongram.</span>
-                      )}
-                      {n.type === "comment" && (
-                        <span>
-                          commented on your{" "}
-                          {n.collectionId ? "collection" : "review"}.
-                        </span>
-                      )}
-                      {n.type === "reply" && (
-                        <span>replied to your comment.</span>
-                      )}
-                      {n.type === "message" && (
-                        <span>
-                          {isMsgRequest
-                            ? "sent you a message request."
-                            : "sent you a message."}
-                        </span>
-                      )}
-                    </p>
+                        )}
+                        {n.type === "post_like" && (
+                          <span>liked your post on Kanongram.</span>
+                        )}
+                        {n.type === "comment" && (
+                          <span>
+                            commented on your{" "}
+                            {n.collectionId ? "collection" : "review"}.
+                          </span>
+                        )}
+                        {n.type === "reply" && (
+                          <span>replied to your comment.</span>
+                        )}
+                        {n.type === "message" && (
+                          <span>
+                            {isMsgRequest
+                              ? "sent you a message request."
+                              : "sent you a message."}
+                          </span>
+                        )}
+                      </p>
+                    )}
 
                     <span className="text-muted block font-mono text-[10px]">
                       {formatRelativeTime(n.createdAt)}

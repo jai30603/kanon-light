@@ -76,6 +76,9 @@ export interface BuildNotificationLinkParams {
 export function buildNotificationLink(
   params: BuildNotificationLinkParams
 ): string | null {
+  if (params.type === "taste_matches") {
+    return "/taste";
+  }
   if (params.type === "post_like") {
     return "/kanongram";
   }

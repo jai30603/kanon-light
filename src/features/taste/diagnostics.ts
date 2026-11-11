@@ -14,6 +14,7 @@ export type TasteDiagnosticsData = {
   usersAtOrAboveGateCount: number;
   lowVarietyUsersCount: number;
   cachedPairsCount: number;
+  usersOptedInToMatchNotificationsCount: number;
   histogram: HistogramBucket[];
 };
 
@@ -108,6 +109,15 @@ export async function getTasteDiagnostics(): Promise<TasteDiagnosticsResult> {
       SELECT count(*)::int AS count FROM taste_pair_cache;
     `;
 
+    // 4b. Users opted in to match notifications
+    const optedInNotificationsQuery = sql`
+      SELECT count(*)::int AS count
+      FROM profiles
+      WHERE taste_match_notifications = true
+        AND is_suspended = false
+        AND taste_circle_opt_out = false;
+    `;
+
     // 5. Histogram (10-point buckets over cached pair rows with shared_count >= minShared)
     const histogramQuery = sql`
       WITH pair_scores AS (
@@ -138,14 +148,21 @@ export async function getTasteDiagnostics(): Promise<TasteDiagnosticsResult> {
     `;
 
     // Execute queries
-    const [eligibleRes, gateRes, lowVarietyRes, cachedRes, histRes] =
-      await Promise.all([
-        db.execute<{ count: number }>(eligibleQuery),
-        db.execute<{ count: number }>(gateQuery),
-        db.execute<{ count: number }>(lowVarietyQuery),
-        db.execute<{ count: number }>(cachedPairsQuery),
-        db.execute<{ bucket: string; count: number }>(histogramQuery),
-      ]);
+    const [
+      eligibleRes,
+      gateRes,
+      lowVarietyRes,
+      cachedRes,
+      histRes,
+      optedInNotifsRes,
+    ] = await Promise.all([
+      db.execute<{ count: number }>(eligibleQuery),
+      db.execute<{ count: number }>(gateQuery),
+      db.execute<{ count: number }>(lowVarietyQuery),
+      db.execute<{ count: number }>(cachedPairsQuery),
+      db.execute<{ bucket: string; count: number }>(histogramQuery),
+      db.execute<{ count: number }>(optedInNotificationsQuery),
+    ]);
 
     const getCount = (res: unknown): number => {
       const arr = Array.isArray(res)
@@ -158,6 +175,7 @@ export async function getTasteDiagnostics(): Promise<TasteDiagnosticsResult> {
     const usersAtOrAboveGateCount = getCount(gateRes);
     const lowVarietyUsersCount = getCount(lowVarietyRes);
     const cachedPairsCount = getCount(cachedRes);
+    const usersOptedInToMatchNotificationsCount = getCount(optedInNotifsRes);
 
     const histRows = Array.isArray(histRes)
       ? (histRes as Array<{ bucket: string; count: number }>)
@@ -194,6 +212,7 @@ export async function getTasteDiagnostics(): Promise<TasteDiagnosticsResult> {
         usersAtOrAboveGateCount,
         lowVarietyUsersCount,
         cachedPairsCount,
+        usersOptedInToMatchNotificationsCount,
         histogram,
       },
     };

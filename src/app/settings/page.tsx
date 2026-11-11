@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { SettingsClient } from "./settings-client";
 import { SessionUser } from "@/lib/types";
 
@@ -15,9 +16,10 @@ interface SettingsPageProps {
 }
 
 export default async function SettingsPage(props: SettingsPageProps) {
-  const [session, resolvedSearchParams] = await Promise.all([
+  const [session, resolvedSearchParams, tasteConfigRes] = await Promise.all([
     getCurrentUser(),
     props.searchParams,
+    getCachedTasteCircleConfigSetting().catch(() => null),
   ]);
 
   if (!session) {
@@ -43,14 +45,19 @@ export default async function SettingsPage(props: SettingsPageProps) {
     shareLikesWithFollowers: session.profile.shareLikesWithFollowers,
     searchIndexingOptOut: session.profile.searchIndexingOptOut ?? false,
     tasteCircleOptOut: session.profile.tasteCircleOptOut ?? false,
+    tasteMatchNotifications: session.profile.tasteMatchNotifications ?? false,
     role: session.profile.role,
   };
+
+  const notificationsEnabled =
+    tasteConfigRes?.value?.notificationsEnabled ?? true;
 
   return (
     <SettingsClient
       user={user}
       email={session.user.email || ""}
       initialTab={initialTab}
+      tasteMatchNotificationsEnabled={notificationsEnabled}
     />
   );
 }

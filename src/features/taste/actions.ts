@@ -72,3 +72,62 @@ export async function updateTasteOptOutAction(
     };
   }
 }
+
+const updateTasteMatchNotificationsSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export type UpdateTasteMatchNotificationsInput = z.infer<
+  typeof updateTasteMatchNotificationsSchema
+>;
+
+/**
+ * Updates the current user's Taste Circle match notification preference.
+ * When enabled = true, the user may receive notifications about new qualifying matches.
+ */
+export async function updateTasteMatchNotificationsAction(
+  input: unknown
+): Promise<ActionResponse<{ enabled: boolean }>> {
+  try {
+    const guard = await requireActiveUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error,
+        code: guard.code,
+      };
+    }
+    const session = guard.user;
+
+    const parsed = updateTasteMatchNotificationsSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message || "Invalid input",
+      };
+    }
+
+    const { enabled } = parsed.data;
+
+    await db
+      .update(schema.profiles)
+      .set({
+        tasteMatchNotifications: enabled,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.profiles.id, session.user.id));
+
+    revalidatePath("/settings");
+
+    return {
+      success: true,
+      data: { enabled },
+    };
+  } catch (error) {
+    logger.error("updateTasteMatchNotificationsAction error:", error);
+    return {
+      success: false,
+      error: "Failed to update match notification setting",
+    };
+  }
+}

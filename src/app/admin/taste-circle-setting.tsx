@@ -514,7 +514,7 @@ export function TasteCircleSetting({
 
             {initialDiagnostics.status === "ready" && (
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                   <div className="border-border bg-surface-2 rounded-xl border p-2.5">
                     <span className="text-muted block text-[11px]">
                       Eligible Users
@@ -545,6 +545,15 @@ export function TasteCircleSetting({
                     </span>
                     <span className="text-text text-sm font-bold tabular-nums">
                       {initialDiagnostics.data.cachedPairsCount.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="border-border bg-surface-2 rounded-xl border p-2.5">
+                    <span className="text-muted block text-[11px]">
+                      Opted In (Notifs)
+                    </span>
+                    <span className="text-text text-sm font-bold tabular-nums">
+                      {initialDiagnostics.data.usersOptedInToMatchNotificationsCount?.toLocaleString() ??
+                        0}
                     </span>
                   </div>
                 </div>

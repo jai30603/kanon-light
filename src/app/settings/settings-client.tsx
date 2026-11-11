@@ -18,7 +18,10 @@ import {
   logoutAllDevicesAction,
   deleteAccountAction,
 } from "@/features/profile/actions";
-import { updateTasteOptOutAction } from "@/features/taste/actions";
+import {
+  updateTasteOptOutAction,
+  updateTasteMatchNotificationsAction,
+} from "@/features/taste/actions";
 import {
   User,
   Shield,
@@ -33,12 +36,14 @@ export interface SettingsClientProps {
   user: SessionUser;
   email: string;
   initialTab?: string;
+  tasteMatchNotificationsEnabled?: boolean;
 }
 
 export function SettingsClient({
   user,
   email,
   initialTab = "profile",
+  tasteMatchNotificationsEnabled = true,
 }: SettingsClientProps) {
   const { toast } = useToast();
   const router = useRouter();
@@ -61,6 +66,9 @@ export function SettingsClient({
   );
   const [tasteCircleOptOut, setTasteCircleOptOut] = React.useState(
     user.tasteCircleOptOut ?? false
+  );
+  const [tasteMatchNotifications, setTasteMatchNotifications] = React.useState(
+    user.tasteMatchNotifications ?? false
   );
   const [privacyPending, setPrivacyPending] = React.useState(false);
 
@@ -256,6 +264,43 @@ export function SettingsClient({
       }
     } catch {
       setTasteCircleOptOut(!optOut);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred.",
+        type: "danger",
+      });
+    } finally {
+      setPrivacyPending(false);
+    }
+  }
+
+  // Handle Taste Match Notifications Toggle
+  async function handleToggleTasteMatchNotifications(enabled: boolean) {
+    setTasteMatchNotifications(enabled);
+    setPrivacyPending(true);
+
+    try {
+      const res = await updateTasteMatchNotificationsAction({ enabled });
+      if (res.success) {
+        toast({
+          title: "Preferences Updated",
+          description: enabled
+            ? "You will be notified about new Taste Circle matches."
+            : "Taste Circle match notifications turned off.",
+          type: "success",
+        });
+        router.refresh();
+      } else {
+        setTasteMatchNotifications(!enabled);
+        toast({
+          title: "Update Failed",
+          description:
+            res.error || "Failed to update match notification preference.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setTasteMatchNotifications(!enabled);
       toast({
         title: "Error",
         description: "An unexpected error occurred.",
@@ -847,6 +892,34 @@ export function SettingsClient({
                   <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
                 </label>
               </div>
+
+              {/* Taste Circle Match Notifications Toggle */}
+              {tasteMatchNotificationsEnabled && (
+                <div className="border-border/60 flex items-start justify-between gap-4 border-t pt-4">
+                  <div className="space-y-1">
+                    <p className="text-text text-xs font-medium">
+                      Notify me about new Taste Circle matches
+                    </p>
+                    <p className="text-text-secondary max-w-md text-xs">
+                      You will get at most one notification a week. It never
+                      shows names or percentages.
+                    </p>
+                  </div>
+                  <label className="relative inline-flex shrink-0 cursor-pointer items-center select-none">
+                    <input
+                      type="checkbox"
+                      aria-label="Notify me about new Taste Circle matches"
+                      checked={tasteMatchNotifications}
+                      disabled={privacyPending}
+                      onChange={(e) =>
+                        handleToggleTasteMatchNotifications(e.target.checked)
+                      }
+                      className="peer sr-only"
+                    />
+                    <div className="bg-surface-2 after:bg-text after:border-border peer-checked:bg-primary peer border-border peer-checked:after:border-primary-foreground peer-checked:after:bg-primary-foreground peer-focus-visible:ring-ring h-6 w-11 rounded-full border peer-focus-visible:ring-2 after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:border after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+                  </label>
+                </div>
+              )}
             </div>
           </div>
         </TabsContent>

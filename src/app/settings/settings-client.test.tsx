@@ -71,4 +71,36 @@ describe("SettingsClient - Taste Circle Privacy Section", () => {
     expect(html).toContain('id="taste-circle"');
     expect(html).toContain("Appear in other people&#x27;s Taste Circle");
   });
+
+  it("renders match notification toggle with copy when tasteMatchNotificationsEnabled is true (default)", () => {
+    const html = renderToStaticMarkup(
+      <SettingsClient
+        user={baseUser}
+        email="shinji@example.com"
+        initialTab="privacy"
+      />
+    );
+
+    expect(html).toContain("Notify me about new Taste Circle matches");
+    expect(html).toContain(
+      "You will get at most one notification a week. It never shows names or percentages."
+    );
+  });
+
+  it("hides match notification toggle when tasteMatchNotificationsEnabled is false", () => {
+    const html = renderToStaticMarkup(
+      <SettingsClient
+        user={baseUser}
+        email="shinji@example.com"
+        initialTab="privacy"
+        tasteMatchNotificationsEnabled={false}
+      />
+    );
+
+    expect(html).toContain("Taste Circle");
+    expect(html).not.toContain("Notify me about new Taste Circle matches");
+    expect(html).not.toContain(
+      "You will get at most one notification a week. It never shows names or percentages."
+    );
+  });
 });

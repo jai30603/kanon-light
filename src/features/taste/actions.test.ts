@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { updateTasteOptOutAction } from "./actions";
+import {
+  updateTasteOptOutAction,
+  updateTasteMatchNotificationsAction,
+} from "./actions";
 import { requireActiveUser } from "@/lib/auth/active-user";
 import { db } from "@/db";
 import { revalidatePath } from "next/cache";
@@ -101,5 +104,83 @@ describe("updateTasteOptOutAction", () => {
     );
     expect(mockedRevalidatePath).toHaveBeenCalledWith("/settings");
     expect(mockedRevalidatePath).toHaveBeenCalledWith("/taste");
+  });
+});
+
+describe("updateTasteMatchNotificationsAction", () => {
+  const mockedRequireActiveUser = vi.mocked(requireActiveUser);
+  const mockedDbUpdate = vi.mocked(db.update);
+  const mockedRevalidatePath = vi.mocked(revalidatePath);
+
+  const mockActiveSession = {
+    user: { id: "user-123" },
+    profile: { id: "user-123" },
+  } as unknown as CurrentUserSession;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("fails when unauthenticated", async () => {
+    mockedRequireActiveUser.mockResolvedValueOnce({
+      ok: false,
+      error: "Authentication required",
+      code: "unauthenticated",
+    });
+
+    const res = await updateTasteMatchNotificationsAction({ enabled: true });
+    expect(res.success).toBe(false);
+    expect(res.code).toBe("unauthenticated");
+    expect(mockedDbUpdate).not.toHaveBeenCalled();
+  });
+
+  it("fails when suspended", async () => {
+    mockedRequireActiveUser.mockResolvedValueOnce({
+      ok: false,
+      error: "Your account is suspended",
+      code: "suspended",
+    });
+
+    const res = await updateTasteMatchNotificationsAction({ enabled: true });
+    expect(res.success).toBe(false);
+    expect(res.code).toBe("suspended");
+    expect(mockedDbUpdate).not.toHaveBeenCalled();
+  });
+
+  it("fails on invalid input", async () => {
+    mockedRequireActiveUser.mockResolvedValueOnce({
+      ok: true,
+      user: mockActiveSession,
+    });
+
+    const res = await updateTasteMatchNotificationsAction({
+      enabled: "not-bool",
+    });
+    expect(res.success).toBe(false);
+    expect(mockedDbUpdate).not.toHaveBeenCalled();
+  });
+
+  it("updates caller's profile tasteMatchNotifications and revalidates /settings", async () => {
+    mockedRequireActiveUser.mockResolvedValueOnce({
+      ok: true,
+      user: mockActiveSession,
+    });
+
+    const whereMock = vi.fn().mockResolvedValueOnce([]);
+    const setMock = vi.fn().mockReturnValue({ where: whereMock });
+    mockedDbUpdate.mockReturnValueOnce({
+      set: setMock,
+    } as unknown as ReturnType<typeof db.update>);
+
+    const res = await updateTasteMatchNotificationsAction({ enabled: true });
+    expect(res.success).toBe(true);
+    expect(res.data).toEqual({ enabled: true });
+
+    expect(setMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tasteMatchNotifications: true,
+      })
+    );
+    expect(mockedRevalidatePath).toHaveBeenCalledWith("/settings");
   });
 });
