@@ -896,13 +896,82 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
 
 ### Admin Controls & Diagnostics
 
-- **Configuration Settings**: `app_settings.taste_circle_config` (`enabled`, `minSharedOverall`, `minSharedPerType`, `baselinePercent`, `gateRatings`, `goalRatings`, `cacheMinutes`, `summaryEnabled`, `shareEnabled`).
-- **Feature Toggles**:
+- **Configuration Settings**: `app_settings.taste_circle_config` (`enabled`, `minSharedOverall`, `minSharedPerType`, `baselinePercent`, `gateRatings`, `goalRatings`, `cacheMinutes`, `summaryEnabled`, `shareEnabled`, `twinEnabled`, `twinMinPercent`, `twinMinShared`, `hotTakesEnabled`, `hotTakeMinRaters`, `hotTakeMinGap`).
+- **Feature Toggles & Tuning**:
   - `summaryEnabled`: Controls generation and display of the shared-taste genre summary on `/taste/compare/[username]`. Defaults to `true`.
   - `shareEnabled`: Controls visibility of the "Share to Kanongram" button on `/taste/compare/[username]`. Defaults to `true`.
+  - `twinEnabled`: Controls Taste Twin detection and badge displays. Defaults to `true`.
+  - `twinMinPercent`: Minimum match percentage required to qualify as a Taste Twin. Defaults to `85` (bounds: 50–100).
+  - `twinMinShared`: Minimum number of shared rated titles required to qualify as a Taste Twin. Defaults to `25` (bounds: 5–200).
+  - `hotTakesEnabled`: Controls the "Your Hot Takes" section on `/taste`. Defaults to `true`.
+  - `hotTakeMinRaters`: Minimum non-viewer community raters required on a title for hot take eligibility. Defaults to `20` (bounds: 5–1000).
+  - `hotTakeMinGap`: Minimum absolute difference between viewer verdict (1..4) and community mean average (1.0..4.0) to qualify as a hot take. Defaults to `1.5` (bounds: 1.0–3.0).
 - **Master Kill Switch**: When `enabled: false`, the matching engine immediately returns `status: "off"` without performing recomputation or querying pairs.
 - **Privacy-Safe Diagnostics**: `getTasteDiagnostics()` calculates purely aggregate metrics (`eligibleUsersCount`, `usersAtOrAboveGateCount`, `lowVarietyUsersCount`, `cachedPairsCount`, and a 10-point match percentage histogram `0-9` through `90-100`). Zero usernames or individual ratings are ever retrieved or exposed.
 - **Fail-Soft Safety**: All Taste Circle queries and diagnostics fail soft with clean fallbacks and warning logs if migration `0030_taste_circle_pair_cache.sql` has not yet been applied to the database.
+
+### Rating Picker on Locked State
+
+- **Unrated Title Discovery**: When `/taste` status is `"locked"` (viewer has $< \text{gateRatings}$ publishable ratings), the page renders a rating picker below the progress bar.
+- **Catalog Invariants**: Displays up to 12 titles the viewer has not yet rated, restricted strictly to publishable titles (honoring `isDevUnpublishedMode()`), ordered by popularity (`titles_verdict_summary.total_ratings DESC, titles.id ASC`).
+- **Type Filtering & Pagination**: Filterable via media type pills (`all`, `anime`, `manga`, `manhwa`, `novel`) and paginated via URL parameter `?pickerLimit=` with "Show more titles" link.
+- **Reused Verdict Control**: Directly reuses the existing 4-verdict rating selector (`rateTitleAction`). Zero new server actions. When ratings reach the gate, the page immediately unlocks and displays the ranked Taste Circle list.
+
+### Compare Page Architecture (`/taste/compare/[username]`)
+
+- **Server-Rendered & Protected**: `/taste/compare/[username]` is a protected server route covered by `PROTECTED_ROUTES` with `<meta name="robots" content="noindex, nofollow" />`.
+- **Leak-Free 404 Contract**: Returns uniform `notFound()` with zero disclosure when the target does not exist, is the viewer, is suspended, is opted out, is blocked in either direction, is private (and viewer is not an accepted follower), or when the viewer themselves is opted out or below the rating gate.
+- **Single Live SQL Query**: Computes the pair comparison live via `getCompareData()` using a single indexed query against `ratings` joined on `titles` (`is_publishable = true`), guaranteeing real-time accuracy without stale cache artifacts.
+- **Per-Title Verdict Visibility Rule**: If the target's library is private or restricted, per-title verdict rows are completely hidden—only the aggregate match summary is presented.
+- **Agreement & Differ Rows**: When per-title verdicts are visible, renders "Where you agree" ($|a - b| \le 1$) and "Where you differ" ($|a - b| \ge 2$) lists of shared publishable titles (sibling title links, viewer verdict badge, target verdict badge), limited to 10 each with URL parameter pagination clamped to safe maximums.
+- **Low Shared State**: If shared titles $< \text{minSharedOverall}$, displays a calm "Not enough shared titles yet" card with a link to `/browse` and omits the percentage.
+
+### Profile Match Chip & List Links
+
+- **Profile Match Chip (`/u/[username]`)**: For signed-in viewers viewing another user, `getTasteMatchChip()` renders an interactive pill badge displaying `"N% taste match"` (or `"N% taste match • Taste twin"` if twin criteria are met) linking to `/taste/compare/[username]`. Strictly omitted for ineligible, blocked, suspended, private, or $< \text{minSharedOverall}$ profiles with zero leakage between states.
+- **List Links**: Match percentages on `/taste` ranked rows link directly to `/taste/compare/[target_username]` as clean sibling elements without nested links.
+
+### Taste Twin Detection & Badges
+
+- **Pure Read-Time Determination (`isTasteTwin`)**:
+  - Computed purely in memory from existing match metrics: `matchPercent >= twinMinPercent` (default 85%) AND `sharedCount >= twinMinShared` (default 25 shared titles).
+  - Zero database columns, zero stored badges, zero notification spam.
+- **Display Surfaces**:
+  - **Compare Page**: Renders a glowing `"Taste twin"` badge alongside the match percentage and confidence label.
+  - **Profile Match Chip**: Appends `"• Taste twin"` inside the profile match chip on `/u/[username]`.
+  - **Highlighted Taste Twin Hero Card**: On `/taste` (status ok), if the viewer's top-ranked match qualifies as a Taste Twin, it is showcased in a dedicated "Your Taste Twin" hero card at the top of the page featuring avatar, name, match percentage, shared count, comparison link, and a direct Follow button.
+- **Admin Tuning & Test Parity**: Admin setting component includes `twinEnabled`, `twinMinPercent` (bounds 50–100), and `twinMinShared` (bounds 5–200) with explicit helper notes that low thresholds are intended for testing with small user cohorts.
+
+### Hot Takes Engine (`src/features/taste/hot-takes.ts`)
+
+- **Concept**: Highlights up to 5 publishable titles rated by the viewer where the viewer's verdict sharply contradicts the broader community consensus.
+- **Qualification Criteria**:
+  - **Community Raters**: At least `hotTakeMinRaters` (default 20, bounds 5–1000) non-viewer community ratings on the title, strictly excluding suspended profiles (`profiles.is_suspended = false`).
+  - **Disagreement Gap**: Absolute gap between viewer verdict $v \in \{1, 2, 3, 4\}$ and community arithmetic mean $\bar{x} \in [1.0, 4.0]$ is $\ge \text{hotTakeMinGap}$ (default 1.5, bounds 1.0–3.0).
+- **Single SQL Query with Limit**:
+  - Aggregates community ratings on titles the viewer rated using a single indexed query:
+    ```sql
+    SELECT t.id, t.slug, t.title, t.type, t.year, t.cover_image_url,
+           vr.verdict AS viewer_verdict,
+           ROUND(AVG(r.verdict)) AS rounded_community_verdict,
+           ABS(vr.verdict - AVG(r.verdict)) AS gap
+    FROM ratings vr
+    JOIN titles t ON t.id = vr.title_id
+    JOIN ratings r ON r.title_id = vr.title_id AND r.user_id != $viewer_id
+    JOIN profiles p ON p.id = r.user_id AND p.is_suspended = false
+    WHERE vr.user_id = $viewer_id
+      AND (t.is_publishable = true)
+    GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_image_url, vr.verdict
+    HAVING COUNT(r.id) >= $min_raters
+       AND ABS(vr.verdict - AVG(r.verdict)) >= $min_gap
+    ORDER BY gap DESC
+    LIMIT $limit;
+    ```
+  - Leverages index on `ratings(user_id, title_id)` for the viewer's ratings and index on `ratings(title_id)` for the community ratings join.
+- **Zero Disclosure & Strict Privacy Rule**:
+  - The UI displays: title cover, title link, viewer's own verdict badge, and a friendly community indicator: `"Community leans {Skip|Decent|Recommended|Masterpiece}"`.
+  - **Strictly Prohibited**: Never exposes another user's identity or verdict, never displays exact float averages (e.g. `2.84`), and never exposes community rater counts (e.g. `23 ratings`).
+  - The entire section is cleanly hidden if `hotTakesEnabled = false` or if zero titles qualify.
 
 ### Shared-Taste Summary Engine & Kanongram Sharing
 
