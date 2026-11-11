@@ -9,6 +9,7 @@ import { matchPercent, confidenceBand, type ConfidenceBand } from "./scoring";
 import { generateSharedTasteSummary } from "./summary";
 import { isTasteTwin } from "./twin";
 import type { MediaType } from "@/lib/types";
+import type { TasteCircleConfig } from "@/lib/validation/settings";
 
 export interface CompareTitleItem {
   id: string;
@@ -156,15 +157,40 @@ type LiveCompareRow = {
   points: number;
 };
 
+export interface TasteMemberEligibility {
+  viewerProfile: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarColor: string;
+    role: string;
+  };
+  targetProfile: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarColor: string;
+    isPrivate: boolean;
+  };
+  canViewPerTitleVerdicts: boolean;
+  isAcceptedFollower: boolean;
+  config: TasteCircleConfig;
+  showDevUnpublished: boolean;
+}
+
 /**
- * Loads comparison data between an authenticated viewer and a target user.
- * Returns null if any eligibility or visibility check fails (signals 404).
+ * Validates full eligibility between a viewer and a target member.
+ * Shared across /taste/compare/[username] and /taste/group.
+ * Returns null if any eligibility or visibility check fails.
  */
-export async function getTasteCompareData(
+export async function verifyTasteMemberEligibility(
   viewerId: string,
   targetUsername: string,
-  options: GetTasteCompareOptions = {}
-): Promise<TasteCompareData | null> {
+  options: {
+    viewerIsAdmin?: boolean;
+    allowPerTitleVerdicts?: boolean;
+  } = {}
+): Promise<TasteMemberEligibility | null> {
   const cleanUsername = targetUsername.toLowerCase().trim();
   if (!cleanUsername) return null;
 
@@ -304,6 +330,40 @@ export async function getTasteCompareData(
           isAcceptedFollower,
           viewerIsAdmin,
         });
+
+  return {
+    viewerProfile,
+    targetProfile,
+    canViewPerTitleVerdicts,
+    isAcceptedFollower,
+    config,
+    showDevUnpublished,
+  };
+}
+
+/**
+ * Loads comparison data between an authenticated viewer and a target user.
+ * Returns null if any eligibility or visibility check fails (signals 404).
+ */
+export async function getTasteCompareData(
+  viewerId: string,
+  targetUsername: string,
+  options: GetTasteCompareOptions = {}
+): Promise<TasteCompareData | null> {
+  const eligibility = await verifyTasteMemberEligibility(
+    viewerId,
+    targetUsername,
+    options
+  );
+  if (!eligibility) return null;
+
+  const {
+    viewerProfile,
+    targetProfile,
+    canViewPerTitleVerdicts,
+    config,
+    showDevUnpublished,
+  } = eligibility;
 
   // 5. ONE live SQL query on ratings
   const query = buildTasteCompareLiveQuery(

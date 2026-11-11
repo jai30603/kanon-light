@@ -528,4 +528,22 @@ describe("/taste Page Rendering (Mock-only)", () => {
       expect(html).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>).)*<button\b/i);
     });
   });
+
+  describe("Group Circles Link (Mock-only)", () => {
+    it("renders 'Compare a group' link on /taste when status is ok", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount: 10,
+        goal: 10,
+      });
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).toContain("Compare a group");
+      expect(html).toContain('href="/taste/group"');
+    });
+  });
 });

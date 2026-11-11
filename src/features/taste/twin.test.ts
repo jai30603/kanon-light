@@ -87,7 +87,31 @@ describe("Taste Twin Pure Rules & Threshold Boundaries (Pure functions)", () => 
         expect(parsed.data.hotTakesEnabled).toBe(true);
         expect(parsed.data.hotTakeMinRaters).toBe(20);
         expect(parsed.data.hotTakeMinGap).toBe(1.5);
+        expect(parsed.data.groupEnabled).toBe(true);
+        expect(parsed.data.groupMaxMembers).toBe(4);
       }
+    });
+
+    it("enforces bounds validation on groupMaxMembers (2 to 6)", () => {
+      const underMin = appSettingSchemas.taste_circle_config.safeParse({
+        groupMaxMembers: 1,
+      });
+      expect(underMin.success).toBe(false);
+
+      const overMax = appSettingSchemas.taste_circle_config.safeParse({
+        groupMaxMembers: 7,
+      });
+      expect(overMax.success).toBe(false);
+
+      const atMin = appSettingSchemas.taste_circle_config.safeParse({
+        groupMaxMembers: 2,
+      });
+      expect(atMin.success).toBe(true);
+
+      const atMax = appSettingSchemas.taste_circle_config.safeParse({
+        groupMaxMembers: 6,
+      });
+      expect(atMax.success).toBe(true);
     });
 
     it("enforces bounds validation on hotTakeMinRaters (5 to 1000)", () => {

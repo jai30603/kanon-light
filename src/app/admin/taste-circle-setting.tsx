@@ -352,6 +352,24 @@ export function TasteCircleSetting({
                 className="mt-1 text-xs"
               />
             </div>
+            <div>
+              <label className="text-text-secondary text-xs">
+                Group Max Members (2-6)
+              </label>
+              <Input
+                type="number"
+                min={2}
+                max={6}
+                value={config.groupMaxMembers ?? 4}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    groupMaxMembers: parseInt(e.target.value, 10) || 2,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
             <div className="flex items-end">
               <Button
                 type="submit"
@@ -367,13 +385,27 @@ export function TasteCircleSetting({
           </div>
 
           <p className="text-muted text-[11px] leading-relaxed">
-            Taste Twin thresholds (min match %, shared count) and Hot Takes
-            thresholds (min raters, verdict gap). Low values (e.g. 5 shared
-            titles or raters) are for testing only.
+            Taste Twin thresholds (min match %, shared count), Hot Takes
+            thresholds (min raters, verdict gap), and Group Circles maximum
+            members. Low values (e.g. 5 shared titles, 2 group members) are for
+            testing only.
           </p>
 
           {/* Feature toggles */}
           <div className="border-border/60 flex flex-wrap items-center gap-6 border-t pt-3">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={config.groupEnabled ?? true}
+                onChange={(e) =>
+                  setConfig({ ...config, groupEnabled: e.target.checked })
+                }
+                className="accent-primary rounded"
+              />
+              <span className="text-text text-xs font-medium">
+                Group Circles
+              </span>
+            </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"

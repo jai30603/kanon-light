@@ -62,6 +62,16 @@ describe("Route Protection Logic", () => {
       });
     });
 
+    it("should redirect unauthenticated user from /taste/group to /login with next param", () => {
+      const result = getRouteRedirect({
+        pathname: "/taste/group",
+        isAuthenticated: false,
+      });
+      expect(result).toEqual({
+        redirectUrl: "/login?next=%2Ftaste%2Fgroup",
+      });
+    });
+
     it("should allow authenticated user on /settings", () => {
       const result = getRouteRedirect({
         pathname: "/settings",

@@ -20,6 +20,7 @@ import {
   getHotTakesForViewer,
   type HotTakeItem,
 } from "@/features/taste/hot-takes";
+import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
@@ -171,22 +172,38 @@ export default async function TastePage({ searchParams }: TastePageProps) {
       : undefined;
 
   let hotTakes: HotTakeItem[] = [];
+  let groupEnabled = false;
   if (tasteResult.status === "ok") {
     hotTakes = await getHotTakesForViewer(session.user.id);
+    const configRes = await getCachedTasteCircleConfigSetting();
+    groupEnabled =
+      configRes.value.enabled && configRes.value.groupEnabled !== false;
   }
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       {/* Header section */}
       <header className="border-border/40 space-y-2 border-b pb-5">
-        <div className="flex items-center gap-2.5">
-          <Sparkles
-            className="text-primary h-6 w-6 shrink-0"
-            aria-hidden="true"
-          />
-          <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
-            Taste Circle
-          </h1>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Sparkles
+              className="text-primary h-6 w-6 shrink-0"
+              aria-hidden="true"
+            />
+            <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
+              Taste Circle
+            </h1>
+          </div>
+          {groupEnabled && (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="rounded-full text-xs"
+            >
+              <Link href="/taste/group">Compare a group</Link>
+            </Button>
+          )}
         </div>
         <p className="text-text-secondary text-base">
           People whose verdicts agree with yours
