@@ -2,14 +2,30 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   updateTasteOptOutAction,
   updateTasteMatchNotificationsAction,
+  runTasteValidationAction,
 } from "./actions";
 import { requireActiveUser } from "@/lib/auth/active-user";
+import { requireAdmin } from "@/features/admin/auth";
+import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
+import { DEFAULT_TASTE_CIRCLE_CONFIG } from "@/lib/validation/settings";
 import { db } from "@/db";
 import { revalidatePath } from "next/cache";
 import type { CurrentUserSession } from "@/lib/auth/get-user";
 
 vi.mock("@/lib/auth/active-user", () => ({
   requireActiveUser: vi.fn(),
+}));
+
+vi.mock("@/features/admin/auth", () => ({
+  requireAdmin: vi.fn(),
+}));
+
+vi.mock("@/features/admin/settings-query", () => ({
+  getCachedTasteCircleConfigSetting: vi.fn(),
+}));
+
+vi.mock("@/features/catalog/queries", () => ({
+  isDevUnpublishedMode: vi.fn().mockReturnValue(true),
 }));
 
 vi.mock("next/cache", () => ({
@@ -19,6 +35,7 @@ vi.mock("next/cache", () => ({
 vi.mock("@/db", () => ({
   db: {
     update: vi.fn(),
+    execute: vi.fn(),
   },
 }));
 
@@ -182,5 +199,69 @@ describe("updateTasteMatchNotificationsAction", () => {
       })
     );
     expect(mockedRevalidatePath).toHaveBeenCalledWith("/settings");
+  });
+});
+
+describe("runTasteValidationAction", () => {
+  const mockedRequireAdmin = vi.mocked(requireAdmin);
+  const mockedGetConfig = vi.mocked(getCachedTasteCircleConfigSetting);
+  const mockedDbExecute = vi.mocked(db.execute);
+
+  const mockAdminSession = {
+    user: { id: "admin-1" },
+    profile: { id: "admin-1", role: "admin" },
+  } as unknown as CurrentUserSession;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedGetConfig.mockResolvedValue({
+      success: true,
+      value: DEFAULT_TASTE_CIRCLE_CONFIG,
+    });
+  });
+
+  it("fails when caller is not an admin", async () => {
+    mockedRequireAdmin.mockResolvedValueOnce({
+      ok: false,
+      error: "Forbidden: Administrative access required.",
+    });
+
+    const res = await runTasteValidationAction();
+    expect(res.success).toBe(false);
+    expect(res.error).toContain("Forbidden");
+    expect(mockedDbExecute).not.toHaveBeenCalled();
+  });
+
+  it("returns not_enough_data when users with 10+ ratings < 50", async () => {
+    mockedRequireAdmin.mockResolvedValueOnce({
+      ok: true,
+      user: mockAdminSession,
+    });
+
+    // 1st query: count of users with >= 10 ratings returns 3
+    mockedDbExecute.mockResolvedValueOnce([{ count: 3 }] as unknown as Awaited<
+      ReturnType<typeof db.execute>
+    >);
+
+    const res = await runTasteValidationAction();
+    expect(res.success).toBe(true);
+    expect(res.data?.status).toBe("not_enough_data");
+    expect(res.data?.usersWithTenRatingsCount).toBe(3);
+    expect(res.data?.qualifyingPairsCount).toBe(0);
+    if (res.data?.status === "not_enough_data") {
+      expect(res.data.reason).toContain("Fewer than 50 eligible users");
+    }
+  });
+
+  it("enforces in-memory rate-limiting cooldown when invoked twice", async () => {
+    mockedRequireAdmin.mockResolvedValue({
+      ok: true,
+      user: mockAdminSession,
+    });
+
+    // Immediate second call triggers cooldown
+    const res2 = await runTasteValidationAction();
+    expect(res2.success).toBe(false);
+    expect(res2.error).toContain("Validation was run recently");
   });
 });

@@ -13,9 +13,12 @@ import {
   Save,
   BarChart3,
   AlertCircle,
+  FlaskConical,
 } from "lucide-react";
 import type { TasteCircleConfig } from "@/lib/validation/settings";
 import type { TasteDiagnosticsResult } from "@/features/taste/diagnostics";
+import { runTasteValidationAction } from "@/features/taste/actions";
+import type { TasteValidationResult } from "@/features/taste/validation";
 
 export function TasteCircleSetting({
   initialConfig,
@@ -27,6 +30,60 @@ export function TasteCircleSetting({
   const { toast } = useToast();
   const [config, setConfig] = React.useState<TasteCircleConfig>(initialConfig);
   const [isUpdating, setIsUpdating] = React.useState(false);
+  const [isValidating, setIsValidating] = React.useState(false);
+  const [validationResult, setValidationResult] =
+    React.useState<TasteValidationResult | null>(null);
+  const [cooldownRemaining, setCooldownRemaining] = React.useState(0);
+
+  React.useEffect(() => {
+    if (cooldownRemaining <= 0) return;
+    const timer = setInterval(() => {
+      setCooldownRemaining((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownRemaining]);
+
+  const handleRunValidation = async () => {
+    if (isValidating || cooldownRemaining > 0) return;
+    setIsValidating(true);
+    try {
+      const res = await runTasteValidationAction();
+      if (res.success && res.data) {
+        setValidationResult(res.data);
+        setCooldownRemaining(60);
+        if (res.data.status === "ready") {
+          toast({
+            title: "Validation Complete",
+            description: `Analyzed ${res.data.sampleSize} pairs against shuffled baseline. Suggested threshold: ${res.data.suggestedThreshold}%.`,
+            type: "success",
+          });
+        } else {
+          toast({
+            title: "Not Enough Data Yet",
+            description: res.data.reason,
+            type: "info",
+          });
+        }
+      } else {
+        toast({
+          title: "Validation Failed",
+          description: res.error || "Failed to run validation.",
+          type: "danger",
+        });
+        if (res.error?.includes("recently")) {
+          setCooldownRemaining(30);
+        }
+      }
+    } catch {
+      toast({
+        title: "Network Error",
+        description: "Failed to communicate with server.",
+        type: "danger",
+      });
+    } finally {
+      setIsValidating(false);
+    }
+  };
 
   const handleToggle = async () => {
     const nextEnabled = !config.enabled;
@@ -597,6 +654,169 @@ export function TasteCircleSetting({
             )}
           </div>
         )}
+
+        {/* Statistical Validation Tool */}
+        <div className="border-border mt-2 space-y-3 border-t pt-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2">
+              <FlaskConical className="text-text-secondary mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <h4 className="font-display text-text text-sm font-semibold">
+                  Match Validation Tool (Real vs Shuffled Baseline)
+                </h4>
+                <p className="text-muted text-[11px] leading-relaxed">
+                  Validates scoring by comparing real user pairs against a
+                  randomized baseline where verdicts are permuted across titles.
+                  If most shuffled pairs also score above the threshold, the
+                  threshold is too low.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleRunValidation}
+              disabled={isValidating || cooldownRemaining > 0}
+              className="shrink-0 self-start sm:self-center"
+            >
+              {isValidating ? (
+                <>
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  Running...
+                </>
+              ) : cooldownRemaining > 0 ? (
+                `Cooldown (${cooldownRemaining}s)`
+              ) : (
+                <>
+                  <FlaskConical className="mr-1.5 h-3.5 w-3.5" />
+                  Run validation
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* Validation Output States */}
+          {validationResult &&
+            validationResult.status === "not_enough_data" && (
+              <div className="border-border bg-surface-2 space-y-2 rounded-xl border p-3">
+                <div className="text-text flex items-start gap-2 text-xs">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                  <div className="space-y-1">
+                    <span className="text-text block font-semibold">
+                      Not enough data yet
+                    </span>
+                    <p className="text-muted text-[11px] leading-relaxed">
+                      {validationResult.reason}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="border-border bg-surface rounded-lg border p-2 text-center">
+                    <span className="text-muted block text-[10px]">
+                      Users with 10+ ratings
+                    </span>
+                    <span className="text-text text-xs font-bold tabular-nums">
+                      {validationResult.usersWithTenRatingsCount} / 50 required
+                    </span>
+                  </div>
+                  <div className="border-border bg-surface rounded-lg border p-2 text-center">
+                    <span className="text-muted block text-[10px]">
+                      Qualifying shared pairs
+                    </span>
+                    <span className="text-text text-xs font-bold tabular-nums">
+                      {validationResult.qualifyingPairsCount} / 200 required
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          {validationResult && validationResult.status === "ready" && (
+            <div className="border-border bg-surface-2 space-y-3 rounded-xl border p-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="border-border bg-surface rounded-lg border p-2">
+                  <span className="text-muted block text-[10px]">
+                    Sample Size
+                  </span>
+                  <span className="text-text text-xs font-bold tabular-nums">
+                    {validationResult.sampleSize} pairs
+                  </span>
+                </div>
+                <div className="border-border bg-surface rounded-lg border p-2">
+                  <span className="text-muted block text-[10px]">
+                    Real At/Above {validationResult.minMatchPercent}%
+                  </span>
+                  <span className="text-accent-fg text-xs font-bold tabular-nums">
+                    {(
+                      validationResult.realShareAtOrAboveMinMatch * 100
+                    ).toFixed(1)}
+                    %
+                  </span>
+                </div>
+                <div className="border-border bg-surface rounded-lg border p-2">
+                  <span className="text-muted block text-[10px]">
+                    Shuffled At/Above {validationResult.minMatchPercent}%
+                  </span>
+                  <span className="text-text-secondary text-xs font-bold tabular-nums">
+                    {(
+                      validationResult.shuffledShareAtOrAboveMinMatch * 100
+                    ).toFixed(1)}
+                    %
+                  </span>
+                </div>
+                <div className="border-border bg-surface rounded-lg border p-2">
+                  <span className="text-muted block text-[10px]">
+                    Suggested Threshold (≤5% noise)
+                  </span>
+                  <span className="text-primary text-xs font-bold tabular-nums">
+                    {validationResult.suggestedThreshold}%
+                  </span>
+                </div>
+              </div>
+
+              {/* Side-by-side histogram */}
+              <div>
+                <span className="text-muted mb-1.5 block text-[11px] font-medium">
+                  Real vs Shuffled Distribution (10-point buckets)
+                </span>
+                <div className="grid grid-cols-5 gap-1.5 text-center sm:grid-cols-10">
+                  {validationResult.histogram.map((b) => (
+                    <div
+                      key={b.bucket}
+                      className="border-border bg-surface space-y-0.5 rounded-lg border px-1 py-1.5"
+                    >
+                      <div className="text-muted truncate font-mono text-[10px]">
+                        {b.bucket}
+                      </div>
+                      <div
+                        className="text-accent-fg text-[11px] font-bold tabular-nums"
+                        title={`Real: ${b.realCount} (${b.realPercent}%)`}
+                      >
+                        {b.realPercent}%
+                      </div>
+                      <div
+                        className="text-text-secondary text-[10px] tabular-nums"
+                        title={`Shuffled: ${b.shuffledCount} (${b.shuffledPercent}%)`}
+                      >
+                        {b.shuffledPercent}%
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-muted mt-1.5 flex items-center justify-end gap-3 text-[10px]">
+                  <span className="flex items-center gap-1">
+                    <span className="bg-primary h-2 w-2 rounded-full" /> Real
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="bg-text-secondary h-2 w-2 rounded-full" />{" "}
+                    Shuffled (noise)
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </Card>
   );
