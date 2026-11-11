@@ -57,10 +57,13 @@ export interface BuildHotTakesQueryOptions {
  * 1. Publishable titles only (with dev mode override).
  * 2. Viewer rated the title (vr.user_id = viewerId).
  * 3. Community raters exclude the viewer (r.user_id != viewerId).
- * 4. Suspended community raters are strictly excluded (p.is_suspended = false).
+ * 4. Aligned with title-page aggregates: all ratings on the viewer's rated titles
+ *    are included; deleted users are cascaded/excluded by foreign key.
  * 5. Minimum other rater threshold enforced (count(r.id) >= minRaters).
  * 6. Minimum disagreement gap enforced (abs(vr.verdict - avg(r.verdict)) >= minGap).
- * 7. Results capped (default 5).
+ * 7. Results capped (default 5). SCALE NOTE: The query aggregates every rating
+ *    on the viewer's rated titles prior to grouping and having; it is NOT bounded
+ *    by LIMIT during aggregation and is a scale-benchmark item.
  * 8. PRIVACY: Only rounded community verdict is returned for label derivation.
  *    Exact average, rater count, and other users' individual verdicts are NEVER returned.
  */
@@ -87,10 +90,8 @@ export function buildHotTakesQuery(
     FROM ${schema.ratings} vr
     INNER JOIN ${schema.titles} t ON t.id = vr.title_id
     INNER JOIN ${schema.ratings} r ON r.title_id = vr.title_id AND r.user_id != ${viewerId}::uuid
-    INNER JOIN ${schema.profiles} p ON p.id = r.user_id
     WHERE vr.user_id = ${viewerId}::uuid
       AND (${publishCheck})
-      AND p.is_suspended = false
     GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_image_url, vr.verdict
     HAVING count(r.id) >= ${options.minRaters}
        AND abs(vr.verdict - avg(r.verdict)) >= ${options.minGap}

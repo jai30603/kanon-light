@@ -948,7 +948,7 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
 - **Qualification Criteria**:
   - **Community Raters**: At least `hotTakeMinRaters` (default 20, bounds 5–1000) non-viewer community ratings on the title, strictly excluding suspended profiles (`profiles.is_suspended = false`).
   - **Disagreement Gap**: Absolute gap between viewer verdict $v \in \{1, 2, 3, 4\}$ and community arithmetic mean $\bar{x} \in [1.0, 4.0]$ is $\ge \text{hotTakeMinGap}$ (default 1.5, bounds 1.0–3.0).
-- **Single SQL Query with Limit**:
+- **Single SQL Query & Scale-Benchmark Invariant**:
   - Aggregates community ratings on titles the viewer rated using a single indexed query:
     ```sql
     SELECT t.id, t.slug, t.title, t.type, t.year, t.cover_image_url,
@@ -958,7 +958,6 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
     FROM ratings vr
     JOIN titles t ON t.id = vr.title_id
     JOIN ratings r ON r.title_id = vr.title_id AND r.user_id != $viewer_id
-    JOIN profiles p ON p.id = r.user_id AND p.is_suspended = false
     WHERE vr.user_id = $viewer_id
       AND (t.is_publishable = true)
     GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_image_url, vr.verdict
@@ -967,7 +966,8 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
     ORDER BY gap DESC
     LIMIT $limit;
     ```
-  - Leverages index on `ratings(user_id, title_id)` for the viewer's ratings and index on `ratings(title_id)` for the community ratings join.
+  - **Scale Note**: The query aggregates every community rating on all titles rated by the viewer prior to grouping and filtering. It is not bounded by LIMIT during aggregation and represents a scale-benchmark item.
+  - Leverages index on `ratings(user_id, title_id)` for the viewer's ratings and index on `ratings(title_id)` for joining community ratings. Aligned with title-page aggregates: all stored ratings in `ratings` are included, while deleted accounts are cascaded away on profile deletion.
 - **Zero Disclosure & Strict Privacy Rule**:
   - The UI displays: title cover, title link, viewer's own verdict badge, and a friendly community indicator: `"Community leans {Skip|Decent|Recommended|Masterpiece}"`.
   - **Strictly Prohibited**: Never exposes another user's identity or verdict, never displays exact float averages (e.g. `2.84`), and never exposes community rater counts (e.g. `23 ratings`).

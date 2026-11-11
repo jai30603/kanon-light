@@ -182,7 +182,7 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
     expect(devRes.rows).toHaveLength(1);
   });
 
-  it("strictly excludes ratings from suspended users from rater count and community average", async () => {
+  it("aligns with title aggregates: includes suspended user ratings, excludes deleted users via cascade", async () => {
     const titleId = "10000000-0000-0000-0000-000000000005";
     await pglite.exec(`
       INSERT INTO titles (id, slug, title, type, is_publishable) VALUES
@@ -194,7 +194,7 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
         (gen_random_uuid(), '${userSuspended}', '${titleId}', 4);
     `);
 
-    // Only userA is active; userSuspended is suspended. Active raters = 1 < minRaters (2).
+    // In title aggregates, suspended users are included: userA (4) + userSuspended (4) = 2 raters, avg 4, gap 3.
     const query = buildHotTakesQuery(viewerId, {
       minRaters: 2,
       minGap: 1.5,
@@ -202,7 +202,7 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
     const compiled = pgDialect.sqlToQuery(query);
     const result = await pglite.query(compiled.sql, compiled.params);
 
-    expect(result.rows).toHaveLength(0);
+    expect(result.rows).toHaveLength(1);
   });
 
   it("strictly enforces LIMIT 5 ordered by highest gap descending", async () => {
@@ -259,6 +259,7 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
     );
 
     const planText = planResult.rows.map((r) => r["QUERY PLAN"]).join("\n");
+    console.log("=== HOT_TAKES_EXPLAIN_PLAN ===\n" + planText);
     // Verify query parses and plans cleanly with joins
     expect(planText).toContain("Aggregate");
     expect(planText).toBeDefined();
