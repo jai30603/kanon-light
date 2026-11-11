@@ -470,7 +470,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ## 14. Database Migrations (0000–0024)
 
-- Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0024_avatar_color_default.sql`).
+- Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0031_taste_match_notifications.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
 - **NO AUTO-APPLY / NO SCRIPTS**: AI agents and automated scripts MUST NEVER run migrations directly against the database or execute helper scripts (no `drizzle-kit push`, no `drizzle-kit migrate`, no `apply-migration-*.ts`). Migration files are prepared as static SQL artifacts in `drizzle/` and handed off to the user to review and run in the Supabase SQL Editor.
 - **APPLIED MIGRATIONS ARE NEVER EDITED**: Once applied to any live database, a migration file is immutable. Any fixes, column alterations, or constraint updates strictly go into a new incremented numbered file (e.g. `0023_suspended_by_set_null.sql`).
@@ -1032,6 +1032,34 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
 - **Admin Parity**:
   - `groupEnabled` (default `true`) and `groupMaxMembers` (default `4`, bounds 2–6) in `taste_circle_config`.
   - When disabled, `/taste/group` renders a disabled card and the "Compare a group" link on `/taste` is hidden.
+
+### Match Notifications Architecture (Opt-In & Rate-Limited)
+
+- **Strict Opt-In Model**:
+  - Controlled by user setting `profiles.taste_match_notifications` (boolean, default `false`).
+  - Switch in `/settings` (Taste Circle section): `"Notify me about new Taste Circle matches"` with copy: _"You will get at most one notification a week. It never shows names or percentages."_
+  - Uses server action `updateTasteMatchNotificationsAction` protected with `requireActiveUser`, updating only the caller's own profile.
+  - Dynamically hidden from Settings when `app_settings.taste_circle_config.notificationsEnabled` is `false`.
+- **Generation & Emission Rules**:
+  - Emitted strictly during pair cache recomputation (`triggerMatchNotificationsAfterRecompute`), never on rating submission or browsing.
+  - **New Inserts Only**: Evaluates `(xmax = 0) AS is_insert` on `taste_pair_cache` upsert CTE. Updated existing pair rows (`is_insert = false`) never trigger notifications.
+  - **Match & Shared Thresholds**: Candidate pair must satisfy `shared_count >= minShared` (default 5) and `matchPercent >= minMatchPercent` (default 70%).
+  - **Recipient Invariants**: Counterpart $B$ must have `taste_match_notifications = true`, `is_suspended = false`, `taste_circle_opt_out = false`, and pass live eligibility with viewer $A$ (no blocks either direction; private profiles require accepted follow relationships in the respective direction).
+  - **Self-Notification Prohibition**: Viewer $A$ who triggered the recompute NEVER receives a notification from their own recompute.
+- **Rate-Limiting & Cooldown**:
+  - Rate limited by `profiles.taste_last_notified_at` and `config.notifyCooldownDays` (default 7, admin bounds 1–30).
+  - Recipient $B$ is notified only if `taste_last_notified_at` is null or $\ge \text{notifyCooldownDays}$ in the past.
+  - When notified, $B$'s `taste_last_notified_at` is atomically updated to `now()`.
+  - **Deduplication**: If a recompute run produces multiple qualifying new pairs for recipient $B$, $B$ receives AT MOST ONE notification.
+- **Notification Content & Privacy Invariant**:
+  - Type: `"taste_matches"`.
+  - Display text: `"You have new Taste Circle matches"` with sparkles icon and link to `/taste`.
+  - **Zero Disclosure**: Contains zero actor names, zero usernames, zero match percentages, and zero counts. Actor is `null`.
+- **Best-Effort & Resilience**:
+  - Executed inside a dedicated `try/catch` block following the cache recompute transaction. Notification failures or constraint violations never fail or roll back the cache recomputation.
+- **Admin Parity & Diagnostics**:
+  - Configuration keys: `notificationsEnabled` (boolean, default `true`) and `notifyCooldownDays` (integer, default 7, bounds 1–30).
+  - Admin diagnostics panel displays `usersOptedInToMatchNotificationsCount` aggregate count (active, non-suspended, non-opted-out profiles with `taste_match_notifications = true`).
 
 ---
 
