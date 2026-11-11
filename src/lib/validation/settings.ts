@@ -55,6 +55,7 @@ export const appSettingSchemas = {
     groupMaxMembers: z.number().int().min(2).max(6).default(4),
     notificationsEnabled: z.boolean().default(true),
     notifyCooldownDays: z.number().int().min(1).max(30).default(7),
+    circleEnabled: z.boolean().default(false),
   }),
 } as const;
 
@@ -112,4 +113,5 @@ export const DEFAULT_TASTE_CIRCLE_CONFIG: TasteCircleConfig = {
   groupMaxMembers: 4,
   notificationsEnabled: true,
   notifyCooldownDays: 7,
+  circleEnabled: false,
 };

@@ -9,6 +9,7 @@ import {
   type UnratedTitleItem,
 } from "@/features/taste/queries";
 import { TasteMatchRow } from "@/components/taste/taste-match-row";
+import { TasteCircleView } from "@/components/taste/taste-circle-view";
 import { CopyInviteButton } from "@/components/taste/copy-invite-button";
 import { RatingPicker } from "@/components/taste/rating-picker";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ interface TastePageProps {
     type?: string | string[];
     limit?: string | string[];
     pickerLimit?: string | string[];
+    view?: string | string[];
   }>;
 }
 
@@ -60,17 +62,40 @@ const TYPE_PILLS: Array<{
 function buildTasteFilterUrl(
   typeValue: string,
   currentLimit?: number,
-  currentPickerLimit?: number
+  currentPickerLimit?: number,
+  currentView?: string
 ): string {
   const sp = new URLSearchParams();
   if (typeValue && typeValue !== "all") {
     sp.set("type", typeValue);
+  }
+  if (currentView === "circle") {
+    sp.set("view", "circle");
   }
   if (currentLimit && currentLimit > 30) {
     sp.set("limit", String(currentLimit));
   }
   if (currentPickerLimit && currentPickerLimit > 12) {
     sp.set("pickerLimit", String(currentPickerLimit));
+  }
+  const qs = sp.toString();
+  return qs ? `/taste?${qs}` : "/taste";
+}
+
+function buildTasteViewUrl(
+  viewValue: "list" | "circle",
+  typeValue: string,
+  currentLimit?: number
+): string {
+  const sp = new URLSearchParams();
+  if (typeValue && typeValue !== "all") {
+    sp.set("type", typeValue);
+  }
+  if (viewValue === "circle") {
+    sp.set("view", "circle");
+  }
+  if (currentLimit && currentLimit > 30) {
+    sp.set("limit", String(currentLimit));
   }
   const qs = sp.toString();
   return qs ? `/taste?${qs}` : "/taste";
@@ -114,7 +139,11 @@ export default async function TastePage({ searchParams }: TastePageProps) {
   const rawPickerLimit = Array.isArray(resolvedParams.pickerLimit)
     ? resolvedParams.pickerLimit[0]
     : resolvedParams.pickerLimit;
+  const rawView = Array.isArray(resolvedParams.view)
+    ? resolvedParams.view[0]
+    : resolvedParams.view;
 
+  const isCircleParam = rawView?.toLowerCase() === "circle";
   const activeTypeValue = rawType?.toLowerCase() || "all";
   const matchedPill = TYPE_PILLS.find((p) => p.value === activeTypeValue);
   const selectedMediaType: MediaType | undefined = matchedPill?.mediaType;
@@ -173,12 +202,23 @@ export default async function TastePage({ searchParams }: TastePageProps) {
 
   let hotTakes: HotTakeItem[] = [];
   let groupEnabled = false;
+  let circleConfigEnabled = false;
   if (tasteResult.status === "ok") {
     hotTakes = await getHotTakesForViewer(session.user.id);
     const configRes = await getCachedTasteCircleConfigSetting();
     groupEnabled =
       configRes.value.enabled && configRes.value.groupEnabled !== false;
+    circleConfigEnabled =
+      configRes.value.enabled && configRes.value.circleEnabled === true;
   }
+
+  const canShowCircleSwitch =
+    tasteResult.status === "ok" &&
+    circleConfigEnabled &&
+    tasteResult.matches.length >= 3;
+
+  const activeView: "list" | "circle" =
+    canShowCircleSwitch && isCircleParam ? "circle" : "list";
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -422,29 +462,82 @@ export default async function TastePage({ searchParams }: TastePageProps) {
             </div>
           )}
 
-          {/* Type filter pills */}
-          <nav
-            aria-label="Filter taste matches by media type"
-            className="flex scrollbar-none items-center gap-2 overflow-x-auto pb-1"
-          >
-            {TYPE_PILLS.map((pill) => {
-              const isActive = activeTypeValue === pill.value;
-              return (
+          {/* Filters & View Switch row */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Type filter pills */}
+            <nav
+              aria-label="Filter taste matches by media type"
+              className="flex scrollbar-none items-center gap-2 overflow-x-auto pb-1"
+            >
+              {TYPE_PILLS.map((pill) => {
+                const isActive = activeTypeValue === pill.value;
+                return (
+                  <Link
+                    key={pill.value}
+                    href={buildTasteFilterUrl(
+                      pill.value,
+                      currentLimit,
+                      undefined,
+                      activeView
+                    )}
+                    className={`focus-visible:ring-ring rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 sm:text-sm ${
+                      isActive
+                        ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                        : "bg-surface-2 text-text-secondary hover:text-text hover:bg-surface border-border/40 border"
+                    }`}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    {pill.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* List | Circle switch (sibling links, only when circleEnabled & >= 3 matches) */}
+            {canShowCircleSwitch && (
+              <div
+                role="group"
+                aria-label="View mode switch"
+                data-testid="taste-view-switch"
+                className="bg-surface-2 border-border/50 flex shrink-0 items-center gap-1 rounded-full border p-1"
+              >
                 <Link
-                  key={pill.value}
-                  href={buildTasteFilterUrl(pill.value, currentLimit)}
-                  className={`focus-visible:ring-ring rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 sm:text-sm ${
-                    isActive
+                  href={buildTasteViewUrl(
+                    "list",
+                    activeTypeValue,
+                    currentLimit
+                  )}
+                  data-testid="taste-view-list-link"
+                  aria-label="List view"
+                  className={`focus-visible:ring-ring rounded-full px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 ${
+                    activeView === "list"
                       ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                      : "bg-surface-2 text-text-secondary hover:text-text hover:bg-surface border-border/40 border"
+                      : "text-text-secondary hover:text-text"
                   }`}
-                  aria-current={isActive ? "page" : undefined}
+                  aria-current={activeView === "list" ? "page" : undefined}
                 >
-                  {pill.label}
+                  List
                 </Link>
-              );
-            })}
-          </nav>
+                <Link
+                  href={buildTasteViewUrl(
+                    "circle",
+                    activeTypeValue,
+                    currentLimit
+                  )}
+                  data-testid="taste-view-circle-link"
+                  aria-label="Circle view"
+                  className={`focus-visible:ring-ring rounded-full px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 ${
+                    activeView === "circle"
+                      ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                      : "text-text-secondary hover:text-text"
+                  }`}
+                  aria-current={activeView === "circle" ? "page" : undefined}
+                >
+                  Circle
+                </Link>
+              </div>
+            )}
+          </div>
 
           {/* Rate-more nudge for one-verdict raters */}
           {tasteResult.viewerLowVariety && (
@@ -588,18 +681,28 @@ export default async function TastePage({ searchParams }: TastePageProps) {
             </section>
           )}
 
-          {/* Matches list */}
+          {/* Matches presentation: Circle Diagram or List */}
           {tasteResult.matches.length > 0 && (
-            <div className="space-y-3" role="feed" aria-label="Taste matches">
-              {tasteResult.matches.map((match) => (
-                <TasteMatchRow
-                  key={match.id}
-                  match={match}
-                  currentUserId={session.user.id}
-                  isFollowing={followingSet.has(match.id)}
-                />
-              ))}
-            </div>
+            <>
+              {activeView === "circle" ? (
+                <TasteCircleView matches={tasteResult.matches} />
+              ) : (
+                <div
+                  className="space-y-3"
+                  role="feed"
+                  aria-label="Taste matches"
+                >
+                  {tasteResult.matches.map((match) => (
+                    <TasteMatchRow
+                      key={match.id}
+                      match={match}
+                      currentUserId={session.user.id}
+                      isFollowing={followingSet.has(match.id)}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
           {/* Empty community: fewer than 3 total matches */}
@@ -628,23 +731,24 @@ export default async function TastePage({ searchParams }: TastePageProps) {
             </div>
           )}
 
-          {/* Show more pagination */}
-          {tasteResult.total > tasteResult.matches.length && (
-            <div className="pt-2 text-center">
-              <Button
-                asChild
-                variant="secondary"
-                size="default"
-                className="rounded-full"
-              >
-                <Link
-                  href={buildShowMoreUrl(activeTypeValue, currentLimit + 30)}
+          {/* Show more pagination (list view only) */}
+          {activeView === "list" &&
+            tasteResult.total > tasteResult.matches.length && (
+              <div className="pt-2 text-center">
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="default"
+                  className="rounded-full"
                 >
-                  Show more
-                </Link>
-              </Button>
-            </div>
-          )}
+                  <Link
+                    href={buildShowMoreUrl(activeTypeValue, currentLimit + 30)}
+                  >
+                    Show more
+                  </Link>
+                </Button>
+              </div>
+            )}
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ReviewCard } from "@/components/ui/review-card";
 import { PostCardShell } from "@/components/feed/post-card-shell";
 import { TasteMatchRow } from "@/components/taste/taste-match-row";
+import { TasteCircleView } from "@/components/taste/taste-circle-view";
 import { RatingPicker } from "@/components/taste/rating-picker";
 import { MOCK_REVIEWS } from "@/lib/mock/data";
 
@@ -169,6 +170,43 @@ describe("Nested Links and Buttons Regression Tests (Mock-only)", () => {
 
     // Verify HTML contains title link
     expect(html).toContain('href="/title/frieren-beyond-journeys-end"');
+
+    // Strict structural hierarchy assertion
+    assertNoNestedLinksOrButtons(html);
+  });
+
+  it("renders TasteCircleView with no <a> inside <a> and no <a> inside <button>", () => {
+    const html = renderToStaticMarkup(
+      <TasteCircleView
+        matches={[
+          {
+            id: "user-1",
+            username: "circlefriend1",
+            displayName: "Circle Friend 1",
+            avatarColor: "#2ef2a8",
+            matchPercent: 92,
+            sharedCount: 15,
+            confidence: "solid",
+            lowVariety: false,
+            isTasteTwin: true,
+          },
+          {
+            id: "user-2",
+            username: "circlefriend2",
+            displayName: "Circle Friend 2",
+            avatarColor: "#3b82f6",
+            matchPercent: 84,
+            sharedCount: 12,
+            confidence: "solid",
+            lowVariety: false,
+          },
+        ]}
+      />
+    );
+
+    // Verify HTML contains compare links
+    expect(html).toContain('href="/taste/compare/circlefriend1"');
+    expect(html).toContain('href="/taste/compare/circlefriend2"');
 
     // Strict structural hierarchy assertion
     assertNoNestedLinksOrButtons(html);

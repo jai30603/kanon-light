@@ -492,7 +492,21 @@ export function TasteCircleSetting({
                 Share to Kanongram
               </span>
             </label>
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={config.circleEnabled ?? false}
+                onChange={(e) =>
+                  setConfig({ ...config, circleEnabled: e.target.checked })
+                }
+                className="accent-primary rounded"
+              />
+              <span className="text-text text-xs font-medium">Circle View</span>
+            </label>
           </div>
+          <p className="text-muted text-[11px] leading-relaxed">
+            Circle View: Turn on once you are happy with how matches look.
+          </p>
         </form>
 
         {/* Diagnostics & Match Distribution */}

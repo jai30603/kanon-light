@@ -5,7 +5,6 @@ export interface CircleLayoutMatch {
   matchPercent: number;
   sharedCount?: number;
   rankScore?: number;
-  [key: string]: unknown;
 }
 
 export interface CircleLayoutOptions {
