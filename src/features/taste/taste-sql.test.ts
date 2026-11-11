@@ -57,7 +57,7 @@ describe("Taste Circle Real SQL Smoke Tests (PGlite)", () => {
       );
     `);
 
-    // 2. Execute migration 0030 parts in PGlite:
+    // 2. Execute hand-built mirror tables and triggers for migration 0030 parts in PGlite:
     // Trigger function, trigger on ratings, and taste_pair_cache table with ON DELETE CASCADE and CHECK (user_a < user_b).
     // Note: REVOKE ... FROM anon, authenticated is stripped because those Supabase auth roles do not exist in standard PostgreSQL.
     await pglite.exec(`

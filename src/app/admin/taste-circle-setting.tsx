@@ -23,16 +23,20 @@ import type { TasteValidationResult } from "@/features/taste/validation";
 export function TasteCircleSetting({
   initialConfig,
   initialDiagnostics,
+  initialValidationResult,
 }: {
   initialConfig: TasteCircleConfig;
   initialDiagnostics?: TasteDiagnosticsResult;
+  initialValidationResult?: TasteValidationResult;
 }) {
   const { toast } = useToast();
   const [config, setConfig] = React.useState<TasteCircleConfig>(initialConfig);
   const [isUpdating, setIsUpdating] = React.useState(false);
   const [isValidating, setIsValidating] = React.useState(false);
   const [validationResult, setValidationResult] =
-    React.useState<TasteValidationResult | null>(null);
+    React.useState<TasteValidationResult | null>(
+      initialValidationResult ?? null
+    );
   const [cooldownRemaining, setCooldownRemaining] = React.useState(0);
 
   React.useEffect(() => {

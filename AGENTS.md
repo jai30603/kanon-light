@@ -1089,6 +1089,10 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
   - `circleEnabled: boolean` in `taste_circle_config` (defaults to `false` for unvalidated experimental state; backwards compatible with old stored configs).
   - Admin toggle in `/admin` with helper copy: _"Circle View: Turn on once you are happy with how matches look."_
 
+### Real SQL Testing Harness (PGlite Isolated Mirror)
+
+- **Hand-Built Mirror Tables**: The main taste SQL tests (`taste-sql.test.ts`, `hot-takes-sql.test.ts`, `notifications-sql.test.ts`) run against an in-memory PGlite instance using hand-built mirror tables (reflecting the exact schema columns, triggers, check constraints, and indexes from Drizzle migrations) rather than running real migrations against a live cloud database. This guarantees isolated, sub-second deterministic execution for testing raw SQL dialect expressions without network dependencies or staging database pollution.
+
 ### Scale Benchmark Architecture & Findings (PGlite & Zipf Distribution)
 
 - **Dedicated Benchmark Script (`scripts/bench-taste.ts`)**:

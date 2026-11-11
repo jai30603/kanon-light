@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   updateTasteOptOutAction,
   updateTasteMatchNotificationsAction,
@@ -207,17 +207,25 @@ describe("runTasteValidationAction", () => {
   const mockedGetConfig = vi.mocked(getCachedTasteCircleConfigSetting);
   const mockedDbExecute = vi.mocked(db.execute);
 
+  let simulatedTime = 1_000_000;
+
   const mockAdminSession = {
     user: { id: "admin-1" },
     profile: { id: "admin-1", role: "admin" },
   } as unknown as CurrentUserSession;
 
   beforeEach(() => {
+    simulatedTime += 120_000; // 120s later, beyond the 60s cooldown
+    vi.spyOn(Date, "now").mockImplementation(() => simulatedTime);
     vi.clearAllMocks();
     mockedGetConfig.mockResolvedValue({
       success: true,
       value: DEFAULT_TASTE_CIRCLE_CONFIG,
     });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("fails when caller is not an admin", async () => {
@@ -253,15 +261,110 @@ describe("runTasteValidationAction", () => {
     }
   });
 
-  it("enforces in-memory rate-limiting cooldown when invoked twice", async () => {
+  it("enforces in-memory rate-limiting cooldown when invoked twice within 60s", async () => {
     mockedRequireAdmin.mockResolvedValue({
       ok: true,
       user: mockAdminSession,
     });
 
-    // Immediate second call triggers cooldown
+    mockedDbExecute.mockResolvedValueOnce([{ count: 3 }] as unknown as Awaited<
+      ReturnType<typeof db.execute>
+    >);
+
+    const res1 = await runTasteValidationAction();
+    expect(res1.success).toBe(true);
+
+    // Immediate second call within 60s triggers cooldown
     const res2 = await runTasteValidationAction();
     expect(res2.success).toBe(false);
     expect(res2.error).toContain("Validation was run recently");
+  });
+
+  it("asserts JSON.stringify of not_enough_data state contains zero user IDs, usernames, or per-pair rows", async () => {
+    mockedRequireAdmin.mockResolvedValueOnce({
+      ok: true,
+      user: mockAdminSession,
+    });
+
+    mockedDbExecute.mockResolvedValueOnce([{ count: 12 }] as unknown as Awaited<
+      ReturnType<typeof db.execute>
+    >);
+
+    const res = await runTasteValidationAction();
+    expect(res.success).toBe(true);
+    expect(res.data?.status).toBe("not_enough_data");
+
+    const json = JSON.stringify(res.data);
+    expect(json).not.toContain("user-");
+    expect(json).not.toContain("admin-");
+    expect(json).not.toContain("username");
+    expect(json).not.toContain("userId");
+    expect(json).not.toContain("user_id");
+    expect(json).not.toContain("userAId");
+    expect(json).not.toContain("userBId");
+    expect(json).not.toContain("pairRows");
+    expect(json).not.toContain("ratingsA");
+    expect(json).not.toContain("ratingsB");
+  });
+
+  it("asserts JSON.stringify of ready state contains zero user IDs, usernames, or per-pair rows", async () => {
+    mockedRequireAdmin.mockResolvedValueOnce({
+      ok: true,
+      user: mockAdminSession,
+    });
+
+    // Query 1: users count >= 10
+    mockedDbExecute.mockResolvedValueOnce([{ count: 60 }] as unknown as Awaited<
+      ReturnType<typeof db.execute>
+    >);
+
+    // Query 2: sampled qualifying pairs (200 pairs)
+    const mockPairs = [];
+    for (let i = 0; i < 200; i++) {
+      mockPairs.push({
+        user_a_id: `secret-user-a-${i % 20}`,
+        user_b_id: `secret-user-b-${(i + 1) % 20}`,
+        shared_count: 10,
+      });
+    }
+    mockedDbExecute.mockResolvedValueOnce(
+      mockPairs as unknown as Awaited<ReturnType<typeof db.execute>>
+    );
+
+    // Query 3: ratings for sampled users
+    const mockRatings = [];
+    for (let i = 0; i < 20; i++) {
+      for (let t = 0; t < 10; t++) {
+        mockRatings.push({
+          user_id: `secret-user-a-${i}`,
+          title_id: `secret-title-${t}`,
+          verdict: (t % 4) + 1,
+        });
+        mockRatings.push({
+          user_id: `secret-user-b-${i}`,
+          title_id: `secret-title-${t}`,
+          verdict: (t % 4) + 1,
+        });
+      }
+    }
+    mockedDbExecute.mockResolvedValueOnce(
+      mockRatings as unknown as Awaited<ReturnType<typeof db.execute>>
+    );
+
+    const res = await runTasteValidationAction();
+    expect(res.success).toBe(true);
+    expect(res.data?.status).toBe("ready");
+
+    const json = JSON.stringify(res.data);
+    expect(json).not.toContain("secret-user");
+    expect(json).not.toContain("secret-title");
+    expect(json).not.toContain("username");
+    expect(json).not.toContain("userId");
+    expect(json).not.toContain("user_id");
+    expect(json).not.toContain("userAId");
+    expect(json).not.toContain("userBId");
+    expect(json).not.toContain("ratingsA");
+    expect(json).not.toContain("ratingsB");
+    expect(json).not.toContain("pairRows");
   });
 });
