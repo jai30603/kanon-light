@@ -1061,6 +1061,35 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
   - Configuration keys: `notificationsEnabled` (boolean, default `true`) and `notifyCooldownDays` (integer, default 7, bounds 1–30).
   - Admin diagnostics panel displays `usersOptedInToMatchNotificationsCount` aggregate count (active, non-suspended, non-opted-out profiles with `taste_match_notifications = true`).
 
+### Taste Circle Diagram Architecture (`TasteCircleView` & `layoutCircle`)
+
+- **Pure Layout Engine (`src/features/taste/circle-layout.ts`)**:
+  - `layoutCircle(matches, { size, maxNodes, padding, minDistance })` calculates deterministic 2D node coordinates.
+  - **Viewer at Center**: Positioned at `(size/2, size/2)` with mint accent (`fill-primary`) and "You" wordmark.
+  - **3 Concentric Rings & Monotonic Radii**: Higher match % strictly maps to smaller radii (closer to the center):
+    - Ring 1: $90\%+$
+    - Ring 2: $80\% - 89\%$
+    - Ring 3: $<80\%$
+  - **Stable Angle Hashing**: Base angles are derived from a 32-bit FNV-1a hash of candidate user ID (`hashUserIdToAngle`), keeping each user at the same angle across visits.
+  - **Deterministic Overlap Resolution**: Tests alternating angular offsets ($\pm k \times 1.5^\circ$) to enforce minimum pairwise distance for up to 12 nodes. Priority-based placement preserves the exact $(x, y)$ positions of higher-ranked nodes when lower-ranked matches are added.
+- **View Switching & Gating on `/taste`**:
+  - **URL Parameter (`?view=circle`)**: "List | Circle" toggle as two sibling links using URL parameter `?view=circle` (validated on the server, zero client JS state). Invalid view values fall back to the list.
+  - **Gating**: Switch and Circle View show only when `circleEnabled = true` AND viewer has $\ge 3$ loaded matches. If either condition fails, the switch is omitted and the list view renders.
+  - **Media Type Filter Parity**: Diagram dynamically updates according to the active type pill (`all`, `anime`, `manga`, `manhwa`, `novel`), preserving `?view=circle`.
+- **Responsive Node Limits Enforced by Layout Input**:
+  - Phone viewports: at most 8 nodes (`layoutCircle(matches, { maxNodes: 8 })`).
+  - Desktop viewports: at most 12 nodes (`layoutCircle(matches, { maxNodes: 12 })`).
+  - Enforced directly by layout input calculation, never via CSS `display: none` hiding.
+- **Inline SVG Presentation & Strict Privacy**:
+  - Responsive inline SVG using `viewBox="0 0 500 500"` styled exclusively with dark design tokens (`bg-surface-2`, `text-text`, `border-border`).
+  - Taste Twin nodes highlighted with mint accent ring (`stroke-primary`, `fill-primary/20`) and mint percentage text.
+  - Sibling SVG `<a>` elements linking to `/taste/compare/[username]` with accessible `aria-label`, `<title>`, and focus-visible rings. Zero nested links.
+  - Caption directly below the diagram: _"Closer to the center means a closer match."_
+  - **Zero Leakage**: Never renders verdicts, shared titles, ratings counts, or any field outside the allowed match summary fields.
+- **Admin Configuration & Test Parity**:
+  - `circleEnabled: boolean` in `taste_circle_config` (defaults to `false` for unvalidated experimental state; backwards compatible with old stored configs).
+  - Admin toggle in `/admin` with helper copy: _"Circle View: Turn on once you are happy with how matches look."_
+
 ---
 
 <!-- BEGIN:nextjs-agent-rules -->
