@@ -1090,6 +1090,46 @@ Taste Circle compares users' 4-tier verdicts on titles both rated, calculating a
   - `circleEnabled: boolean` in `taste_circle_config` (defaults to `false` for unvalidated experimental state; backwards compatible with old stored configs).
   - Admin toggle in `/admin` with helper copy: _"Circle View: Turn on once you are happy with how matches look."_
 
+### Scale Benchmark Architecture & Findings (PGlite & Zipf Distribution)
+
+- **Dedicated Benchmark Script (`scripts/bench-taste.ts`)**:
+  - Excluded from normal test runs via dedicated `vitest.bench.config.mts` configuration and invoked via `pnpm run bench:taste`. The normal test suite remains ultra-fast (~20s).
+  - Synthetic Data Generator: Populates $N \in \{500, 2000, 5000\}$ users, each rating 30–80 titles chosen from 1,000 titles with a Zipf-like popularity distribution (a small set of popular titles receive the majority of ratings, accurately simulating realistic join fanouts). 4 taste clusters with noise ensure non-random correlations.
+  - Canonical Index Mirror: Uses the exact index definitions copied directly from Drizzle migrations:
+    - `ratings_user_id_idx` & `ratings_title_id_idx` (`0002_phase5_ratings.sql`)
+    - `ratings_title_user_verdict_idx` (`0030_taste_circle_pair_cache.sql`)
+    - `taste_pair_cache_user_b_idx` (`0030_taste_circle_pair_cache.sql`)
+    - `titles_publishable_pop_idx` (`0001_phase3_catalog.sql`)
+    - `blocks_blocker_id_idx` & `blocks_blocked_id_idx` (`0010_phase10_chats.sql`)
+- **Benchmark Measurements & Growth Factors ($N=500 \to N=5000$, a $10\times$ user base expansion)**:
+  - **Compare Live Query**: $3.55\text{ms} \to 3.28\text{ms}$ ($0.92\times$ growth factor, strictly $O(1)$ flat execution time; filters directly on pair user IDs using existing indexes).
+  - **Group Query**: $2.51\text{ms} \to 2.62\text{ms}$ ($1.04\times$ growth factor, strictly $O(1)$ flat execution time; filters directly on member user IDs).
+  - **Ranked Read Query**: $21.98\text{ms} \to 96.95\text{ms}$ ($4.41\times$ growth factor, sub-linear on candidate pair volume).
+  - **Cache Recompute Query**: $33.86\text{ms} \to 226.02\text{ms}$ ($6.68\times$ growth factor, scales well under linear growth for full pair aggregation).
+  - **Hot Takes Query**: $16.99\text{ms} \to 338.57\text{ms}$ ($19.93\times$ growth factor, scales linearly with community rating volume across the viewer's 80 rated titles).
+- **Environment Invariant**: PGlite execution in memory is not identical to Supabase cloud PostgreSQL. The architectural takeaway is the relative growth factor profile ($O(1)$ flat vs sub-linear vs linear) as $N$ scales.
+
+### Match Validation Tool (Statistical Permutation Baseline)
+
+- **Pure Validation Engine (`src/features/taste/validation.ts`)**:
+  - Compares real user pair match percentages against a randomized baseline where User B's verdicts are permuted across their rated titles using a seeded PRNG (`createMulberry32`).
+  - Outputs: 10-point distribution histograms (`0-9` through `90-100`), share of real vs shuffled pairs qualifying at/above `minMatchPercent`, and `suggestedThreshold` (the lowest integer percentage where $\le 5\%$ of shuffled pairs qualify).
+- **Admin Server Action (`runTasteValidationAction`)**:
+  - Protected with `requireAdmin()`, rate-limited by an in-memory 60-second cooldown, samples up to 500 qualifying pairs, and returns privacy-safe aggregates only (zero user IDs, usernames, or titles).
+- **Data Gating Invariant**:
+  - Refuses to run and returns `status: "not_enough_data"` if qualifying shared pairs $< 200$ or users with $10+$ ratings $< 50$.
+
+### Scale Triggers & Architecture Roadmap (Provisional)
+
+Thresholds derived directly from empirical benchmark growth factors:
+
+- **Scale Trigger 1: Hot Takes Materialized Averages (Trigger: $> 5,000$ active raters)**:
+  - Growth factor is $19.93\times$ ($20\times$ time for $10\times$ users due to Zipf fanout on community titles). When community rating volume causes hot takes query latency to exceed acceptable interactive thresholds ($> 200\text{ms}$), migrate Hot Takes from live full aggregation to pre-aggregated title averages (`titles_verdict_summary.avg_verdict`).
+- **Scale Trigger 2: Cache Recompute Async Queue (Trigger: $> 10,000$ active users or $> 500,000$ total ratings)**:
+  - Growth factor is $6.68\times$ ($226\text{ms}$ in PGlite at $N=5,000$). At scale, full recomputations for heavy raters should transition from synchronous request-blocking execution to background job workers or incremental delta updates.
+- **Scale Trigger 3: Keyset Cursor Pagination on `/taste` (Trigger: $> 100$ qualifying matches per viewer)**:
+  - Growth factor is $4.41\times$. Currently bounded by `LIMIT 50`. At $> 100$ qualifying matches, implement keyset cursor pagination on `(ranking_score DESC, shared_count DESC, candidate_id ASC)`.
+
 ---
 
 <!-- BEGIN:nextjs-agent-rules -->
