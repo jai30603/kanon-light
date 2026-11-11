@@ -26,6 +26,8 @@ describe("Active User Guard & Suspension Rules", () => {
     tasteCircleOptOut: false,
     tasteRatingsChangedAt: new Date(),
     tasteComputedAt: null,
+    tasteMatchNotifications: false,
+    tasteLastNotifiedAt: null,
     feedSeenAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),

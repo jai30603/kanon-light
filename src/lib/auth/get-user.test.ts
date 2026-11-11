@@ -44,6 +44,8 @@ describe("Authentication Security: Fail-Closed Profile Loading (Mock-only)", () 
     tasteCircleOptOut: false,
     tasteRatingsChangedAt: new Date(),
     tasteComputedAt: null,
+    tasteMatchNotifications: false,
+    tasteLastNotifiedAt: null,
     feedSeenAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),

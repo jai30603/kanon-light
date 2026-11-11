@@ -26,6 +26,7 @@ export const notificationTypeEnum = [
   "reply",
   "message",
   "collection_like",
+  "taste_matches",
 ] as const;
 
 export type NotificationType = (typeof notificationTypeEnum)[number];
@@ -91,7 +92,7 @@ export const notifications = pgTable(
       .where(sql`${table.type} = 'collection_like'`),
     check(
       "notifications_type_check",
-      sql`${table.type} IN ('follow_request', 'follow_accepted', 'new_follower', 'review_like', 'post_like', 'comment', 'reply', 'message', 'collection_like')`
+      sql`${table.type} IN ('follow_request', 'follow_accepted', 'new_follower', 'review_like', 'post_like', 'comment', 'reply', 'message', 'collection_like', 'taste_matches')`
     ),
     check(
       "notifications_type_refs_check",
@@ -117,6 +118,8 @@ export const notifications = pgTable(
           AND ${table.postId} IS NULL
           AND ${table.collectionId} IS NULL
         )
+        OR
+        (${table.type} = 'taste_matches')
       `
     ),
   ]

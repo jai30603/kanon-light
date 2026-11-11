@@ -28,6 +28,12 @@ export const profiles = pgTable(
       .notNull()
       .default(false),
     tasteCircleOptOut: boolean("taste_circle_opt_out").notNull().default(false),
+    tasteMatchNotifications: boolean("taste_match_notifications")
+      .notNull()
+      .default(false),
+    tasteLastNotifiedAt: timestamp("taste_last_notified_at", {
+      withTimezone: true,
+    }),
     tasteRatingsChangedAt: timestamp("taste_ratings_changed_at", {
       withTimezone: true,
     })

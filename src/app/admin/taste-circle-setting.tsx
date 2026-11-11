@@ -370,6 +370,24 @@ export function TasteCircleSetting({
                 className="mt-1 text-xs"
               />
             </div>
+            <div>
+              <label className="text-text-secondary text-xs">
+                Notify Cooldown Days (1-30)
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={30}
+                value={config.notifyCooldownDays ?? 7}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    notifyCooldownDays: parseInt(e.target.value, 10) || 1,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
             <div className="flex items-end">
               <Button
                 type="submit"
@@ -393,6 +411,22 @@ export function TasteCircleSetting({
 
           {/* Feature toggles */}
           <div className="border-border/60 flex flex-wrap items-center gap-6 border-t pt-3">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={config.notificationsEnabled ?? true}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    notificationsEnabled: e.target.checked,
+                  })
+                }
+                className="accent-primary rounded"
+              />
+              <span className="text-text text-xs font-medium">
+                Match Notifications
+              </span>
+            </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"

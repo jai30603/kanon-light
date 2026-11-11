@@ -53,6 +53,8 @@ export const appSettingSchemas = {
     hotTakeMinGap: z.number().min(1).max(3).default(1.5),
     groupEnabled: z.boolean().default(true),
     groupMaxMembers: z.number().int().min(2).max(6).default(4),
+    notificationsEnabled: z.boolean().default(true),
+    notifyCooldownDays: z.number().int().min(1).max(30).default(7),
   }),
 } as const;
 
@@ -108,4 +110,6 @@ export const DEFAULT_TASTE_CIRCLE_CONFIG: TasteCircleConfig = {
   hotTakeMinGap: 1.5,
   groupEnabled: true,
   groupMaxMembers: 4,
+  notificationsEnabled: true,
+  notifyCooldownDays: 7,
 };
