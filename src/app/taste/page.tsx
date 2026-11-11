@@ -12,6 +12,8 @@ import { TasteMatchRow } from "@/components/taste/taste-match-row";
 import { CopyInviteButton } from "@/components/taste/copy-invite-button";
 import { RatingPicker } from "@/components/taste/rating-picker";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/ui/avatar";
+import { FollowButton } from "@/components/profile/follow-button";
 import { Sparkles } from "lucide-react";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
@@ -157,6 +159,11 @@ export default async function TastePage({ searchParams }: TastePageProps) {
       // Non-critical; defaults to not following
     }
   }
+
+  const tasteTwin =
+    tasteResult.status === "ok"
+      ? tasteResult.matches.find((m) => m.isTasteTwin)
+      : undefined;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -418,6 +425,84 @@ export default async function TastePage({ searchParams }: TastePageProps) {
               Most of your ratings are the same verdict. Rating a few titles
               differently gives better matches.
             </p>
+          )}
+
+          {/* Highlighted "Your taste twin" card (only when one qualifies) */}
+          {tasteTwin && (
+            <div
+              data-testid="taste-twin-card"
+              className="border-primary/40 bg-surface-2 relative rounded-[var(--radius-card)] border p-5 shadow-xs transition-colors sm:p-6"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                {/* Left: Twin pill + Avatar & User info */}
+                <div className="flex items-center gap-3.5">
+                  <Link
+                    href={`/u/${tasteTwin.username}`}
+                    className="focus-visible:ring-ring shrink-0 rounded-full focus:outline-none focus-visible:ring-2"
+                    aria-label={`View @${tasteTwin.username}'s profile`}
+                  >
+                    <UserAvatar
+                      avatarColor={tasteTwin.avatarColor}
+                      name={tasteTwin.displayName || tasteTwin.username}
+                      username={tasteTwin.username}
+                      size="lg"
+                    />
+                  </Link>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 pb-0.5">
+                      <span className="bg-primary text-primary-foreground inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide uppercase">
+                        Your Taste Twin
+                      </span>
+                    </div>
+                    <Link
+                      href={`/u/${tasteTwin.username}`}
+                      className="text-text hover:text-primary focus-visible:ring-ring block truncate text-base font-bold transition-colors focus:outline-none focus-visible:ring-2"
+                    >
+                      {tasteTwin.displayName || tasteTwin.username}
+                    </Link>
+                    <p className="text-muted text-xs">@{tasteTwin.username}</p>
+                  </div>
+                </div>
+
+                {/* Right: Score lockup + Action buttons (sibling links) */}
+                <div className="flex items-center justify-between gap-4 sm:justify-end">
+                  <div className="text-left sm:text-right">
+                    <div className="flex items-baseline gap-1 sm:justify-end">
+                      <span className="font-display text-primary text-2xl font-bold tabular-nums sm:text-3xl">
+                        {tasteTwin.matchPercent}%
+                      </span>
+                      <span className="text-text-secondary text-xs font-medium">
+                        match
+                      </span>
+                    </div>
+                    <p className="text-muted text-xs tabular-nums">
+                      {tasteTwin.sharedCount} shared titles
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      asChild
+                      variant="primary"
+                      size="sm"
+                      className="rounded-full font-semibold"
+                    >
+                      <Link href={`/taste/compare/${tasteTwin.username}`}>
+                        Compare taste
+                      </Link>
+                    </Button>
+                    <FollowButton
+                      targetUserId={tasteTwin.id}
+                      targetUsername={tasteTwin.username}
+                      isTargetPrivate={false}
+                      initialIsFollowing={followingSet.has(tasteTwin.id)}
+                      initialIsPending={false}
+                      size="sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           )}
 
           {/* Matches list */}

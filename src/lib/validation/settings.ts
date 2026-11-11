@@ -45,6 +45,9 @@ export const appSettingSchemas = {
     baselinePercent: z.number().int().min(0).max(100).default(65),
     summaryEnabled: z.boolean().default(true),
     shareEnabled: z.boolean().default(true),
+    twinEnabled: z.boolean().default(true),
+    twinMinPercent: z.number().int().min(50).max(100).default(85),
+    twinMinShared: z.number().int().min(5).max(200).default(25),
   }),
 } as const;
 
@@ -92,4 +95,7 @@ export const DEFAULT_TASTE_CIRCLE_CONFIG: TasteCircleConfig = {
   baselinePercent: 65,
   summaryEnabled: true,
   shareEnabled: true,
+  twinEnabled: true,
+  twinMinPercent: 85,
+  twinMinShared: 25,
 };

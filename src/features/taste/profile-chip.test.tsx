@@ -69,6 +69,21 @@ describe("Profile Taste Match Chip & Ineligibility Gating", () => {
     );
 
     expect(html).toContain("85% taste match");
+    expect(html).not.toContain("Taste twin");
+    expect(html).toContain('href="/taste/compare/otaku_king"');
+  });
+
+  it("renders 'Taste twin' pill on the match chip when isTasteTwin is true", () => {
+    const html = renderToStaticMarkup(
+      <ProfileClientView
+        {...defaultProps}
+        tasteMatchPercent={88}
+        isTasteTwin={true}
+      />
+    );
+
+    expect(html).toContain("88% taste match");
+    expect(html).toContain("Taste twin");
     expect(html).toContain('href="/taste/compare/otaku_king"');
   });
 

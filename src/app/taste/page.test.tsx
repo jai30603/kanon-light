@@ -315,4 +315,108 @@ describe("/taste Page Rendering (Mock-only)", () => {
     expect(html).not.toContain("baseline");
     expect(html).not.toContain("pair_cache");
   });
+
+  describe("Your Taste Twin highlighted card at top of /taste", () => {
+    it("renders 'Your taste twin' card when a match qualifies (best qualifying match in ranking order)", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [
+          {
+            id: "cand-twin",
+            username: "twinuser",
+            displayName: "Twin User",
+            avatarColor: "text-primary",
+            matchPercent: 92,
+            sharedCount: 30,
+            confidence: "very_solid",
+            lowVariety: false,
+            isTasteTwin: true,
+          },
+          {
+            id: "cand-other",
+            username: "regularuser",
+            displayName: "Regular User",
+            avatarColor: "text-cyan",
+            matchPercent: 75,
+            sharedCount: 15,
+            confidence: "solid",
+            lowVariety: false,
+            isTasteTwin: false,
+          },
+        ],
+        total: 2,
+        ratedCount: 10,
+        goal: 10,
+      });
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      // Card rendered
+      expect(html).toContain("Your Taste Twin");
+      expect(html).toContain("Twin User");
+      expect(html).toContain("@twinuser");
+      expect(html).toContain("92%");
+      expect(html).toContain("30 shared titles");
+      expect(html).toContain('href="/taste/compare/twinuser"');
+      expect(html).toContain("Compare taste");
+    });
+
+    it("does NOT render 'Your taste twin' card when no match qualifies", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [
+          {
+            id: "cand-1",
+            username: "regular1",
+            displayName: "Regular 1",
+            avatarColor: "text-primary",
+            matchPercent: 80,
+            sharedCount: 20,
+            confidence: "solid",
+            lowVariety: false,
+            isTasteTwin: false,
+          },
+        ],
+        total: 1,
+        ratedCount: 10,
+        goal: 10,
+      });
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toContain("Your Taste Twin");
+      expect(html).not.toContain('data-testid="taste-twin-card"');
+    });
+
+    it("contains zero nested links or buttons in the page output when twin card is rendered", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [
+          {
+            id: "cand-twin",
+            username: "twinuser",
+            displayName: "Twin User",
+            avatarColor: "text-primary",
+            matchPercent: 95,
+            sharedCount: 40,
+            confidence: "very_solid",
+            lowVariety: false,
+            isTasteTwin: true,
+          },
+        ],
+        total: 1,
+        ratedCount: 10,
+        goal: 10,
+      });
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>).)*<a\b/i);
+      expect(html).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>).)*<a\b/i);
+      expect(html).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>).)*<button\b/i);
+    });
+  });
 });

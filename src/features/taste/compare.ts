@@ -7,6 +7,7 @@ import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { matchPercent, confidenceBand, type ConfidenceBand } from "./scoring";
 import { generateSharedTasteSummary } from "./summary";
+import { isTasteTwin } from "./twin";
 import type { MediaType } from "@/lib/types";
 
 export interface CompareTitleItem {
@@ -56,6 +57,7 @@ export interface TasteCompareData {
   summary: string | null;
   summaryEnabled: boolean;
   shareEnabled: boolean;
+  isTasteTwin: boolean;
 }
 
 export interface GetTasteCompareOptions {
@@ -331,6 +333,14 @@ export async function getTasteCompareData(
   );
   const calculatedConfidence = confidenceBand(sharedCount, config.minShared);
 
+  const isTwin = isTasteTwin({
+    matchPercent: calculatedMatchPercent,
+    sharedCount,
+    twinEnabled: config.twinEnabled ?? true,
+    twinMinPercent: config.twinMinPercent ?? 85,
+    twinMinShared: config.twinMinShared ?? 25,
+  });
+
   if (options.summaryOnly) {
     return {
       viewer: {
@@ -361,6 +371,7 @@ export async function getTasteCompareData(
       summary: null,
       summaryEnabled: config.summaryEnabled ?? true,
       shareEnabled: config.shareEnabled ?? true,
+      isTasteTwin: isTwin,
     };
   }
 
@@ -492,21 +503,31 @@ export async function getTasteCompareData(
     summary,
     summaryEnabled: config.summaryEnabled ?? true,
     shareEnabled: config.shareEnabled ?? true,
+    isTasteTwin: isTwin,
   };
 }
 
+export interface TasteMatchChipResult {
+  matchPercent: number;
+  isTasteTwin: boolean;
+}
+
 /**
- * Quick evaluation of match percentage for user profile taste chip.
+ * Quick evaluation of match percentage and twin status for user profile taste chip.
  * Returns null if not eligible or if shared count is below minimum.
  */
 export async function getTasteMatchChip(
   viewerId: string,
   targetUsername: string,
   options: { viewerIsAdmin?: boolean } = {}
-): Promise<number | null> {
+): Promise<TasteMatchChipResult | null> {
   const data = await getTasteCompareData(viewerId, targetUsername, {
     viewerIsAdmin: options.viewerIsAdmin,
     summaryOnly: true,
   });
-  return data?.matchPercent ?? null;
+  if (!data || data.matchPercent === null) return null;
+  return {
+    matchPercent: data.matchPercent,
+    isTasteTwin: data.isTasteTwin,
+  };
 }

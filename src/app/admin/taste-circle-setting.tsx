@@ -279,6 +279,42 @@ export function TasteCircleSetting({
                 className="mt-1 text-xs"
               />
             </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Twin Min Match %
+              </label>
+              <Input
+                type="number"
+                min={50}
+                max={100}
+                value={config.twinMinPercent ?? 85}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    twinMinPercent: parseInt(e.target.value, 10) || 50,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-muted block text-xs font-medium">
+                Twin Min Shared
+              </label>
+              <Input
+                type="number"
+                min={5}
+                max={200}
+                value={config.twinMinShared ?? 25}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    twinMinShared: parseInt(e.target.value, 10) || 5,
+                  })
+                }
+                className="mt-1 text-xs"
+              />
+            </div>
             <div className="flex items-end">
               <Button
                 type="submit"
@@ -293,8 +329,26 @@ export function TasteCircleSetting({
             </div>
           </div>
 
+          <p className="text-muted text-[11px] leading-relaxed">
+            Taste Twin thresholds: minimum match % and shared titles required to
+            qualify. Low values (e.g. 5 shared titles) are for testing only.
+          </p>
+
           {/* Feature toggles */}
           <div className="border-border/60 flex flex-wrap items-center gap-6 border-t pt-3">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={config.twinEnabled ?? true}
+                onChange={(e) =>
+                  setConfig({ ...config, twinEnabled: e.target.checked })
+                }
+                className="accent-primary rounded"
+              />
+              <span className="text-text text-xs font-medium">
+                Taste Twin Badge
+              </span>
+            </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"

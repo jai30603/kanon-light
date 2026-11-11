@@ -265,6 +265,7 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
         sharedCount: 10,
         confidence: "solid",
         lowVariety: false,
+        isTasteTwin: false,
         typeBreakdown: {
           anime: { matchPercent: 89, sharedCount: 6 },
           manga: { matchPercent: 92, sharedCount: 4 },

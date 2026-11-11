@@ -136,6 +136,7 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
     summary,
     summaryEnabled,
     shareEnabled,
+    isTasteTwin,
   } = data;
 
   const isBelowMinimum = sharedCount < minShared || matchPercent === null;
@@ -215,6 +216,11 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2">
+                  {isTasteTwin && (
+                    <span className="bg-primary text-primary-foreground inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wide">
+                      Taste twin
+                    </span>
+                  )}
                   {confidence && (
                     <span className="bg-surface border-border/60 text-text-secondary inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium">
                       {formatConfidence(confidence)}

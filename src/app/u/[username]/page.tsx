@@ -149,7 +149,7 @@ export default async function ProfilePage({ params }: PageProps) {
     followingList,
     pendingRequests,
     collections,
-    tasteMatchPercent,
+    tasteMatch,
   ] = await Promise.all([
     isBlockedRestricted
       ? Promise.resolve({ followersCount: 0, followingCount: 0 })
@@ -203,7 +203,8 @@ export default async function ProfilePage({ params }: PageProps) {
         followingList={followingList}
         pendingRequests={pendingRequests}
         collections={collections}
-        tasteMatchPercent={tasteMatchPercent}
+        tasteMatchPercent={tasteMatch?.matchPercent ?? null}
+        isTasteTwin={tasteMatch?.isTasteTwin ?? false}
       />
     </>
   );

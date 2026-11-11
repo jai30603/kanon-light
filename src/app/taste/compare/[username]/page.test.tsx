@@ -106,6 +106,7 @@ describe("/taste/compare/[username] Page Rendering (Mock-only)", () => {
       "You both love psychological and thriller. You differ most on romance.",
     summaryEnabled: true,
     shareEnabled: true,
+    isTasteTwin: false,
   };
 
   beforeEach(() => {
@@ -237,6 +238,22 @@ describe("/taste/compare/[username] Page Rendering (Mock-only)", () => {
       expect(html).toContain(
         "You both love psychological and thriller. You differ most on romance."
       );
+      // Taste twin not present by default
+      expect(html).not.toContain("Taste twin");
+    });
+
+    it("renders 'Taste twin' pill on compare header when isTasteTwin is true", async () => {
+      mockedGetTasteCompareData.mockResolvedValueOnce({
+        ...mockCompareData,
+        isTasteTwin: true,
+      });
+
+      const jsx = await TasteComparePage({
+        params: Promise.resolve({ username: "target_fan" }),
+      });
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).toContain("Taste twin");
     });
 
     it("hides summary when summaryEnabled is false in admin config", async () => {

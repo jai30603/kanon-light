@@ -66,6 +66,7 @@ export interface ProfileClientViewProps {
   pendingRequests: PendingFollowRequest[];
   collections: CollectionSummary[];
   tasteMatchPercent?: number | null;
+  isTasteTwin?: boolean;
 }
 
 export function ProfileClientView({
@@ -84,6 +85,7 @@ export function ProfileClientView({
   pendingRequests,
   collections,
   tasteMatchPercent = null,
+  isTasteTwin = false,
 }: ProfileClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -246,9 +248,14 @@ export function ProfileClientView({
                     {typeof tasteMatchPercent === "number" && (
                       <Link
                         href={`/taste/compare/${profile.username}`}
-                        className="bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 hover:border-primary/50 focus-visible:ring-ring inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+                        className="bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 hover:border-primary/50 focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
                       >
-                        {tasteMatchPercent}% taste match
+                        <span>{tasteMatchPercent}% taste match</span>
+                        {isTasteTwin && (
+                          <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide">
+                            Taste twin
+                          </span>
+                        )}
                       </Link>
                     )}
                   </div>

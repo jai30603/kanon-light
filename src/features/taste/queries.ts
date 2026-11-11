@@ -15,6 +15,7 @@ import {
   type ConfidenceBand,
   type MatchCandidate,
 } from "./scoring";
+import { isTasteTwin } from "./twin";
 import type { MediaType } from "@/lib/types";
 import { logger } from "@/lib/logger";
 
@@ -39,6 +40,7 @@ export interface TasteMatchItem {
   confidence: ConfidenceBand;
   lowVariety: boolean;
   typeBreakdown?: Partial<Record<MediaType, TypeMatchBreakdown>>;
+  isTasteTwin?: boolean;
 }
 
 export type TasteMatchesResult =
@@ -470,6 +472,14 @@ export async function getTasteMatches(
         lowVarietyMap.get(row.candidate_id)
       );
 
+      const isTwin = isTasteTwin({
+        matchPercent: percent,
+        sharedCount: effectiveShared,
+        twinEnabled: config.twinEnabled ?? true,
+        twinMinPercent: config.twinMinPercent ?? 85,
+        twinMinShared: config.twinMinShared ?? 25,
+      });
+
       const matchItem: TasteMatchItem = {
         id: row.candidate_id,
         username: row.username,
@@ -479,6 +489,7 @@ export async function getTasteMatches(
         sharedCount: effectiveShared,
         confidence: conf,
         lowVariety: isCandidateLowVariety,
+        isTasteTwin: isTwin,
         ...(Object.keys(typeBreakdown).length > 0 ? { typeBreakdown } : {}),
       };
 
