@@ -70,7 +70,7 @@ describe("Auth Validation Schemas", () => {
 
   describe("Email and Password validation", () => {
     it("should validate emails correctly", () => {
-      expect(emailSchema.safeParse("fan@kanon.app").success).toBe(true);
+      expect(emailSchema.safeParse("fan@example.com").success).toBe(true);
       expect(emailSchema.safeParse("notanemail").success).toBe(false);
       expect(emailSchema.safeParse("").success).toBe(false);
     });

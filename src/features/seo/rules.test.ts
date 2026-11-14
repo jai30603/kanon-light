@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   isMasterIndexingAllowed,
   getCanonicalUrl,
+  getProductionHost,
   sanitizeSeoDescription,
   isTitleIndexable,
   isCollectionIndexable,
@@ -25,7 +26,7 @@ describe("SEO Foundation Rules & Helpers", () => {
         isMasterIndexingAllowed({
           appSettingEnabled: true,
           nodeEnv: "production",
-          siteUrl: "https://kanonlight.com",
+          siteUrl: "https://example.com",
         })
       ).toBe(true);
     });
@@ -35,7 +36,7 @@ describe("SEO Foundation Rules & Helpers", () => {
         isMasterIndexingAllowed({
           appSettingEnabled: true,
           nodeEnv: "development",
-          siteUrl: "https://kanonlight.com",
+          siteUrl: "https://example.com",
         })
       ).toBe(false);
 
@@ -43,7 +44,7 @@ describe("SEO Foundation Rules & Helpers", () => {
         isMasterIndexingAllowed({
           appSettingEnabled: true,
           nodeEnv: "test",
-          siteUrl: "https://kanonlight.com",
+          siteUrl: "https://example.com",
         })
       ).toBe(false);
     });
@@ -53,7 +54,7 @@ describe("SEO Foundation Rules & Helpers", () => {
         isMasterIndexingAllowed({
           appSettingEnabled: false,
           nodeEnv: "production",
-          siteUrl: "https://kanonlight.com",
+          siteUrl: "https://example.com",
         })
       ).toBe(false);
     });
@@ -77,25 +78,53 @@ describe("SEO Foundation Rules & Helpers", () => {
     });
   });
 
+  describe("getProductionHost", () => {
+    it("returns clean host without protocol for valid production URLs", () => {
+      expect(getProductionHost("https://kanon.moe")).toBe("kanon.moe");
+      expect(
+        getProductionHost("https://sub.domain.example.com/some/path")
+      ).toBe("sub.domain.example.com");
+      expect(getProductionHost("http://custom-prod.org:8080/")).toBe(
+        "custom-prod.org:8080"
+      );
+    });
+
+    it("returns null for localhost, loopbacks, and dev defaults", () => {
+      expect(getProductionHost("http://localhost:3000")).toBeNull();
+      expect(getProductionHost("http://127.0.0.1:3000")).toBeNull();
+      expect(getProductionHost("http://0.0.0.0:8000")).toBeNull();
+      expect(getProductionHost("http://app.localhost")).toBeNull();
+      expect(getProductionHost("http://my-service.local")).toBeNull();
+      expect(getProductionHost("http://cluster.internal")).toBeNull();
+    });
+
+    it("returns null for missing, empty, or invalid URLs", () => {
+      expect(getProductionHost(null)).toBeNull();
+      expect(getProductionHost(undefined)).toBeNull();
+      expect(getProductionHost("")).toBeNull();
+      expect(getProductionHost("not-a-valid-url")).toBeNull();
+    });
+  });
+
   describe("getCanonicalUrl", () => {
-    const siteUrl = "https://kanonlight.com";
+    const siteUrl = "https://example.com";
 
     it("strips query parameters and hashes", () => {
       expect(
         getCanonicalUrl("/title/frieren?review=123&sort=top#comments", siteUrl)
-      ).toBe("https://kanonlight.com/title/frieren");
+      ).toBe("https://example.com/title/frieren");
     });
 
     it("normalizes trailing slashes", () => {
       expect(getCanonicalUrl("/browse/", siteUrl)).toBe(
-        "https://kanonlight.com/browse"
+        "https://example.com/browse"
       );
-      expect(getCanonicalUrl("/", siteUrl)).toBe("https://kanonlight.com/");
+      expect(getCanonicalUrl("/", siteUrl)).toBe("https://example.com/");
     });
 
     it("handles paths missing leading slash", () => {
       expect(getCanonicalUrl("collections/456", siteUrl)).toBe(
-        "https://kanonlight.com/collections/456"
+        "https://example.com/collections/456"
       );
     });
   });
@@ -281,7 +310,7 @@ describe("SEO Foundation Rules & Helpers", () => {
   });
 
   describe("buildSeoMetadata", () => {
-    const siteUrl = "https://kanonlight.com";
+    const siteUrl = "https://example.com";
 
     it("returns noindex when master indexing is disabled", () => {
       const meta = buildSeoMetadata({
@@ -294,9 +323,7 @@ describe("SEO Foundation Rules & Helpers", () => {
       });
 
       expect(meta.robots).toEqual({ index: false, follow: false });
-      expect(meta.alternates?.canonical).toBe(
-        "https://kanonlight.com/title/test"
-      );
+      expect(meta.alternates?.canonical).toBe("https://example.com/title/test");
       expect(meta.openGraph?.images).toEqual([
         {
           url: "/og-image.png",
@@ -322,7 +349,7 @@ describe("SEO Foundation Rules & Helpers", () => {
   });
 
   describe("JSON-LD Generators", () => {
-    const siteUrl = "https://kanonlight.com";
+    const siteUrl = "https://example.com";
 
     it("builds WebSite schema without ratings", () => {
       const schema = getWebSiteJsonLd(siteUrl);
@@ -345,8 +372,8 @@ describe("SEO Foundation Rules & Helpers", () => {
 
     it("builds BreadcrumbList schema with sequential positions", () => {
       const schema = getBreadcrumbListJsonLd([
-        { name: "Home", url: "https://kanonlight.com" },
-        { name: "Browse", url: "https://kanonlight.com/browse" },
+        { name: "Home", url: "https://example.com" },
+        { name: "Browse", url: "https://example.com/browse" },
       ]);
       expect(schema["@type"]).toBe("BreadcrumbList");
       expect(schema.itemListElement).toHaveLength(2);
@@ -359,7 +386,7 @@ describe("SEO Foundation Rules & Helpers", () => {
         username: "testuser",
         displayName: "Test User",
         bio: "Anime fan",
-        profileUrl: "https://kanonlight.com/u/testuser",
+        profileUrl: "https://example.com/u/testuser",
       });
       expect(schema["@type"]).toBe("ProfilePage");
       expect(schema.mainEntity["@type"]).toBe("Person");
@@ -371,7 +398,7 @@ describe("SEO Foundation Rules & Helpers", () => {
       const schema = getCollectionItemListJsonLd({
         name: "Top 10 Classics",
         description: "Great classics",
-        collectionUrl: "https://kanonlight.com/collections/123",
+        collectionUrl: "https://example.com/collections/123",
         itemCount: 10,
       });
       expect(schema["@type"]).toBe("ItemList");

@@ -23,9 +23,13 @@ vi.mock("@/features/taste-card/queries", () => ({
   getTasteCardData: vi.fn(),
 }));
 
-vi.mock("@/features/seo/rules", () => ({
-  getSiteUrl: vi.fn(() => "https://kanonlight.com"),
-}));
+vi.mock("@/features/seo/rules", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/seo/rules")>();
+  return {
+    ...actual,
+    getSiteUrl: vi.fn(() => "https://example.com"),
+  };
+});
 
 describe("Taste Card Server Route (/card)", () => {
   beforeEach(() => {

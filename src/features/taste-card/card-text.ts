@@ -4,6 +4,7 @@
  */
 
 import type { TasteTitleResult } from "./taste-title";
+import { getProductionHost } from "@/features/seo/rules";
 
 export interface CardSectionToggles {
   header: boolean;
@@ -81,11 +82,11 @@ export function generateCardText(
     lines.push(`Taste Circle: ${data.bestMatchPercent}% best match`);
   }
 
-  // 8. Footer
-  const footerText = data.siteUrl
-    ? data.siteUrl.replace(/^https?:\/\//, "")
-    : "Kanon Light";
-  lines.push(footerText);
+  // 8. Footer (production host only if configured; drop line when none or dev default)
+  const productionHost = getProductionHost(data.siteUrl);
+  if (productionHost) {
+    lines.push(productionHost);
+  }
 
   return lines.join("\n\n");
 }

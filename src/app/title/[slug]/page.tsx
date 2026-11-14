@@ -206,13 +206,14 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     verb: "Liked",
   });
 
-  const siteUrl = getSiteUrl() || "https://kanonlight.com";
+  const siteUrl = getSiteUrl();
   const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
-  const isEligibleForStructuredData = result.raw.isPublishable && !hasDeepLink;
+  const isEligibleForStructuredData =
+    Boolean(siteUrl) && result.raw.isPublishable && !hasDeepLink;
 
   return (
     <div className="flex flex-1 flex-col">
-      {isEligibleForStructuredData && (
+      {isEligibleForStructuredData && siteUrl && (
         <JsonLd
           data={getBreadcrumbListJsonLd([
             { name: "Home", url: siteUrl },

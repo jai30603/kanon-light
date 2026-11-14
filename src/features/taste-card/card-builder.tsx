@@ -94,6 +94,88 @@ function SwitchItem({
   );
 }
 
+export interface ExecuteCardShareOptions {
+  text: string;
+  exportNode?: HTMLElement | null;
+  siteUrl?: string | null;
+  toast: (opts: {
+    title: string;
+    description: string;
+    type?: "info" | "success" | "danger";
+  }) => void;
+}
+
+export async function executeCardShare({
+  text,
+  exportNode,
+  siteUrl,
+  toast,
+}: ExecuteCardShareOptions): Promise<void> {
+  try {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function"
+    ) {
+      let sharedWithFile = false;
+
+      if (exportNode) {
+        try {
+          if (typeof document !== "undefined" && document.fonts?.ready) {
+            await document.fonts.ready;
+          }
+          const blob = await toBlob(exportNode, {
+            pixelRatio: 2,
+            cacheBust: true,
+          });
+
+          if (blob) {
+            const file = new File([blob], "kanon-taste-card.png", {
+              type: "image/png",
+            });
+
+            if (navigator.canShare?.({ files: [file] })) {
+              await navigator.share({
+                title: "My Taste Card · Kanon Light",
+                text,
+                files: [file],
+              });
+              sharedWithFile = true;
+            }
+          }
+        } catch (fileErr) {
+          if (fileErr instanceof Error && fileErr.name === "AbortError") {
+            return;
+          }
+        }
+      }
+
+      if (!sharedWithFile) {
+        await navigator.share({
+          title: "My Taste Card · Kanon Light",
+          text,
+          url: siteUrl || undefined,
+        });
+      }
+    } else {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+      toast({
+        title: "Text Copied",
+        description: "Sharing not supported; card text copied to clipboard.",
+        type: "success",
+      });
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") return;
+    toast({
+      title: "Share Failed",
+      description: "Could not share card.",
+      type: "danger",
+    });
+  }
+}
+
 export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
   const { toast } = useToast();
 
@@ -240,63 +322,11 @@ export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
   const handleShare = async () => {
     setIsSharing(true);
     try {
-      const text = buildCardText();
-
-      if (typeof navigator !== "undefined" && navigator.share) {
-        let sharedWithFile = false;
-
-        if (exportRef.current) {
-          try {
-            if (document.fonts?.ready) {
-              await document.fonts.ready;
-            }
-            const blob = await toBlob(exportRef.current, {
-              pixelRatio: 2,
-              cacheBust: true,
-            });
-
-            if (blob) {
-              const file = new File([blob], "kanon-taste-card.png", {
-                type: "image/png",
-              });
-
-              if (navigator.canShare?.({ files: [file] })) {
-                await navigator.share({
-                  title: "My Taste Card · Kanon Light",
-                  text,
-                  files: [file],
-                });
-                sharedWithFile = true;
-              }
-            }
-          } catch (fileErr) {
-            if (fileErr instanceof Error && fileErr.name === "AbortError") {
-              return;
-            }
-          }
-        }
-
-        if (!sharedWithFile) {
-          await navigator.share({
-            title: "My Taste Card · Kanon Light",
-            text,
-            url: siteUrl || undefined,
-          });
-        }
-      } else {
-        await navigator.clipboard.writeText(text);
-        toast({
-          title: "Text Copied",
-          description: "Sharing not supported; card text copied to clipboard.",
-          type: "success",
-        });
-      }
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") return;
-      toast({
-        title: "Share Failed",
-        description: "Could not share card.",
-        type: "danger",
+      await executeCardShare({
+        text: buildCardText(),
+        exportNode: exportRef.current,
+        siteUrl,
+        toast,
       });
     } finally {
       setIsSharing(false);
@@ -323,6 +353,7 @@ export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
           size={size}
           switches={switches}
           selectedPickIds={selectedPickIds}
+          siteUrl={siteUrl}
         />
       </div>
 
@@ -351,6 +382,7 @@ export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
                   size={size}
                   switches={switches}
                   selectedPickIds={selectedPickIds}
+                  siteUrl={siteUrl}
                 />
               </div>
             </div>
@@ -567,7 +599,7 @@ export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
                 <SwitchItem
                   id="switch-credit"
                   label="Watermark & Credit"
-                  description="kanon.app · @username credit line"
+                  description="Wordmark and username credit line"
                   checked={switches.showCredit}
                   onChange={(v) =>
                     setSwitches((s) => ({ ...s, showCredit: v }))

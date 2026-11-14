@@ -172,13 +172,16 @@ export default async function ProfilePage({ params }: PageProps) {
       : Promise.resolve(null),
   ]);
 
-  const siteUrl = getSiteUrl() || "https://kanonlight.com";
+  const siteUrl = getSiteUrl();
   const isEligibleForStructuredData =
-    !profile.isPrivate && !profile.isSuspended && !isBlockedRestricted;
+    Boolean(siteUrl) &&
+    !profile.isPrivate &&
+    !profile.isSuspended &&
+    !isBlockedRestricted;
 
   return (
     <>
-      {isEligibleForStructuredData && (
+      {isEligibleForStructuredData && siteUrl && (
         <JsonLd
           data={getProfilePageJsonLd({
             username: profile.username,

@@ -31,6 +31,36 @@ export function getSiteUrl(): string | null {
 }
 
 /**
+ * Extracts and returns the clean host (no protocol, no trailing slash, host:port if non-standard)
+ * if the given or configured site URL is a valid production URL.
+ * Returns null if the URL is missing, invalid, or points to localhost/dev defaults.
+ */
+export function getProductionHost(siteUrl?: string | null): string | null {
+  const url = (siteUrl ?? getSiteUrl())?.trim();
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    const hostname = parsed.hostname.toLowerCase();
+    if (
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "0.0.0.0" ||
+      hostname.endsWith(".localhost") ||
+      hostname.endsWith(".local") ||
+      hostname.endsWith(".internal")
+    ) {
+      return null;
+    }
+    return parsed.host || hostname;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Evaluates whether master search indexing is permitted:
  * Must satisfy all three:
  * 1. Database master switch seo_indexing_enabled.enabled === true
@@ -73,7 +103,7 @@ export function getCanonicalUrl(
   pathname: string,
   siteUrl?: string | null
 ): string {
-  const base = siteUrl || getSiteUrl() || "https://kanonlight.com";
+  const base = siteUrl || getSiteUrl() || "";
   // Remove query strings and hashes
   const cleanPath = pathname.split("?")[0]?.split("#")[0] || "/";
   const normalizedPath = cleanPath.startsWith("/")
@@ -84,7 +114,7 @@ export function getCanonicalUrl(
     normalizedPath.length > 1
       ? normalizedPath.replace(/\/+$/, "")
       : normalizedPath;
-  return `${base.replace(/\/+$/, "")}${trimmed}`;
+  return base ? `${base.replace(/\/+$/, "")}${trimmed}` : trimmed;
 }
 
 /**

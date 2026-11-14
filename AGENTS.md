@@ -1145,22 +1145,30 @@ Taste Cards allow a signed-in user to design and export a shareable, high-fideli
 - **Zero Server Storage & Zero Tracking**: Generated entirely client-side via `html-to-image` as a PNG or formatted plain text. Nothing is uploaded, stored, or logged on the server.
 - **Strict Privacy Invariant**: The card NEVER displays any other person's name, username, avatar, or identifier. If Taste Circle match % is enabled on the card, it displays ONLY the viewer's highest match percentage as a number (e.g. "82% best match in Taste Circle"), never revealing the counterpart user.
 - **Text Only & Zero External Assets**: The card contains pure typography, SVG icons, and CSS tokens. No external images or cover art are loaded, eliminating CSP conflicts, CORS taint, and broken asset links.
+- **Footer & Production URL Hygiene**: The card footer watermark renders the "KANON LIGHT" wordmark, then @username, and the host only if `getSiteUrl()` returns a configured production URL (no protocol, no dev defaults). If `getSiteUrl()` is missing or points to localhost/dev defaults, no host is displayed on the card and the URL line in plain-text export is dropped completely. Never hard-codes any domain.
 - **Client-Side Export Fidelity**:
   - Awaits `document.fonts.ready` prior to HTML-to-canvas rasterization.
   - Offscreen capture node rendered at fixed pixel dimensions (e.g. 540x540, 540x675, 360x640) with retina `pixelRatio: 2` (or `3` for Story).
   - Explicit fallback font stack (`Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`) prevents unstyled text flash.
   - Free of interactive hover/focus states to avoid rendering artifacts.
+- **Share Button Execution**:
+  - The builder provides a "Share" button (`executeCardShare`) alongside "Download PNG" and "Copy Text".
+  - If `navigator.share` is available, shares the generated PNG file (with fallback to text + URL if file sharing is unsupported).
+  - If `navigator.share` is unavailable, falls back to copying plain text to clipboard with a success toast.
+  - User cancellation (`AbortError`) is silently ignored; other runtime errors surface a danger toast.
 
 ### The Deliberate Theme Exception
 
 - **Fixed High-Contrast Dark Palettes**:
   - The exported image must render with consistent dark aesthetics regardless of whether the user is browsing in dark, light, or system mode. Relying on dynamic CSS tokens would cause cards exported in light mode to invert colors and wash out.
   - Three distinct palettes are defined as typed constants in `src/features/taste-card/themes.ts`: `midnight` (deep pitch charcoal-black), `graphite` (slate-graphite industrial), and `outline` (wireframe minimalist).
+  - Verdict colors inside the card strictly use the fixed hex values defined per theme in `themes.ts` (matching global dark tokens in `tokens.css`: `#C54646`, `#C87A1E`, `#2A8C9E`, `#7B5EC0`) rather than dynamic CSS variables (`var(--verdict-*)`). `VERDICT_CONFIG` is used for labels only.
   - All other application UI continues to strictly adhere to design tokens (`tokens.css`).
 
 ### Taste Archetype Rules (Deterministic Priority Table)
 
 The taste archetype is evaluated in top-to-bottom priority order (first match wins) via pure function `getTasteTitle()` in `src/features/taste-card/taste-title.ts`:
+Story Seeker slugs: drama, psychological, mystery, romance, slice-of-life; if a slug does not exist in the genres table, that slug simply never matches.
 
 | Priority | Archetype                 | Qualification Rule                                                     | Blurb / Sentence                                                            |
 | :------: | :------------------------ | :--------------------------------------------------------------------- | :-------------------------------------------------------------------------- |

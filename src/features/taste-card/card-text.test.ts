@@ -30,7 +30,7 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     ],
     topGenres: ["Psychological", "Drama", "Sci-Fi"],
     bestMatchPercent: 88,
-    siteUrl: "https://kanon.app",
+    siteUrl: "https://mykanon.moe",
   };
 
   const allOnToggles: CardSectionToggles = {
@@ -59,7 +59,9 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     );
     expect(text).toContain("Stats: 42 rated • 8 reviews • Joined Nov 2026");
     expect(text).toContain("Taste Circle: 88% best match");
-    expect(text).toContain("kanon.app");
+    expect(text).toContain("mykanon.moe");
+    expect(text).not.toContain("kanon.app");
+    expect(text).not.toContain("kanonlight.com");
 
     // Plain text verification: zero markdown formatting
     expect(text).not.toContain("**");
@@ -89,10 +91,12 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     );
     expect(text).not.toContain("Stats:");
     expect(text).not.toContain("Taste Circle:");
-    expect(text).toContain("kanon.app");
+    expect(text).toContain("mykanon.moe");
+    expect(text).not.toContain("kanon.app");
+    expect(text).not.toContain("kanonlight.com");
   });
 
-  it("handles empty top picks and null bestMatchPercent cleanly", () => {
+  it("handles empty top picks and null bestMatchPercent cleanly, and drops URL line on dev default or null", () => {
     const dataNoPicks: CardTextData = {
       ...mockData,
       selectedPicks: [],
@@ -104,6 +108,19 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
 
     expect(text).not.toContain("Top Picks:");
     expect(text).not.toContain("Taste Circle:");
-    expect(text).toContain("Kanon Light"); // Fallback branding
+    expect(text).not.toContain("kanon.app");
+    expect(text).not.toContain("kanonlight.com");
+    // URL line is dropped completely
+    expect(text).not.toMatch(/https?:\/\//);
+    expect(text.endsWith("Joined Nov 2026")).toBe(true);
+
+    const devData: CardTextData = {
+      ...mockData,
+      siteUrl: "http://localhost:3000",
+    };
+    const devText = generateCardText(devData, allOnToggles);
+    expect(devText).not.toContain("localhost");
+    expect(devText).not.toContain("3000");
+    expect(devText.endsWith("88% best match")).toBe(true);
   });
 });

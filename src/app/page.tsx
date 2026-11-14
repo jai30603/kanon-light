@@ -51,7 +51,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ExplorePage() {
   const showDevBanner = isDevUnpublishedMode();
-  const siteUrl = getSiteUrl() || "https://kanonlight.com";
+  const siteUrl = getSiteUrl();
 
   const [trending, recentlyAdded, topManhwa] = await Promise.all([
     listTrending(undefined, 10),
@@ -64,8 +64,12 @@ export default async function ExplorePage() {
 
   return (
     <div className="bg-background w-full flex-1">
-      <JsonLd data={getWebSiteJsonLd(siteUrl)} />
-      <JsonLd data={getOrganizationJsonLd(siteUrl)} />
+      {siteUrl && (
+        <>
+          <JsonLd data={getWebSiteJsonLd(siteUrl)} />
+          <JsonLd data={getOrganizationJsonLd(siteUrl)} />
+        </>
+      )}
       <DevBanner
         show={showDevBanner}
         attribution="Data via Jikan / MyAnimeList (development only)"

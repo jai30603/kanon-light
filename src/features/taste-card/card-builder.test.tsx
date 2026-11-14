@@ -1,7 +1,7 @@
 import React from "react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TasteCardBuilder } from "./card-builder";
+import { TasteCardBuilder, executeCardShare } from "./card-builder";
 import { TasteCard } from "./taste-card";
 import { generateCardText } from "./card-text";
 import { getTasteTitle } from "./taste-title";
@@ -45,7 +45,7 @@ const mockTasteData: TasteCardData = {
 describe("Taste Card Builder & Presentation Tests", () => {
   it("renders live preview and customization controls with default switches", () => {
     const html = renderToStaticMarkup(
-      <TasteCardBuilder data={mockTasteData} siteUrl="https://kanonlight.com" />
+      <TasteCardBuilder data={mockTasteData} siteUrl="https://example.com" />
     );
 
     expect(html).toContain("Format &amp; Size");
@@ -147,7 +147,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
         selectedPicks: mockTasteData.candidates.slice(0, 3).map((c) => c.title),
         topGenres: mockTasteData.genreStats.topGenres.map((g) => g.name),
         bestMatchPercent: mockTasteData.bestMatchPercent,
-        siteUrl: "https://kanonlight.com",
+        siteUrl: "https://example.com",
       },
       {
         header: true,
@@ -170,7 +170,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
     );
     expect(text).toContain("Stats: 12 rated • 4 reviews • Joined Jan 2026");
     expect(text).toContain("Taste Circle: 88% best match");
-    expect(text).toContain("kanonlight.com");
+    expect(text).toContain("example.com");
   });
 
   it("omits Taste Circle switch in builder when bestMatchPercent is null", () => {
@@ -182,7 +182,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
     const html = renderToStaticMarkup(
       <TasteCardBuilder
         data={dataWithoutCircle}
-        siteUrl="https://kanonlight.com"
+        siteUrl="https://example.com"
       />
     );
 
@@ -193,10 +193,264 @@ describe("Taste Card Builder & Presentation Tests", () => {
 
   it("includes Taste Circle switch in builder when bestMatchPercent is present", () => {
     const html = renderToStaticMarkup(
-      <TasteCardBuilder data={mockTasteData} siteUrl="https://kanonlight.com" />
+      <TasteCardBuilder data={mockTasteData} siteUrl="https://example.com" />
     );
 
     expect(html).toContain("Taste Circle Match");
     expect(html).toContain("Displays your highest match %");
+  });
+
+  describe("Theme-Independent Verdict Colours (No CSS variables)", () => {
+    it("rendered card contains no 'var(--verdict' across all themes", () => {
+      const themes = ["midnight", "graphite", "outline"] as const;
+      for (const th of themes) {
+        const html = renderToStaticMarkup(
+          <TasteCard
+            data={mockTasteData}
+            theme={th}
+            switches={{
+              showHeader: true,
+              showTasteTitle: true,
+              showTopPicks: true,
+              showGenres: true,
+              showVerdicts: true,
+              showStats: true,
+              showTasteCircle: true,
+              showCredit: true,
+            }}
+          />
+        );
+        expect(html).not.toContain("var(--verdict");
+      }
+    });
+  });
+
+  describe("Domain & Footer Hygiene (No invented domains)", () => {
+    it("card output and text export never contain 'kanon.app' or 'kanonlight.com'", () => {
+      const cardHtml = renderToStaticMarkup(
+        <TasteCard
+          data={mockTasteData}
+          siteUrl="https://custom.media.net"
+          switches={{
+            showHeader: true,
+            showTasteTitle: true,
+            showTopPicks: true,
+            showGenres: true,
+            showVerdicts: true,
+            showStats: true,
+            showTasteCircle: true,
+            showCredit: true,
+          }}
+        />
+      );
+      expect(cardHtml).not.toContain("kanon.app");
+      expect(cardHtml).not.toContain("kanonlight.com");
+
+      const text = generateCardText(
+        {
+          displayName: mockTasteData.profile.displayName,
+          username: mockTasteData.profile.username,
+          memberSinceFormatted: mockTasteData.profile.memberSinceFormatted,
+          totalRatings: mockTasteData.totalRatings,
+          totalReviews: mockTasteData.totalReviews,
+          verdictPercentages: mockTasteData.verdictPercentages,
+          tasteTitle: getTasteTitle({
+            verdictCounts: mockTasteData.verdictCounts,
+            totalRatings: mockTasteData.totalRatings,
+            topGenres: mockTasteData.genreStats.topGenres,
+            distinctGenreCount: mockTasteData.genreStats.distinctGenreCount,
+          }),
+          selectedPicks: ["Steins;Gate"],
+          topGenres: ["Sci-Fi"],
+          bestMatchPercent: mockTasteData.bestMatchPercent,
+          siteUrl: "https://custom.media.net",
+        },
+        {
+          header: true,
+          tasteTitle: true,
+          topPicks: true,
+          genres: true,
+          verdicts: true,
+          stats: true,
+          tasteCircle: true,
+        }
+      );
+      expect(text).not.toContain("kanon.app");
+      expect(text).not.toContain("kanonlight.com");
+    });
+
+    it("host appears in card and text when siteUrl is a production URL", () => {
+      const prodUrl = "https://media.anime-hub.org/card";
+      const cardHtml = renderToStaticMarkup(
+        <TasteCard data={mockTasteData} siteUrl={prodUrl} />
+      );
+      expect(cardHtml).toContain("media.anime-hub.org");
+      expect(cardHtml).toContain("KANON LIGHT");
+      expect(cardHtml).toContain(`@${mockTasteData.profile.username}`);
+
+      const text = generateCardText(
+        {
+          displayName: mockTasteData.profile.displayName,
+          username: mockTasteData.profile.username,
+          memberSinceFormatted: mockTasteData.profile.memberSinceFormatted,
+          totalRatings: mockTasteData.totalRatings,
+          totalReviews: mockTasteData.totalReviews,
+          verdictPercentages: mockTasteData.verdictPercentages,
+          tasteTitle: getTasteTitle({
+            verdictCounts: mockTasteData.verdictCounts,
+            totalRatings: mockTasteData.totalRatings,
+            topGenres: mockTasteData.genreStats.topGenres,
+            distinctGenreCount: mockTasteData.genreStats.distinctGenreCount,
+          }),
+          selectedPicks: ["Steins;Gate"],
+          topGenres: ["Sci-Fi"],
+          bestMatchPercent: mockTasteData.bestMatchPercent,
+          siteUrl: prodUrl,
+        },
+        {
+          header: true,
+          tasteTitle: true,
+          topPicks: true,
+          genres: true,
+          verdicts: true,
+          stats: true,
+          tasteCircle: true,
+        }
+      );
+      expect(text).toContain("media.anime-hub.org");
+    });
+
+    it("nothing appears for the host when siteUrl is a dev default or missing", () => {
+      const devCardHtml = renderToStaticMarkup(
+        <TasteCard data={mockTasteData} siteUrl="http://localhost:3000" />
+      );
+      expect(devCardHtml).not.toContain("localhost");
+      expect(devCardHtml).toContain("KANON LIGHT");
+      expect(devCardHtml).toContain(`@${mockTasteData.profile.username}`);
+
+      const nullCardHtml = renderToStaticMarkup(
+        <TasteCard data={mockTasteData} siteUrl={null} />
+      );
+      expect(nullCardHtml).toContain("KANON LIGHT");
+      expect(nullCardHtml).toContain(`@${mockTasteData.profile.username}`);
+
+      const devText = generateCardText(
+        {
+          displayName: mockTasteData.profile.displayName,
+          username: mockTasteData.profile.username,
+          memberSinceFormatted: mockTasteData.profile.memberSinceFormatted,
+          totalRatings: mockTasteData.totalRatings,
+          totalReviews: mockTasteData.totalReviews,
+          verdictPercentages: mockTasteData.verdictPercentages,
+          tasteTitle: getTasteTitle({
+            verdictCounts: mockTasteData.verdictCounts,
+            totalRatings: mockTasteData.totalRatings,
+            topGenres: mockTasteData.genreStats.topGenres,
+            distinctGenreCount: mockTasteData.genreStats.distinctGenreCount,
+          }),
+          selectedPicks: ["Steins;Gate"],
+          topGenres: ["Sci-Fi"],
+          bestMatchPercent: mockTasteData.bestMatchPercent,
+          siteUrl: "http://localhost:3000",
+        },
+        {
+          header: true,
+          tasteTitle: true,
+          topPicks: true,
+          genres: true,
+          verdicts: true,
+          stats: true,
+          tasteCircle: true,
+        }
+      );
+      expect(devText).not.toContain("localhost");
+      expect(devText).not.toContain("3000");
+    });
+  });
+
+  describe("Share Execution Paths", () => {
+    const originalNavigator = globalThis.navigator;
+
+    afterEach(() => {
+      Object.defineProperty(globalThis, "navigator", {
+        value: originalNavigator,
+        configurable: true,
+        writable: true,
+      });
+    });
+
+    it("falls back to clipboard with a success toast when navigator.share is unavailable", async () => {
+      const mockWriteText = vi.fn().mockResolvedValue(undefined);
+      const mockToast = vi.fn();
+
+      Object.defineProperty(globalThis, "navigator", {
+        value: {
+          clipboard: { writeText: mockWriteText },
+          share: undefined,
+        },
+        configurable: true,
+        writable: true,
+      });
+
+      await executeCardShare({
+        text: "Sample card text",
+        toast: mockToast,
+      });
+
+      expect(mockWriteText).toHaveBeenCalledWith("Sample card text");
+      expect(mockToast).toHaveBeenCalledWith({
+        title: "Text Copied",
+        description: "Sharing not supported; card text copied to clipboard.",
+        type: "success",
+      });
+    });
+
+    it("silently ignores AbortError when the user dismisses the share sheet", async () => {
+      const abortError = new Error("AbortError");
+      abortError.name = "AbortError";
+      const mockShare = vi.fn().mockRejectedValue(abortError);
+      const mockToast = vi.fn();
+
+      Object.defineProperty(globalThis, "navigator", {
+        value: {
+          share: mockShare,
+        },
+        configurable: true,
+        writable: true,
+      });
+
+      await executeCardShare({
+        text: "Sample card text",
+        toast: mockToast,
+      });
+
+      expect(mockShare).toHaveBeenCalled();
+      expect(mockToast).not.toHaveBeenCalled();
+    });
+
+    it("shows a danger toast when navigator.share throws any other error", async () => {
+      const mockShare = vi.fn().mockRejectedValue(new Error("NetworkError"));
+      const mockToast = vi.fn();
+
+      Object.defineProperty(globalThis, "navigator", {
+        value: {
+          share: mockShare,
+        },
+        configurable: true,
+        writable: true,
+      });
+
+      await executeCardShare({
+        text: "Sample card text",
+        toast: mockToast,
+      });
+
+      expect(mockShare).toHaveBeenCalled();
+      expect(mockToast).toHaveBeenCalledWith({
+        title: "Share Failed",
+        description: "Could not share card.",
+        type: "danger",
+      });
+    });
   });
 });

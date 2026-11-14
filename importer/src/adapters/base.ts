@@ -97,7 +97,7 @@ export async function fetchWithRetry<T>(
   const timeoutMs = options?.timeoutMs ?? 15000;
   const limiter = options?.rateLimiter ?? defaultRateLimiter;
 
-  const userAgent = "KanonLight-Importer/1.0 (+https://kanon.app; dev-catalog)";
+  const userAgent = "KanonLight-Importer/1.0 (dev-catalog)";
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     await limiter.acquire();

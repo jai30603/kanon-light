@@ -151,7 +151,9 @@ export const StoryExportCard = React.forwardRef<
 
       {/* Bottom Footer Watermark */}
       <div className="border-border text-muted relative z-10 flex items-center justify-between border-t pt-8">
-        <span className="font-mono text-xl">kanon.app</span>
+        <span className="font-mono text-xl font-bold tracking-wider">
+          KANON LIGHT
+        </span>
         <span className="font-mono text-xl">Discover • Rate • Track</span>
       </div>
     </div>
@@ -303,7 +305,9 @@ export const PostExportCard = React.forwardRef<
 
       {/* Bottom Footer Watermark */}
       <div className="border-border text-muted relative z-10 flex items-center justify-between border-t pt-6">
-        <span className="font-mono text-base">kanon.app</span>
+        <span className="font-mono text-base font-bold tracking-wider">
+          KANON LIGHT
+        </span>
         <span className="font-mono text-base">Anime • Manga • Manhwa</span>
       </div>
     </div>

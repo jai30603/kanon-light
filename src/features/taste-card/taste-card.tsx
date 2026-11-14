@@ -11,6 +11,7 @@ import {
 } from "./themes";
 import { Sparkles } from "lucide-react";
 import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
+import { getProductionHost } from "@/features/seo/rules";
 
 export interface TasteCardSwitches {
   showHeader: boolean;
@@ -29,6 +30,7 @@ export interface TasteCardProps {
   size?: TasteCardSizeKey;
   switches?: TasteCardSwitches;
   selectedPickIds?: string[];
+  siteUrl?: string | null;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -52,6 +54,7 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
       size = "square",
       switches = DEFAULT_SWITCHES,
       selectedPickIds,
+      siteUrl,
       className,
       style,
     },
@@ -59,6 +62,7 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
   ) {
     const themeConfig = TASTE_CARD_THEMES[theme] ?? TASTE_CARD_THEMES.midnight;
     const sizeConfig = TASTE_CARD_SIZES[size] ?? TASTE_CARD_SIZES.square;
+    const productionHost = getProductionHost(siteUrl);
 
     const tasteTitle = React.useMemo(() => {
       return getTasteTitle({
@@ -287,7 +291,7 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
                   <div
                     style={{
                       width: `${vPct.skip}%`,
-                      backgroundColor: VERDICT_CONFIG[1].colorVar,
+                      backgroundColor: themeConfig.verdicts.skip,
                     }}
                   />
                 )}
@@ -295,7 +299,7 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
                   <div
                     style={{
                       width: `${vPct.decent}%`,
-                      backgroundColor: VERDICT_CONFIG[2].colorVar,
+                      backgroundColor: themeConfig.verdicts.decent,
                     }}
                   />
                 )}
@@ -303,7 +307,7 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
                   <div
                     style={{
                       width: `${vPct.recommended}%`,
-                      backgroundColor: VERDICT_CONFIG[3].colorVar,
+                      backgroundColor: themeConfig.verdicts.recommended,
                     }}
                   />
                 )}
@@ -311,7 +315,7 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
                   <div
                     style={{
                       width: `${vPct.masterpiece}%`,
-                      backgroundColor: VERDICT_CONFIG[4].colorVar,
+                      backgroundColor: themeConfig.verdicts.masterpiece,
                     }}
                   />
                 )}
@@ -321,6 +325,14 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
               <div className="grid grid-cols-4 gap-1 pt-0.5 text-center">
                 {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
                   const opt = VERDICT_CONFIG[lvl];
+                  const verdictColor =
+                    lvl === 1
+                      ? themeConfig.verdicts.skip
+                      : lvl === 2
+                        ? themeConfig.verdicts.decent
+                        : lvl === 3
+                          ? themeConfig.verdicts.recommended
+                          : themeConfig.verdicts.masterpiece;
                   const pct =
                     lvl === 1
                       ? vPct.skip
@@ -336,7 +348,7 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
                     >
                       <span
                         className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: opt.colorVar }}
+                        style={{ backgroundColor: verdictColor }}
                       />
                       <span style={{ color: themeConfig.textMuted }}>
                         {opt.shortLabel}
@@ -432,8 +444,16 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
               className="flex items-center justify-between pt-1 font-mono text-[10px]"
               style={{ color: themeConfig.textMuted }}
             >
-              <span>kanon.app</span>
-              <span>@{data.profile.username}</span>
+              <span className="font-bold tracking-wider">KANON LIGHT</span>
+              <div className="flex items-center gap-1.5">
+                <span>@{data.profile.username}</span>
+                {productionHost && (
+                  <>
+                    <span>·</span>
+                    <span>{productionHost}</span>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </div>

@@ -327,14 +327,14 @@ describe("Phase 14: Admin Dashboard & Role System", () => {
   describe("4. Suspension Safeguards", () => {
     beforeEach(() => {
       vi.mocked(getCurrentUser).mockResolvedValue({
-        user: { id: "admin-caller-id", email: "admin@kanonlight.com" },
+        user: { id: "admin-caller-id", email: "admin@example.com" },
       } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
     });
 
     it("prevents an admin from suspending their own account", async () => {
       const adminId = "123e4567-e89b-12d3-a456-426614174099";
       vi.mocked(getCurrentUser).mockResolvedValueOnce({
-        user: { id: adminId, email: "admin@kanonlight.com" },
+        user: { id: adminId, email: "admin@example.com" },
       } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
 
       // Caller is admin

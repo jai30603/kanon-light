@@ -103,9 +103,10 @@ export default async function CollectionPage({
     notFound();
   }
 
-  const siteUrl = getSiteUrl() || "https://kanonlight.com";
+  const siteUrl = getSiteUrl();
   const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
   const isEligibleForStructuredData =
+    Boolean(siteUrl) &&
     collection.isPublic &&
     !collection.directoryUnlisted &&
     !collection.adminHiddenFromDirectory &&
@@ -132,7 +133,7 @@ export default async function CollectionPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-      {isEligibleForStructuredData && (
+      {isEligibleForStructuredData && siteUrl && (
         <>
           <JsonLd
             data={getBreadcrumbListJsonLd([
