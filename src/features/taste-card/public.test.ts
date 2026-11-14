@@ -75,11 +75,11 @@ describe("Public Taste Card - Parameter Parsing (Pure, deterministic)", () => {
       "verdicts",
       "stats",
     ]);
-    expect(defaultRes.switches.showPicks).toBe(true);
+    expect(defaultRes.switches.showTopPicks).toBe(true);
     expect(defaultRes.switches.showGenres).toBe(true);
     expect(defaultRes.switches.showVerdicts).toBe(true);
     expect(defaultRes.switches.showStats).toBe(true);
-    expect(defaultRes.switches.showCircle).toBe(false); // Strictly false
+    expect(defaultRes.switches.showTasteCircle).toBe(false); // Strictly false
 
     // Unknown tokens ignored, duplicate tokens deduped
     const parsed = parsePublicCardParams(
@@ -87,11 +87,11 @@ describe("Public Taste Card - Parameter Parsing (Pure, deterministic)", () => {
       dummyCandidates
     );
     expect(parsed.sections).toEqual(["picks", "stats", "genres"]);
-    expect(parsed.switches.showPicks).toBe(true);
+    expect(parsed.switches.showTopPicks).toBe(true);
     expect(parsed.switches.showStats).toBe(true);
     expect(parsed.switches.showGenres).toBe(true);
     expect(parsed.switches.showVerdicts).toBe(false);
-    expect(parsed.switches.showCircle).toBe(false);
+    expect(parsed.switches.showTasteCircle).toBe(false);
   });
 
   it("filters picks to candidate list, caps at 3, and falls back to first 3 candidates", () => {
@@ -147,7 +147,7 @@ describe("Public Taste Card - Parameter Parsing (Pure, deterministic)", () => {
     expect(res.theme).toBe("graphite");
     expect(res.sections).toEqual(["picks", "genres"]);
     expect(res.selectedPickSlugs).toEqual(["monster"]);
-    expect(res.switches.showCircle).toBe(false);
+    expect(res.switches.showTasteCircle).toBe(false);
   });
 });
 
@@ -473,13 +473,14 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
         selectedPickSlugs: ["show-1"],
         selectedPickIds: ["t1"],
         switches: {
-          showTitle: true,
-          showPicks: true,
+          showHeader: true,
+          showTasteTitle: true,
+          showTopPicks: true,
           showGenres: true,
           showVerdicts: true,
           showStats: true,
           showCredit: true,
-          showCircle: false,
+          showTasteCircle: false,
         },
       },
     };

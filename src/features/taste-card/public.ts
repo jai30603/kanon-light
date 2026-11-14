@@ -32,13 +32,14 @@ export interface PublicCardOptions {
   selectedPickSlugs: string[];
   selectedPickIds: string[];
   switches: {
-    showTitle: boolean;
-    showPicks: boolean;
+    showHeader: boolean;
+    showTasteTitle: boolean;
+    showTopPicks: boolean;
     showGenres: boolean;
     showVerdicts: boolean;
     showStats: boolean;
+    showTasteCircle: boolean;
     showCredit: boolean;
-    showCircle: boolean;
   };
 }
 
@@ -99,13 +100,14 @@ export function parsePublicCardParams(
 
   const sectionSet = new Set(sections);
   const switches = {
-    showTitle: true,
-    showPicks: sectionSet.has("picks"),
+    showHeader: true,
+    showTasteTitle: true,
+    showTopPicks: sectionSet.has("picks"),
     showGenres: sectionSet.has("genres"),
     showVerdicts: sectionSet.has("verdicts"),
     showStats: sectionSet.has("stats"),
+    showTasteCircle: false, // Strictly false on public cards
     showCredit: true,
-    showCircle: false, // Strictly false on public cards
   };
 
   // 3. Picks: validate against user's candidate list
