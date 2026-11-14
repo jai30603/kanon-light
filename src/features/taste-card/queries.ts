@@ -12,9 +12,16 @@ import { logger } from "@/lib/logger";
 
 export interface CandidatePick {
   id: string;
+  slug?: string;
   title: string;
   type: string;
   source: "favorite" | "masterpiece" | "recommended";
+  verdict?: number | null;
+}
+
+export interface GetTasteCardDataOptions {
+  includeBestMatch?: boolean; // default true
+  publicCandidatesOnly?: boolean; // default false
 }
 
 /**
@@ -70,8 +77,10 @@ export interface TasteCardData {
  * - Excludes non-publishable titles following the canonical catalog predicate.
  */
 export async function getTasteCardData(
-  userId: string
+  userId: string,
+  options: GetTasteCardDataOptions = {}
 ): Promise<TasteCardData | null> {
+  const { includeBestMatch = true, publicCandidatesOnly = false } = options;
   try {
     // 1. Fetch user profile
     const [profile] = await db
@@ -226,27 +235,42 @@ export async function getTasteCardData(
       totalRatings > 0 && topGenres[0] ? topGenres[0].count / totalRatings : 0;
 
     // 5. Candidate Top Picks: up to 12 titles
-    // title_favorites first (newest first), then Masterpieces, then Recommended
+    // For public card: NEVER read title_favorites; Masterpieces first, then Recommended.
+    // For own-user card: title_favorites first (with user's verdict if rated), then Masterpieces, then Recommended.
+    const favPromise = publicCandidatesOnly
+      ? Promise.resolve([])
+      : db
+          .select({
+            id: schema.titles.id,
+            slug: schema.titles.slug,
+            title: schema.titles.title,
+            titleEnglish: schema.titles.titleEnglish,
+            type: schema.titles.type,
+            createdAt: schema.titleFavorites.createdAt,
+            verdict: schema.ratings.verdict,
+          })
+          .from(schema.titleFavorites)
+          .innerJoin(
+            schema.titles,
+            eq(schema.titleFavorites.titleId, schema.titles.id)
+          )
+          .leftJoin(
+            schema.ratings,
+            and(
+              eq(schema.ratings.titleId, schema.titleFavorites.titleId),
+              eq(schema.ratings.userId, userId)
+            )
+          )
+          .where(and(eq(schema.titleFavorites.userId, userId), publishCheck))
+          .orderBy(desc(schema.titleFavorites.createdAt))
+          .limit(12);
+
     const [favRows, mpRows, recRows] = await Promise.all([
+      favPromise,
       db
         .select({
           id: schema.titles.id,
-          title: schema.titles.title,
-          titleEnglish: schema.titles.titleEnglish,
-          type: schema.titles.type,
-          createdAt: schema.titleFavorites.createdAt,
-        })
-        .from(schema.titleFavorites)
-        .innerJoin(
-          schema.titles,
-          eq(schema.titleFavorites.titleId, schema.titles.id)
-        )
-        .where(and(eq(schema.titleFavorites.userId, userId), publishCheck))
-        .orderBy(desc(schema.titleFavorites.createdAt))
-        .limit(12),
-      db
-        .select({
-          id: schema.titles.id,
+          slug: schema.titles.slug,
           title: schema.titles.title,
           titleEnglish: schema.titles.titleEnglish,
           type: schema.titles.type,
@@ -266,6 +290,7 @@ export async function getTasteCardData(
       db
         .select({
           id: schema.titles.id,
+          slug: schema.titles.slug,
           title: schema.titles.title,
           titleEnglish: schema.titles.titleEnglish,
           type: schema.titles.type,
@@ -293,9 +318,11 @@ export async function getTasteCardData(
         seenTitleIds.add(f.id);
         candidates.push({
           id: f.id,
+          slug: f.slug,
           title: f.titleEnglish || f.title,
           type: f.type,
           source: "favorite",
+          verdict: f.verdict ?? null,
         });
       }
     }
@@ -306,9 +333,11 @@ export async function getTasteCardData(
         seenTitleIds.add(m.id);
         candidates.push({
           id: m.id,
+          slug: m.slug,
           title: m.titleEnglish || m.title,
           type: m.type,
           source: "masterpiece",
+          verdict: 4,
         });
       }
     }
@@ -319,9 +348,11 @@ export async function getTasteCardData(
         seenTitleIds.add(r.id);
         candidates.push({
           id: r.id,
+          slug: r.slug,
           title: r.titleEnglish || r.title,
           type: r.type,
           source: "recommended",
+          verdict: 3,
         });
       }
     }
@@ -330,56 +361,58 @@ export async function getTasteCardData(
     // Zero recomputations, zero notifications, zero writes to taste_pair_cache
     let bestMatchPercent: number | null = null;
 
-    try {
-      const configRes = await getCachedTasteCircleConfigSetting();
-      const config = configRes.value;
+    if (includeBestMatch) {
+      try {
+        const configRes = await getCachedTasteCircleConfigSetting();
+        const config = configRes.value;
 
-      if (config.enabled && !profile.tasteCircleOptOut) {
-        // Cache must be fresh; if missing or stale, return null
-        const isFresh =
-          Boolean(profile.tasteComputedAt) &&
-          (!profile.tasteRatingsChangedAt ||
-            profile.tasteComputedAt! >= profile.tasteRatingsChangedAt) &&
-          Date.now() - profile.tasteComputedAt!.getTime() <=
-            config.cacheMinutes * 60 * 1000;
+        if (config.enabled && !profile.tasteCircleOptOut) {
+          // Cache must be fresh; if missing or stale, return null
+          const isFresh =
+            Boolean(profile.tasteComputedAt) &&
+            (!profile.tasteRatingsChangedAt ||
+              profile.tasteComputedAt! >= profile.tasteRatingsChangedAt) &&
+            Date.now() - profile.tasteComputedAt!.getTime() <=
+              config.cacheMinutes * 60 * 1000;
 
-        if (isFresh) {
-          const eligibilityCondition = buildTasteEligibilityCondition({
-            viewerId: userId,
-          });
-          const readQuery = buildTasteReadQuery(userId, eligibilityCondition);
+          if (isFresh) {
+            const eligibilityCondition = buildTasteEligibilityCondition({
+              viewerId: userId,
+            });
+            const readQuery = buildTasteReadQuery(userId, eligibilityCondition);
 
-          const rawRows = await db.execute<{
-            shared_count: number;
-            points: number;
-          }>(readQuery);
+            const rawRows = await db.execute<{
+              shared_count: number;
+              points: number;
+            }>(readQuery);
 
-          const rows = Array.isArray(rawRows)
-            ? rawRows
-            : ((rawRows as { rows?: typeof rawRows }).rows ?? []);
+            const rows = Array.isArray(rawRows)
+              ? rawRows
+              : ((rawRows as { rows?: typeof rawRows }).rows ?? []);
 
-          let highestPct: number | null = null;
+            let highestPct: number | null = null;
 
-          for (const row of rows) {
-            const shared = Number(row.shared_count) || 0;
-            const pts = Number(row.points) || 0;
+            for (const row of rows) {
+              const shared = Number(row.shared_count) || 0;
+              const pts = Number(row.points) || 0;
 
-            if (shared >= config.minShared) {
-              const pct = matchPercent(pts, shared, config.minShared);
-              if (pct !== null && pct >= config.minMatchPercent) {
-                if (highestPct === null || pct > highestPct) {
-                  highestPct = pct;
+              if (shared >= config.minShared) {
+                const pct = matchPercent(pts, shared, config.minShared);
+                if (pct !== null && pct >= config.minMatchPercent) {
+                  if (highestPct === null || pct > highestPct) {
+                    highestPct = pct;
+                  }
                 }
               }
             }
-          }
 
-          bestMatchPercent = highestPct;
+            bestMatchPercent = highestPct;
+          }
         }
+      } catch (tasteErr) {
+        logger.warn("getTasteCardData: read-only match query failed", tasteErr);
+        bestMatchPercent = null;
       }
-    } catch (tasteErr) {
-      logger.warn("getTasteCardData: read-only match query failed", tasteErr);
-      bestMatchPercent = null;
     }
 
     const createdDate = new Date(profile.createdAt);
