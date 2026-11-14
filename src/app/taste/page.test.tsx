@@ -7,6 +7,7 @@ import {
   getUnratedTitlesForViewer,
 } from "@/features/taste/queries";
 import { getHotTakesForViewer } from "@/features/taste/hot-takes";
+import { getCachedTasteCardConfigSetting } from "@/features/admin/settings-query";
 
 // MOCK-ONLY STATIC RENDER TESTS FOR /taste PAGE:
 // Verifies all states, filters, empty community, and strict verdict privacy rules.
@@ -54,6 +55,13 @@ vi.mock("@/features/admin/settings-query", () => ({
       groupMaxMembers: 4,
     },
     updatedAt: new Date(),
+  }),
+  getCachedTasteCardConfigSetting: vi.fn().mockResolvedValue({
+    success: true,
+    value: {
+      enabled: true,
+      minRatings: 10,
+    },
   }),
 }));
 
@@ -570,6 +578,44 @@ describe("/taste Page Rendering (Mock-only)", () => {
 
       expect(html).toContain("Compare a group");
       expect(html).toContain('href="/taste/group"');
+    });
+  });
+
+  describe("Taste Card Header Entry Point (Mock-only)", () => {
+    it("renders 'My Taste Card' link on /taste when taste_card_config is enabled", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount: 10,
+        goal: 10,
+      });
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).toContain('data-testid="taste-header-card-link"');
+      expect(html).toContain('href="/card"');
+      expect(html).toContain("My Taste Card");
+    });
+
+    it("hides 'My Taste Card' link on /taste when taste_card_config is disabled", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount: 10,
+        goal: 10,
+      });
+      vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValueOnce({
+        success: true,
+        value: { enabled: false, minRatings: 10 },
+      });
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      expect(html).not.toContain('data-testid="taste-header-card-link"');
     });
   });
 });

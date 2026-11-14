@@ -40,6 +40,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 29. [Verification Commands](#29-verification-commands)
 30. [SEO Architecture & Search Indexing Controls](#30-seo-architecture--search-indexing-controls)
 31. [Taste Circle Matching Engine Architecture](#31-taste-circle-matching-engine-architecture)
+32. [Taste Cards Architecture (/card)](#32-taste-cards-architecture-card)
 
 ---
 
@@ -1132,6 +1133,62 @@ Thresholds derived directly from empirical benchmark growth factors:
   - Growth factor is $6.68\times$ ($226\text{ms}$ in PGlite at $N=5,000$). At scale, full recomputations for heavy raters should transition from synchronous request-blocking execution to background job workers or incremental delta updates.
 - **Scale Trigger 3: Keyset Cursor Pagination on `/taste` (Trigger: $> 100$ qualifying matches per viewer)**:
   - Growth factor is $4.41\times$. Currently bounded by `LIMIT 50`. At $> 100$ qualifying matches, implement keyset cursor pagination on `(ranking_score DESC, shared_count DESC, candidate_id ASC)`.
+
+---
+
+## 32. Taste Cards Architecture (/card)
+
+Taste Cards allow a signed-in user to design and export a shareable, high-fidelity graphic of their own media taste (verdict mix, genre preferences, top picks, rule-based taste archetype, and optional Taste Circle score).
+
+### Architectural Principles & Boundaries
+
+- **Zero Server Storage & Zero Tracking**: Generated entirely client-side via `html-to-image` as a PNG or formatted plain text. Nothing is uploaded, stored, or logged on the server.
+- **Strict Privacy Invariant**: The card NEVER displays any other person's name, username, avatar, or identifier. If Taste Circle match % is enabled on the card, it displays ONLY the viewer's highest match percentage as a number (e.g. "82% best match in Taste Circle"), never revealing the counterpart user.
+- **Text Only & Zero External Assets**: The card contains pure typography, SVG icons, and CSS tokens. No external images or cover art are loaded, eliminating CSP conflicts, CORS taint, and broken asset links.
+- **Client-Side Export Fidelity**:
+  - Awaits `document.fonts.ready` prior to HTML-to-canvas rasterization.
+  - Offscreen capture node rendered at fixed pixel dimensions (e.g. 540x540, 540x675, 360x640) with retina `pixelRatio: 2` (or `3` for Story).
+  - Explicit fallback font stack (`Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`) prevents unstyled text flash.
+  - Free of interactive hover/focus states to avoid rendering artifacts.
+
+### The Deliberate Theme Exception
+
+- **Fixed High-Contrast Dark Palettes**:
+  - The exported image must render with consistent dark aesthetics regardless of whether the user is browsing in dark, light, or system mode. Relying on dynamic CSS tokens would cause cards exported in light mode to invert colors and wash out.
+  - Three distinct palettes are defined as typed constants in `src/features/taste-card/themes.ts`: `midnight` (deep pitch charcoal-black), `graphite` (slate-graphite industrial), and `outline` (wireframe minimalist).
+  - All other application UI continues to strictly adhere to design tokens (`tokens.css`).
+
+### Taste Archetype Rules (Deterministic Priority Table)
+
+The taste archetype is evaluated in top-to-bottom priority order (first match wins) via pure function `getTasteTitle()` in `src/features/taste-card/taste-title.ts`:
+
+| Priority | Archetype                 | Qualification Rule                                                     | Blurb / Sentence                                                            |
+| :------: | :------------------------ | :--------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+|    1     | **Harsh Critic**          | Total ratings $\ge 10$ AND Skip tier $\ge 40\%$                        | "You rarely give top marks; when you love something, it truly earned it."   |
+|    2     | **Masterpiece Collector** | Total ratings $\ge 10$ AND Masterpiece tier $\ge 30\%$                 | "You have an eye for peak experiences and aren't afraid to celebrate them." |
+|    3     | **Optimist**              | Total ratings $\ge 10$ AND (Rec + Masterpiece) $\ge 70\%$              | "You find something to love in almost everything you experience."           |
+|    4     | **Genre Devotee**         | Top genre accounts for $\ge 45\%$ of total ratings                     | "Deeply devoted to {Genre}; you know what you like and stay loyal."         |
+|    5     | **Story Seeker**          | $\ge 50\%$ ratings in narrative genres (Drama, Psychological, Mystery) | "Drawn to rich narratives, complex characters, and emotional depth."        |
+|    6     | **Genre Hopper**          | Distinct genres $\ge 6$ AND top genre share $\le 25\%$                 | "You roam freely across styles and themes without settling in one place."   |
+|    7     | **Fair Judge**            | Middle tiers (Decent + Rec) $\ge 60\%$                                 | "Measured, thoughtful ratings without extreme swings in either direction."  |
+|    8     | **Balanced Fan**          | Fallback for any other valid distribution                              | "A healthy mix across all verdict tiers and multiple genres."               |
+
+### Configuration & Rating Gate (`app_settings.taste_card_config`)
+
+- Config schema: `{ enabled: boolean (default true), minRatings: number (default 10, min 3, max 100) }`.
+- Gating: A user must meet the `minRatings` threshold to access the builder on `/card`. Below this threshold, a progress bar and link to `/browse` are displayed.
+- Kill switch: When `enabled` is false, `/card` renders a friendly unavailable notice matching `/taste`.
+
+### Navigation Entry Points
+
+- **Own Profile (`/u/[username]`)**: "My Taste Card" button rendered in profile header exclusively when `isOwner === true` (`viewer.id === profile.id`). Hidden for all other visitors.
+- **Taste Circle Header (`/taste`)**: "My Taste Card" link rendered in header action row alongside "Compare a group", active whenever `taste_card_config.enabled` is true.
+
+### Roadmap & Future Extensions
+
+- Custom pinned favorites selector (allowing users to pick from any title in their library, not just top-rated).
+- Taste badges integration (rendering unlocked milestone achievements once badge system is live).
+- Additional color themes (e.g. Forest, Rose, Neon).
 
 ---
 

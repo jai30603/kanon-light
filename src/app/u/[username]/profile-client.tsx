@@ -379,6 +379,20 @@ export function ProfileClientView({
                     )}
 
                   {isOwner && (
+                    <Link href="/card">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        data-testid="profile-taste-card-link"
+                      >
+                        <Sparkles className="text-accent-fg h-3.5 w-3.5" />
+                        <span>My Taste Card</span>
+                      </Button>
+                    </Link>
+                  )}
+
+                  {isOwner && (
                     <Link href="/settings">
                       <Button variant="secondary" size="sm" className="gap-1.5">
                         <Settings className="h-3.5 w-3.5" />

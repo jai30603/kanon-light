@@ -21,7 +21,10 @@ import {
   getHotTakesForViewer,
   type HotTakeItem,
 } from "@/features/taste/hot-takes";
-import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
+import {
+  getCachedTasteCircleConfigSetting,
+  getCachedTasteCardConfigSetting,
+} from "@/features/admin/settings-query";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
@@ -212,6 +215,9 @@ export default async function TastePage({ searchParams }: TastePageProps) {
       configRes.value.enabled && configRes.value.circleEnabled === true;
   }
 
+  const tasteCardSettingRes = await getCachedTasteCardConfigSetting();
+  const tasteCardEnabled = tasteCardSettingRes.value.enabled;
+
   const canShowCircleSwitch =
     tasteResult.status === "ok" &&
     circleConfigEnabled &&
@@ -234,16 +240,29 @@ export default async function TastePage({ searchParams }: TastePageProps) {
               Taste Circle
             </h1>
           </div>
-          {groupEnabled && (
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="rounded-full text-xs"
-            >
-              <Link href="/taste/group">Compare a group</Link>
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {tasteCardEnabled && (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="rounded-full text-xs"
+                data-testid="taste-header-card-link"
+              >
+                <Link href="/card">My Taste Card</Link>
+              </Button>
+            )}
+            {groupEnabled && (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="rounded-full text-xs"
+              >
+                <Link href="/taste/group">Compare a group</Link>
+              </Button>
+            )}
+          </div>
         </div>
         <p className="text-text-secondary text-base">
           People whose verdicts agree with yours

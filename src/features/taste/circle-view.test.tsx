@@ -35,6 +35,10 @@ vi.mock("@/features/taste/hot-takes", () => ({
 
 vi.mock("@/features/admin/settings-query", () => ({
   getCachedTasteCircleConfigSetting: vi.fn(),
+  getCachedTasteCardConfigSetting: vi.fn().mockResolvedValue({
+    success: true,
+    value: { enabled: true, minRatings: 10 },
+  }),
 }));
 
 vi.mock("@/db", () => ({
