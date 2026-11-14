@@ -1,0 +1,583 @@
+"use client";
+
+import * as React from "react";
+import { toPng, toBlob } from "html-to-image";
+import type { TasteCardData } from "./queries";
+import { TasteCard, type TasteCardSwitches } from "./taste-card";
+import { getTasteTitle } from "./taste-title";
+import { generateCardText } from "./card-text";
+import {
+  TASTE_CARD_SIZES,
+  type TasteCardThemeKey,
+  type TasteCardSizeKey,
+} from "./themes";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
+import { Card } from "@/components/ui/card";
+import {
+  Download,
+  Copy,
+  Share2,
+  Loader2,
+  Sparkles,
+  Sliders,
+  Check,
+} from "lucide-react";
+import { logger } from "@/lib/logger";
+
+export interface TasteCardBuilderProps {
+  data: TasteCardData;
+  siteUrl: string | null;
+}
+
+interface SwitchItemProps {
+  id: string;
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (val: boolean) => void;
+  disabled?: boolean;
+  badge?: string;
+}
+
+function SwitchItem({
+  id,
+  label,
+  description,
+  checked,
+  onChange,
+  disabled = false,
+  badge,
+}: SwitchItemProps) {
+  return (
+    <div className="flex items-center justify-between py-2">
+      <div className="min-w-0 pr-3">
+        <div className="flex items-center gap-2">
+          <label
+            htmlFor={id}
+            className={`text-text text-sm font-medium select-none ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+          >
+            {label}
+          </label>
+          {badge && (
+            <span className="border-border bg-surface-2 text-muted rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase">
+              {badge}
+            </span>
+          )}
+        </div>
+        {description && (
+          <p className="text-muted text-xs leading-snug">{description}</p>
+        )}
+      </div>
+
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={disabled}
+        onClick={() => !disabled && onChange(!checked)}
+        className={`focus-visible:ring-ring relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 ${
+          checked ? "bg-primary" : "border-border bg-surface-2"
+        } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+      >
+        <span
+          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm transition duration-200 ease-in-out ${
+            checked
+              ? "bg-primary-foreground translate-x-5"
+              : "bg-muted translate-x-0"
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
+export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
+  const { toast } = useToast();
+
+  const [theme, setTheme] = React.useState<TasteCardThemeKey>("midnight");
+  const [size, setSize] = React.useState<TasteCardSizeKey>("square");
+
+  const [switches, setSwitches] = React.useState<TasteCardSwitches>({
+    showHeader: true,
+    showTasteTitle: true,
+    showTopPicks: data.candidates.length > 0,
+    showGenres: data.genreStats.topGenres.length > 0,
+    showVerdicts: true,
+    showStats: true,
+    showTasteCircle: false,
+    showCredit: true,
+  });
+
+  const [selectedPickIds, setSelectedPickIds] = React.useState<string[]>(() =>
+    data.candidates.slice(0, 3).map((c) => c.id)
+  );
+
+  const [isExporting, setIsExporting] = React.useState(false);
+  const [isSharing, setIsSharing] = React.useState(false);
+
+  const exportRef = React.useRef<HTMLDivElement>(null);
+
+  const sizeConfig = TASTE_CARD_SIZES[size] ?? TASTE_CARD_SIZES.square;
+
+  // Responsive scale factor for live preview
+  const previewScale = React.useMemo(() => {
+    if (size === "story") return 0.65;
+    if (size === "portrait") return 0.55;
+    return 0.62;
+  }, [size]);
+
+  const tasteTitle = React.useMemo(() => {
+    return getTasteTitle({
+      verdictCounts: data.verdictCounts,
+      totalRatings: data.totalRatings,
+      topGenres: data.genreStats.topGenres,
+      distinctGenreCount: data.genreStats.distinctGenreCount,
+    });
+  }, [data]);
+
+  const togglePick = (id: string) => {
+    setSelectedPickIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((p) => p !== id);
+      }
+      if (prev.length >= 3) {
+        return [...prev.slice(1), id];
+      }
+      return [...prev, id];
+    });
+  };
+
+  const handleDownloadPng = async () => {
+    setIsExporting(true);
+    try {
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+
+      const node = exportRef.current;
+      if (!node) throw new Error("Card DOM node not found");
+
+      const dataUrl = await toPng(node, {
+        pixelRatio: 2,
+        cacheBust: true,
+      });
+
+      const a = document.createElement("a");
+      a.download = "kanon-taste-card.png";
+      a.href = dataUrl;
+      a.click();
+
+      toast({
+        title: "Card Downloaded",
+        description: "Saved as kanon-taste-card.png",
+        type: "success",
+      });
+    } catch (err) {
+      logger.error("Taste card export error:", err);
+      toast({
+        title: "Export Failed",
+        description: "Could not generate card image. Please try again.",
+        type: "danger",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const buildCardText = () => {
+    const selectedPicks = data.candidates
+      .filter((c) => selectedPickIds.includes(c.id))
+      .slice(0, 3);
+
+    return generateCardText(
+      {
+        displayName: data.profile.displayName || data.profile.username,
+        username: data.profile.username,
+        memberSinceFormatted: data.profile.memberSinceFormatted,
+        totalRatings: data.totalRatings,
+        totalReviews: data.totalReviews,
+        verdictPercentages: data.verdictPercentages,
+        tasteTitle,
+        selectedPicks: selectedPicks.map((p) => p.title),
+        topGenres: data.genreStats.topGenres.slice(0, 3).map((g) => g.name),
+        bestMatchPercent: data.bestMatchPercent,
+        siteUrl,
+      },
+      {
+        header: switches.showHeader,
+        tasteTitle: switches.showTasteTitle,
+        topPicks: switches.showTopPicks,
+        genres: switches.showGenres,
+        verdicts: switches.showVerdicts,
+        stats: switches.showStats,
+        tasteCircle: switches.showTasteCircle,
+      }
+    );
+  };
+
+  const handleCopyText = async () => {
+    try {
+      const text = buildCardText();
+      await navigator.clipboard.writeText(text);
+
+      toast({
+        title: "Text Copied",
+        description: "Taste card text copied to clipboard.",
+        type: "success",
+      });
+    } catch {
+      toast({
+        title: "Copy Failed",
+        description: "Could not copy to clipboard.",
+        type: "danger",
+      });
+    }
+  };
+
+  const handleShare = async () => {
+    setIsSharing(true);
+    try {
+      const text = buildCardText();
+
+      if (typeof navigator !== "undefined" && navigator.share) {
+        let sharedWithFile = false;
+
+        if (exportRef.current) {
+          try {
+            if (document.fonts?.ready) {
+              await document.fonts.ready;
+            }
+            const blob = await toBlob(exportRef.current, {
+              pixelRatio: 2,
+              cacheBust: true,
+            });
+
+            if (blob) {
+              const file = new File([blob], "kanon-taste-card.png", {
+                type: "image/png",
+              });
+
+              if (navigator.canShare?.({ files: [file] })) {
+                await navigator.share({
+                  title: "My Taste Card · Kanon Light",
+                  text,
+                  files: [file],
+                });
+                sharedWithFile = true;
+              }
+            }
+          } catch (fileErr) {
+            if (fileErr instanceof Error && fileErr.name === "AbortError") {
+              return;
+            }
+          }
+        }
+
+        if (!sharedWithFile) {
+          await navigator.share({
+            title: "My Taste Card · Kanon Light",
+            text,
+            url: siteUrl || undefined,
+          });
+        }
+      } else {
+        await navigator.clipboard.writeText(text);
+        toast({
+          title: "Text Copied",
+          description: "Sharing not supported; card text copied to clipboard.",
+          type: "success",
+        });
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      toast({
+        title: "Share Failed",
+        description: "Could not share card.",
+        type: "danger",
+      });
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-8">
+      {/* Off-screen fixed element for retina html-to-image capture */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          left: "-9999px",
+          top: "-9999px",
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+      >
+        <TasteCard
+          ref={exportRef}
+          data={data}
+          theme={theme}
+          size={size}
+          switches={switches}
+          selectedPickIds={selectedPickIds}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        {/* Left Column: Live Preview */}
+        <div className="flex flex-col items-center justify-center lg:col-span-6 xl:col-span-7">
+          <div className="border-border bg-surface-2/60 relative flex w-full flex-col items-center justify-center overflow-hidden rounded-[var(--radius-card)] border p-4 shadow-sm sm:p-6">
+            <div
+              className="relative flex items-center justify-center"
+              style={{
+                width: `${sizeConfig.width * previewScale}px`,
+                height: `${sizeConfig.height * previewScale}px`,
+              }}
+            >
+              <div
+                style={{
+                  transform: `scale(${previewScale})`,
+                  transformOrigin: "top left",
+                  width: `${sizeConfig.width}px`,
+                  height: `${sizeConfig.height}px`,
+                }}
+              >
+                <TasteCard
+                  data={data}
+                  theme={theme}
+                  size={size}
+                  switches={switches}
+                  selectedPickIds={selectedPickIds}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Quick Actions Under Preview */}
+          <div className="mt-5 flex w-full flex-wrap items-center justify-center gap-3">
+            <Button
+              type="button"
+              variant="default"
+              disabled={isExporting}
+              onClick={handleDownloadPng}
+              className="gap-2 rounded-full px-5"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Generating PNG...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4" />
+                  <span>Download PNG</span>
+                </>
+              )}
+            </Button>
+
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleCopyText}
+              className="gap-2 rounded-full px-5"
+            >
+              <Copy className="h-4 w-4" />
+              <span>Copy Text</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSharing}
+              onClick={handleShare}
+              className="gap-2 rounded-full px-5"
+            >
+              {isSharing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Share2 className="h-4 w-4" />
+              )}
+              <span>Share</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Right Column: Customization Controls */}
+        <div className="space-y-6 lg:col-span-6 xl:col-span-5">
+          <Card className="border-border bg-surface space-y-6 rounded-[var(--radius-card)] border p-5 shadow-xs sm:p-6">
+            {/* Format & Dimensions */}
+            <div className="space-y-2">
+              <label className="text-text font-heading flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
+                <Sliders className="text-accent-fg h-3.5 w-3.5" />
+                Format & Size
+              </label>
+              <SegmentedControl<TasteCardSizeKey>
+                options={[
+                  { value: "square", label: "Square (1:1)" },
+                  { value: "portrait", label: "Portrait (4:5)" },
+                  { value: "story", label: "Story (9:16)" },
+                ]}
+                value={size}
+                onChange={setSize}
+                className="w-full"
+              />
+            </div>
+
+            {/* Color Theme */}
+            <div className="space-y-2">
+              <label className="text-text font-heading flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
+                <Sparkles className="text-accent-fg h-3.5 w-3.5" />
+                Theme
+              </label>
+              <SegmentedControl<TasteCardThemeKey>
+                options={[
+                  { value: "midnight", label: "Midnight" },
+                  { value: "graphite", label: "Graphite" },
+                  { value: "outline", label: "Outline" },
+                ]}
+                value={theme}
+                onChange={setTheme}
+                className="w-full"
+              />
+            </div>
+
+            {/* Section Toggles */}
+            <div className="border-border/60 border-t pt-4">
+              <h4 className="text-muted font-heading mb-2 text-xs font-bold tracking-wider uppercase">
+                Card Sections
+              </h4>
+              <div className="divide-border/40 divide-y">
+                <SwitchItem
+                  id="switch-header"
+                  label="Profile Header"
+                  description="Avatar, display name, and @username"
+                  checked={switches.showHeader}
+                  onChange={(v) =>
+                    setSwitches((s) => ({ ...s, showHeader: v }))
+                  }
+                />
+
+                <SwitchItem
+                  id="switch-taste-title"
+                  label="Taste Title & Blurb"
+                  description="Rule-based archetype derived from your verdicts"
+                  checked={switches.showTasteTitle}
+                  onChange={(v) =>
+                    setSwitches((s) => ({ ...s, showTasteTitle: v }))
+                  }
+                />
+
+                <SwitchItem
+                  id="switch-top-picks"
+                  label="Top Picks"
+                  description="Up to 3 titles from favorites & masterpieces"
+                  checked={switches.showTopPicks}
+                  onChange={(v) =>
+                    setSwitches((s) => ({ ...s, showTopPicks: v }))
+                  }
+                  disabled={data.candidates.length === 0}
+                />
+
+                {switches.showTopPicks && data.candidates.length > 0 && (
+                  <div className="bg-surface-2/60 my-2 space-y-2 rounded-xl p-3">
+                    <span className="text-muted block text-xs font-medium">
+                      Select up to 3 titles ({selectedPickIds.length}/3 chosen):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {data.candidates.map((c) => {
+                        const isChosen = selectedPickIds.includes(c.id);
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => togglePick(c.id)}
+                            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
+                              isChosen
+                                ? "bg-primary text-primary-foreground font-semibold"
+                                : "bg-surface border-border text-muted hover:text-text border"
+                            }`}
+                          >
+                            {isChosen && <Check className="h-3 w-3" />}
+                            <span className="max-w-[150px] truncate">
+                              {c.title}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <SwitchItem
+                  id="switch-genres"
+                  label="Favourite Genres"
+                  description="Top 3 genres from your recommended & peak titles"
+                  checked={switches.showGenres}
+                  onChange={(v) =>
+                    setSwitches((s) => ({ ...s, showGenres: v }))
+                  }
+                  disabled={data.genreStats.topGenres.length === 0}
+                />
+
+                <SwitchItem
+                  id="switch-verdicts"
+                  label="Verdict Mix"
+                  description="Percentage breakdown across the 4 verdict tiers"
+                  checked={switches.showVerdicts}
+                  onChange={(v) =>
+                    setSwitches((s) => ({ ...s, showVerdicts: v }))
+                  }
+                />
+
+                <SwitchItem
+                  id="switch-stats"
+                  label="Stats Row"
+                  description="Titles rated, reviews written, and joined date"
+                  checked={switches.showStats}
+                  onChange={(v) => setSwitches((s) => ({ ...s, showStats: v }))}
+                />
+
+                {/* Taste Circle (ONLY present if bestMatchPercent !== null) */}
+                {data.bestMatchPercent !== null && (
+                  <SwitchItem
+                    id="switch-taste-circle"
+                    label="Taste Circle Match"
+                    description="Displays your highest match % (never reveals counterpart identity)"
+                    checked={switches.showTasteCircle}
+                    onChange={(v) =>
+                      setSwitches((s) => ({ ...s, showTasteCircle: v }))
+                    }
+                  />
+                )}
+
+                {/* Badges (coming soon, disabled) */}
+                <SwitchItem
+                  id="switch-badges"
+                  label="Badges"
+                  description="Achievement badges on your card"
+                  checked={false}
+                  onChange={() => {}}
+                  disabled={true}
+                  badge="Coming Soon"
+                />
+
+                <SwitchItem
+                  id="switch-credit"
+                  label="Watermark & Credit"
+                  description="kanon.app · @username credit line"
+                  checked={switches.showCredit}
+                  onChange={(v) =>
+                    setSwitches((s) => ({ ...s, showCredit: v }))
+                  }
+                />
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
