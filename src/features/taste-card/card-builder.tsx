@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toPng, toBlob } from "html-to-image";
-import type { TasteCardData } from "./queries";
+import type { TasteCardData, CandidatePick } from "./queries";
 import { TasteCard, type TasteCardSwitches } from "./taste-card";
 import { getTasteTitle } from "./taste-title";
 import { generateCardText } from "./card-text";
@@ -23,12 +23,51 @@ import {
   Sparkles,
   Sliders,
   Check,
+  Link2,
 } from "lucide-react";
 import { logger } from "@/lib/logger";
 
 export interface TasteCardBuilderProps {
   data: TasteCardData;
   siteUrl: string | null;
+  publicPageEnabled?: boolean;
+  isAccountPublic?: boolean;
+  searchIndexingOptOut?: boolean;
+}
+
+export interface BuildPublicCardUrlOptions {
+  origin: string;
+  username: string;
+  theme: TasteCardThemeKey;
+  switches: TasteCardSwitches;
+  candidates: CandidatePick[];
+  selectedPickIds: string[];
+}
+
+export function buildPublicCardUrl({
+  origin,
+  username,
+  theme,
+  switches,
+  candidates,
+  selectedPickIds,
+}: BuildPublicCardUrlOptions): string {
+  const activeSections: string[] = [];
+  if (switches.showTopPicks) activeSections.push("picks");
+  if (switches.showGenres) activeSections.push("genres");
+  if (switches.showVerdicts) activeSections.push("verdicts");
+  if (switches.showStats) activeSections.push("stats");
+
+  const eligiblePickSlugs = candidates
+    .filter((c) => selectedPickIds.includes(c.id))
+    .filter(
+      (c) => typeof c.verdict === "number" && c.verdict >= 3 && Boolean(c.slug)
+    )
+    .slice(0, 3)
+    .map((c) => c.slug);
+
+  const cleanOrigin = origin.replace(/\/+$/, "");
+  return `${cleanOrigin}/u/${username}/card?theme=${theme}&sections=${activeSections.join(",")}&picks=${eligiblePickSlugs.join(",")}`;
 }
 
 interface SwitchItemProps {
@@ -176,8 +215,27 @@ export async function executeCardShare({
   }
 }
 
-export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
+export function TasteCardBuilder({
+  data,
+  siteUrl,
+  publicPageEnabled = false,
+  isAccountPublic = true,
+  searchIndexingOptOut = false,
+}: TasteCardBuilderProps) {
   const { toast } = useToast();
+
+  const isPublicEligible =
+    publicPageEnabled && isAccountPublic && !searchIndexingOptOut;
+
+  let publicIneligibleReason: string | null = null;
+  if (!publicPageEnabled) {
+    publicIneligibleReason = "Public card pages are currently disabled.";
+  } else if (!isAccountPublic) {
+    publicIneligibleReason = "Private accounts have no public card link.";
+  } else if (searchIndexingOptOut) {
+    publicIneligibleReason =
+      "Accounts opted out of search indexing have no public card link.";
+  }
 
   const [theme, setTheme] = React.useState<TasteCardThemeKey>("midnight");
   const [size, setSize] = React.useState<TasteCardSizeKey>("square");
@@ -319,6 +377,53 @@ export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
     }
   };
 
+  // Selected picks mapped to candidate objects
+  const selectedPicks = React.useMemo(() => {
+    return data.candidates.filter((c) => selectedPickIds.includes(c.id));
+  }, [data.candidates, selectedPickIds]);
+
+  // Check if any chosen pick is not public-eligible (verdict < 3 or null/undefined rating)
+  const hasIneligiblePick = React.useMemo(() => {
+    return (
+      switches.showTopPicks &&
+      selectedPicks.some((c) => typeof c.verdict !== "number" || c.verdict < 3)
+    );
+  }, [switches.showTopPicks, selectedPicks]);
+
+  const handleCopyPublicLink = async () => {
+    try {
+      const origin =
+        typeof window !== "undefined" && window.location?.origin
+          ? window.location.origin
+          : (siteUrl || "").replace(/\/+$/, "");
+
+      const publicUrl = buildPublicCardUrl({
+        origin,
+        username: data.profile.username,
+        theme,
+        switches,
+        candidates: data.candidates,
+        selectedPickIds,
+      });
+
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(publicUrl);
+      }
+
+      toast({
+        title: "Public Link Copied",
+        description: "Public taste card URL copied to clipboard.",
+        type: "success",
+      });
+    } catch {
+      toast({
+        title: "Copy Failed",
+        description: "Could not copy link to clipboard.",
+        type: "danger",
+      });
+    }
+  };
+
   const handleShare = async () => {
     setIsSharing(true);
     try {
@@ -389,51 +494,86 @@ export function TasteCardBuilder({ data, siteUrl }: TasteCardBuilderProps) {
           </div>
 
           {/* Quick Actions Under Preview */}
-          <div className="mt-5 flex w-full flex-wrap items-center justify-center gap-3">
-            <Button
-              type="button"
-              variant="default"
-              disabled={isExporting}
-              onClick={handleDownloadPng}
-              className="gap-2 rounded-full px-5"
-            >
-              {isExporting ? (
-                <>
+          <div className="mt-5 flex w-full flex-col items-center gap-2">
+            <div className="flex w-full flex-wrap items-center justify-center gap-3">
+              <Button
+                type="button"
+                variant="default"
+                disabled={isExporting}
+                onClick={handleDownloadPng}
+                className="gap-2 rounded-full px-5"
+              >
+                {isExporting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Generating PNG...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-4 w-4" />
+                    <span>Download PNG</span>
+                  </>
+                )}
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleCopyText}
+                className="gap-2 rounded-full px-5"
+              >
+                <Copy className="h-4 w-4" />
+                <span>Copy Text</span>
+              </Button>
+
+              {isPublicEligible && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCopyPublicLink}
+                  className="gap-2 rounded-full px-5"
+                >
+                  <Link2 className="h-4 w-4" />
+                  <span>Copy Public Link</span>
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSharing}
+                onClick={handleShare}
+                className="gap-2 rounded-full px-5"
+              >
+                {isSharing ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Generating PNG...</span>
-                </>
-              ) : (
-                <>
-                  <Download className="h-4 w-4" />
-                  <span>Download PNG</span>
-                </>
-              )}
-            </Button>
+                ) : (
+                  <Share2 className="h-4 w-4" />
+                )}
+                <span>Share</span>
+              </Button>
+            </div>
 
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleCopyText}
-              className="gap-2 rounded-full px-5"
-            >
-              <Copy className="h-4 w-4" />
-              <span>Copy Text</span>
-            </Button>
+            {/* Ineligible reason if no public link */}
+            {!isPublicEligible && publicIneligibleReason && (
+              <p
+                data-testid="public-link-ineligible-reason"
+                className="text-muted text-center text-xs"
+              >
+                {publicIneligibleReason}
+              </p>
+            )}
 
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSharing}
-              onClick={handleShare}
-              className="gap-2 rounded-full px-5"
-            >
-              {isSharing ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Share2 className="h-4 w-4" />
-              )}
-              <span>Share</span>
-            </Button>
+            {/* Warning if any chosen pick is not public eligible */}
+            {isPublicEligible && hasIneligiblePick && (
+              <p
+                data-testid="public-link-picks-warning"
+                className="text-muted text-center text-xs"
+              >
+                Favourites you haven&apos;t rated Recommended or Masterpiece
+                aren&apos;t shown on the public card.
+              </p>
+            )}
           </div>
         </div>
 

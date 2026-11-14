@@ -609,7 +609,7 @@ describe("/taste Page Rendering (Mock-only)", () => {
       });
       vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValueOnce({
         success: true,
-        value: { enabled: false, minRatings: 10 },
+        value: { enabled: false, minRatings: 10, publicPageEnabled: false },
       });
 
       const jsx = await TastePage({});

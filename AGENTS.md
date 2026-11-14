@@ -1183,9 +1183,40 @@ Story Seeker slugs: drama, mystery, romance, suspense, slice-of-life; if a slug 
 
 ### Configuration & Rating Gate (`app_settings.taste_card_config`)
 
-- Config schema: `{ enabled: boolean (default true), minRatings: number (default 10, min 3, max 100) }`.
+- Config schema: `{ enabled: boolean (default true), minRatings: number (default 10, min 3, max 100), publicPageEnabled: boolean (default false) }`.
 - Gating: A user must meet the `minRatings` threshold to access the builder on `/card`. Below this threshold, a progress bar and link to `/browse` are displayed.
 - Kill switch: When `enabled` is false, `/card` renders a friendly unavailable notice matching `/taste`.
+- Public switch: `publicPageEnabled` defaults to `false`. When false, public card pages (`/u/[username]/card`) and OpenGraph card generation are disabled, returning identical 404 responses.
+
+### Public Taste Card Architecture (`/u/[username]/card`)
+
+- **Anonymous-Visible Data Only**: Uses strictly the public profile subset visible to anonymous visitors (display name, avatar color, member since, publishable total ratings, total reviews, verdict mix percentages, top genres). Never exposes follower-only data or internal state.
+- **Title Favorites Isolation**: The public card NEVER reads or queries the `title_favorites` table (since favorites may be gated by `share_likes_with_followers`). Public candidate picks are derived strictly from the user's published ratings: Masterpiece titles first, then Recommended, ordered by newest rating date descending, up to 12 candidates, de-duplicated.
+- **Stateless URL Parameters**: Query params configure the public card:
+  - `theme`: Whitelisted to `midnight` (default), `graphite`, or `outline`.
+  - `sections`: Whitelisted set of `picks`, `genres`, `verdicts`, `stats` (defaults to all).
+  - `picks`: Comma-separated slugs strictly filtered against the user's public candidate list (max 3 picks). If unprovided, defaults to the first 3 public candidates.
+  - Any invalid, malformed, or unrecognized param is safely ignored without throwing or reflection.
+- **Anti-Enumeration / No Existence Oracle**:
+  - Emits an identical 404 / null response for: non-existent profile, suspended user, private profile (`is_private = true`), opted-out profile (`search_indexing_opt_out = true`), disabled feature (`publicPageEnabled = false`), or insufficient ratings (`totalRatings < minRatings`).
+  - Zero existence oracle: attackers cannot differentiate whether a private/suspended user exists versus whether a username is unregistered.
+- **SEO & Indexing Restrictions**:
+  - Robots header set strictly to `robots: { index: false, follow: false }`.
+  - No JSON-LD or structured data scripts injected on public card routes.
+  - Excluded from `sitemap.xml`. `robots.txt` remains unchanged.
+- **OpenGraph & Social Preview (`/u/[username]/card/opengraph-image`)**:
+  - Built dynamically via Next.js `ImageResponse` (standard `next/og`, no external libraries).
+  - Sized at standard 1200x630, runs on `runtime = "nodejs"` with ISR caching `revalidate = 3600`.
+  - Fixed OG layout rendered in `midnight` theme with inline styles, `display: flex`, and standard system font stack. Hex colors sourced directly from `themes.ts`.
+  - For ineligible or hidden profiles, returns a generic fallback Kanon Light branding card rather than exposing profile state.
+- **Owner Builder Integration (`/card`)**:
+  - Action buttons include "Copy Public Link", visible only when `publicPageEnabled`, account is public, and search indexing opt-out is false.
+  - If ineligible, displays an informative one-line reason (disabled feature, private account, or search indexing opt-out).
+  - Builds `${origin}/u/${username}/card?theme=${theme}&sections=${activeSections.join(',')}&picks=${eligiblePickSlugs.join(',')}`.
+  - If any candidate chosen by the owner is not public-eligible (verdict < 3 or unrated favorite), displays a one-line notice: `"Favourites you haven't rated Recommended or Masterpiece aren't shown on the public card."`
+- **Pre-Launch Operational Notes**:
+  - `NEXT_PUBLIC_SITE_URL` must be set to the canonical production URL (e.g. `https://kanon.app`) in the deployment environment. If unset, exports cleanly omit domains and public links fall back to client origin.
+  - Importer User-Agent (`importer/src/adapters/base.ts`) requires a valid contact email/URL before running ingestion jobs against live third-party APIs.
 
 ### Navigation Entry Points
 

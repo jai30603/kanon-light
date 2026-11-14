@@ -176,7 +176,13 @@ export default async function TasteCardPage() {
       </header>
 
       <main data-testid="taste-card-unlocked">
-        <TasteCardBuilder data={data} siteUrl={siteUrl} />
+        <TasteCardBuilder
+          data={data}
+          siteUrl={siteUrl}
+          publicPageEnabled={config.publicPageEnabled}
+          isAccountPublic={!session.profile.isPrivate}
+          searchIndexingOptOut={session.profile.searchIndexingOptOut ?? false}
+        />
       </main>
     </div>
   );

@@ -1,7 +1,11 @@
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TasteCardBuilder, executeCardShare } from "./card-builder";
+import {
+  TasteCardBuilder,
+  executeCardShare,
+  buildPublicCardUrl,
+} from "./card-builder";
 import { TasteCard } from "./taste-card";
 import { generateCardText } from "./card-text";
 import { getTasteTitle } from "./taste-title";
@@ -29,15 +33,38 @@ const mockTasteData: TasteCardData = {
     topGenreShare: 0.5,
   },
   candidates: [
-    { id: "t1", title: "Steins;Gate", type: "anime", source: "favorite" },
-    { id: "t2", title: "Monster", type: "manga", source: "masterpiece" },
+    {
+      id: "t1",
+      title: "Steins;Gate",
+      type: "anime",
+      source: "favorite",
+      slug: "steins-gate",
+      verdict: 2,
+    },
+    {
+      id: "t2",
+      title: "Monster",
+      type: "manga",
+      source: "masterpiece",
+      slug: "monster",
+      verdict: 4,
+    },
     {
       id: "t3",
       title: "Cyberpunk: Edgerunners",
       type: "anime",
       source: "recommended",
+      slug: "cyberpunk",
+      verdict: 3,
     },
-    { id: "t4", title: "Akira", type: "anime", source: "masterpiece" },
+    {
+      id: "t4",
+      title: "Akira",
+      type: "anime",
+      source: "masterpiece",
+      slug: "akira",
+      verdict: 4,
+    },
   ],
   bestMatchPercent: 88,
 };
@@ -451,6 +478,136 @@ describe("Taste Card Builder & Presentation Tests", () => {
         description: "Could not share card.",
         type: "danger",
       });
+    });
+  });
+
+  describe("Taste Card Public Link Integration", () => {
+    it("renders 'Copy Public Link' button when publicPageEnabled, isAccountPublic, and !searchIndexingOptOut", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={mockTasteData}
+          siteUrl="https://kanon.example.com"
+          publicPageEnabled={true}
+          isAccountPublic={true}
+          searchIndexingOptOut={false}
+        />
+      );
+
+      expect(html).toContain("Copy Public Link");
+      expect(html).not.toContain("Public card pages are currently disabled.");
+    });
+
+    it("hides 'Copy Public Link' and shows disabled notice when publicPageEnabled is false", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={mockTasteData}
+          siteUrl="https://kanon.example.com"
+          publicPageEnabled={false}
+          isAccountPublic={true}
+          searchIndexingOptOut={false}
+        />
+      );
+
+      expect(html).not.toContain("Copy Public Link");
+      expect(html).toContain("Public card pages are currently disabled.");
+    });
+
+    it("hides 'Copy Public Link' and shows private account notice when isAccountPublic is false", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={mockTasteData}
+          siteUrl="https://kanon.example.com"
+          publicPageEnabled={true}
+          isAccountPublic={false}
+          searchIndexingOptOut={false}
+        />
+      );
+
+      expect(html).not.toContain("Copy Public Link");
+      expect(html).toContain("Private accounts have no public card link.");
+    });
+
+    it("hides 'Copy Public Link' and shows search indexing opt out notice when searchIndexingOptOut is true", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={mockTasteData}
+          siteUrl="https://kanon.example.com"
+          publicPageEnabled={true}
+          isAccountPublic={true}
+          searchIndexingOptOut={true}
+        />
+      );
+
+      expect(html).not.toContain("Copy Public Link");
+      expect(html).toContain(
+        "Accounts opted out of search indexing have no public card link."
+      );
+    });
+
+    it("renders warning note when any selected pick has verdict < 3", () => {
+      // In mockTasteData, t1 has verdict: 2 and is selected in default picks
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={mockTasteData}
+          siteUrl="https://kanon.example.com"
+          publicPageEnabled={true}
+          isAccountPublic={true}
+          searchIndexingOptOut={false}
+        />
+      );
+
+      expect(html).toContain(
+        "Favourites you haven&#x27;t rated Recommended or Masterpiece aren&#x27;t shown on the public card."
+      );
+    });
+
+    it("buildPublicCardUrl builds correct stateless URL filtering ineligible picks", () => {
+      const url = buildPublicCardUrl({
+        origin: "https://kanon.example.com",
+        username: "alice",
+        theme: "graphite",
+        switches: {
+          showHeader: true,
+          showTasteTitle: true,
+          showTopPicks: true,
+          showGenres: true,
+          showVerdicts: true,
+          showStats: true,
+          showTasteCircle: false,
+          showCredit: true,
+        },
+        candidates: mockTasteData.candidates,
+        selectedPickIds: ["t1", "t2", "t3"],
+      });
+
+      // t1 has verdict 2 -> excluded. t2 has verdict 4 (monster), t3 has verdict 3 (cyberpunk) -> included
+      expect(url).toBe(
+        "https://kanon.example.com/u/alice/card?theme=graphite&sections=picks,genres,verdicts,stats&picks=monster,cyberpunk"
+      );
+    });
+
+    it("buildPublicCardUrl respects disabled sections", () => {
+      const url = buildPublicCardUrl({
+        origin: "https://kanon.example.com",
+        username: "alice",
+        theme: "outline",
+        switches: {
+          showHeader: true,
+          showTasteTitle: true,
+          showTopPicks: false,
+          showGenres: true,
+          showVerdicts: false,
+          showStats: true,
+          showTasteCircle: false,
+          showCredit: true,
+        },
+        candidates: mockTasteData.candidates,
+        selectedPickIds: ["t2", "t3"],
+      });
+
+      expect(url).toBe(
+        "https://kanon.example.com/u/alice/card?theme=outline&sections=genres,stats&picks=monster,cyberpunk"
+      );
     });
   });
 });

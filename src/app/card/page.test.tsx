@@ -47,11 +47,17 @@ describe("Taste Card Server Route (/card)", () => {
   it("renders disabled state when master switch is off", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({
       user: { id: "user-123" },
+      profile: {
+        id: "user-123",
+        username: "testuser",
+        isPrivate: false,
+        searchIndexingOptOut: false,
+      },
     } as unknown as never);
 
     vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
       success: true,
-      value: { enabled: false, minRatings: 10 },
+      value: { enabled: false, minRatings: 10, publicPageEnabled: false },
     });
 
     const page = await TasteCardPage();
@@ -64,11 +70,17 @@ describe("Taste Card Server Route (/card)", () => {
   it("renders locked state when user's total ratings are below minRatings", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({
       user: { id: "user-123" },
+      profile: {
+        id: "user-123",
+        username: "testuser",
+        isPrivate: false,
+        searchIndexingOptOut: false,
+      },
     } as unknown as never);
 
     vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
       success: true,
-      value: { enabled: true, minRatings: 10 },
+      value: { enabled: true, minRatings: 10, publicPageEnabled: false },
     });
 
     vi.mocked(getTasteCardData).mockResolvedValue({
@@ -105,11 +117,17 @@ describe("Taste Card Server Route (/card)", () => {
   it("renders builder when user meets rating threshold", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({
       user: { id: "user-123" },
+      profile: {
+        id: "user-123",
+        username: "testuser",
+        isPrivate: false,
+        searchIndexingOptOut: false,
+      },
     } as unknown as never);
 
     vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
       success: true,
-      value: { enabled: true, minRatings: 10 },
+      value: { enabled: true, minRatings: 10, publicPageEnabled: false },
     });
 
     vi.mocked(getTasteCardData).mockResolvedValue({

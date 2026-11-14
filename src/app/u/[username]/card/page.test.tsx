@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import PublicTasteCardPage, { generateMetadata } from "./page";
 import * as opengraphModule from "./opengraph-image";
 import * as publicFeature from "@/features/taste-card/public";
 import * as authGetUser from "@/lib/auth/get-user";
+import type { User } from "@supabase/supabase-js";
+import type { Profile } from "@/db/schema";
 
 const notFoundMock = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -120,9 +121,8 @@ describe("Public Taste Card Page (/u/[username]/card)", () => {
       mockPublicData
     );
     vi.mocked(authGetUser.getCurrentUser).mockResolvedValue({
-      user: { id: "viewer-123" } as any,
-      profile: { id: "viewer-123", username: "viewer" } as any,
-      session: {} as any,
+      user: { id: "viewer-123" } as unknown as User,
+      profile: { id: "viewer-123", username: "viewer" } as unknown as Profile,
     });
 
     const jsx = await PublicTasteCardPage({
@@ -159,8 +159,8 @@ describe("Public Taste Card Metadata & OpenGraph", () => {
     vi.mocked(publicFeature.getPublicTasteCard).mockResolvedValue({
       data: {
         profile: { username: "shinji" },
-      } as any,
-      options: {} as any,
+      } as unknown as publicFeature.PublicTasteCardResult["data"],
+      options: {} as unknown as publicFeature.PublicTasteCardResult["options"],
     });
 
     const meta = await generateMetadata({
@@ -170,9 +170,8 @@ describe("Public Taste Card Metadata & OpenGraph", () => {
 
     expect(meta.title).toBe("@shinji's Taste Card on Kanon Light");
     expect(meta.robots).toEqual({ index: false, follow: false });
-    expect(meta.openGraph?.images?.[0]?.url).toBe(
-      "/u/shinji/card/opengraph-image"
-    );
+    const ogImages = meta.openGraph?.images as Array<{ url: string | URL }>;
+    expect(ogImages?.[0]?.url).toBe("/u/shinji/card/opengraph-image");
   });
 
   it("generates generic metadata with robots index:false when ineligible (no existence oracle)", async () => {
@@ -185,9 +184,8 @@ describe("Public Taste Card Metadata & OpenGraph", () => {
 
     expect(meta.title).toBe("Taste Card — Kanon Light");
     expect(meta.robots).toEqual({ index: false, follow: false });
-    expect(meta.openGraph?.images?.[0]?.url).toBe(
-      "/u/unknown_user/card/opengraph-image"
-    );
+    const ogImages = meta.openGraph?.images as Array<{ url: string | URL }>;
+    expect(ogImages?.[0]?.url).toBe("/u/unknown_user/card/opengraph-image");
   });
 
   it("verifies opengraph-image module exports, dimensions, and fallbacks", async () => {
