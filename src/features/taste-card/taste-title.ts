@@ -31,9 +31,9 @@ export interface TasteTitleResult {
 
 export const STORY_GENRE_SLUGS = new Set([
   "drama",
-  "psychological",
   "mystery",
   "romance",
+  "suspense",
   "slice-of-life",
 ]);
 

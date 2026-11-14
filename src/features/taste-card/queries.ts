@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, notInArray } from "drizzle-orm";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { buildTasteEligibilityCondition } from "@/features/taste/eligibility";
@@ -16,6 +16,13 @@ export interface CandidatePick {
   type: string;
   source: "favorite" | "masterpiece" | "recommended";
 }
+
+/**
+ * Administrative or metadata tags excluded from taste card genre stats
+ * (top-3 genres, distinct-genre count, and top-genre share).
+ * "award-winning" is a MAL ingestion tag rather than an organic taste genre.
+ */
+export const EXCLUDED_GENRE_SLUGS = ["award-winning"] as const;
 
 export interface TasteCardGenreStat {
   name: string;
@@ -164,7 +171,13 @@ export async function getTasteCardData(
         schema.genres,
         eq(schema.titleGenres.genreId, schema.genres.id)
       )
-      .where(and(eq(schema.ratings.userId, userId), publishCheck));
+      .where(
+        and(
+          eq(schema.ratings.userId, userId),
+          publishCheck,
+          notInArray(schema.genres.slug, [...EXCLUDED_GENRE_SLUGS])
+        )
+      );
 
     const genreMap = new Map<
       string,
@@ -173,6 +186,9 @@ export async function getTasteCardData(
 
     for (const r of genreRows) {
       const key = r.slug.toLowerCase().trim();
+      if ((EXCLUDED_GENRE_SLUGS as readonly string[]).includes(key)) {
+        continue;
+      }
       let item = genreMap.get(key);
       if (!item) {
         item = { name: r.name, slug: r.slug, total: 0, high: 0 };

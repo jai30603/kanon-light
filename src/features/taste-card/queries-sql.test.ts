@@ -9,6 +9,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { matchPercent } from "@/features/taste/scoring";
+import { EXCLUDED_GENRE_SLUGS } from "./queries";
 
 describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
   let pglite: PGlite;
@@ -24,6 +25,7 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
   const genrePsychId = "20000000-0000-0000-0000-000000000001";
   const genreDramaId = "20000000-0000-0000-0000-000000000002";
   const genreActionId = "20000000-0000-0000-0000-000000000003";
+  const genreAwardWinningId = "20000000-0000-0000-0000-000000000004";
 
   beforeEach(async () => {
     pglite = new PGlite();
@@ -147,17 +149,18 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
        VALUES 
        ($1, 'Psychological', 'psychological'),
        ($2, 'Drama', 'drama'),
-       ($3, 'Action', 'action');`,
-      [genrePsychId, genreDramaId, genreActionId]
+       ($3, 'Action', 'action'),
+       ($4, 'Award Winning', 'award-winning');`,
+      [genrePsychId, genreDramaId, genreActionId, genreAwardWinningId]
     );
 
     await pglite.query(
       `INSERT INTO title_genres (title_id, genre_id)
        VALUES 
-       ($1, $5), ($1, $6), -- Evangelion: Psych, Drama
-       ($2, $6),           -- Frieren: Drama
-       ($3, $5), ($3, $6), -- Monster: Psych, Drama
-       ($4, $7);           -- Bebop: Action`,
+       ($1, $5), ($1, $6), ($1, $8), -- Evangelion: Psych, Drama, Award Winning
+       ($2, $6), ($2, $8),           -- Frieren: Drama, Award Winning
+       ($3, $5), ($3, $6), ($3, $8), -- Monster: Psych, Drama, Award Winning
+       ($4, $7), ($4, $8);           -- Bebop: Action, Award Winning`,
       [
         title1Id,
         title2Id,
@@ -166,6 +169,7 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
         genrePsychId,
         genreDramaId,
         genreActionId,
+        genreAwardWinningId,
       ]
     );
 
@@ -283,7 +287,9 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
       INNER JOIN titles t ON t.id = r.title_id
       INNER JOIN title_genres tg ON tg.title_id = t.id
       INNER JOIN genres g ON g.id = tg.genre_id
-      WHERE r.user_id = $1 AND t.is_publishable = true
+      WHERE r.user_id = $1 
+        AND t.is_publishable = true
+        AND g.slug NOT IN ('award-winning')
       GROUP BY g.id, g.name, g.slug
       ORDER BY high_count DESC, total DESC, g.name ASC;
     `,
@@ -293,12 +299,98 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
     // Drama: 3 titles rated (Eva v4, Frieren v4, Monster v3) -> high_count = 3
     // Psychological: 2 titles rated (Eva v4, Monster v3) -> high_count = 2
     // Action: 1 title rated (Bebop v2) -> high_count = 0
+    // Award Winning is excluded by SQL filter!
     expect(res.rows[0].slug).toBe("drama");
     expect(res.rows[0].high_count).toBe(3);
     expect(res.rows[1].slug).toBe("psychological");
     expect(res.rows[1].high_count).toBe(2);
     expect(res.rows[2].slug).toBe("action");
     expect(res.rows[2].high_count).toBe(0);
+  });
+
+  it("ensures award-winning tag is excluded from top genres and never inflates the Devotee share", async () => {
+    // First, verify that award-winning WAS attached to titles
+    const rawCheck = await pglite.query<{ count: number }>(
+      `
+      SELECT count(*)::int AS count
+      FROM ratings r
+      INNER JOIN titles t ON t.id = r.title_id
+      INNER JOIN title_genres tg ON tg.title_id = t.id
+      INNER JOIN genres g ON g.id = tg.genre_id
+      WHERE r.user_id = $1 AND t.is_publishable = true AND g.slug = 'award-winning';
+    `,
+      [userAId]
+    );
+    expect(rawCheck.rows[0].count).toBe(4); // 4 ratings on award-winning titles!
+
+    // Now execute query matching queries.ts with EXCLUDED_GENRE_SLUGS
+    const res = await pglite.query<{
+      name: string;
+      slug: string;
+      verdict: number;
+    }>(
+      `
+      SELECT 
+        g.name,
+        g.slug,
+        r.verdict
+      FROM ratings r
+      INNER JOIN titles t ON t.id = r.title_id
+      INNER JOIN title_genres tg ON tg.title_id = t.id
+      INNER JOIN genres g ON g.id = tg.genre_id
+      WHERE r.user_id = $1 
+        AND t.is_publishable = true
+        AND g.slug NOT IN ('award-winning');
+    `,
+      [userAId]
+    );
+
+    // Filtered rows must not contain award-winning
+    const slugs = res.rows.map((r) => r.slug);
+    expect(slugs).not.toContain("award-winning");
+    expect(EXCLUDED_GENRE_SLUGS).toContain("award-winning");
+
+    // Aggregate exactly like queries.ts
+    const genreMap = new Map<
+      string,
+      { name: string; slug: string; total: number; high: number }
+    >();
+
+    for (const r of res.rows) {
+      const key = r.slug.toLowerCase().trim();
+      let item = genreMap.get(key);
+      if (!item) {
+        item = { name: r.name, slug: r.slug, total: 0, high: 0 };
+        genreMap.set(key, item);
+      }
+      item.total += 1;
+      if (r.verdict === 3 || r.verdict === 4) {
+        item.high += 1;
+      }
+    }
+
+    const allGenreStats = Array.from(genreMap.values());
+    allGenreStats.sort((a, b) => {
+      if (b.high !== a.high) return b.high - a.high;
+      if (b.total !== a.total) return b.total - a.total;
+      return a.name.localeCompare(b.name);
+    });
+
+    const topGenres = allGenreStats.slice(0, 3);
+    const distinctGenreCount = allGenreStats.length;
+    const totalRatings = 4;
+    const topGenreShare =
+      totalRatings > 0 && topGenres[0] ? topGenres[0].total / totalRatings : 0;
+
+    // 1. award-winning never appears in topGenres
+    expect(topGenres.map((g) => g.slug)).not.toContain("award-winning");
+    // 2. distinctGenreCount does not count award-winning
+    expect(distinctGenreCount).toBe(3);
+    // 3. Devotee share: if award-winning were counted, topGenreShare would be 4/4 = 1.0 (100%).
+    // With award-winning excluded, top genre is Drama (3/4 = 0.75).
+    expect(topGenres[0].slug).toBe("drama");
+    expect(topGenreShare).toBe(0.75);
+    expect(topGenreShare).not.toBe(1.0);
   });
 
   it("candidate picks orders favorites first, then masterpieces, then recommended with de-duplication", async () => {

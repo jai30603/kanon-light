@@ -107,10 +107,16 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
   });
 
   it("identifies The Story Seeker (>= 2 story-driven genres in top 3)", () => {
+    // Slugs alignment: drama, mystery, romance, suspense, slice-of-life; psychological removed
+    expect(STORY_GENRE_SLUGS.has("psychological")).toBe(false);
     expect(STORY_GENRE_SLUGS.has("drama")).toBe(true);
     expect(STORY_GENRE_SLUGS.has("mystery")).toBe(true);
+    expect(STORY_GENRE_SLUGS.has("romance")).toBe(true);
+    expect(STORY_GENRE_SLUGS.has("suspense")).toBe(true);
+    expect(STORY_GENRE_SLUGS.has("slice-of-life")).toBe(true);
 
-    const inputStory: TasteTitleInput = {
+    // Fires for drama + mystery
+    const inputDramaMystery: TasteTitleInput = {
       ...baseInput,
       verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
       topGenres: [
@@ -119,10 +125,46 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
         { name: "Mystery", slug: "mystery", count: 18 },
       ],
     };
-    const res = getTasteTitle(inputStory);
+    const res = getTasteTitle(inputDramaMystery);
     expect(res.key).toBe("story_seeker");
     expect(res.title).toBe("The Story Seeker");
     expect(res.sentence).toBe("Here for the story, every time.");
+
+    // Fires for suspense + romance
+    const inputSuspenseRomance: TasteTitleInput = {
+      ...baseInput,
+      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      topGenres: [
+        { name: "Suspense", slug: "suspense", count: 25 },
+        { name: "Romance", slug: "romance", count: 20 },
+        { name: "Action", slug: "action", count: 18 },
+      ],
+    };
+    expect(getTasteTitle(inputSuspenseRomance).key).toBe("story_seeker");
+
+    // Does NOT fire for action + fantasy
+    const inputActionFantasy: TasteTitleInput = {
+      ...baseInput,
+      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      topGenres: [
+        { name: "Action", slug: "action", count: 25 },
+        { name: "Fantasy", slug: "fantasy", count: 20 },
+        { name: "Comedy", slug: "comedy", count: 18 },
+      ],
+    };
+    expect(getTasteTitle(inputActionFantasy).key).not.toBe("story_seeker");
+
+    // Psychological is removed: Drama + Psychological + Action only has 1 story genre (Drama), does NOT fire
+    const inputDramaPsych: TasteTitleInput = {
+      ...baseInput,
+      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      topGenres: [
+        { name: "Drama", slug: "drama", count: 25 },
+        { name: "Psychological", slug: "psychological", count: 20 },
+        { name: "Action", slug: "action", count: 18 },
+      ],
+    };
+    expect(getTasteTitle(inputDramaPsych).key).not.toBe("story_seeker");
 
     // Only 1 story genre in top 3 fails
     const inputOnly1Story: TasteTitleInput = {
@@ -135,6 +177,19 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
       ],
     };
     expect(getTasteTitle(inputOnly1Story).key).not.toBe("story_seeker");
+
+    // Story genre in 4th position does NOT count
+    const inputStoryIn4th: TasteTitleInput = {
+      ...baseInput,
+      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      topGenres: [
+        { name: "Drama", slug: "drama", count: 25 },
+        { name: "Action", slug: "action", count: 20 },
+        { name: "Comedy", slug: "comedy", count: 18 },
+        { name: "Mystery", slug: "mystery", count: 15 },
+      ],
+    };
+    expect(getTasteTitle(inputStoryIn4th).key).not.toBe("story_seeker");
   });
 
   it("identifies The Genre Hopper (>= 10 distinct genres AND top share < 20%)", () => {

@@ -1168,7 +1168,7 @@ Taste Cards allow a signed-in user to design and export a shareable, high-fideli
 ### Taste Archetype Rules (Deterministic Priority Table)
 
 The taste archetype is evaluated in top-to-bottom priority order (first match wins) via pure function `getTasteTitle()` in `src/features/taste-card/taste-title.ts`:
-Story Seeker slugs: drama, psychological, mystery, romance, slice-of-life; if a slug does not exist in the genres table, that slug simply never matches.
+Story Seeker slugs: drama, mystery, romance, suspense, slice-of-life; if a slug does not exist in the genres table, that slug simply never matches.
 
 | Priority | Archetype                 | Qualification Rule                                                     | Blurb / Sentence                                                            |
 | :------: | :------------------------ | :--------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
