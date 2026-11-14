@@ -57,6 +57,10 @@ export const appSettingSchemas = {
     notifyCooldownDays: z.number().int().min(1).max(30).default(7),
     circleEnabled: z.boolean().default(false),
   }),
+  taste_card_config: z.object({
+    enabled: z.boolean().default(true),
+    minRatings: z.number().int().min(3).max(100).default(10),
+  }),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;
@@ -114,4 +118,13 @@ export const DEFAULT_TASTE_CIRCLE_CONFIG: TasteCircleConfig = {
   notificationsEnabled: true,
   notifyCooldownDays: 7,
   circleEnabled: false,
+};
+
+export type TasteCardConfig = z.infer<
+  typeof appSettingSchemas.taste_card_config
+>;
+
+export const DEFAULT_TASTE_CARD_CONFIG: TasteCardConfig = {
+  enabled: true,
+  minRatings: 10,
 };

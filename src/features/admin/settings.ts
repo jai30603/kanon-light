@@ -8,6 +8,7 @@ import {
   SEO_INDEXING_CACHE_TAG,
   PERMALINK_PAGES_CACHE_TAG,
   TASTE_CIRCLE_CONFIG_CACHE_TAG,
+  TASTE_CARD_CONFIG_CACHE_TAG,
 } from "@/features/admin/settings-query";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
@@ -84,6 +85,18 @@ export async function updateAppSettingAction(
       } catch (cacheErr) {
         logger.warn(
           "Failed to revalidate taste circle config cache tag",
+          cacheErr
+        );
+      }
+    }
+
+    if (key === "taste_card_config") {
+      try {
+        revalidateTag(TASTE_CARD_CONFIG_CACHE_TAG, "max");
+        revalidatePath("/card");
+      } catch (cacheErr) {
+        logger.warn(
+          "Failed to revalidate taste card config cache tag",
           cacheErr
         );
       }

@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   SEO_INDEXING_CACHE_TAG,
   PERMALINK_PAGES_CACHE_TAG,
+  TASTE_CARD_CONFIG_CACHE_TAG,
   getCachedSeoIndexingSetting,
   getCachedPermalinkPagesSetting,
+  getCachedTasteCardConfigSetting,
 } from "./settings-query";
 
 // Mock next/cache
@@ -117,5 +119,25 @@ describe("Settings Cache & Revalidation Invariants", () => {
     expect(res.success).toBe(true);
     expect(mockRevalidateTag).not.toHaveBeenCalled();
     expect(mockRevalidatePath).toHaveBeenCalledWith("/admin");
+  });
+
+  it("exports the expected taste card cache tag and invalidates /card route", async () => {
+    expect(TASTE_CARD_CONFIG_CACHE_TAG).toBe("app-setting-taste-card-config");
+
+    const cached = await getCachedTasteCardConfigSetting();
+    expect(cached.success).toBe(true);
+
+    const { updateAppSettingAction } = await import("./settings");
+    const res = await updateAppSettingAction({
+      key: "taste_card_config",
+      value: { enabled: false, minRatings: 10 },
+    });
+
+    expect(res.success).toBe(true);
+    expect(mockRevalidateTag).toHaveBeenCalledWith(
+      "app-setting-taste-card-config",
+      "max"
+    );
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/card");
   });
 });

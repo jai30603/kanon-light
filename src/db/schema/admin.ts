@@ -73,3 +73,18 @@ export const reports = pgTable(
 
 export type Report = typeof reports.$inferSelect;
 export type NewReport = typeof reports.$inferInsert;
+
+export const APP_SETTING_KEYS = [
+  "comments_enabled",
+  "collections_directory_enabled",
+  "social_proof_enabled",
+  "guest_feed_preview_count",
+  "feed_prioritize_following",
+  "feed_unseen_window_days",
+  "seo_indexing_enabled",
+  "permalink_pages_enabled",
+  "taste_circle_config",
+  "taste_card_config",
+] as const;
+
+export type AppSettingKeyName = (typeof APP_SETTING_KEYS)[number];

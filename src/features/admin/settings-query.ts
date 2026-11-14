@@ -15,10 +15,13 @@ export interface AppSettingResult<T> {
 export const SEO_INDEXING_CACHE_TAG = "app-setting-seo-indexing";
 export const PERMALINK_PAGES_CACHE_TAG = "app-setting-permalink-pages";
 export const TASTE_CIRCLE_CONFIG_CACHE_TAG = "app-setting-taste-circle-config";
+export const TASTE_CARD_CONFIG_CACHE_TAG = "app-setting-taste-card-config";
 
 import {
   type TasteCircleConfig,
   DEFAULT_TASTE_CIRCLE_CONFIG,
+  type TasteCardConfig,
+  DEFAULT_TASTE_CARD_CONFIG,
   appSettingSchemas,
 } from "@/lib/validation/settings";
 
@@ -45,6 +48,14 @@ async function queryAppSettingDirect<T>(
       const normalized = parsed.success
         ? parsed.data
         : { ...DEFAULT_TASTE_CIRCLE_CONFIG, ...(row.value as object) };
+      return { success: true, value: normalized as T };
+    }
+
+    if (key === "taste_card_config") {
+      const parsed = appSettingSchemas.taste_card_config.safeParse(row.value);
+      const normalized = parsed.success
+        ? parsed.data
+        : { ...DEFAULT_TASTE_CARD_CONFIG, ...(row.value as object) };
       return { success: true, value: normalized as T };
     }
 
@@ -158,6 +169,9 @@ export async function getAppSetting<T>(
   if (key === "taste_circle_config") {
     return (await getCachedTasteCircleConfigSetting()) as AppSettingResult<T>;
   }
+  if (key === "taste_card_config") {
+    return (await getCachedTasteCardConfigSetting()) as AppSettingResult<T>;
+  }
   return queryAppSettingDirect<T>(key, defaultValue);
 }
 
@@ -190,6 +204,39 @@ export async function getCachedTasteCircleConfigSetting(): Promise<
     return queryAppSettingDirect<TasteCircleConfig>(
       "taste_circle_config",
       DEFAULT_TASTE_CIRCLE_CONFIG
+    );
+  }
+}
+
+const getCachedTasteCardConfigInternal = unstable_cache(
+  async () => {
+    return queryAppSettingDirect<TasteCardConfig>(
+      "taste_card_config",
+      DEFAULT_TASTE_CARD_CONFIG
+    );
+  },
+  ["taste_card_config_setting"],
+  {
+    revalidate: 60,
+    tags: [TASTE_CARD_CONFIG_CACHE_TAG],
+  }
+);
+
+export async function getCachedTasteCardConfigSetting(): Promise<
+  AppSettingResult<TasteCardConfig>
+> {
+  if (process.env.NODE_ENV === "test") {
+    return queryAppSettingDirect<TasteCardConfig>(
+      "taste_card_config",
+      DEFAULT_TASTE_CARD_CONFIG
+    );
+  }
+  try {
+    return await getCachedTasteCardConfigInternal();
+  } catch {
+    return queryAppSettingDirect<TasteCardConfig>(
+      "taste_card_config",
+      DEFAULT_TASTE_CARD_CONFIG
     );
   }
 }
