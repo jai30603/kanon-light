@@ -164,6 +164,29 @@ export function TasteCardSetting({
           </div>
 
           <div className="pt-2">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={config.publicPageEnabled ?? false}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    publicPageEnabled: e.target.checked,
+                  })
+                }
+                className="border-border text-primary focus:ring-ring h-4 w-4 rounded"
+              />
+              <span className="text-text text-xs font-medium">
+                Enable Public Card Pages (/u/[username]/card)
+              </span>
+            </label>
+            <span className="text-muted mt-1 block text-[11px]">
+              Allows public viewing of viewer-agnostic taste cards via dedicated
+              URLs.
+            </span>
+          </div>
+
+          <div className="pt-2">
             <Button
               type="submit"
               variant="secondary"

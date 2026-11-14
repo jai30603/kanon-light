@@ -60,6 +60,7 @@ export const appSettingSchemas = {
   taste_card_config: z.object({
     enabled: z.boolean().default(true),
     minRatings: z.number().int().min(3).max(100).default(10),
+    publicPageEnabled: z.boolean().default(false),
   }),
 } as const;
 
@@ -127,4 +128,5 @@ export type TasteCardConfig = z.infer<
 export const DEFAULT_TASTE_CARD_CONFIG: TasteCardConfig = {
   enabled: true,
   minRatings: 10,
+  publicPageEnabled: false,
 };

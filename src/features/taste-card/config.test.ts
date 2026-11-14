@@ -18,6 +18,7 @@ describe("taste_card_config Schema and Validation", () => {
       expect(result.data).toEqual(DEFAULT_TASTE_CARD_CONFIG);
       expect(result.data.enabled).toBe(true);
       expect(result.data.minRatings).toBe(10);
+      expect(result.data.publicPageEnabled).toBe(false);
     }
   });
 
@@ -88,6 +89,39 @@ describe("taste_card_config Schema and Validation", () => {
     if (parsed.success) {
       expect(parsed.data.enabled).toBe(false);
       expect(parsed.data.minRatings).toBe(10); // defaulted
+      expect(parsed.data.publicPageEnabled).toBe(false); // defaulted to false
     }
+  });
+
+  it("validates publicPageEnabled boolean setting", () => {
+    // Explicit true
+    const resTrue = appSettingSchemas.taste_card_config.safeParse({
+      enabled: true,
+      minRatings: 10,
+      publicPageEnabled: true,
+    });
+    expect(resTrue.success).toBe(true);
+    if (resTrue.success) {
+      expect(resTrue.data.publicPageEnabled).toBe(true);
+    }
+
+    // Explicit false
+    const resFalse = appSettingSchemas.taste_card_config.safeParse({
+      enabled: true,
+      minRatings: 10,
+      publicPageEnabled: false,
+    });
+    expect(resFalse.success).toBe(true);
+    if (resFalse.success) {
+      expect(resFalse.data.publicPageEnabled).toBe(false);
+    }
+
+    // Invalid non-boolean value
+    const resInvalid = appSettingSchemas.taste_card_config.safeParse({
+      enabled: true,
+      minRatings: 10,
+      publicPageEnabled: "yes",
+    });
+    expect(resInvalid.success).toBe(false);
   });
 });
