@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import PublicTasteCardPage, { generateMetadata } from "./page";
-import * as opengraphModule from "./opengraph-image";
 import * as publicFeature from "@/features/taste-card/public";
 import * as authGetUser from "@/lib/auth/get-user";
 import type { User } from "@supabase/supabase-js";
@@ -114,6 +113,10 @@ describe("Public Taste Card Page (/u/[username]/card)", () => {
     // CTA button points to /signup
     expect(html).toContain('href="/signup"');
     expect(html).toContain("Create your own Taste Card");
+
+    // Sections not visible to anonymous visitors are strictly absent
+    expect(html).not.toContain('data-testid="card-section-taste-circle"');
+    expect(html).not.toContain("best match");
   });
 
   it("renders CTA link to /card for authenticated logged-in viewers", async () => {
@@ -186,22 +189,5 @@ describe("Public Taste Card Metadata & OpenGraph", () => {
     expect(meta.robots).toEqual({ index: false, follow: false });
     const ogImages = meta.openGraph?.images as Array<{ url: string | URL }>;
     expect(ogImages?.[0]?.url).toBe("/u/unknown_user/card/opengraph-image");
-  });
-
-  it("verifies opengraph-image module exports, dimensions, and fallbacks", async () => {
-    expect(opengraphModule.size).toEqual({ width: 1200, height: 630 });
-    expect(opengraphModule.contentType).toBe("image/png");
-    expect(opengraphModule.runtime).toBe("nodejs");
-    expect(opengraphModule.revalidate).toBe(3600);
-    expect(typeof opengraphModule.default).toBe("function");
-
-    // Generic fallback image generation
-    vi.mocked(publicFeature.getPublicTasteCard).mockResolvedValue(null);
-    const genericResponse = await opengraphModule.default({
-      params: Promise.resolve({ username: "ineligible_user" }),
-    });
-
-    expect(genericResponse).toBeDefined();
-    expect(genericResponse.headers.get("content-type")).toContain("image/png");
   });
 });

@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { getPublicTasteCard } from "@/features/taste-card/public";
 import { getTasteTitle } from "@/features/taste-card/taste-title";
 import { TASTE_CARD_THEMES } from "@/features/taste-card/themes";
+import { getSiteUrl } from "@/features/seo/rules";
 
 export const runtime = "nodejs";
 export const revalidate = 3600;
@@ -16,6 +17,89 @@ export const contentType = "image/png";
 // Fixed Midnight theme colors from themes.ts (no CSS variables, no runtime theme switching)
 const theme = TASTE_CARD_THEMES.midnight;
 
+export type OgCardModel =
+  | {
+      kind: "user";
+      username: string;
+      displayName: string;
+      avatarColor: string;
+      tasteTitle: { title: string; sentence: string };
+      totalRatings: number;
+      totalReviews: number;
+      verdictPercentages: {
+        skip: number;
+        decent: number;
+        recommended: number;
+        masterpiece: number;
+      };
+      topPicks: string[];
+      topGenres: string[];
+      siteHost: string | null;
+    }
+  | {
+      kind: "generic";
+      siteHost: string | null;
+    };
+
+/**
+ * Pure decision and data extraction logic for the OpenGraph taste card preview.
+ * Strictly separates business and privacy invariants from ImageResponse rasterization.
+ */
+export async function getOgCardModel(username: string): Promise<OgCardModel> {
+  const cleanUsername = decodeURIComponent(username || "")
+    .toLowerCase()
+    .trim();
+
+  let siteHost: string | null = null;
+  const siteUrl = getSiteUrl();
+  if (
+    siteUrl &&
+    !siteUrl.includes("localhost") &&
+    !siteUrl.includes("127.0.0.1")
+  ) {
+    try {
+      siteHost = new URL(siteUrl).host;
+    } catch {
+      siteHost = null;
+    }
+  }
+
+  if (!cleanUsername) {
+    return { kind: "generic", siteHost };
+  }
+
+  const publicCard = await getPublicTasteCard(cleanUsername);
+
+  if (!publicCard) {
+    return { kind: "generic", siteHost };
+  }
+
+  const { data } = publicCard;
+  const tasteTitle = getTasteTitle({
+    totalRatings: data.totalRatings,
+    verdictCounts: data.verdictCounts,
+    topGenres: data.genreStats.topGenres,
+    distinctGenreCount: data.genreStats.distinctGenreCount,
+  });
+
+  return {
+    kind: "user",
+    username: data.profile.username,
+    displayName: data.profile.displayName || data.profile.username,
+    avatarColor: data.profile.avatarColor,
+    tasteTitle: {
+      title: tasteTitle.title,
+      sentence: tasteTitle.sentence,
+    },
+    totalRatings: data.totalRatings,
+    totalReviews: data.totalReviews,
+    verdictPercentages: data.verdictPercentages,
+    topPicks: data.candidates.slice(0, 3).map((c) => c.title),
+    topGenres: data.genreStats.topGenres.slice(0, 3).map((g) => g.name),
+    siteHost,
+  };
+}
+
 /**
  * OpenGraph dynamic preview image for /u/[username]/card.
  *
@@ -28,13 +112,10 @@ export default async function Image({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  const cleanUsername = decodeURIComponent(username).toLowerCase().trim();
-
-  // Load public card data (null if ineligible, missing, private, or suspended)
-  const publicCard = await getPublicTasteCard(cleanUsername);
+  const model = await getOgCardModel(username);
 
   // If not eligible, return a generic Kanon Light image (prevents existence oracle and failed unfurls)
-  if (!publicCard) {
+  if (model.kind === "generic") {
     return new ImageResponse(
       <div
         style={{
@@ -104,36 +185,30 @@ export default async function Image({
             Discover • Rate • Track
           </span>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "10px 24px",
-              borderRadius: "9999px",
-              backgroundColor: theme.accentBg,
-              color: theme.accent,
-              fontSize: "18px",
-              fontWeight: 600,
-            }}
-          >
-            kanonlight.com
-          </div>
+          {model.siteHost && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "10px 24px",
+                borderRadius: "9999px",
+                backgroundColor: theme.accentBg,
+                color: theme.accent,
+                fontSize: "18px",
+                fontWeight: 600,
+              }}
+            >
+              {model.siteHost}
+            </div>
+          )}
         </div>
       </div>,
       { ...size }
     );
   }
 
-  const { data } = publicCard;
-  const tasteTitle = getTasteTitle({
-    totalRatings: data.totalRatings,
-    verdictCounts: data.verdictCounts,
-    topGenres: data.genreStats.topGenres,
-    distinctGenreCount: data.genreStats.distinctGenreCount,
-  });
-
-  const p = data.verdictPercentages;
+  const p = model.verdictPercentages;
 
   return new ImageResponse(
     <div
@@ -210,7 +285,7 @@ export default async function Image({
                 color: theme.textPrimary,
               }}
             >
-              {data.profile.displayName[0]?.toUpperCase() || "K"}
+              {model.displayName[0]?.toUpperCase() || "K"}
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span
@@ -220,7 +295,7 @@ export default async function Image({
                   color: theme.textPrimary,
                 }}
               >
-                {data.profile.displayName}
+                {model.displayName}
               </span>
               <span
                 style={{
@@ -228,7 +303,7 @@ export default async function Image({
                   color: theme.textSecondary,
                 }}
               >
-                @{data.profile.username}
+                @{model.username}
               </span>
             </div>
           </div>
@@ -272,7 +347,7 @@ export default async function Image({
                 marginBottom: "8px",
               }}
             >
-              {tasteTitle.title}
+              {model.tasteTitle.title}
             </span>
             <span
               style={{
@@ -280,7 +355,7 @@ export default async function Image({
                 color: theme.textSecondary,
               }}
             >
-              {tasteTitle.sentence}
+              {model.tasteTitle.sentence}
             </span>
           </div>
 
@@ -305,9 +380,9 @@ export default async function Image({
               Top Genres
             </span>
             <div style={{ display: "flex", gap: "8px" }}>
-              {data.genreStats.topGenres.slice(0, 3).map((g) => (
+              {model.topGenres.map((name) => (
                 <div
-                  key={g.slug}
+                  key={name}
                   style={{
                     display: "flex",
                     padding: "8px 16px",
@@ -318,7 +393,7 @@ export default async function Image({
                     fontWeight: 600,
                   }}
                 >
-                  {g.name}
+                  {name}
                 </div>
               ))}
             </div>
@@ -466,7 +541,7 @@ export default async function Image({
             >
               <span>Rated</span>
               <span style={{ color: theme.textPrimary, fontWeight: 700 }}>
-                {data.totalRatings}
+                {model.totalRatings}
               </span>
               <span>titles</span>
             </div>
