@@ -2,10 +2,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import * as schema from "@/db/schema";
-import { getBadgeStats } from "./queries";
+import { getBadgeStats, getUserBadges, getFeaturedBadges } from "./queries";
 import { evaluateBadgesForUser } from "./evaluate";
+import { setFeaturedBadgesAction } from "./actions";
 
-const { mockConfig } = vi.hoisted(() => ({
+const { mockConfig, authState } = vi.hoisted(() => ({
   mockConfig: {
     success: true,
     value: {
@@ -13,6 +14,10 @@ const { mockConfig } = vi.hoisted(() => ({
       disabledKeys: [] as string[],
       foundingCutoff: "2026-06-01T00:00:00.000Z" as string | null,
     },
+  },
+  authState: {
+    currentUserId: "11111111-1111-4111-8111-111111111111" as string | null,
+    isSuspended: false,
   },
 }));
 
@@ -25,6 +30,44 @@ vi.mock("@/db", () => ({
 }));
 
 vi.mock("server-only", () => ({}));
+
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+  unstable_cache: (fn: unknown) => fn,
+}));
+
+vi.mock("@/lib/auth/active-user", () => ({
+  requireActiveUser: vi.fn().mockImplementation(async () => {
+    if (!authState.currentUserId) {
+      return {
+        ok: false,
+        error: "Authentication required",
+        code: "unauthenticated",
+      };
+    }
+    if (authState.isSuspended) {
+      return { ok: false, error: "Account suspended", code: "suspended" };
+    }
+    return {
+      ok: true,
+      user: {
+        user: { id: authState.currentUserId, email: "user@test.com" },
+        profile: {
+          id: authState.currentUserId,
+          username: "testuser",
+          displayName: "Test User",
+        },
+      },
+    };
+  }),
+}));
+
+vi.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: vi
+    .fn()
+    .mockResolvedValue({ success: true, remaining: 10, reset: new Date() }),
+}));
 
 vi.mock("@/features/admin/settings-query", () => ({
   getCachedBadgesConfigSetting: vi
@@ -800,6 +843,280 @@ describe("Badges Database Stats & Evaluator (PGlite)", () => {
         )
       ).rows[0].c;
       expect(count).toBe(0);
+    });
+  });
+
+  describe("getUserBadges and getFeaturedBadges queries", () => {
+    it("returns empty array if badges are disabled in config", async () => {
+      mockConfig.value.enabled = false;
+      await pglite.query(
+        `INSERT INTO user_badges (user_id, badge_key, earned_at, featured_position)
+         VALUES ($1, 'first_verdict', '2026-01-01T00:00:00Z', 1)`,
+        [USER_ID]
+      );
+      const badges = await getUserBadges(USER_ID);
+      expect(badges).toEqual([]);
+      const featured = await getFeaturedBadges(USER_ID);
+      expect(featured).toEqual([]);
+    });
+
+    it("joins definitions from code and never exposes awarded_at or rule_version", async () => {
+      mockConfig.value.enabled = true;
+      mockConfig.value.disabledKeys = [];
+      await pglite.query(
+        `INSERT INTO user_badges (user_id, badge_key, earned_at, rule_version, featured_position)
+         VALUES ($1, 'first_verdict', '2026-01-01T00:00:00Z', 1, 1)`,
+        [USER_ID]
+      );
+
+      const badges = await getUserBadges(USER_ID);
+      expect(badges).toHaveLength(1);
+      const b = badges[0];
+      expect(b.key).toBe("first_verdict");
+      expect(b.name).toBe("First Verdict");
+      expect(b.icon).toBe("Star");
+      expect(b.category).toBe("ratings");
+      expect(b.featuredPosition).toBe(1);
+      expect(
+        (b as unknown as Record<string, unknown>).awarded_at
+      ).toBeUndefined();
+      expect(
+        (b as unknown as Record<string, unknown>).rule_version
+      ).toBeUndefined();
+      expect(
+        (b as unknown as Record<string, unknown>).awardedAt
+      ).toBeUndefined();
+      expect(
+        (b as unknown as Record<string, unknown>).ruleVersion
+      ).toBeUndefined();
+    });
+
+    it("hides already-earned badges when their key is disabled in config without deleting the DB row", async () => {
+      mockConfig.value.enabled = true;
+      mockConfig.value.disabledKeys = [];
+      await pglite.query(
+        `INSERT INTO user_badges (user_id, badge_key, earned_at, featured_position)
+         VALUES ($1, 'first_verdict', '2026-01-01T00:00:00Z', 1),
+                ($1, 'first_review', '2026-01-02T00:00:00Z', 2)`,
+        [USER_ID]
+      );
+
+      // Disable 'first_verdict'
+      mockConfig.value.disabledKeys = ["first_verdict"];
+
+      const badges = await getUserBadges(USER_ID);
+      expect(badges).toHaveLength(1);
+      expect(badges[0].key).toBe("first_review");
+
+      const featured = await getFeaturedBadges(USER_ID);
+      expect(featured).toHaveLength(1);
+      expect(featured[0].key).toBe("first_review");
+
+      // Verify DB row was NOT deleted
+      const dbRows = (
+        await pglite.query<{ badge_key: string }>(
+          `SELECT badge_key FROM user_badges WHERE user_id = $1 ORDER BY badge_key ASC`,
+          [USER_ID]
+        )
+      ).rows;
+      expect(dbRows.map((r) => r.badge_key)).toEqual([
+        "first_review",
+        "first_verdict",
+      ]);
+    });
+
+    it("returns getFeaturedBadges ordered by featuredPosition ASC with max 3", async () => {
+      mockConfig.value.enabled = true;
+      mockConfig.value.disabledKeys = [];
+      await pglite.query(
+        `INSERT INTO user_badges (user_id, badge_key, earned_at, featured_position)
+         VALUES ($1, 'first_review', '2026-01-02T00:00:00Z', 2),
+                ($1, 'first_verdict', '2026-01-01T00:00:00Z', 1),
+                ($1, 'founding_member', '2026-01-03T00:00:00Z', 3),
+                ($1, 'news_scout', '2026-01-04T00:00:00Z', NULL)`,
+        [USER_ID]
+      );
+
+      const featured = await getFeaturedBadges(USER_ID);
+      expect(featured).toHaveLength(3);
+      expect(featured.map((f) => f.key)).toEqual([
+        "first_verdict",
+        "first_review",
+        "founding_member",
+      ]);
+      expect(featured.map((f) => f.featuredPosition)).toEqual([1, 2, 3]);
+    });
+  });
+
+  describe("setFeaturedBadgesAction", () => {
+    beforeEach(async () => {
+      authState.currentUserId = USER_ID;
+      authState.isSuspended = false;
+      mockConfig.value.enabled = true;
+      mockConfig.value.disabledKeys = [];
+
+      // Seed 3 earned badges for USER_ID
+      await pglite.query(
+        `INSERT INTO user_badges (user_id, badge_key, earned_at, featured_position)
+         VALUES ($1, 'first_verdict', '2026-01-01T00:00:00Z', 1),
+                ($1, 'first_review', '2026-01-02T00:00:00Z', 2),
+                ($1, 'founding_member', '2026-01-03T00:00:00Z', 3)`,
+        [USER_ID]
+      );
+    });
+
+    it("reorders and swaps featured positions cleanly inside transaction", async () => {
+      // Swap order: founding_member -> pos 1, first_verdict -> pos 2, unfeature first_review
+      const res = await setFeaturedBadgesAction({
+        badgeKeys: ["founding_member", "first_verdict"],
+      });
+      expect(res.success).toBe(true);
+
+      interface PosRow {
+        badge_key: string;
+        featured_position: number | null;
+      }
+      const rows = (
+        await pglite.query<PosRow>(
+          `SELECT badge_key, featured_position FROM user_badges WHERE user_id = $1 ORDER BY badge_key ASC`,
+          [USER_ID]
+        )
+      ).rows;
+
+      const posMap = new Map(
+        rows.map((r) => [r.badge_key, r.featured_position])
+      );
+      expect(posMap.get("founding_member")).toBe(1);
+      expect(posMap.get("first_verdict")).toBe(2);
+      expect(posMap.get("first_review")).toBeNull();
+    });
+
+    it("rejects an unearned badge key", async () => {
+      const res = await setFeaturedBadgesAction({
+        badgeKeys: ["reviewer"], // not earned
+      });
+      expect(res.success).toBe(false);
+      expect(res.error).toContain("has not been earned yet");
+    });
+
+    it("rejects a disabled badge key even if earned", async () => {
+      mockConfig.value.disabledKeys = ["first_verdict"];
+      const res = await setFeaturedBadgesAction({
+        badgeKeys: ["first_verdict"],
+      });
+      expect(res.success).toBe(false);
+      expect(res.error).toContain("is disabled and cannot be featured");
+    });
+
+    it("rejects duplicate badge keys", async () => {
+      const res = await setFeaturedBadgesAction({
+        badgeKeys: ["first_verdict", "first_verdict"],
+      });
+      expect(res.success).toBe(false);
+      expect(res.error).toContain("Duplicate badge keys are not allowed");
+    });
+
+    it("rejects more than 3 badge keys", async () => {
+      // Award 4th badge
+      await pglite.query(
+        `INSERT INTO user_badges (user_id, badge_key, earned_at)
+         VALUES ($1, 'collection_starter', '2026-01-04T00:00:00Z')`,
+        [USER_ID]
+      );
+
+      const res = await setFeaturedBadgesAction({
+        badgeKeys: [
+          "first_verdict",
+          "first_review",
+          "founding_member",
+          "collection_starter",
+        ],
+      });
+      expect(res.success).toBe(false);
+      expect(res.error).toContain("at most 3 badges");
+    });
+
+    it("clears all featured positions when passing empty array", async () => {
+      const res = await setFeaturedBadgesAction({
+        badgeKeys: [],
+      });
+      expect(res.success).toBe(true);
+
+      const rows = (
+        await pglite.query<{ featured_position: number | null }>(
+          `SELECT featured_position FROM user_badges WHERE user_id = $1`,
+          [USER_ID]
+        )
+      ).rows;
+      expect(rows.every((r) => r.featured_position === null)).toBe(true);
+    });
+
+    it("rejects unauthenticated caller", async () => {
+      authState.currentUserId = null;
+      const res = await setFeaturedBadgesAction({
+        badgeKeys: ["first_verdict"],
+      });
+      expect(res.success).toBe(false);
+      expect(res.error).toBe("Authentication required");
+    });
+
+    it("user A cannot set featured badges using user B's earned badges", async () => {
+      const USER_B = "99999999-9999-4999-8999-999999999999";
+      await pglite.query(
+        `INSERT INTO profiles (id, username, display_name) VALUES ($1, 'userb', 'User B')`,
+        [USER_B]
+      );
+      // User B earns 'reviewer'
+      await pglite.query(
+        `INSERT INTO user_badges (user_id, badge_key, earned_at)
+         VALUES ($1, 'reviewer', '2026-01-01T00:00:00Z')`,
+        [USER_B]
+      );
+
+      // Caller (USER_ID) has not earned 'reviewer', even though User B has
+      const res = await setFeaturedBadgesAction({ badgeKeys: ["reviewer"] });
+      expect(res.success).toBe(false);
+      expect(res.error).toContain("has not been earned yet");
+    });
+
+    it("rate limiter blocks after rate limit exceeded", async () => {
+      const { checkRateLimit } = await import("@/lib/rate-limit");
+      vi.mocked(checkRateLimit).mockResolvedValueOnce({
+        success: false,
+        remaining: 0,
+        reset: new Date(),
+      });
+
+      const res = await setFeaturedBadgesAction({
+        badgeKeys: ["first_verdict"],
+      });
+      expect(res.success).toBe(false);
+      expect(res.error).toContain("Too many requests");
+    });
+
+    it("never touches another user's featured positions", async () => {
+      const OTHER_USER = "88888888-8888-4888-8888-888888888888";
+      await pglite.query(
+        `INSERT INTO profiles (id, username, display_name) VALUES ($1, 'other', 'Other')`,
+        [OTHER_USER]
+      );
+      await pglite.query(
+        `INSERT INTO user_badges (user_id, badge_key, earned_at, featured_position)
+         VALUES ($1, 'first_verdict', '2026-01-01T00:00:00Z', 1)`,
+        [OTHER_USER]
+      );
+
+      // Caller clears their badges
+      await setFeaturedBadgesAction({ badgeKeys: [] });
+
+      // Other user's badge position is strictly intact
+      const otherRow = (
+        await pglite.query<{ featured_position: number | null }>(
+          `SELECT featured_position FROM user_badges WHERE user_id = $1`,
+          [OTHER_USER]
+        )
+      ).rows[0];
+      expect(otherRow.featured_position).toBe(1);
     });
   });
 });

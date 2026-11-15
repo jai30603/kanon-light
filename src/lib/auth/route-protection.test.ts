@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 
-const PROTECTED_ROUTES = ["/settings", "/library", "/taste", "/card"];
+const PROTECTED_ROUTES = [
+  "/settings",
+  "/library",
+  "/taste",
+  "/card",
+  "/badges",
+];
 const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
 
 export function getRouteRedirect({
@@ -80,6 +86,24 @@ describe("Route Protection Logic", () => {
       expect(result).toEqual({
         redirectUrl: "/login?next=%2Fcard",
       });
+    });
+
+    it("should redirect unauthenticated user from /badges to /login with next param", () => {
+      const result = getRouteRedirect({
+        pathname: "/badges",
+        isAuthenticated: false,
+      });
+      expect(result).toEqual({
+        redirectUrl: "/login?next=%2Fbadges",
+      });
+    });
+
+    it("should allow authenticated user on /badges", () => {
+      const result = getRouteRedirect({
+        pathname: "/badges",
+        isAuthenticated: true,
+      });
+      expect(result).toBeNull();
     });
 
     it("should allow authenticated user on /settings", () => {

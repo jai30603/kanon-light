@@ -1,9 +1,27 @@
 import "server-only";
 
 import { db } from "@/db";
-import { sql } from "drizzle-orm";
+import * as schema from "@/db/schema";
+import { asc, eq, sql } from "drizzle-orm";
 import { buildTitlePublishableCheck } from "@/features/collections/visibility";
+import { getCachedBadgesConfigSetting } from "@/features/admin/settings-query";
+import {
+  BADGE_DEFINITIONS,
+  type BadgeKey,
+  type BadgeIconName,
+  type BadgeCategory,
+} from "./definitions";
 import type { BadgeStats } from "./rules";
+
+export interface UserBadgeView {
+  key: BadgeKey;
+  name: string;
+  description: string;
+  icon: BadgeIconName;
+  category: BadgeCategory;
+  earnedAt: Date;
+  featuredPosition: number | null;
+}
 
 function parseDateOrNull(val: unknown): Date | null {
   if (!val) return null;
@@ -143,4 +161,67 @@ export async function getBadgeStats(
     news5At: parseDateOrNull(row.news_5_at),
     publicCollection5At: parseDateOrNull(row.public_collection_5_at),
   };
+}
+
+/**
+ * Loads a user's earned badges joined with code definitions.
+ * Filters out any disabled badge keys from app settings.
+ * Returns empty array if the badges feature is globally disabled.
+ * Never exposes awarded_at or rule_version to the client.
+ */
+export async function getUserBadges(userId: string): Promise<UserBadgeView[]> {
+  const configRes = await getCachedBadgesConfigSetting();
+  if (!configRes.success || !configRes.value.enabled) {
+    return [];
+  }
+
+  const rows = await db
+    .select({
+      badgeKey: schema.userBadges.badgeKey,
+      earnedAt: schema.userBadges.earnedAt,
+      featuredPosition: schema.userBadges.featuredPosition,
+    })
+    .from(schema.userBadges)
+    .where(eq(schema.userBadges.userId, userId))
+    .orderBy(asc(schema.userBadges.earnedAt));
+
+  const disabledSet = new Set(configRes.value.disabledKeys);
+  const views: UserBadgeView[] = [];
+
+  for (const row of rows) {
+    if (disabledSet.has(row.badgeKey as BadgeKey)) {
+      continue;
+    }
+    const def = BADGE_DEFINITIONS[row.badgeKey as BadgeKey];
+    if (!def) {
+      continue;
+    }
+    views.push({
+      key: def.key,
+      name: def.name,
+      description: def.description,
+      icon: def.icon,
+      category: def.category,
+      earnedAt: row.earnedAt,
+      featuredPosition: row.featuredPosition,
+    });
+  }
+
+  return views;
+}
+
+/**
+ * Loads a user's featured badges (max 3), sorted by featuredPosition ASC.
+ * Strictly respects global enablement and disabled keys.
+ */
+export async function getFeaturedBadges(
+  userId: string
+): Promise<UserBadgeView[]> {
+  const allBadges = await getUserBadges(userId);
+  return allBadges
+    .filter(
+      (b) => b.featuredPosition !== null && b.featuredPosition !== undefined
+    )
+    .sort((a, b) => (a.featuredPosition ?? 0) - (b.featuredPosition ?? 0))
+    .slice(0, 3);
 }

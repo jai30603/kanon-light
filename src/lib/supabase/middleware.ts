@@ -1,7 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_ROUTES = ["/settings", "/library", "/taste", "/card"];
+const PROTECTED_ROUTES = [
+  "/settings",
+  "/library",
+  "/taste",
+  "/card",
+  "/badges",
+];
 const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
 
 export async function updateSession(request: NextRequest) {
