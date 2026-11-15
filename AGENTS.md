@@ -42,6 +42,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 31. [Taste Circle Matching Engine Architecture](#31-taste-circle-matching-engine-architecture)
 32. [Taste Cards Architecture (/card)](#32-taste-cards-architecture-card)
 33. [Security Fixes After the External Review](#33-security-fixes-after-the-external-review)
+34. [Badges V1 Architecture](#34-badges-v1-architecture)
 
 ---
 
@@ -470,12 +471,13 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ---
 
-## 14. Database Migrations (0000–0024)
+## 14. Database Migrations (0000–0032)
 
-- Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0031_taste_match_notifications.sql`).
+- Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0032_user_badges.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
 - **NO AUTO-APPLY / NO SCRIPTS**: AI agents and automated scripts MUST NEVER run migrations directly against the database or execute helper scripts (no `drizzle-kit push`, no `drizzle-kit migrate`, no `apply-migration-*.ts`). Migration files are prepared as static SQL artifacts in `drizzle/` and handed off to the user to review and run in the Supabase SQL Editor.
 - **APPLIED MIGRATIONS ARE NEVER EDITED**: Once applied to any live database, a migration file is immutable. Any fixes, column alterations, or constraint updates strictly go into a new incremented numbered file (e.g. `0023_suspended_by_set_null.sql`).
+- **MIGRATION PREREQUISITE (0032)**: `drizzle/0032_user_badges.sql` must be executed manually in Supabase before deploying any frontend surfaces or queries that read `user_badges`.
 
 ---
 
@@ -1309,6 +1311,78 @@ This section codifies permanent application security constraints established fol
    - All accent text and icons on neutral surfaces strictly use `text-accent-fg` (Dark: Mint `#2EF2A8`, Light: Deep Mint `#06684A`, contrast > 6.8:1 against white).
    - In Dark Mode, `--primary` and `--accent-fg` are identical (`#2EF2A8`), ensuring zero visual difference in Dark Mode while providing accessible deep mint in Light Mode.
    - Enforced repo-wide by `src/styles/text-primary-guard.test.ts` outside a strictly named allowlist.
+
+## 34. Badges V1 Architecture
+
+**Badges V1** introduces deterministic milestone badges earned through organic user activity across ratings, reviews, collections, news, and platform tenure.
+
+- **Definitions in Code (`src/features/badges/definitions.ts`)**:
+  - The registry is defined entirely in source code as a typed const record (`BADGE_DEFINITIONS`) and exported keys array (`BADGE_KEYS`).
+  - Each badge definition defines:
+    - `key`: `BadgeKey` (`first_verdict`, `first_review`, `reviewer`, `collection_starter`, `news_scout`, `news_contributor`, `founding_member`)
+    - `name`: Display title
+    - `description`: Plain-text explanation of qualification criteria
+    - `icon`: Lucide icon component name (`Star`, `Award`, `Trophy`, `Sparkles`, `Flame`, `Medal`, `Crown`)
+    - `category`: `"ratings"` | `"reviews"` | `"catalog"` | `"community"` | `"founding"`
+    - `ruleVersion`: Integer tracking the rule version (currently `1`)
+
+- **Seven Canonical Rules & Exact Qualification Conditions**:
+  1. `first_verdict`: Awarded on the user's first logged rating. `earned_at = MIN(ratings.created_at)`.
+  2. `first_review`: Awarded on the user's 1st qualifying review. `earned_at = created_at` of 1st qualifying review.
+  3. `reviewer`: Awarded on the user's 10th qualifying review. `earned_at = created_at` of 10th qualifying review.
+  4. `collection_starter`: Awarded when the user owns at least one public collection containing 5 or more publishable titles. `earned_at = added_at` of the 5th title in the earliest qualifying collection.
+  5. `news_scout`: Awarded on the user's 1st approved news submission (`submitted_by = userId AND status = 'approved'`). `earned_at = published_at` of 1st approved item.
+  6. `news_contributor`: Awarded on the user's 5th approved news submission. `earned_at = published_at` of 5th approved item.
+  7. `founding_member`: Awarded if the user registered before the admin-configured cutoff timestamp (`profiles.created_at < foundingCutoff`). `earned_at = profiles.created_at`.
+
+- **Qualifying Review Definition**:
+  - A review qualifies if its body contains at least 120 characters after whitespace trimming: `char_length(btrim(body)) >= 120`.
+  - Reviews shorter than 120 characters or padded with whitespace do not qualify.
+
+- **Collection Qualification & Rights-Gating**:
+  - Collections must be public (`is_public = true`). Private collections are strictly excluded.
+  - Titles inside the collection are verified using the canonical rights-gate predicate `buildTitlePublishableCheck("t")`. Titles marked `is_publishable = false` (outside dev unpublished mode) do not count toward the 5-title threshold.
+
+- **Permanent Awards & Non-Revocation**:
+  - Once awarded in `user_badges`, a badge is permanent and NEVER revoked.
+  - Deleting reviews, deleting collections, or moving the founding cutoff date later never removes previously awarded badges.
+  - `earned_at` preserves the exact historical timestamp when qualification occurred.
+  - `awarded_at` records the timestamp when the database row was inserted.
+
+- **Lazy Evaluation Architecture**:
+  - Badges are evaluated on demand via `evaluateBadgesForUser(userId)` (`src/features/badges/evaluate.ts`).
+  - The evaluator is a server-side background utility. UI surfaces (e.g. Profile showcase, Taste Card) invoke it lazily.
+  - In Prompt 18, the evaluator is created but intentionally not yet wired into UI routes.
+
+- **Featured Badges & Concurrency**:
+  - The `user_badges` table features a partial unique index on `(user_id, featured_position) WHERE featured_position IS NOT NULL` with check constraint `featured_position BETWEEN 1 AND 3`.
+  - When newly earned badges are inserted:
+    - The first 3 badges (ordered chronologically by `earned_at ASC`) are automatically assigned to vacant featured positions `1`, `2`, `3`.
+    - Subsequent badges are inserted with `featured_position = null`.
+  - The evaluator executes within a transaction and handles race conditions on `featured_position` with a single automatic retry, never throwing or crashing.
+
+- **Rule Versioning**:
+  - Schema stores `rule_version` (default `1`). If qualification rules change in the future, `rule_version` is bumped without revoking historical awards.
+
+- **Admin Configuration (`badges_config`)**:
+  - Stored in `app_settings` under key `"badges_config"`.
+  - Schema (`BadgesConfig`):
+    - `enabled`: Global feature switch (defaults to `false` / OFF).
+    - `disabledKeys`: Array of individual `BadgeKey` values to halt awarding without deleting definitions.
+    - `foundingCutoff`: ISO 8601 date string or `null` determining the registration boundary for `founding_member`.
+
+- **Migration Prerequisite**:
+  - Migration file `drizzle/0032_user_badges.sql` must be applied manually in the Supabase SQL Editor BEFORE any code reading or displaying `user_badges` is deployed.
+
+- **Explicit Anti-Patterns & Prohibitions**:
+  - ❌ **NO Aura / Points / Ranks / Levels / XP**: Kanon Light badges are strictly discrete milestone accomplishments. No gamified points or leaderboard ranks.
+  - ❌ **NO Direct User Writes**: `user_badges` is protected by RLS with service_role / postgres write isolation. No client or normal user can insert or modify badge rows directly.
+
+- **Deferred Items**:
+  - Unlock celebration toasts / in-app notifications
+  - Automatic public timeline badge feed posts
+  - Admin batch backfill runner
+  - Badge collection progress percentage view
 
 ---
 
