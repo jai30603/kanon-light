@@ -697,10 +697,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
 
     it("Builder switch is enabled with no disabled hint when user has featured badges", () => {
       const html = renderToStaticMarkup(
-        <TasteCardBuilder
-          data={dataWithBadges}
-          siteUrl="https://example.com"
-        />
+        <TasteCardBuilder data={dataWithBadges} siteUrl="https://example.com" />
       );
 
       expect(html).not.toContain("Earn and feature badges first");

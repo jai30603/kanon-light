@@ -3,7 +3,10 @@ import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
-import { getCachedTasteCardConfigSetting, getCachedBadgesConfigSetting } from "@/features/admin/settings-query";
+import {
+  getCachedTasteCardConfigSetting,
+  getCachedBadgesConfigSetting,
+} from "@/features/admin/settings-query";
 import { getFeaturedBadges } from "@/features/badges/queries";
 import {
   getTasteCardData,
@@ -13,11 +16,7 @@ import {
 
 export type PublicCardTheme = "midnight" | "graphite" | "outline";
 export type PublicCardSection =
-  | "picks"
-  | "genres"
-  | "verdicts"
-  | "stats"
-  | "badges";
+  "picks" | "genres" | "verdicts" | "stats" | "badges";
 
 export const ALLOWED_PUBLIC_THEMES = new Set<PublicCardTheme>([
   "midnight",
