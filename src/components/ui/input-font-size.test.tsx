@@ -124,4 +124,23 @@ describe("Mobile 16px Font Size on Inputs (text-base md:text-sm)", () => {
     expect(html).toContain("md:text-sm");
     expect(html).toContain("Search titles within catalog...");
   });
+
+  it("renders native sort select in BrowseClient with text-base and md:text-sm classes", () => {
+    const html = renderToString(
+      <BrowseClient
+        initialItems={[]}
+        initialNextCursor={null}
+        totalCount={0}
+        genres={[]}
+        currentQuery=""
+        currentType="all"
+        currentGenre="all"
+        currentSort="latest"
+      />
+    );
+    expect(html).toContain("text-base");
+    expect(html).toContain("md:text-sm");
+    expect(html).toContain("<select");
+    expect(html).toContain("Recently Added");
+  });
 });

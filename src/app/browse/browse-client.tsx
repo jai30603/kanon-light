@@ -191,7 +191,7 @@ export function BrowseClient({
             <select
               value={currentSort}
               onChange={(e) => updateFilters("sort", e.target.value)}
-              className="bg-surface-2 border-border text-text focus:border-primary cursor-pointer rounded-xl border px-3 py-1.5 text-xs focus:outline-none"
+              className="bg-surface-2 border-border text-text focus:border-primary cursor-pointer rounded-xl border px-3 py-1.5 text-base focus:outline-none md:text-sm"
             >
               <option value="latest">Recently Added</option>
               <option value="title">Alphabetical (A-Z)</option>
