@@ -77,119 +77,136 @@ export async function createReviewAction(
       return { success: false, error: writable.error };
     }
 
-    // 1. Check existing rating for this title
-    const [existingRating] = await db
-      .select({ verdict: schema.ratings.verdict })
-      .from(schema.ratings)
-      .where(
-        and(
-          eq(schema.ratings.userId, session.user.id),
-          eq(schema.ratings.titleId, titleId)
-        )
-      )
-      .limit(1);
-
-    let activeVerdict = existingRating?.verdict;
-
-    // 2. If no rating exists, create one using form verdict if provided
-    if (!activeVerdict) {
-      if (!formVerdict) {
-        return {
-          success: false,
-          error:
-            "You must choose a verdict rating before submitting your review.",
-        };
-      }
-
-      await db
-        .insert(schema.ratings)
-        .values({
-          userId: session.user.id,
-          titleId,
-          verdict: formVerdict,
-        })
-        .onConflictDoUpdate({
-          target: [schema.ratings.userId, schema.ratings.titleId],
-          set: {
-            verdict: formVerdict,
-            updatedAt: new Date(),
-          },
-        });
-
-      activeVerdict = formVerdict;
-    } else if (formVerdict && formVerdict !== activeVerdict) {
-      // Update existing rating to match form selection if changed
-      await db
-        .update(schema.ratings)
-        .set({
-          verdict: formVerdict,
-          updatedAt: new Date(),
-        })
+    const txResult = await db.transaction(async (tx) => {
+      // 1. Check existing rating for this title
+      const [existingRating] = await tx
+        .select({ verdict: schema.ratings.verdict })
+        .from(schema.ratings)
         .where(
           and(
             eq(schema.ratings.userId, session.user.id),
             eq(schema.ratings.titleId, titleId)
           )
-        );
+        )
+        .limit(1);
 
-      activeVerdict = formVerdict;
-    }
+      let activeVerdict = existingRating?.verdict;
 
-    // 3. Upsert review (enforce 1 review per user per title)
-    const [insertedReview] = await db
-      .insert(schema.reviews)
-      .values({
-        userId: session.user.id,
-        titleId,
-        verdict: activeVerdict,
-        body,
-        containsSpoilers,
-      })
-      .onConflictDoUpdate({
-        target: [schema.reviews.userId, schema.reviews.titleId],
-        set: {
+      // 2. If no rating exists, create one using form verdict if provided
+      if (!activeVerdict) {
+        if (!formVerdict) {
+          throw new Error(
+            "You must choose a verdict rating before submitting your review."
+          );
+        }
+
+        await tx
+          .insert(schema.ratings)
+          .values({
+            userId: session.user.id,
+            titleId,
+            verdict: formVerdict,
+          })
+          .onConflictDoUpdate({
+            target: [schema.ratings.userId, schema.ratings.titleId],
+            set: {
+              verdict: formVerdict,
+              updatedAt: new Date(),
+            },
+          });
+
+        activeVerdict = formVerdict;
+      } else if (formVerdict && formVerdict !== activeVerdict) {
+        // Update existing rating to match form selection if changed
+        await tx
+          .update(schema.ratings)
+          .set({
+            verdict: formVerdict,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(schema.ratings.userId, session.user.id),
+              eq(schema.ratings.titleId, titleId)
+            )
+          );
+
+        activeVerdict = formVerdict;
+      }
+
+      // 3. Upsert review (enforce 1 review per user per title)
+      const [insertedReview] = await tx
+        .insert(schema.reviews)
+        .values({
+          userId: session.user.id,
+          titleId,
           verdict: activeVerdict,
           body,
           containsSpoilers,
-          updatedAt: new Date(),
-        },
-      })
-      .returning({ id: schema.reviews.id });
+        })
+        .onConflictDoUpdate({
+          target: [schema.reviews.userId, schema.reviews.titleId],
+          set: {
+            verdict: activeVerdict,
+            body,
+            containsSpoilers,
+            updatedAt: new Date(),
+          },
+        })
+        .returning({ id: schema.reviews.id });
 
-    // 4. Opt-in: Create timeline post ONLY if shareToFeed is true
-    let sharedToFeed = false;
-    if (shareToFeed && insertedReview?.id) {
-      // Ensure no duplicate post exists for this review
-      const [existingPost] = await db
-        .select({ id: schema.posts.id })
-        .from(schema.posts)
-        .where(eq(schema.posts.reviewId, insertedReview.id))
-        .limit(1);
+      // 4. Opt-in: Create timeline post ONLY if shareToFeed is true
+      let sharedToFeed = false;
+      if (shareToFeed && insertedReview?.id) {
+        // Ensure no duplicate post exists for this review
+        const [existingPost] = await tx
+          .select({ id: schema.posts.id })
+          .from(schema.posts)
+          .where(eq(schema.posts.reviewId, insertedReview.id))
+          .limit(1);
 
-      if (!existingPost) {
-        await db.insert(schema.posts).values({
-          userId: session.user.id,
-          postType: "review",
-          reviewId: insertedReview.id,
-        });
-        sharedToFeed = true;
+        if (!existingPost) {
+          await tx.insert(schema.posts).values({
+            userId: session.user.id,
+            postType: "review",
+            reviewId: insertedReview.id,
+          });
+          sharedToFeed = true;
+        }
       }
-    }
 
-    revalidatePath(`/title/[slug]`, "page");
-    revalidatePath(`/u/${session.profile.username}`, "page");
-    revalidatePath("/kanongram");
-    revalidatePath("/feed");
-
-    return {
-      success: true,
-      data: {
+      return {
         reviewId: insertedReview.id,
         verdict: activeVerdict,
         sharedToFeed,
-      },
+      };
+    });
+
+    // Best-effort side effect: cache revalidation runs AFTER commit and must not fail the action
+    try {
+      revalidatePath(`/title/[slug]`, "page");
+      revalidatePath(`/u/${session.profile.username}`, "page");
+      revalidatePath("/kanongram");
+      revalidatePath("/feed");
+    } catch (revalidateErr) {
+      logger.warn("createReviewAction revalidation error", revalidateErr);
+    }
+
+    return {
+      success: true,
+      data: txResult,
     };
   } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message ===
+        "You must choose a verdict rating before submitting your review."
+    ) {
+      return {
+        success: false,
+        error: error.message,
+      };
+    }
     logger.error("createReviewAction error", error);
     return {
       success: false,
