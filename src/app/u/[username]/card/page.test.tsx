@@ -84,6 +84,7 @@ describe("Public Taste Card Page (/u/[username]/card)", () => {
         showStats: true,
         showCredit: true,
         showTasteCircle: false,
+        showBadges: false,
       },
     },
   };
@@ -150,6 +151,62 @@ describe("Public Taste Card Page (/u/[username]/card)", () => {
     ).rejects.toThrow("NEXT_NOT_FOUND");
 
     expect(notFoundMock).toHaveBeenCalled();
+  });
+
+  it("renders featured badges on public card when publicCard includes badges and showBadges is true", async () => {
+    vi.mocked(publicFeature.getPublicTasteCard).mockResolvedValue({
+      ...mockPublicData,
+      data: {
+        ...mockPublicData.data,
+        featuredBadges: [
+          { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+        ],
+      },
+      options: {
+        ...mockPublicData.options,
+        switches: {
+          ...mockPublicData.options.switches,
+          showBadges: true,
+        },
+      },
+    });
+
+    const jsx = await PublicTasteCardPage({
+      params: Promise.resolve({ username: "asuka" }),
+      searchParams: Promise.resolve({ sections: "badges" }),
+    });
+
+    const html = renderToStaticMarkup(jsx);
+    expect(html).toContain('data-testid="card-section-badges"');
+    expect(html).toContain("Founding Member");
+  });
+
+  it("hides featured badges on public card when showBadges switch is false", async () => {
+    vi.mocked(publicFeature.getPublicTasteCard).mockResolvedValue({
+      ...mockPublicData,
+      data: {
+        ...mockPublicData.data,
+        featuredBadges: [
+          { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+        ],
+      },
+      options: {
+        ...mockPublicData.options,
+        switches: {
+          ...mockPublicData.options.switches,
+          showBadges: false,
+        },
+      },
+    });
+
+    const jsx = await PublicTasteCardPage({
+      params: Promise.resolve({ username: "asuka" }),
+      searchParams: Promise.resolve({}),
+    });
+
+    const html = renderToStaticMarkup(jsx);
+    expect(html).not.toContain('data-testid="card-section-badges"');
+    expect(html).not.toContain("Founding Member");
   });
 });
 

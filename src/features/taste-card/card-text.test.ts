@@ -123,4 +123,40 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     expect(devText).not.toContain("3000");
     expect(devText.endsWith("88% best match")).toBe(true);
   });
+
+  it("includes badges in generated text when badges toggle is true and badges exist", () => {
+    const dataWithBadges: CardTextData = {
+      ...mockData,
+      badges: ["Founding Member", "Taste Pioneer"],
+    };
+
+    const text = generateCardText(dataWithBadges, {
+      ...allOnToggles,
+      badges: true,
+    });
+
+    expect(text).toContain("Badges: Founding Member • Taste Pioneer");
+  });
+
+  it("omits badges from generated text when badges toggle is false or badges array is empty", () => {
+    const dataWithBadges: CardTextData = {
+      ...mockData,
+      badges: ["Founding Member"],
+    };
+
+    // Toggle false
+    const textOff = generateCardText(dataWithBadges, {
+      ...allOnToggles,
+      badges: false,
+    });
+    expect(textOff).not.toContain("Badges:");
+    expect(textOff).not.toContain("Founding Member");
+
+    // Array empty
+    const textEmpty = generateCardText(
+      { ...mockData, badges: [] },
+      { ...allOnToggles, badges: true }
+    );
+    expect(textEmpty).not.toContain("Badges:");
+  });
 });

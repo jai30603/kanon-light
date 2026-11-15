@@ -75,6 +75,7 @@ describe("OpenGraph Image Generator (/u/[username]/card/opengraph-image)", () =>
         showStats: true,
         showCredit: true,
         showTasteCircle: false,
+        showBadges: false,
       },
     },
   };
@@ -173,6 +174,42 @@ describe("OpenGraph Image Generator (/u/[username]/card/opengraph-image)", () =>
 
     const response = await Image({
       params: Promise.resolve({ username: "ineligible" }),
+    });
+
+    expect(response).toBeDefined();
+    expect(response.headers.get("content-type")).toContain("image/png");
+  });
+
+  it("Image() default function renders correctly when featuredBadges are present on data", async () => {
+    vi.mocked(publicFeature.getPublicTasteCard).mockResolvedValue({
+      ...mockPublicResult,
+      data: {
+        ...mockPublicResult.data,
+        featuredBadges: [
+          { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+        ],
+      },
+    });
+
+    const response = await Image({
+      params: Promise.resolve({ username: "asuka" }),
+    });
+
+    expect(response).toBeDefined();
+    expect(response.headers.get("content-type")).toContain("image/png");
+  });
+
+  it("Image() default function renders correctly when featuredBadges are absent on data", async () => {
+    vi.mocked(publicFeature.getPublicTasteCard).mockResolvedValue({
+      ...mockPublicResult,
+      data: {
+        ...mockPublicResult.data,
+        featuredBadges: undefined,
+      },
+    });
+
+    const response = await Image({
+      params: Promise.resolve({ username: "asuka" }),
     });
 
     expect(response).toBeDefined();

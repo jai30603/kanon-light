@@ -2,8 +2,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TasteCardPage from "./page";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { getCachedTasteCardConfigSetting } from "@/features/admin/settings-query";
+import {
+  getCachedTasteCardConfigSetting,
+  getCachedBadgesConfigSetting,
+} from "@/features/admin/settings-query";
 import { getTasteCardData } from "@/features/taste-card/queries";
+import { evaluateBadgesForUser } from "@/features/badges/evaluate";
+import { getFeaturedBadges } from "@/features/badges/queries";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((url: string) => {
@@ -17,6 +22,15 @@ vi.mock("@/lib/auth/get-user", () => ({
 
 vi.mock("@/features/admin/settings-query", () => ({
   getCachedTasteCardConfigSetting: vi.fn(),
+  getCachedBadgesConfigSetting: vi.fn(),
+}));
+
+vi.mock("@/features/badges/evaluate", () => ({
+  evaluateBadgesForUser: vi.fn(),
+}));
+
+vi.mock("@/features/badges/queries", () => ({
+  getFeaturedBadges: vi.fn(),
 }));
 
 vi.mock("@/features/taste-card/queries", () => ({
@@ -34,6 +48,11 @@ vi.mock("@/features/seo/rules", async (importOriginal) => {
 describe("Taste Card Server Route (/card)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: true, disabledKeys: [] },
+    });
+    vi.mocked(getFeaturedBadges).mockResolvedValue([]);
   });
 
   it("redirects unauthenticated visitor to /login?returnTo=/card", async () => {
@@ -169,5 +188,204 @@ describe("Taste Card Server Route (/card)", () => {
     expect(html).toContain('data-testid="taste-card-unlocked"');
     expect(html).toContain("Only you see this page");
     expect(html).toContain("My Taste Card");
+  });
+
+  it("evaluates badges for owner and passes featured badges to builder", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      user: { id: "user-123" },
+      profile: {
+        id: "user-123",
+        username: "testuser",
+        isPrivate: false,
+        searchIndexingOptOut: false,
+      },
+    } as unknown as never);
+
+    vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: true, minRatings: 10, publicPageEnabled: false },
+    });
+
+    vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: true, disabledKeys: [] },
+    });
+
+    vi.mocked(getFeaturedBadges).mockResolvedValue([
+      {
+        key: "founding_member",
+        name: "Founding Member",
+        description: "Early member",
+        icon: "sparkles",
+        category: "founding",
+        earnedAt: new Date(),
+        featuredPosition: 1,
+      },
+    ]);
+
+    vi.mocked(getTasteCardData).mockResolvedValue({
+      profile: {
+        displayName: "Alice",
+        username: "alice",
+        avatarColor: "text-emerald-500",
+        createdAt: "2026-01-01T00:00:00Z",
+        memberSinceFormatted: "Jan 2026",
+      },
+      verdictCounts: { 1: 1, 2: 2, 3: 5, 4: 4 },
+      verdictPercentages: { skip: 8, decent: 17, recommended: 42, masterpiece: 33 },
+      totalRatings: 12,
+      totalReviews: 3,
+      genreStats: {
+        topGenres: [{ name: "Sci-Fi", slug: "sci-fi", count: 6, highCount: 5 }],
+        distinctGenreCount: 4,
+        topGenreShare: 0.5,
+      },
+      candidates: [],
+      bestMatchPercent: null,
+    });
+
+    const page = await TasteCardPage();
+    const html = renderToStaticMarkup(page);
+
+    expect(evaluateBadgesForUser).toHaveBeenCalledWith("user-123");
+    expect(getFeaturedBadges).toHaveBeenCalledWith("user-123");
+    expect(html).toContain('data-testid="taste-card-unlocked"');
+  });
+
+  it("sets badgesDisabledHint to 'Badges aren\'t available yet' when badges config is disabled", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      user: { id: "user-123" },
+      profile: {
+        id: "user-123",
+        username: "testuser",
+        isPrivate: false,
+        searchIndexingOptOut: false,
+      },
+    } as unknown as never);
+
+    vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: true, minRatings: 10, publicPageEnabled: false },
+    });
+
+    vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: false, disabledKeys: [] },
+    });
+
+    vi.mocked(getTasteCardData).mockResolvedValue({
+      profile: {
+        displayName: "Alice",
+        username: "alice",
+        avatarColor: "text-emerald-500",
+        createdAt: "2026-01-01T00:00:00Z",
+        memberSinceFormatted: "Jan 2026",
+      },
+      verdictCounts: { 1: 1, 2: 2, 3: 5, 4: 4 },
+      verdictPercentages: { skip: 8, decent: 17, recommended: 42, masterpiece: 33 },
+      totalRatings: 12,
+      totalReviews: 3,
+      genreStats: { topGenres: [], distinctGenreCount: 0, topGenreShare: 0 },
+      candidates: [],
+      bestMatchPercent: null,
+    });
+
+    const page = await TasteCardPage();
+    const html = renderToStaticMarkup(page);
+
+    expect(html).toContain("Badges aren&#x27;t available yet");
+  });
+
+  it("sets badgesDisabledHint to 'Earn and feature badges first' when badges enabled but user has none featured", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      user: { id: "user-123" },
+      profile: {
+        id: "user-123",
+        username: "testuser",
+        isPrivate: false,
+        searchIndexingOptOut: false,
+      },
+    } as unknown as never);
+
+    vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: true, minRatings: 10, publicPageEnabled: false },
+    });
+
+    vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: true, disabledKeys: [] },
+    });
+
+    vi.mocked(getFeaturedBadges).mockResolvedValue([]);
+
+    vi.mocked(getTasteCardData).mockResolvedValue({
+      profile: {
+        displayName: "Alice",
+        username: "alice",
+        avatarColor: "text-emerald-500",
+        createdAt: "2026-01-01T00:00:00Z",
+        memberSinceFormatted: "Jan 2026",
+      },
+      verdictCounts: { 1: 1, 2: 2, 3: 5, 4: 4 },
+      verdictPercentages: { skip: 8, decent: 17, recommended: 42, masterpiece: 33 },
+      totalRatings: 12,
+      totalReviews: 3,
+      genreStats: { topGenres: [], distinctGenreCount: 0, topGenreShare: 0 },
+      candidates: [],
+      bestMatchPercent: null,
+    });
+
+    const page = await TasteCardPage();
+    const html = renderToStaticMarkup(page);
+
+    expect(html).toContain("Earn and feature badges first");
+  });
+
+  it("does not crash if evaluateBadgesForUser throws an error", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      user: { id: "user-123" },
+      profile: {
+        id: "user-123",
+        username: "testuser",
+        isPrivate: false,
+        searchIndexingOptOut: false,
+      },
+    } as unknown as never);
+
+    vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: true, minRatings: 10, publicPageEnabled: false },
+    });
+
+    vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
+      success: true,
+      value: { enabled: true, disabledKeys: [] },
+    });
+
+    vi.mocked(evaluateBadgesForUser).mockRejectedValue(new Error("DB error"));
+    vi.mocked(getFeaturedBadges).mockResolvedValue([]);
+
+    vi.mocked(getTasteCardData).mockResolvedValue({
+      profile: {
+        displayName: "Alice",
+        username: "alice",
+        avatarColor: "text-emerald-500",
+        createdAt: "2026-01-01T00:00:00Z",
+        memberSinceFormatted: "Jan 2026",
+      },
+      verdictCounts: { 1: 1, 2: 2, 3: 5, 4: 4 },
+      verdictPercentages: { skip: 8, decent: 17, recommended: 42, masterpiece: 33 },
+      totalRatings: 12,
+      totalReviews: 3,
+      genreStats: { topGenres: [], distinctGenreCount: 0, topGenreShare: 0 },
+      candidates: [],
+      bestMatchPercent: null,
+    });
+
+    const page = await TasteCardPage();
+    const html = renderToStaticMarkup(page);
+
+    expect(html).toContain('data-testid="taste-card-unlocked"');
   });
 });

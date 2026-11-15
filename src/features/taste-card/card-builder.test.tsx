@@ -609,5 +609,262 @@ describe("Taste Card Builder & Presentation Tests", () => {
         "https://kanon.example.com/u/alice/card?theme=outline&sections=genres,stats&picks=monster,cyberpunk"
       );
     });
+
+    it("buildPublicCardUrl includes badges in sections param when showBadges is enabled", () => {
+      const url = buildPublicCardUrl({
+        origin: "https://kanon.example.com",
+        username: "alice",
+        theme: "midnight",
+        switches: {
+          showHeader: true,
+          showTasteTitle: true,
+          showTopPicks: true,
+          showGenres: true,
+          showBadges: true,
+          showVerdicts: true,
+          showStats: true,
+          showTasteCircle: false,
+          showCredit: true,
+        },
+        candidates: mockTasteData.candidates,
+        selectedPickIds: ["t2"],
+      });
+
+      expect(url).toBe(
+        "https://kanon.example.com/u/alice/card?theme=midnight&sections=picks,genres,badges,verdicts,stats&picks=monster"
+      );
+    });
+
+    it("buildPublicCardUrl omits badges when showBadges is false", () => {
+      const url = buildPublicCardUrl({
+        origin: "https://kanon.example.com",
+        username: "alice",
+        theme: "midnight",
+        switches: {
+          showHeader: true,
+          showTasteTitle: true,
+          showTopPicks: true,
+          showGenres: true,
+          showBadges: false,
+          showVerdicts: true,
+          showStats: true,
+          showTasteCircle: false,
+          showCredit: true,
+        },
+        candidates: mockTasteData.candidates,
+        selectedPickIds: ["t2"],
+      });
+
+      expect(url).not.toContain("badges");
+    });
+  });
+
+  describe("Badges Section Integration & Builder Switch", () => {
+    const dataWithBadges: TasteCardData = {
+      ...mockTasteData,
+      featuredBadges: [
+        { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+        { key: "taste_pioneer", name: "Taste Pioneer", icon: "compass" },
+      ],
+    };
+
+    it("Builder switch is disabled with 'Earn and feature badges first' hint when user has no featured badges", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={{ ...mockTasteData, featuredBadges: [] }}
+          siteUrl="https://example.com"
+        />
+      );
+
+      expect(html).toContain("Earn and feature badges first");
+      expect(html).toContain('id="switch-badges"');
+      // Disabled button element for the switch
+      expect(html).toMatch(/id="switch-badges"[^>]*disabled/);
+    });
+
+    it("Builder switch is disabled with 'Badges aren\'t available yet' hint when admin disables badges", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={{ ...mockTasteData, featuredBadges: [] }}
+          siteUrl="https://example.com"
+          badgesDisabledHint="Badges aren't available yet"
+        />
+      );
+
+      expect(html).toContain("Badges aren&#x27;t available yet");
+      expect(html).toMatch(/id="switch-badges"[^>]*disabled/);
+    });
+
+    it("Builder switch is enabled with no disabled hint when user has featured badges", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={dataWithBadges}
+          siteUrl="https://example.com"
+        />
+      );
+
+      expect(html).not.toContain("Earn and feature badges first");
+      expect(html).not.toContain("Badges aren&#x27;t available yet");
+      // The switch input should NOT be disabled
+      expect(html).not.toMatch(/id="switch-badges"[^>]*disabled/);
+    });
+
+    it("TasteCard renders badge names only when showBadges is true and featuredBadges exist", () => {
+      const html = renderToStaticMarkup(
+        <TasteCard
+          data={dataWithBadges}
+          size="portrait"
+          switches={{
+            showHeader: true,
+            showTasteTitle: true,
+            showTopPicks: true,
+            showGenres: true,
+            showBadges: true,
+            showVerdicts: true,
+            showStats: true,
+            showTasteCircle: false,
+            showCredit: true,
+          }}
+        />
+      );
+
+      expect(html).toContain('data-testid="card-section-badges"');
+      expect(html).toContain("Founding Member");
+      expect(html).toContain("Taste Pioneer");
+    });
+
+    it("TasteCard omits badges when showBadges switch is false", () => {
+      const html = renderToStaticMarkup(
+        <TasteCard
+          data={dataWithBadges}
+          size="portrait"
+          switches={{
+            showHeader: true,
+            showTasteTitle: true,
+            showTopPicks: true,
+            showGenres: true,
+            showBadges: false,
+            showVerdicts: true,
+            showStats: true,
+            showTasteCircle: false,
+            showCredit: true,
+          }}
+        />
+      );
+
+      expect(html).not.toContain('data-testid="card-section-badges"');
+      expect(html).not.toContain("Founding Member");
+      expect(html).not.toContain("Taste Pioneer");
+    });
+
+    it("TasteCard hides badges in Square size when space is crowded (picks, genres, and verdicts/stats active)", () => {
+      const html = renderToStaticMarkup(
+        <TasteCard
+          data={dataWithBadges}
+          size="square"
+          switches={{
+            showHeader: true,
+            showTasteTitle: true,
+            showTopPicks: true,
+            showGenres: true,
+            showBadges: true,
+            showVerdicts: true,
+            showStats: true,
+            showTasteCircle: false,
+            showCredit: true,
+          }}
+        />
+      );
+
+      // Crowded in square: picks + genres + verdicts/stats -> badges hidden to prevent collision
+      expect(html).not.toContain('data-testid="card-section-badges"');
+      expect(html).not.toContain("Founding Member");
+    });
+
+    it("TasteCard displays badges in Square size when space is not crowded (e.g., top picks off)", () => {
+      const html = renderToStaticMarkup(
+        <TasteCard
+          data={dataWithBadges}
+          size="square"
+          switches={{
+            showHeader: true,
+            showTasteTitle: true,
+            showTopPicks: false,
+            showGenres: true,
+            showBadges: true,
+            showVerdicts: true,
+            showStats: true,
+            showTasteCircle: false,
+            showCredit: true,
+          }}
+        />
+      );
+
+      expect(html).toContain('data-testid="card-section-badges"');
+      expect(html).toContain("Founding Member");
+    });
+
+    it("renders each size (Square, Portrait, Story) and theme (Midnight, Graphite, Outline) without throwing", () => {
+      const sizes = ["square", "portrait", "story"] as const;
+      const themes = ["midnight", "graphite", "outline"] as const;
+
+      for (const size of sizes) {
+        for (const theme of themes) {
+          expect(() => {
+            renderToStaticMarkup(
+              <TasteCard
+                data={dataWithBadges}
+                size={size}
+                theme={theme}
+                switches={{
+                  showHeader: true,
+                  showTasteTitle: true,
+                  showTopPicks: false,
+                  showGenres: true,
+                  showBadges: true,
+                  showVerdicts: true,
+                  showStats: true,
+                  showTasteCircle: false,
+                  showCredit: true,
+                }}
+              />
+            );
+          }).not.toThrow();
+        }
+      }
+    });
+
+    it("non-featured badges never appear in TasteCard output", () => {
+      // data only has featuredBadges; even if other badges exist in system, only data.featuredBadges are rendered
+      const dataWithOnlyOne: TasteCardData = {
+        ...mockTasteData,
+        featuredBadges: [
+          { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+        ],
+      };
+
+      const html = renderToStaticMarkup(
+        <TasteCard
+          data={dataWithOnlyOne}
+          size="portrait"
+          switches={{
+            showHeader: true,
+            showTasteTitle: true,
+            showTopPicks: true,
+            showGenres: true,
+            showBadges: true,
+            showVerdicts: true,
+            showStats: true,
+            showTasteCircle: false,
+            showCredit: true,
+          }}
+        />
+      );
+
+      expect(html).toContain("Founding Member");
+      expect(html).not.toContain("Taste Pioneer");
+      expect(html).not.toContain("Review Rookie");
+      expect(html).not.toContain("Collection Starter");
+    });
   });
 });

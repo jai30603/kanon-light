@@ -80,6 +80,7 @@ describe("Public Taste Card - Parameter Parsing (Pure, deterministic)", () => {
     expect(defaultRes.switches.showVerdicts).toBe(true);
     expect(defaultRes.switches.showStats).toBe(true);
     expect(defaultRes.switches.showTasteCircle).toBe(false); // Strictly false
+    expect(defaultRes.switches.showBadges).toBe(false); // Default OFF
 
     // Unknown tokens ignored, duplicate tokens deduped
     const parsed = parsePublicCardParams(
@@ -92,6 +93,20 @@ describe("Public Taste Card - Parameter Parsing (Pure, deterministic)", () => {
     expect(parsed.switches.showGenres).toBe(true);
     expect(parsed.switches.showVerdicts).toBe(false);
     expect(parsed.switches.showTasteCircle).toBe(false);
+    expect(parsed.switches.showBadges).toBe(false);
+  });
+
+  it("parses badges section when included in sections query param", () => {
+    const parsed = parsePublicCardParams(
+      { sections: "picks,badges,verdicts" },
+      dummyCandidates
+    );
+    expect(parsed.sections).toEqual(["picks", "badges", "verdicts"]);
+    expect(parsed.switches.showTopPicks).toBe(true);
+    expect(parsed.switches.showBadges).toBe(true);
+    expect(parsed.switches.showVerdicts).toBe(true);
+    expect(parsed.switches.showGenres).toBe(false);
+    expect(parsed.switches.showStats).toBe(false);
   });
 
   it("filters picks to candidate list, caps at 3, and falls back to first 3 candidates", () => {
