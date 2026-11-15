@@ -159,7 +159,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 5. **ROUNDED CARDS & TYPE PILLS**: Cards use 20px rounded radius with 1px border. Card left-border stripes are strictly replaced by rounded pill badges per post type (`PostTypeBadge`), maintaining the 5-way semantic distinction without confusing verdict colors.
 6. **ACCESSIBILITY CONTRAST**: Near-black `#0D0D0E` text on mint meets WCAG AAA (> 13:1). All text/surface pairs in both dark and light modes maintain >= 4.5:1 (WCAG AA). Focus rings use `--ring` / `focus-visible:ring-ring`, providing >= 3:1 graphical contrast (WCAG AA) and up to 13:1 (dark) / 6.8:1 (light).
 7. **MATTE RULE**: Ordinary cards, stat cards, icon containers, and button surfaces are completely flat and matte with zero glow or unnecessary shadows. Subtle neutral elevation drop shadows (`--shadow-sm`, `--shadow-md`, `--shadow-lg`) are reserved strictly for floating/elevated components (dialogs, popovers, dropdowns, tooltips, toasts).
-8. **ACCENT-FG & RING CONTRACT**: All focus rings strictly use `--ring` via `focus-visible:ring-ring` (Dark: Mint `#2EF2A8`, Light: Deep Mint `#06684A`), guaranteeing >= 3:1 graphical contrast without invisible light rings on white surfaces. All accent text and icons on neutral surfaces use `text-accent-fg` instead of `text-primary`.
+8. **ACCENT-FG & RING CONTRACT**: All focus rings strictly use `--ring` via `focus-visible:ring-ring` (Dark: Mint `#2EF2A8`, Light: Deep Mint `#06684A`), guaranteeing >= 3:1 graphical contrast without invisible light rings on white surfaces. All accent text and icons on neutral surfaces use `text-accent-fg` instead of `text-primary`. `text-primary` is reserved strictly for fills (`bg-primary`, `border-primary`) or text directly rendered on dark near-black contrasting surfaces (`bg-primary-foreground` `#0D0D0E`). Never use `text-primary` for text or icons on neutral or light surfaces. Enforced repo-wide by `src/styles/text-primary-guard.test.ts`.
 9. **VERDICT ACCESSIBILITY CONTRACT**: Verdict fill colors stay fixed (`#C54646`, `#C87A1E`, `#2A8C9E`, `#7B5EC0`). Whenever a verdict color is used as text (e.g. `VerdictBadge`, `VERDICT_CONFIG`, etc.), it strictly uses dedicated theme-safe text tokens (`--verdict-*-text` / `text-verdict-*-text`): Dark (Skip `#D27171`, Decent `#CC7D1F`, Recommended `#2F9EB2`, Masterpiece `#967FCD`), Light (Skip `#A83535`, Decent `#8A5415`, Recommended `#1F6876`, Masterpiece `#6948B7`). These achieve >= 4.5:1 WCAG AA contrast on 15% tinted badge backgrounds and surface pairs in both themes. Fills, dots, borders, and export cards preserve the original tier colors.
 10. **ADMIN & POLISH SYSTEM RETHEME**: All admin pages (`/admin`, `/admin/users`, `/admin/catalog`, `/admin/reports`, `/admin/content`, `/admin/news`), empty states, and dialogs strictly follow the rounded modern design system: 20px rounded cards (`rounded-[var(--radius-card)]`), 12px panels and inputs (`rounded-xl`), 9999px pills and action buttons (`rounded-full`), semantic status pills (`success`, `danger`, `warning` with WCAG AA compliant text), and zero colored left-border stripes.
 
@@ -1293,6 +1293,22 @@ This section codifies permanent application security constraints established fol
 6. **Content Security Policy (CSP) & Deferred 'unsafe-inline'**:
    - `next.config.ts`: `script-src` includes `'unsafe-eval'` strictly when `NODE_ENV === "development"` (required for React dev tooling). In production, `'unsafe-eval'` is omitted.
    - **Deferred**: Complete removal of `'unsafe-inline'` from `script-src` requires per-request dynamic cryptographic nonces configured through Next.js middleware and document headers. This is deferred until the app shell moves to full nonce-based CSP headers.
+
+7. **Profile Completed Counters & Honest Labels**:
+   - Profile statistics on `/u/[username]` count strictly completed library entries (`status === "completed"`) for each media type: `anime` ("Anime completed"), `manga` ("Manga completed"), `manhwa` ("Manhwa completed"), and `novel` ("Novels completed").
+   - Non-completed library statuses (`watching`, `reading`, `plan_to`, `on_hold`, `dropped`) are strictly excluded from completed counts.
+   - Profile stats bar is laid out as a responsive 2x2 grid on mobile phones (`grid-cols-2`, 360px compatible) and 4 across on wider screens (`sm:grid-cols-4`).
+
+8. **Viewport & Zoom Accessibility Rule**:
+   - Next.js viewport configuration in `src/app/layout.tsx` must never set `maximumScale` or `userScalable=no`. Mobile pinch-to-zoom must remain unrestricted to meet WCAG AA zoom accessibility requirements.
+   - Interactive text inputs and textareas should target `font-size >= 16px` on mobile viewports to prevent iOS Safari auto-zooming on focus.
+
+9. **Theme Contrast & Text Token Rule (`text-accent-fg`)**:
+   - In Light Mode, `--primary` is bright mint (`#2EF2A8`), which fails WCAG AA contrast on white surfaces (~1.3:1).
+   - Therefore, `text-primary` must NEVER be used for text or icon colors on neutral or white surfaces.
+   - All accent text and icons on neutral surfaces strictly use `text-accent-fg` (Dark: Mint `#2EF2A8`, Light: Deep Mint `#06684A`, contrast > 6.8:1 against white).
+   - In Dark Mode, `--primary` and `--accent-fg` are identical (`#2EF2A8`), ensuring zero visual difference in Dark Mode while providing accessible deep mint in Light Mode.
+   - Enforced repo-wide by `src/styles/text-primary-guard.test.ts` outside a strictly named allowlist.
 
 ---
 
