@@ -186,7 +186,7 @@ describe("OpenGraph Image Generator (/u/[username]/card/opengraph-image)", () =>
       data: {
         ...mockPublicResult.data,
         featuredBadges: [
-          { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+          { key: "founding_member", name: "Founding Member", icon: "Sparkles" },
         ],
       },
     });

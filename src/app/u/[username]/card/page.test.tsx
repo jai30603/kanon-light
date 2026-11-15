@@ -159,7 +159,7 @@ describe("Public Taste Card Page (/u/[username]/card)", () => {
       data: {
         ...mockPublicData.data,
         featuredBadges: [
-          { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+          { key: "founding_member", name: "Founding Member", icon: "Sparkles" },
         ],
       },
       options: {
@@ -187,7 +187,7 @@ describe("Public Taste Card Page (/u/[username]/card)", () => {
       data: {
         ...mockPublicData.data,
         featuredBadges: [
-          { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+          { key: "founding_member", name: "Founding Member", icon: "Sparkles" },
         ],
       },
       options: {

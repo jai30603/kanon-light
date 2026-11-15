@@ -663,8 +663,8 @@ describe("Taste Card Builder & Presentation Tests", () => {
     const dataWithBadges: TasteCardData = {
       ...mockTasteData,
       featuredBadges: [
-        { key: "founding_member", name: "Founding Member", icon: "sparkles" },
-        { key: "taste_pioneer", name: "Taste Pioneer", icon: "compass" },
+        { key: "founding_member", name: "Founding Member", icon: "Sparkles" },
+        { key: "first_verdict", name: "First Verdict", icon: "Star" },
       ],
     };
 
@@ -727,7 +727,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
 
       expect(html).toContain('data-testid="card-section-badges"');
       expect(html).toContain("Founding Member");
-      expect(html).toContain("Taste Pioneer");
+      expect(html).toContain("First Verdict");
     });
 
     it("TasteCard omits badges when showBadges switch is false", () => {
@@ -751,7 +751,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
 
       expect(html).not.toContain('data-testid="card-section-badges"');
       expect(html).not.toContain("Founding Member");
-      expect(html).not.toContain("Taste Pioneer");
+      expect(html).not.toContain("First Verdict");
     });
 
     it("TasteCard hides badges in Square size when space is crowded (picks, genres, and verdicts/stats active)", () => {
@@ -836,7 +836,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
       const dataWithOnlyOne: TasteCardData = {
         ...mockTasteData,
         featuredBadges: [
-          { key: "founding_member", name: "Founding Member", icon: "sparkles" },
+          { key: "founding_member", name: "Founding Member", icon: "Sparkles" },
         ],
       };
 

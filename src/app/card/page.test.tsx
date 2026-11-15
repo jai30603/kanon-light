@@ -50,7 +50,7 @@ describe("Taste Card Server Route (/card)", () => {
     vi.clearAllMocks();
     vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
       success: true,
-      value: { enabled: true, disabledKeys: [] },
+      value: { enabled: true, disabledKeys: [], foundingCutoff: null },
     });
     vi.mocked(getFeaturedBadges).mockResolvedValue([]);
   });
@@ -208,7 +208,7 @@ describe("Taste Card Server Route (/card)", () => {
 
     vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
       success: true,
-      value: { enabled: true, disabledKeys: [] },
+      value: { enabled: true, disabledKeys: [], foundingCutoff: null },
     });
 
     vi.mocked(getFeaturedBadges).mockResolvedValue([
@@ -216,7 +216,7 @@ describe("Taste Card Server Route (/card)", () => {
         key: "founding_member",
         name: "Founding Member",
         description: "Early member",
-        icon: "sparkles",
+        icon: "Sparkles",
         category: "founding",
         earnedAt: new Date(),
         featuredPosition: 1,
@@ -275,7 +275,7 @@ describe("Taste Card Server Route (/card)", () => {
 
     vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
       success: true,
-      value: { enabled: false, disabledKeys: [] },
+      value: { enabled: false, disabledKeys: [], foundingCutoff: null },
     });
 
     vi.mocked(getTasteCardData).mockResolvedValue({
@@ -324,7 +324,7 @@ describe("Taste Card Server Route (/card)", () => {
 
     vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
       success: true,
-      value: { enabled: true, disabledKeys: [] },
+      value: { enabled: true, disabledKeys: [], foundingCutoff: null },
     });
 
     vi.mocked(getFeaturedBadges).mockResolvedValue([]);
@@ -375,7 +375,7 @@ describe("Taste Card Server Route (/card)", () => {
 
     vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
       success: true,
-      value: { enabled: true, disabledKeys: [] },
+      value: { enabled: true, disabledKeys: [], foundingCutoff: null },
     });
 
     vi.mocked(evaluateBadgesForUser).mockRejectedValue(new Error("DB error"));
