@@ -860,7 +860,7 @@ export function TitleClientView({
                     placeholder="Share your impressions, animation quality, story pacing, characters, or standout moments..."
                     rows={4}
                     maxLength={2000}
-                    className="w-full text-sm"
+                    className="w-full"
                   />
                 </div>
 

@@ -46,7 +46,7 @@ export function CommentComposer({
         value={bodyText}
         onChange={(e) => setBodyText(e.target.value)}
         placeholder="Share your thoughts (plain text, max 500 characters)..."
-        className="border-border bg-surface text-text placeholder:text-muted focus-visible:ring-ring w-full resize-y rounded-xl border p-3 text-xs focus-visible:ring-2 focus-visible:outline-none"
+        className="border-border bg-surface text-text placeholder:text-muted focus-visible:ring-ring w-full resize-y rounded-xl border p-3 text-base focus-visible:ring-2 focus-visible:outline-none md:text-sm"
       />
 
       {submitError && (
@@ -150,7 +150,7 @@ export function ReplyComposer({
         value={replyText}
         onChange={(e) => setReplyText(e.target.value)}
         placeholder="Write your reply (max 500 characters)..."
-        className="border-border bg-surface text-text placeholder:text-muted focus-visible:ring-ring w-full resize-y rounded-lg border p-2 text-xs focus-visible:ring-2 focus-visible:outline-none"
+        className="border-border bg-surface text-text placeholder:text-muted focus-visible:ring-ring w-full resize-y rounded-lg border p-2 text-base focus-visible:ring-2 focus-visible:outline-none md:text-sm"
       />
 
       {replyError && (

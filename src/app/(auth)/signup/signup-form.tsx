@@ -191,7 +191,7 @@ export function SignupForm() {
           aria-invalid={
             !!state?.fieldErrors?.username || usernameCheck.available === false
           }
-          className="w-full font-mono text-xs"
+          className="w-full font-mono text-base md:text-xs"
         />
         <p id="username-hint" className="text-muted text-[11px]">
           3-20 lowercase letters, numbers, or underscores.

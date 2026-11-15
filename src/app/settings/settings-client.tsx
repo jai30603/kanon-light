@@ -738,7 +738,7 @@ export function SettingsClient({
                   value={deleteConfirmUsername}
                   onChange={(e) => setDeleteConfirmUsername(e.target.value)}
                   placeholder={user.username}
-                  className="font-mono text-xs"
+                  className="font-mono text-base md:text-xs"
                 />
               </div>
               <div className="space-y-1">

@@ -163,7 +163,7 @@ export function GlobalSearch({ children }: GlobalSearchProps) {
               value={query}
               onChange={(e) => handleInputChange(e.target.value)}
               placeholder="Search anime, manga, manhwa, alternative names..."
-              className="text-text placeholder:text-muted flex-1 bg-transparent text-sm outline-none focus:outline-none"
+              className="text-text placeholder:text-muted flex-1 bg-transparent text-base outline-none focus:outline-none md:text-sm"
               aria-label="Search anime, manga, and manhwa"
               autoFocus
             />

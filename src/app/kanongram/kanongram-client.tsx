@@ -1069,7 +1069,7 @@ export function KanongramClient({
                     value={peopleQuery}
                     onChange={(e) => handlePeopleInputChange(e.target.value)}
                     placeholder="Search members by username or display name..."
-                    className="border-border bg-surface text-text placeholder:text-muted focus:border-accent-fg focus:ring-ring/40 w-full rounded-full border py-2.5 pr-4 pl-10 text-sm transition-colors focus:ring-2 focus:outline-none"
+                    className="border-border bg-surface text-text placeholder:text-muted focus:border-accent-fg focus:ring-ring/40 w-full rounded-full border py-2.5 pr-4 pl-10 text-base transition-colors focus:ring-2 focus:outline-none md:text-sm"
                   />
                   {isSearchingPeople && (
                     <Loader2 className="text-muted absolute right-3.5 h-4 w-4 animate-spin" />

@@ -564,7 +564,7 @@ export function ChatHub({
               value={searchFilter}
               onChange={(e) => setSearchFilter(e.target.value)}
               placeholder="Search conversations..."
-              className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-accent-fg w-full rounded-full border py-1.5 pr-3 pl-8 text-xs focus:outline-none"
+              className="border-border bg-surface-2 text-text placeholder:text-muted focus:border-accent-fg w-full rounded-full border py-1.5 pr-3 pl-8 text-base focus:outline-none md:text-sm"
             />
           </div>
         </div>
@@ -1070,7 +1070,7 @@ export function ChatHub({
                       placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
                       rows={1}
                       maxLength={2000}
-                      className="max-h-28 min-h-[40px] resize-none py-2 text-xs"
+                      className="max-h-28 min-h-[40px] resize-none py-2 text-base md:text-sm"
                       autoFocus
                     />
                     <Button
