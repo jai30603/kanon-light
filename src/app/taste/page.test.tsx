@@ -617,5 +617,28 @@ describe("/taste Page Rendering (Mock-only)", () => {
 
       expect(html).not.toContain('data-testid="taste-header-card-link"');
     });
+
+    it("stacks heading and actions on mobile and allows actions to wrap", async () => {
+      mockedGetTasteMatches.mockResolvedValueOnce({
+        status: "ok",
+        matches: [],
+        total: 0,
+        ratedCount: 10,
+        goal: 10,
+      });
+
+      const jsx = await TastePage({});
+      const html = renderToStaticMarkup(jsx);
+
+      // Mobile stacked layout with responsive sm:flex-row
+      expect(html).toContain(
+        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      );
+      // Action row wraps on narrow screens without overflow
+      expect(html).toContain("flex flex-wrap items-center gap-2");
+      // Links remain intact
+      expect(html).toContain('href="/card"');
+      expect(html).toContain('href="/taste/group"');
+    });
   });
 });

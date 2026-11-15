@@ -81,7 +81,7 @@ function CompareTitleRow({
         <div className="min-w-0 flex-1">
           <Link
             href={`/title/${item.slug}`}
-            className="text-text hover:text-primary focus-visible:ring-ring line-clamp-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+            className="text-text hover:text-accent-fg focus-visible:ring-ring line-clamp-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
           >
             {item.title}
           </Link>
@@ -187,7 +187,7 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
               size="lg"
             />
             <div className="text-left">
-              <p className="text-text group-hover:text-primary text-base font-semibold transition-colors">
+              <p className="text-text group-hover:text-accent-fg text-base font-semibold transition-colors">
                 {viewer.displayName || viewer.username}
               </p>
               <p className="text-muted text-xs">@{viewer.username}</p>
@@ -208,7 +208,7 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
             ) : (
               <div className="flex flex-col items-center gap-1.5">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="font-display text-primary text-4xl font-bold tabular-nums sm:text-5xl">
+                  <span className="font-display text-accent-fg text-4xl font-bold tabular-nums sm:text-5xl">
                     {matchPercent}%
                   </span>
                   <span className="text-text-secondary text-sm font-medium">
@@ -240,7 +240,7 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
             className="group focus-visible:ring-ring flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2"
           >
             <div className="text-right">
-              <p className="text-text group-hover:text-primary text-base font-semibold transition-colors">
+              <p className="text-text group-hover:text-accent-fg text-base font-semibold transition-colors">
                 {target.displayName || target.username}
               </p>
               <p className="text-muted text-xs">@{target.username}</p>
@@ -268,7 +268,7 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
                 <span className="font-medium capitalize">
                   {t.type.charAt(0).toUpperCase() + t.type.slice(1)}
                 </span>
-                <span className="text-primary font-semibold tabular-nums">
+                <span className="text-accent-fg font-semibold tabular-nums">
                   {t.matchPercent}%
                 </span>
                 <span className="text-muted tabular-nums">
@@ -286,7 +286,7 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
         !isBelowMinimum &&
         summaryEnabled && (
           <div className="bg-surface-2 border-border/80 flex items-center gap-3.5 rounded-[var(--radius-card)] border p-4 sm:p-5">
-            <div className="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+            <div className="bg-primary/10 text-accent-fg flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
               <Sparkles className="h-4.5 w-4.5" />
             </div>
             <p className="text-text text-sm leading-relaxed font-medium sm:text-base">
@@ -298,7 +298,7 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
       {/* Below minimum state: CTA to browse */}
       {isBelowMinimum ? (
         <div className="bg-surface-2 border-border space-y-4 rounded-[var(--radius-card)] border p-8 text-center">
-          <div className="bg-primary/10 text-primary mx-auto flex h-12 w-12 items-center justify-center rounded-full">
+          <div className="bg-primary/10 text-accent-fg mx-auto flex h-12 w-12 items-center justify-center rounded-full">
             <Compass className="h-6 w-6" />
           </div>
           <div className="space-y-1">

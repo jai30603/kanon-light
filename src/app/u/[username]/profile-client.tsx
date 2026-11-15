@@ -249,7 +249,7 @@ export function ProfileClientView({
                     {typeof tasteMatchPercent === "number" && (
                       <Link
                         href={`/taste/compare/${profile.username}`}
-                        className="bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 hover:border-primary/50 focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+                        className="bg-primary/10 border-primary/30 text-accent-fg hover:bg-primary/20 hover:border-primary/50 focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
                       >
                         <span>{tasteMatchPercent}% taste match</span>
                         {isTasteTwin && (

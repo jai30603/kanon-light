@@ -47,7 +47,7 @@ export function CopyInviteButton() {
     >
       {copied ? (
         <>
-          <Check className="text-primary h-4 w-4" aria-hidden="true" />
+          <Check className="text-accent-fg h-4 w-4" aria-hidden="true" />
           <span>Copied!</span>
         </>
       ) : (

@@ -60,7 +60,7 @@ export function SeoIndexingSetting({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Globe className="text-primary h-5 w-5" />
+            <Globe className="text-accent-fg h-5 w-5" />
             <h3 className="font-heading text-text font-semibold">
               Search Engine Indexing (SEO)
             </h3>
@@ -68,7 +68,7 @@ export function SeoIndexingSetting({
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
               enabled
-                ? "bg-primary/10 text-primary border-primary/20 border"
+                ? "bg-primary/10 text-accent-fg border-primary/20 border"
                 : "border-border bg-surface-2 text-text-secondary border"
             }`}
           >

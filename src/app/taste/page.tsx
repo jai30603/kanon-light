@@ -230,17 +230,17 @@ export default async function TastePage({ searchParams }: TastePageProps) {
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       {/* Header section */}
       <header className="border-border/40 space-y-2 border-b pb-5">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2.5">
             <Sparkles
-              className="text-primary h-6 w-6 shrink-0"
+              className="text-accent-fg h-6 w-6 shrink-0"
               aria-hidden="true"
             />
             <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
               Taste Circle
             </h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {tasteCardEnabled && (
               <Button
                 asChild
@@ -319,7 +319,7 @@ export default async function TastePage({ searchParams }: TastePageProps) {
         <div className="space-y-6">
           <div className="bg-surface-2 border-border space-y-5 rounded-[var(--radius-card)] border p-6 text-center sm:p-8">
             <div className="bg-surface border-border mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
-              <Sparkles className="text-primary h-6 w-6" aria-hidden="true" />
+              <Sparkles className="text-accent-fg h-6 w-6" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
               <h2 className="font-display text-text text-xl font-bold">
@@ -452,7 +452,7 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                     {tasteResult.goal}
                   </strong>{" "}
                   rated. Rate{" "}
-                  <strong className="text-primary tabular-nums">
+                  <strong className="text-accent-fg tabular-nums">
                     {tasteResult.goal - tasteResult.ratedCount}
                   </strong>{" "}
                   more to improve your chances of finding matches.
@@ -595,7 +595,7 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                     </div>
                     <Link
                       href={`/u/${tasteTwin.username}`}
-                      className="text-text hover:text-primary focus-visible:ring-ring block truncate text-base font-bold transition-colors focus:outline-none focus-visible:ring-2"
+                      className="text-text hover:text-accent-fg focus-visible:ring-ring block truncate text-base font-bold transition-colors focus:outline-none focus-visible:ring-2"
                     >
                       {tasteTwin.displayName || tasteTwin.username}
                     </Link>
@@ -607,7 +607,7 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
                   <div className="text-left sm:text-right">
                     <div className="flex items-baseline gap-1 sm:justify-end">
-                      <span className="font-display text-primary text-2xl font-bold tabular-nums sm:text-3xl">
+                      <span className="font-display text-accent-fg text-2xl font-bold tabular-nums sm:text-3xl">
                         {tasteTwin.matchPercent}%
                       </span>
                       <span className="text-text-secondary text-xs font-medium">
@@ -622,7 +622,7 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/taste/compare/${tasteTwin.username}`}
-                      className="text-primary hover:text-primary-hover focus-visible:ring-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+                      className="text-accent-fg hover:text-primary-hover focus-visible:ring-ring inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
                       aria-label={`Compare verdicts with ${tasteTwin.displayName || tasteTwin.username}`}
                     >
                       <span>Compare</span>
@@ -670,7 +670,7 @@ export default async function TastePage({ searchParams }: TastePageProps) {
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Link
                         href={`/title/${take.slug}`}
-                        className="text-text hover:text-primary focus-visible:ring-ring line-clamp-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+                        className="text-text hover:text-accent-fg focus-visible:ring-ring line-clamp-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
                       >
                         {take.title}
                       </Link>

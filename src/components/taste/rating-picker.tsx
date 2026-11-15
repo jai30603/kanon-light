@@ -79,7 +79,7 @@ export function RatingPicker({ titles, onRated }: RatingPickerProps) {
         No unrated titles found for this filter. Try another category or{" "}
         <Link
           href="/browse"
-          className="text-primary font-medium hover:underline"
+          className="text-accent-fg font-medium hover:underline"
         >
           browse the catalog
         </Link>
@@ -127,7 +127,7 @@ export function RatingPicker({ titles, onRated }: RatingPickerProps) {
             <div className="min-w-0">
               <Link
                 href={`/title/${title.slug}`}
-                className="text-text hover:text-primary focus-visible:ring-ring line-clamp-1 rounded-sm text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 sm:text-sm"
+                className="text-text hover:text-accent-fg focus-visible:ring-ring line-clamp-1 rounded-sm text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 sm:text-sm"
               >
                 {title.title}
               </Link>

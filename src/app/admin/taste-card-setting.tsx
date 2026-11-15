@@ -174,7 +174,7 @@ export function TasteCardSetting({
                     publicPageEnabled: e.target.checked,
                   })
                 }
-                className="border-border text-primary focus:ring-ring h-4 w-4 rounded"
+                className="border-border text-accent-fg focus:ring-ring h-4 w-4 rounded"
               />
               <span className="text-text text-xs font-medium">
                 Enable Public Card Pages (/u/[username]/card)

@@ -37,7 +37,7 @@ export default async function TasteCardPage() {
         <header className="border-border/40 space-y-2 border-b pb-5">
           <div className="flex items-center gap-2.5">
             <Sparkles
-              className="text-primary h-6 w-6 shrink-0"
+              className="text-accent-fg h-6 w-6 shrink-0"
               aria-hidden="true"
             />
             <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
@@ -83,7 +83,7 @@ export default async function TasteCardPage() {
         <header className="border-border/40 space-y-2 border-b pb-5">
           <div className="flex items-center gap-2.5">
             <Sparkles
-              className="text-primary h-6 w-6 shrink-0"
+              className="text-accent-fg h-6 w-6 shrink-0"
               aria-hidden="true"
             />
             <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
@@ -100,7 +100,7 @@ export default async function TasteCardPage() {
           className="bg-surface-2 border-border space-y-5 rounded-[var(--radius-card)] border p-6 text-center sm:p-8"
         >
           <div className="bg-surface border-border mx-auto flex h-12 w-12 items-center justify-center rounded-full border">
-            <Sparkles className="text-primary h-6 w-6" aria-hidden="true" />
+            <Sparkles className="text-accent-fg h-6 w-6" aria-hidden="true" />
           </div>
 
           <div className="space-y-1.5">
@@ -152,7 +152,7 @@ export default async function TasteCardPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2.5">
             <Sparkles
-              className="text-primary h-6 w-6 shrink-0"
+              className="text-accent-fg h-6 w-6 shrink-0"
               aria-hidden="true"
             />
             <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">

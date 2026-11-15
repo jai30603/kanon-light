@@ -103,7 +103,7 @@ export default async function TasteGroupPage({ searchParams }: GroupPageProps) {
           </Link>
           <div className="flex items-center gap-2.5 pt-1">
             <Users
-              className="text-primary h-6 w-6 shrink-0"
+              className="text-accent-fg h-6 w-6 shrink-0"
               aria-hidden="true"
             />
             <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
@@ -157,7 +157,7 @@ export default async function TasteGroupPage({ searchParams }: GroupPageProps) {
           </Link>
           <div className="flex items-center gap-2.5 pt-1">
             <Users
-              className="text-primary h-6 w-6 shrink-0"
+              className="text-accent-fg h-6 w-6 shrink-0"
               aria-hidden="true"
             />
             <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
@@ -335,7 +335,7 @@ export default async function TasteGroupPage({ searchParams }: GroupPageProps) {
         <div className="flex items-center justify-between gap-4 pt-1">
           <div className="flex items-center gap-2.5">
             <Users
-              className="text-primary h-6 w-6 shrink-0"
+              className="text-accent-fg h-6 w-6 shrink-0"
               aria-hidden="true"
             />
             <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
@@ -413,7 +413,7 @@ export default async function TasteGroupPage({ searchParams }: GroupPageProps) {
                   </div>
                   <Link
                     href={`/u/${m.username}`}
-                    className="text-text hover:text-primary focus-visible:ring-ring block truncate text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2"
+                    className="text-text hover:text-accent-fg focus-visible:ring-ring block truncate text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2"
                   >
                     {m.displayName || m.username}
                   </Link>
@@ -450,7 +450,7 @@ export default async function TasteGroupPage({ searchParams }: GroupPageProps) {
             data-testid="group-low-titles-state"
             className="bg-surface-2 border-border space-y-3 rounded-[var(--radius-card)] border p-6 text-center sm:p-8"
           >
-            <Sparkles className="text-primary mx-auto h-8 w-8" />
+            <Sparkles className="text-accent-fg mx-auto h-8 w-8" />
             <h3 className="font-display text-text text-base font-bold">
               Not enough titles you all rated yet
             </h3>
@@ -601,7 +601,7 @@ function GroupTitleRow({ titleItem }: { titleItem: GroupTitleItem }) {
             </div>
             <Link
               href={`/title/${titleItem.slug}`}
-              className="text-text hover:text-primary focus-visible:ring-ring block truncate text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 sm:text-base"
+              className="text-text hover:text-accent-fg focus-visible:ring-ring block truncate text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 sm:text-base"
             >
               {titleItem.title}
             </Link>

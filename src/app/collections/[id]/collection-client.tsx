@@ -768,7 +768,7 @@ export function CollectionClient({
                 className={cn(
                   "font-mono text-xs font-semibold transition-colors",
                   isUnlisted
-                    ? "text-primary hover:opacity-80"
+                    ? "text-accent-fg hover:opacity-80"
                     : "text-muted hover:text-text"
                 )}
               >

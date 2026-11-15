@@ -48,7 +48,7 @@ export function TasteMatchRow({
             size="default"
           />
           <div className="min-w-0">
-            <p className="text-text group-hover:text-primary truncate text-sm font-semibold transition-colors">
+            <p className="text-text group-hover:text-accent-fg truncate text-sm font-semibold transition-colors">
               {match.displayName || match.username}
             </p>
             <p className="text-muted truncate text-xs">@{match.username}</p>
@@ -61,7 +61,7 @@ export function TasteMatchRow({
         {/* Match score & metadata lockup (plain text) */}
         <div className="flex flex-col items-start text-left sm:items-end sm:text-right">
           <div className="flex items-center gap-1.5">
-            <span className="font-display text-primary text-lg font-bold tabular-nums sm:text-xl">
+            <span className="font-display text-accent-fg text-lg font-bold tabular-nums sm:text-xl">
               {match.matchPercent}%
             </span>
             <span className="text-text-secondary text-xs font-medium">
@@ -74,7 +74,7 @@ export function TasteMatchRow({
         {/* Visible Compare text link with chevron icon as a sibling */}
         <Link
           href={`/taste/compare/${match.username}`}
-          className="text-primary hover:text-primary-hover focus-visible:ring-ring inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+          className="text-accent-fg hover:text-primary-hover focus-visible:ring-ring inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
           aria-label={`Compare verdicts with ${match.displayName || match.username}`}
         >
           <span>Compare</span>

@@ -68,7 +68,7 @@ export function GuestFeedPreviewSetting({
     <Card className="border-border bg-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-5 sm:flex-row sm:items-center">
       <div className="flex items-start gap-3.5">
         <div className="bg-surface-2 border-border/80 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
-          <Eye className="text-primary h-5 w-5" />
+          <Eye className="text-accent-fg h-5 w-5" />
         </div>
         <div>
           <div className="flex items-center gap-2">

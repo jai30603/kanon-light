@@ -773,7 +773,7 @@ export function TasteCircleSetting({
                   <span className="text-muted block text-[10px]">
                     Suggested Threshold (≤5% noise)
                   </span>
-                  <span className="text-primary text-xs font-bold tabular-nums">
+                  <span className="text-accent-fg text-xs font-bold tabular-nums">
                     {validationResult.suggestedThreshold}%
                   </span>
                 </div>

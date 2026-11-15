@@ -29,7 +29,7 @@ export function TasteShareButton({
         onClick={() => setIsOpen(true)}
         className="gap-1.5 text-xs font-semibold"
       >
-        <Share2 className="text-primary h-3.5 w-3.5" />
+        <Share2 className="text-accent-fg h-3.5 w-3.5" />
         Share to Kanongram
       </Button>
 
