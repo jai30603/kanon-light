@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn, formatRelativeTime } from "@/lib/utils";
+import { safeExternalHref } from "@/lib/urls";
 
 interface NewsCardProps {
   item: NewsItemDTO;
@@ -32,11 +33,13 @@ export function NewsCard({
   const isAdmin = item.sourceType === "admin";
   const isUser = item.sourceType === "user";
 
+  const safeHref = safeExternalHref(item.sourceUrl);
+
   // Extract clean domain for external links
   let domain = "";
-  if (item.sourceUrl) {
+  if (safeHref) {
     try {
-      const url = new URL(item.sourceUrl);
+      const url = new URL(safeHref);
       domain = url.hostname.replace(/^www\./, "");
     } catch {
       domain = item.sourceName;
@@ -155,11 +158,11 @@ export function NewsCard({
 
         {/* Content Area: Left-aligned, no nested boxes */}
         <div className="space-y-2">
-          {item.sourceUrl ? (
+          {safeHref ? (
             <a
-              href={item.sourceUrl}
+              href={safeHref}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noopener noreferrer nofollow ugc"
               className="group flex items-start justify-between gap-2 focus:outline-none"
             >
               <h3 className="text-text group-hover:text-accent-fg text-base leading-snug font-semibold transition-colors sm:text-lg">
@@ -185,7 +188,7 @@ export function NewsCard({
           <div className="text-muted flex items-center gap-2 font-mono text-[11px]">
             {isRss ? (
               <span>via {item.sourceName}</span>
-            ) : item.sourceUrl ? (
+            ) : safeHref ? (
               <span>Source: {domain}</span>
             ) : (
               <span>Kanon Official Dispatch</span>
@@ -216,11 +219,11 @@ export function NewsCard({
               </>
             )}
 
-            {item.sourceUrl && (
+            {safeHref && (
               <a
-                href={item.sourceUrl}
+                href={safeHref}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener noreferrer nofollow ugc"
                 className="border-border/80 bg-surface-2/70 text-text hover:text-accent-fg hover:bg-surface-2 flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
               >
                 <span>Read Original</span>

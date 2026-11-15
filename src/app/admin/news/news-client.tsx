@@ -14,6 +14,7 @@ import {
   Loader2,
   Clock,
 } from "lucide-react";
+import { safeExternalHref } from "@/lib/urls";
 
 export interface PendingNewsRow {
   id: string;
@@ -135,17 +136,20 @@ export function AdminNewsClient({ initialNews }: NewsClientProps) {
                         Source:{" "}
                         <strong className="text-text">{item.sourceName}</strong>
                       </span>
-                      {item.sourceUrl && (
-                        <a
-                          href={item.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-accent-fg inline-flex items-center gap-1 hover:underline"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                          <span>View Source Article</span>
-                        </a>
-                      )}
+                      {(() => {
+                        const safeHref = safeExternalHref(item.sourceUrl);
+                        return safeHref ? (
+                          <a
+                            href={safeHref}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow ugc"
+                            className="text-accent-fg inline-flex items-center gap-1 hover:underline"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                            <span>View Source Article</span>
+                          </a>
+                        ) : null;
+                      })()}
                     </div>
                   </div>
 

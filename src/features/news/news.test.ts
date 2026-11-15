@@ -15,6 +15,11 @@ import {
 } from "@/features/admin/news";
 import { isAdmin } from "@/features/admin/auth";
 
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
+
 // Mock dependencies for server action tests
 vi.mock("@/lib/auth/get-user", () => ({
   getCurrentUser: vi.fn(),
@@ -141,6 +146,46 @@ describe("Phase 13: News System Tests", () => {
         excerpt: "We will be performing planned database upgrades tonight.",
       });
       expect(adminPostWithoutUrl.success).toBe(true);
+    });
+
+    it("rejects javascript:, data:, and credentials in sourceUrl", () => {
+      const jsUrl = submitUserNewsSchema.safeParse({
+        headline: "Dangerous News",
+        sourceUrl: "javascript:alert(1)",
+      });
+      expect(jsUrl.success).toBe(false);
+
+      const dataUrl = submitUserNewsSchema.safeParse({
+        headline: "Data News",
+        sourceUrl: "data:text/html,bad",
+      });
+      expect(dataUrl.success).toBe(false);
+
+      const credUrl = submitUserNewsSchema.safeParse({
+        headline: "Cred News",
+        sourceUrl: "https://user:pass@example.com",
+      });
+      expect(credUrl.success).toBe(false);
+
+      const adminBad = submitAdminNewsSchema.safeParse({
+        headline: "Admin Bad",
+        sourceUrl: "javascript:alert(1)",
+      });
+      expect(adminBad.success).toBe(false);
+    });
+
+    it("accepts valid http and https URLs in sourceUrl", () => {
+      const https = submitUserNewsSchema.safeParse({
+        headline: "Valid HTTPS",
+        sourceUrl: "https://example.com/article",
+      });
+      expect(https.success).toBe(true);
+
+      const http = submitUserNewsSchema.safeParse({
+        headline: "Valid HTTP",
+        sourceUrl: "http://example.com/article",
+      });
+      expect(http.success).toBe(true);
     });
 
     it("validates UUID for moderation actions", () => {
@@ -295,6 +340,72 @@ describe("Phase 13: News System Tests", () => {
 
       expect(res.success).toBe(false);
       expect(res.error).toMatch(/administrative access required/i);
+    });
+
+    it("approveNewsItemAction approves pending item and rejects non-pending or already processed item", async () => {
+      // 1. Successful approval of pending item
+      vi.mocked(getCurrentUser).mockResolvedValueOnce({
+        user: { id: "admin-user", email: "admin@test.com" },
+      } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
+      vi.mocked(isAdmin).mockResolvedValueOnce(true);
+      mockDb.returning.mockResolvedValueOnce([
+        { id: "123e4567-e89b-12d3-a456-426614174000", status: "approved" },
+      ]);
+
+      const resSuccess = await approveNewsItemAction(
+        "123e4567-e89b-12d3-a456-426614174000"
+      );
+      expect(resSuccess.success).toBe(true);
+      expect(resSuccess.data?.status).toBe("approved");
+
+      // 2. Second attempt: no rows updated because status is no longer 'pending'
+      vi.mocked(getCurrentUser).mockResolvedValueOnce({
+        user: { id: "admin-user", email: "admin@test.com" },
+      } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
+      vi.mocked(isAdmin).mockResolvedValueOnce(true);
+      mockDb.returning.mockResolvedValueOnce([]); // no rows updated
+      mockDb.limit.mockResolvedValueOnce([
+        { id: "123e4567-e89b-12d3-a456-426614174000", status: "approved" },
+      ]); // existing check finds it already processed
+
+      const resSecond = await approveNewsItemAction(
+        "123e4567-e89b-12d3-a456-426614174000"
+      );
+      expect(resSecond.success).toBe(false);
+      expect(resSecond.error).toMatch(/already been processed/i);
+    });
+
+    it("rejectNewsItemAction rejects pending item and rejects non-pending or already processed item", async () => {
+      // 1. Successful rejection of pending item
+      vi.mocked(getCurrentUser).mockResolvedValueOnce({
+        user: { id: "admin-user", email: "admin@test.com" },
+      } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
+      vi.mocked(isAdmin).mockResolvedValueOnce(true);
+      mockDb.returning.mockResolvedValueOnce([
+        { id: "123e4567-e89b-12d3-a456-426614174000", status: "rejected" },
+      ]);
+
+      const resSuccess = await rejectNewsItemAction(
+        "123e4567-e89b-12d3-a456-426614174000"
+      );
+      expect(resSuccess.success).toBe(true);
+      expect(resSuccess.data?.status).toBe("rejected");
+
+      // 2. Second attempt: no rows updated because status is no longer 'pending'
+      vi.mocked(getCurrentUser).mockResolvedValueOnce({
+        user: { id: "admin-user", email: "admin@test.com" },
+      } as unknown as Awaited<ReturnType<typeof getCurrentUser>>);
+      vi.mocked(isAdmin).mockResolvedValueOnce(true);
+      mockDb.returning.mockResolvedValueOnce([]);
+      mockDb.limit.mockResolvedValueOnce([
+        { id: "123e4567-e89b-12d3-a456-426614174000", status: "rejected" },
+      ]);
+
+      const resSecond = await rejectNewsItemAction(
+        "123e4567-e89b-12d3-a456-426614174000"
+      );
+      expect(resSecond.success).toBe(false);
+      expect(resSecond.error).toMatch(/already been processed/i);
     });
   });
 

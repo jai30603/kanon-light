@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidHttpUrl } from "@/lib/urls";
 
 export const submitUserNewsSchema = z.object({
   headline: z
@@ -16,8 +17,10 @@ export const submitUserNewsSchema = z.object({
   sourceUrl: z
     .string()
     .trim()
-    .url("A valid source link (http/https) is required.")
-    .max(1000, "URL is too long."),
+    .max(1000, "URL is too long.")
+    .refine((val) => isValidHttpUrl(val), {
+      message: "A valid source link (http/https) is required.",
+    }),
 });
 
 export const submitAdminNewsSchema = z.object({
@@ -36,11 +39,13 @@ export const submitAdminNewsSchema = z.object({
   sourceUrl: z
     .string()
     .trim()
-    .url("Invalid URL format.")
     .max(1000, "URL is too long.")
     .optional()
     .nullable()
     .or(z.literal(""))
+    .refine((val) => !val || isValidHttpUrl(val), {
+      message: "Invalid URL format (must be http/https).",
+    })
     .transform((val) => (val && val.trim().length > 0 ? val.trim() : null)),
 });
 

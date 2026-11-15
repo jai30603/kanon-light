@@ -4,7 +4,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { requireAdmin } from "./auth";
 import { moderateNewsItemSchema } from "@/lib/validation/news";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
 
@@ -81,10 +81,27 @@ export async function approveNewsItemAction(
         status: "approved",
         publishedAt: new Date(), // Set publish time to approval time
       })
-      .where(eq(schema.newsItems.id, parsed.data.id))
+      .where(
+        and(
+          eq(schema.newsItems.id, parsed.data.id),
+          eq(schema.newsItems.status, "pending")
+        )
+      )
       .returning({ id: schema.newsItems.id, status: schema.newsItems.status });
 
     if (!updated) {
+      const [existing] = await db
+        .select({ id: schema.newsItems.id, status: schema.newsItems.status })
+        .from(schema.newsItems)
+        .where(eq(schema.newsItems.id, parsed.data.id))
+        .limit(1);
+
+      if (existing) {
+        return {
+          success: false,
+          error: "News item has already been processed.",
+        };
+      }
       return { success: false, error: "News item not found." };
     }
 
@@ -127,10 +144,27 @@ export async function rejectNewsItemAction(
       .set({
         status: "rejected",
       })
-      .where(eq(schema.newsItems.id, parsed.data.id))
+      .where(
+        and(
+          eq(schema.newsItems.id, parsed.data.id),
+          eq(schema.newsItems.status, "pending")
+        )
+      )
       .returning({ id: schema.newsItems.id, status: schema.newsItems.status });
 
     if (!updated) {
+      const [existing] = await db
+        .select({ id: schema.newsItems.id, status: schema.newsItems.status })
+        .from(schema.newsItems)
+        .where(eq(schema.newsItems.id, parsed.data.id))
+        .limit(1);
+
+      if (existing) {
+        return {
+          success: false,
+          error: "News item has already been processed.",
+        };
+      }
       return { success: false, error: "News item not found." };
     }
 

@@ -11,6 +11,7 @@ import { SuggestedProfile } from "@/features/follows/queries";
 import { NewsItemDTO } from "@/features/news/queries";
 import { Users, Tv, Newspaper, ArrowRight } from "lucide-react";
 import { formatRelativeTime } from "@/components/feed/post-card-shell";
+import { safeExternalHref } from "@/lib/urls";
 
 export interface KanongramRightRailProps {
   suggestedUsers?: SuggestedProfile[];
@@ -230,14 +231,23 @@ export function KanongramRightRail({
                     {formatRelativeTime(item.publishedAt)}
                   </span>
                 </div>
-                <a
-                  href={item.sourceUrl || "#"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-text hover:text-accent-fg line-clamp-2 text-xs font-medium transition-colors"
-                >
-                  {item.headline}
-                </a>
+                {(() => {
+                  const safeHref = safeExternalHref(item.sourceUrl);
+                  return safeHref ? (
+                    <a
+                      href={safeHref}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow ugc"
+                      className="text-text hover:text-accent-fg line-clamp-2 text-xs font-medium transition-colors"
+                    >
+                      {item.headline}
+                    </a>
+                  ) : (
+                    <span className="text-text line-clamp-2 text-xs font-medium">
+                      {item.headline}
+                    </span>
+                  );
+                })()}
               </div>
             ))}
           </div>

@@ -33,6 +33,7 @@ import {
 } from "@/features/reviews/actions";
 import { toggleTitleFavoriteAction } from "@/features/catalog/actions";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
+import { safeExternalHref } from "@/lib/urls";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
 import type { VerdictSummary } from "@/features/ratings/queries";
 import {
@@ -1004,32 +1005,36 @@ export function TitleClientView({
                     <span className="text-muted block font-mono text-[10px] tracking-wider uppercase">
                       Official Streaming Sources
                     </span>
-                    {title.streamingLinks.map((stream) => (
-                      <a
-                        key={stream.id || stream.url}
-                        href={stream.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-surface-2/80 hover:bg-surface-2 border-border/80 group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <PlatformFavicon
-                            platformName={stream.platformName}
-                            url={stream.url}
-                            fallbackType={isAnime ? "anime" : "manga"}
-                          />
-                          <div className="min-w-0">
-                            <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold">
-                              {stream.platformName}
-                            </span>
-                            <span className="text-muted block truncate font-mono text-[10px]">
-                              Official source link
-                            </span>
+                    {title.streamingLinks.map((stream) => {
+                      const safeHref = safeExternalHref(stream.url);
+                      if (!safeHref) return null;
+                      return (
+                        <a
+                          key={stream.id || stream.url}
+                          href={safeHref}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow ugc"
+                          className="bg-surface-2/80 hover:bg-surface-2 border-border/80 group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-colors"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <PlatformFavicon
+                              platformName={stream.platformName}
+                              url={safeHref}
+                              fallbackType={isAnime ? "anime" : "manga"}
+                            />
+                            <div className="min-w-0">
+                              <span className="text-text group-hover:text-accent-fg block truncate text-xs font-semibold">
+                                {stream.platformName}
+                              </span>
+                              <span className="text-muted block truncate font-mono text-[10px]">
+                                Official source link
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                        <ExternalLink className="text-muted group-hover:text-accent-fg h-3.5 w-3.5 shrink-0 transition-colors" />
-                      </a>
-                    ))}
+                          <ExternalLink className="text-muted group-hover:text-accent-fg h-3.5 w-3.5 shrink-0 transition-colors" />
+                        </a>
+                      );
+                    })}
                     <div className="border-border/40 border-t pt-1" />
                   </div>
                 )}
