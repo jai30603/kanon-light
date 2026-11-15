@@ -16,7 +16,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
+import { sql, getTableColumns } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import {
   buildHotTakesQuery,
@@ -471,5 +471,30 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
 
     expect(newDevRes.rows).toEqual(oldDevRes.rows);
     expect(newDevRes.rows.length).toBe(4); // eq-1, eq-2, eq-4, eq-6
+  });
+
+  it("drift guard: verifies every column in the PGlite mirror table for titles that the hot-takes query selects exists in the real Drizzle titles schema", () => {
+    const realColumns = getTableColumns(schema.titles);
+    const realColumnNames = new Set(
+      Object.values(realColumns).map((col) => col.name)
+    );
+
+    // Columns selected or filtered on t (titles) by buildHotTakesQuery
+    const hotTakesSelectedColumns = [
+      "id",
+      "slug",
+      "title",
+      "type",
+      "year",
+      "cover_source_url",
+      "is_publishable",
+    ];
+
+    for (const col of hotTakesSelectedColumns) {
+      expect(
+        realColumnNames.has(col),
+        `Column "${col}" selected by hot-takes query must exist in Drizzle schema.titles`
+      ).toBe(true);
+    }
   });
 });
