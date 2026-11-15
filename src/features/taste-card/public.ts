@@ -3,7 +3,8 @@ import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
-import { getCachedTasteCardConfigSetting } from "@/features/admin/settings-query";
+import { getCachedTasteCardConfigSetting, getCachedBadgesConfigSetting } from "@/features/admin/settings-query";
+import { getFeaturedBadges } from "@/features/badges/queries";
 import {
   getTasteCardData,
   type TasteCardData,
@@ -11,7 +12,12 @@ import {
 } from "./queries";
 
 export type PublicCardTheme = "midnight" | "graphite" | "outline";
-export type PublicCardSection = "picks" | "genres" | "verdicts" | "stats";
+export type PublicCardSection =
+  | "picks"
+  | "genres"
+  | "verdicts"
+  | "stats"
+  | "badges";
 
 export const ALLOWED_PUBLIC_THEMES = new Set<PublicCardTheme>([
   "midnight",
@@ -24,6 +30,7 @@ export const ALLOWED_PUBLIC_SECTIONS = new Set<PublicCardSection>([
   "genres",
   "verdicts",
   "stats",
+  "badges",
 ]);
 
 export interface PublicCardOptions {
@@ -40,6 +47,7 @@ export interface PublicCardOptions {
     showStats: boolean;
     showTasteCircle: boolean;
     showCredit: boolean;
+    showBadges: boolean;
   };
 }
 
@@ -108,6 +116,7 @@ export function parsePublicCardParams(
     showStats: sectionSet.has("stats"),
     showTasteCircle: false, // Strictly false on public cards
     showCredit: true,
+    showBadges: sectionSet.has("badges"),
   };
 
   // 3. Picks: validate against user's candidate list
@@ -228,6 +237,32 @@ export async function getPublicTasteCard(
 
     // 5. Parse public card parameters
     const options = parsePublicCardParams(rawParams, data.candidates);
+
+    // 6. Badges section: only if sections param includes "badges" and badges are enabled in admin
+    if (options.switches.showBadges) {
+      const badgesConfigRes = await getCachedBadgesConfigSetting();
+      if (badgesConfigRes.success && badgesConfigRes.value.enabled) {
+        try {
+          const featured = await getFeaturedBadges(profile.id);
+          data.featuredBadges = featured.slice(0, 3).map((b) => ({
+            key: b.key,
+            name: b.name,
+            icon: b.icon,
+          }));
+          if (data.featuredBadges.length === 0) {
+            options.switches.showBadges = false;
+          }
+        } catch {
+          data.featuredBadges = [];
+          options.switches.showBadges = false;
+        }
+      } else {
+        data.featuredBadges = [];
+        options.switches.showBadges = false;
+      }
+    } else {
+      data.featuredBadges = [];
+    }
 
     return {
       data,

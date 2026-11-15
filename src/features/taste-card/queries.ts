@@ -25,6 +25,7 @@ export interface GetTasteCardDataOptions {
 }
 
 import { EXCLUDED_GENRE_SLUGS } from "./genre-identity";
+import type { BadgeIconName } from "@/features/badges/definitions";
 export { EXCLUDED_GENRE_SLUGS };
 
 export interface TasteCardGenreStat {
@@ -33,6 +34,12 @@ export interface TasteCardGenreStat {
   count: number; // total rated titles in this genre
   highCount: number; // rated Recommended (3) or Masterpiece (4)
   verdictSum?: number; // sum of verdicts (1..4) for this genre
+}
+
+export interface TasteCardBadge {
+  key: string;
+  name: string;
+  icon: BadgeIconName;
 }
 
 export interface TasteCardData {
@@ -65,6 +72,7 @@ export interface TasteCardData {
   };
   candidates: CandidatePick[];
   bestMatchPercent: number | null;
+  featuredBadges?: TasteCardBadge[];
 }
 
 /**

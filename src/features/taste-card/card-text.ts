@@ -33,6 +33,7 @@ export interface CardTextData {
   selectedPicks: string[];
   topGenres: string[];
   bestMatchPercent: number | null;
+  badges?: string[];
   siteUrl?: string | null;
 }
 
@@ -82,7 +83,12 @@ export function generateCardText(
     lines.push(`Taste Circle: ${data.bestMatchPercent}% best match`);
   }
 
-  // 8. Footer (production host only if configured; drop line when none or dev default)
+  // 8. Badges
+  if (toggles.badges && data.badges && data.badges.length > 0) {
+    lines.push(`Badges: ${data.badges.join(" • ")}`);
+  }
+
+  // 9. Footer (production host only if configured; drop line when none or dev default)
   const productionHost = getProductionHost(data.siteUrl);
   if (productionHost) {
     lines.push(productionHost);

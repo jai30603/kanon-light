@@ -10,6 +10,7 @@ import {
   type TasteCardSizeKey,
 } from "./themes";
 import { Sparkles } from "lucide-react";
+import { BadgeIcon } from "@/components/badges/badge-icon";
 import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
 import { getProductionHost } from "@/features/seo/rules";
 
@@ -18,6 +19,7 @@ export interface TasteCardSwitches {
   showTasteTitle: boolean;
   showTopPicks: boolean;
   showGenres: boolean;
+  showBadges?: boolean;
   showVerdicts: boolean;
   showStats: boolean;
   showTasteCircle: boolean;
@@ -40,6 +42,7 @@ const DEFAULT_SWITCHES: TasteCardSwitches = {
   showTasteTitle: true,
   showTopPicks: true,
   showGenres: true,
+  showBadges: false,
   showVerdicts: true,
   showStats: true,
   showTasteCircle: false,
@@ -94,6 +97,15 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
 
     // Verdict percentages
     const vPct = data.verdictPercentages;
+
+    // In Square (540x540), hide badges if space is tight rather than shrink text
+    const isSquareCrowded =
+      size === "square" &&
+      Boolean(switches.showTopPicks) &&
+      selectedPicks.length > 0 &&
+      Boolean(switches.showGenres) &&
+      data.genreStats.topGenres.length > 0 &&
+      (Boolean(switches.showVerdicts) || Boolean(switches.showStats));
 
     // Base container style with explicit fallback font stack
     const containerStyle: React.CSSProperties = {
@@ -268,6 +280,43 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
               </div>
             </div>
           )}
+
+          {/* Featured Badges */}
+          {switches.showBadges &&
+            data.featuredBadges &&
+            data.featuredBadges.length > 0 &&
+            !isSquareCrowded && (
+              <div data-testid="card-section-badges" className="space-y-1.5">
+                <span
+                  className="font-mono text-[10px] font-bold tracking-widest uppercase"
+                  style={{ color: themeConfig.textMuted }}
+                >
+                  Badges
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {data.featuredBadges.slice(0, 3).map((b) => (
+                    <div
+                      key={b.key}
+                      className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+                      style={{
+                        backgroundColor: themeConfig.cardSurface,
+                        border: `1px solid ${themeConfig.border}`,
+                        color: themeConfig.textPrimary,
+                      }}
+                    >
+                      <BadgeIcon
+                        name={b.icon}
+                        className="h-3.5 w-3.5 shrink-0"
+                        style={{ color: themeConfig.accent }}
+                      />
+                      <span style={{ color: themeConfig.textPrimary }}>
+                        {b.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
         </div>
 
         {/* Bottom Section */}

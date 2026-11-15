@@ -42,6 +42,7 @@ export interface TasteCardBuilderProps {
   publicPageEnabled?: boolean;
   isAccountPublic?: boolean;
   searchIndexingOptOut?: boolean;
+  badgesDisabledHint?: string | null;
 }
 
 export interface BuildPublicCardUrlOptions {
@@ -64,6 +65,7 @@ export function buildPublicCardUrl({
   const activeSections: string[] = [];
   if (switches.showTopPicks) activeSections.push("picks");
   if (switches.showGenres) activeSections.push("genres");
+  if (switches.showBadges) activeSections.push("badges");
   if (switches.showVerdicts) activeSections.push("verdicts");
   if (switches.showStats) activeSections.push("stats");
 
@@ -230,6 +232,7 @@ export function TasteCardBuilder({
   publicPageEnabled = false,
   isAccountPublic = true,
   searchIndexingOptOut = false,
+  badgesDisabledHint = null,
 }: TasteCardBuilderProps) {
   const { toast } = useToast();
 
@@ -262,6 +265,7 @@ export function TasteCardBuilder({
     showTasteTitle: true,
     showTopPicks: data.candidates.length > 0,
     showGenres: data.genreStats.topGenres.length > 0,
+    showBadges: false,
     showVerdicts: true,
     showStats: true,
     showTasteCircle: false,
@@ -395,6 +399,10 @@ export function TasteCardBuilder({
         tasteTitle,
         selectedPicks: selectedPicks.map((p) => p.title),
         topGenres: data.genreStats.topGenres.slice(0, 3).map((g) => g.name),
+        badges:
+          switches.showBadges && data.featuredBadges
+            ? data.featuredBadges.map((b) => b.name)
+            : undefined,
         bestMatchPercent: data.bestMatchPercent,
         siteUrl,
       },
@@ -403,6 +411,7 @@ export function TasteCardBuilder({
         tasteTitle: switches.showTasteTitle,
         topPicks: switches.showTopPicks,
         genres: switches.showGenres,
+        badges: switches.showBadges,
         verdicts: switches.showVerdicts,
         stats: switches.showStats,
         tasteCircle: switches.showTasteCircle,
@@ -489,6 +498,13 @@ export function TasteCardBuilder({
       setIsSharing(false);
     }
   };
+
+  const hasFeaturedBadges = Boolean(
+    data.featuredBadges && data.featuredBadges.length > 0
+  );
+  const badgesBadgeText =
+    badgesDisabledHint ??
+    (!hasFeaturedBadges ? "Earn and feature badges first" : undefined);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8">
@@ -833,15 +849,17 @@ export function TasteCardBuilder({
                     />
                   )}
 
-                  {/* Badges (coming soon, disabled) */}
+                  {/* Badges switch */}
                   <SwitchItem
                     id="switch-badges"
                     label="Badges"
                     description="Achievement badges on your card"
-                    checked={false}
-                    onChange={() => {}}
-                    disabled={true}
-                    badge="Coming Soon"
+                    checked={switches.showBadges ?? false}
+                    onChange={(v) =>
+                      setSwitches((s) => ({ ...s, showBadges: v }))
+                    }
+                    disabled={!hasFeaturedBadges}
+                    badge={!hasFeaturedBadges ? badgesBadgeText : undefined}
                   />
 
                   <SwitchItem

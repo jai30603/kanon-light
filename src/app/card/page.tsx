@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { getCachedTasteCardConfigSetting } from "@/features/admin/settings-query";
+import {
+  getCachedTasteCardConfigSetting,
+  getCachedBadgesConfigSetting,
+} from "@/features/admin/settings-query";
+import { evaluateBadgesForUser } from "@/features/badges/evaluate";
+import { getFeaturedBadges } from "@/features/badges/queries";
 import { getTasteCardData } from "@/features/taste-card/queries";
 import { TasteCardBuilder } from "@/features/taste-card/card-builder";
 import { getSiteUrl } from "@/features/seo/rules";
@@ -146,6 +151,37 @@ export default async function TasteCardPage() {
 
   const siteUrl = getSiteUrl();
 
+  let badgesDisabledHint: string | null = null;
+  try {
+    const badgesConfigRes = await getCachedBadgesConfigSetting();
+    if (!badgesConfigRes.success || !badgesConfigRes.value.enabled) {
+      badgesDisabledHint = "Badges aren't available yet";
+      data.featuredBadges = [];
+    } else {
+      // Lazy evaluation on owner visit
+      try {
+        await evaluateBadgesForUser(session.user.id);
+      } catch (err) {
+        console.error("[TasteCard] Badges evaluation failed on /card:", err);
+      }
+
+      const badges = await getFeaturedBadges(session.user.id);
+      data.featuredBadges = badges.slice(0, 3).map((b) => ({
+        key: b.key,
+        name: b.name,
+        icon: b.icon,
+      }));
+
+      if (data.featuredBadges.length === 0) {
+        badgesDisabledHint = "Earn and feature badges first";
+      }
+    }
+  } catch (err) {
+    console.error("[TasteCard] Badges check failed:", err);
+    badgesDisabledHint = "Badges aren't available yet";
+    data.featuredBadges = [];
+  }
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <header className="border-border/40 flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end">
@@ -182,6 +218,7 @@ export default async function TasteCardPage() {
           publicPageEnabled={config.publicPageEnabled}
           isAccountPublic={!session.profile.isPrivate}
           searchIndexingOptOut={session.profile.searchIndexingOptOut ?? false}
+          badgesDisabledHint={badgesDisabledHint}
         />
       </main>
     </div>
