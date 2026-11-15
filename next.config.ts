@@ -1,8 +1,21 @@
 import type { NextConfig } from "next";
 
-const cspHeader = `
+/**
+ * Builds the Content-Security-Policy header value.
+ * In development (NODE_ENV === "development"), 'unsafe-eval' is included for React dev tooling.
+ * In production, 'unsafe-eval' is strictly excluded.
+ */
+export function buildCspHeader(
+  env: string = process.env.NODE_ENV || "development"
+): string {
+  const isDev = env === "development";
+  const scriptSrc = isDev
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval';"
+    : "script-src 'self' 'unsafe-inline';";
+
+  return `
   default-src 'self';
-  script-src 'self' 'unsafe-inline' 'unsafe-eval';
+  ${scriptSrc}
   style-src 'self' 'unsafe-inline';
   img-src 'self' blob: data: https: http:;
   font-src 'self';
@@ -14,8 +27,9 @@ const cspHeader = `
   connect-src 'self' https://*.supabase.co wss://*.supabase.co;
   upgrade-insecure-requests;
 `
-  .replace(/\s{2,}/g, " ")
-  .trim();
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
 
 const nextConfig: NextConfig = {
   images: {
@@ -53,7 +67,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: cspHeader,
+            value: buildCspHeader(),
           },
         ],
       },
@@ -64,6 +78,41 @@ const nextConfig: NextConfig = {
       {
         source: "/feed",
         destination: "/kanongram",
+        permanent: true,
+      },
+      {
+        source: "/home",
+        destination: "/kanongram",
+        permanent: true,
+      },
+      {
+        source: "/community",
+        destination: "/kanongram",
+        permanent: true,
+      },
+      {
+        source: "/social",
+        destination: "/kanongram",
+        permanent: true,
+      },
+      {
+        source: "/timeline",
+        destination: "/kanongram",
+        permanent: true,
+      },
+      {
+        source: "/trailers",
+        destination: "/kanongram?tab=trailers",
+        permanent: true,
+      },
+      {
+        source: "/hub",
+        destination: "/kanongram",
+        permanent: true,
+      },
+      {
+        source: "/news",
+        destination: "/kanongram?tab=news",
         permanent: true,
       },
     ];

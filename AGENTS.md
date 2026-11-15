@@ -41,6 +41,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 30. [SEO Architecture & Search Indexing Controls](#30-seo-architecture--search-indexing-controls)
 31. [Taste Circle Matching Engine Architecture](#31-taste-circle-matching-engine-architecture)
 32. [Taste Cards Architecture (/card)](#32-taste-cards-architecture-card)
+33. [Security Fixes After the External Review](#33-security-fixes-after-the-external-review)
 
 ---
 
@@ -1254,6 +1255,44 @@ A second card kind available within the `/card` builder alongside the primary Ta
 - **Achievement Card Deferred**: Waits for the badge system to be formally introduced.
 - Custom pinned favorites selector (allowing users to pick from any title in their library, not just top-rated).
 - Additional color themes (e.g. Forest, Rose, Neon).
+
+---
+
+## 33. Security Fixes After the External Review
+
+This section codifies permanent application security constraints established following the external code review audit:
+
+1. **The Safe-Href Rule (`safeExternalHref`)**:
+   - Every user-supplied or database-persisted external URL that becomes an `href` or `src` attribute (e.g. news item source links, streaming links) must be passed through `safeExternalHref(url)` from `src/lib/urls.ts`.
+   - Normalises URL and permits strictly `http:` and `https:` schemes with no embedded credentials (`username`/`password`).
+   - Returns `undefined` for dangerous schemes (`javascript:`, `data:`, `vbscript:`, `file:`, protocol-relative `//`), credentials, or malformed inputs.
+   - When `undefined`, components must render safe fallback presentation (e.g. plain text or omitting the link tag), never rendering an unvalidated `href`.
+   - External links must enforce `target="_blank" rel="noopener noreferrer nofollow ugc"`.
+
+2. **Pending-Only Moderation Rule**:
+   - Admin moderation actions (`approveNewsItemAction`, `rejectNewsItemAction`) must enforce `WHERE id = $id AND status = 'pending'` on database updates.
+   - Any secondary moderation attempt or attempt on non-pending items is an idempotent no-op returning a clear "already processed" response, preventing duplicate state mutations.
+
+3. **Writable-Title Rule (`assertWritableTitle`)**:
+   - Every action that creates or updates a record tied to a catalog title (`rateTitleAction`, `createReviewAction`, `setLibraryStatusAction`, `toggleTitleFavoriteAction` when favoriting, `addTitleToCollectionAction`, `shareVerdictToFeedAction`, and collection cover assignments) must call `assertWritableTitle(titleId)`.
+   - Validates existence and checks the canonical publishable condition (`isDevUnpublishedMode() ? true : is_publishable = true`).
+   - If missing or unpublishable, returns an identical generic error (`"Title not found."`) to prevent catalog existence oracle leaks and foreign key violations.
+   - **Removals Exception**: Removals (`removeRatingAction`, `deleteReviewAction`, `removeFromLibraryAction`, unfavoriting, `removeTitleFromCollectionAction`) remain unblocked on unpublishable titles so users can always clean up their data.
+
+4. **Transaction Rule for Multi-Step Writes**:
+   - Operations that alter multiple tables in response to a single user intent (such as `createReviewAction` writing rating, review, and timeline feed post) must be executed within a single `db.transaction()` block.
+   - If any step fails, the entire transaction rolls back cleanly with zero partial state.
+   - Pre-validation and rate limits execute before the transaction.
+   - Non-critical side effects (notifications, cache revalidation) execute after transaction commit with error isolation and must never roll back or fail the action.
+
+5. **Rate Limiter Policy (Atomic & Fail-Closed in Production)**:
+   - Rate limiting via `checkRateLimit` executes a single atomic PostgreSQL statement (`INSERT ... ON CONFLICT (key) DO UPDATE` with window-reset `CASE` logic returning updated counts), serializing concurrent requests on the row lock and eliminating concurrency bypass races.
+   - **Fail-Closed in Production**: When `NODE_ENV === "production"`, database errors or missing `DATABASE_URL` deny requests (`success: false`).
+   - **Permissive in Development/Test**: Outside production, errors gracefully fail open so local development and offline test suites run uninterrupted.
+
+6. **Content Security Policy (CSP) & Deferred 'unsafe-inline'**:
+   - `next.config.ts`: `script-src` includes `'unsafe-eval'` strictly when `NODE_ENV === "development"` (required for React dev tooling). In production, `'unsafe-eval'` is omitted.
+   - **Deferred**: Complete removal of `'unsafe-inline'` from `script-src` requires per-request dynamic cryptographic nonces configured through Next.js middleware and document headers. This is deferred until the app shell moves to full nonce-based CSP headers.
 
 ---
 
