@@ -23,6 +23,7 @@ import { buildPostVisibilityCondition } from "./visibility";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { and, eq, gt, sql } from "drizzle-orm";
+import { assertWritableTitle } from "@/features/catalog/queries";
 import { revalidatePath } from "next/cache";
 import { resolvePostLikeNotification } from "./rules";
 import { logger } from "@/lib/logger";
@@ -329,6 +330,12 @@ export async function shareVerdictToFeedAction(
       };
     }
     const { titleId } = parseResult.data;
+
+    // Verify title exists and is writable (publishable)
+    const writable = await assertWritableTitle(titleId);
+    if (!writable.ok) {
+      return { success: false, error: writable.error };
+    }
 
     // 1. Must have rated before sharing
     const ratingRow = await db

@@ -8,6 +8,7 @@ import { rateTitleSchema, removeRatingSchema } from "@/lib/validation/ratings";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
+import { assertWritableTitle } from "@/features/catalog/queries";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -52,6 +53,12 @@ export async function rateTitleAction(
         success: false,
         error: "Rate limit exceeded. Please wait a moment before rating again.",
       };
+    }
+
+    // Verify title exists and is writable (publishable)
+    const writable = await assertWritableTitle(titleId);
+    if (!writable.ok) {
+      return { success: false, error: writable.error };
     }
 
     // Upsert rating in PostgreSQL (titles_verdict_summary updated automatically via DB trigger)

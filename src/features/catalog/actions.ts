@@ -10,6 +10,7 @@ import {
   listTitlesWithTrailers,
   TrailersFilters,
   TrailersResult,
+  assertWritableTitle,
 } from "./queries";
 import { toggleTitleFavoriteSchema, trailersFiltersSchema } from "./schemas";
 
@@ -60,17 +61,6 @@ export async function toggleTitleFavoriteAction(input: unknown): Promise<{
 
     const { titleId } = parseResult.data;
 
-    // Verify title exists
-    const [titleRow] = await db
-      .select({ id: schema.titles.id, slug: schema.titles.slug })
-      .from(schema.titles)
-      .where(eq(schema.titles.id, titleId))
-      .limit(1);
-
-    if (!titleRow) {
-      return { success: false, error: "Title not found." };
-    }
-
     const [existing] = await db
       .select({ id: schema.titleFavorites.id })
       .from(schema.titleFavorites)
@@ -83,12 +73,29 @@ export async function toggleTitleFavoriteAction(input: unknown): Promise<{
       .limit(1);
 
     let isFavorite: boolean;
+    let targetSlug: string | null = null;
+
     if (existing) {
+      // Removals always succeed even for unpublishable titles
       await db
         .delete(schema.titleFavorites)
         .where(eq(schema.titleFavorites.id, existing.id));
       isFavorite = false;
+
+      const [titleRow] = await db
+        .select({ slug: schema.titles.slug })
+        .from(schema.titles)
+        .where(eq(schema.titles.id, titleId))
+        .limit(1);
+      targetSlug = titleRow?.slug ?? null;
     } else {
+      // Adding a favorite requires the title to exist and be publishable (writable)
+      const writable = await assertWritableTitle(titleId);
+      if (!writable.ok) {
+        return { success: false, error: writable.error };
+      }
+      targetSlug = writable.title.slug;
+
       await db
         .insert(schema.titleFavorites)
         .values({
@@ -99,7 +106,9 @@ export async function toggleTitleFavoriteAction(input: unknown): Promise<{
       isFavorite = true;
     }
 
-    revalidatePath(`/title/${titleRow.slug}`);
+    if (targetSlug) {
+      revalidatePath(`/title/${targetSlug}`);
+    }
     return { success: true, data: { isFavorite } };
   } catch (err) {
     logger.error("toggleTitleFavoriteAction error", err);

@@ -25,6 +25,7 @@ import { requireActiveUser } from "@/lib/auth/active-user";
 import { eq, and, or, max, gt } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
+import { assertWritableTitle } from "@/features/catalog/queries";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -60,6 +61,13 @@ export async function createCollectionAction(
     }
 
     const { name, description, isPublic, coverTitleId } = parseResult.data;
+
+    if (coverTitleId) {
+      const writable = await assertWritableTitle(coverTitleId);
+      if (!writable.ok) {
+        return { success: false, error: writable.error };
+      }
+    }
 
     // Rate limiting: 20 collection creations / hour
     const rateLimit = await checkRateLimit({
@@ -130,6 +138,13 @@ export async function updateCollectionAction(
 
     const { collectionId, name, description, isPublic, coverTitleId } =
       parseResult.data;
+
+    if (coverTitleId) {
+      const writable = await assertWritableTitle(coverTitleId);
+      if (!writable.ok) {
+        return { success: false, error: writable.error };
+      }
+    }
 
     const existing = await db
       .select({ id: schema.collections.id, userId: schema.collections.userId })
@@ -265,6 +280,12 @@ export async function addTitleToCollectionAction(
     }
 
     const { collectionId, titleId } = parseResult.data;
+
+    // Verify title exists and is writable (publishable)
+    const writable = await assertWritableTitle(titleId);
+    if (!writable.ok) {
+      return { success: false, error: writable.error };
+    }
 
     const col = await db
       .select({

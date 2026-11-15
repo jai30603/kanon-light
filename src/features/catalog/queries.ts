@@ -320,11 +320,42 @@ async function fetchTitleRelations(
   return result;
 }
 
-function getPublishableCondition() {
+export function getPublishableCondition() {
   if (isDevUnpublishedMode()) {
     return undefined;
   }
   return eq(schema.titles.isPublishable, true);
+}
+
+/**
+ * Asserts that a title exists and is writable (publishable).
+ * In development unpublished mode (DEV_SHOW_UNPUBLISHED="true" in non-prod),
+ * unpublishable titles are allowed. In all other cases, titles.isPublishable must be true.
+ * Returns generic { ok: false, error: "Title not found." } if missing or unpublishable (no oracle).
+ */
+export async function assertWritableTitle(
+  titleId: string
+): Promise<
+  | { ok: true; title: { id: string; slug: string } }
+  | { ok: false; error: string }
+> {
+  const publishCond = getPublishableCondition();
+  const conditions = [eq(schema.titles.id, titleId)];
+  if (publishCond) {
+    conditions.push(publishCond);
+  }
+
+  const [row] = await db
+    .select({ id: schema.titles.id, slug: schema.titles.slug })
+    .from(schema.titles)
+    .where(and(...conditions))
+    .limit(1);
+
+  if (!row) {
+    return { ok: false, error: "Title not found." };
+  }
+
+  return { ok: true, title: row };
 }
 
 /**

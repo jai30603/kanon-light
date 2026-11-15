@@ -15,6 +15,7 @@ import { createNotification } from "@/features/notifications/queries";
 import { isAdmin } from "@/features/admin/auth";
 import { requireActiveUser } from "@/lib/auth/active-user";
 import { logger } from "@/lib/logger";
+import { assertWritableTitle } from "@/features/catalog/queries";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -68,6 +69,12 @@ export async function createReviewAction(
         error:
           "Rate limit exceeded. Please wait a moment before writing another review.",
       };
+    }
+
+    // Verify title exists and is writable (publishable)
+    const writable = await assertWritableTitle(titleId);
+    if (!writable.ok) {
+      return { success: false, error: writable.error };
     }
 
     // 1. Check existing rating for this title
