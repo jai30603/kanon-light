@@ -712,11 +712,18 @@ describe("Taste Card Builder & Presentation Tests", () => {
           data={dataWithBadges}
           siteUrl="https://example.com"
           initialSize="square"
-          initialSwitches={{ showBadges: true, showTopPicks: true, showGenres: true, showVerdicts: true }}
+          initialSwitches={{
+            showBadges: true,
+            showTopPicks: true,
+            showGenres: true,
+            showVerdicts: true,
+          }}
         />
       );
 
-      expect(html).toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+      expect(html).toContain(
+        "No room in Square. Try Portrait or Story, or turn off a section."
+      );
       expect(html).toContain('data-testid="badges-square-crowded-hint"');
     });
 
@@ -726,20 +733,34 @@ describe("Taste Card Builder & Presentation Tests", () => {
           data={dataWithBadges}
           siteUrl="https://example.com"
           initialSize="portrait"
-          initialSwitches={{ showBadges: true, showTopPicks: true, showGenres: true, showVerdicts: true }}
+          initialSwitches={{
+            showBadges: true,
+            showTopPicks: true,
+            showGenres: true,
+            showVerdicts: true,
+          }}
         />
       );
-      expect(htmlPortrait).not.toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+      expect(htmlPortrait).not.toContain(
+        "No room in Square. Try Portrait or Story, or turn off a section."
+      );
 
       const htmlStory = renderToStaticMarkup(
         <TasteCardBuilder
           data={dataWithBadges}
           siteUrl="https://example.com"
           initialSize="story"
-          initialSwitches={{ showBadges: true, showTopPicks: true, showGenres: true, showVerdicts: true }}
+          initialSwitches={{
+            showBadges: true,
+            showTopPicks: true,
+            showGenres: true,
+            showVerdicts: true,
+          }}
         />
       );
-      expect(htmlStory).not.toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+      expect(htmlStory).not.toContain(
+        "No room in Square. Try Portrait or Story, or turn off a section."
+      );
     });
 
     it("Builder hides 'No room in Square' hint when Badges switch is OFF", () => {
@@ -748,11 +769,18 @@ describe("Taste Card Builder & Presentation Tests", () => {
           data={dataWithBadges}
           siteUrl="https://example.com"
           initialSize="square"
-          initialSwitches={{ showBadges: false, showTopPicks: true, showGenres: true, showVerdicts: true }}
+          initialSwitches={{
+            showBadges: false,
+            showTopPicks: true,
+            showGenres: true,
+            showVerdicts: true,
+          }}
         />
       );
 
-      expect(html).not.toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+      expect(html).not.toContain(
+        "No room in Square. Try Portrait or Story, or turn off a section."
+      );
     });
 
     it("Builder hides 'No room in Square' hint when card is not crowded (e.g. top picks OFF)", () => {
@@ -761,11 +789,18 @@ describe("Taste Card Builder & Presentation Tests", () => {
           data={dataWithBadges}
           siteUrl="https://example.com"
           initialSize="square"
-          initialSwitches={{ showBadges: true, showTopPicks: false, showGenres: true, showVerdicts: true }}
+          initialSwitches={{
+            showBadges: true,
+            showTopPicks: false,
+            showGenres: true,
+            showVerdicts: true,
+          }}
         />
       );
 
-      expect(html).not.toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+      expect(html).not.toContain(
+        "No room in Square. Try Portrait or Story, or turn off a section."
+      );
     });
 
     it("isTasteCardSquareCrowded shared helper returns true only for crowded square cards and false otherwise", () => {
