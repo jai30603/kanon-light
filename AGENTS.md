@@ -43,6 +43,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 32. [Taste Cards Architecture (/card)](#32-taste-cards-architecture-card)
 33. [Security Fixes After the External Review](#33-security-fixes-after-the-external-review)
 34. [Badges V1 Architecture](#34-badges-v1-architecture)
+35. [Academy (pilot) architecture](#35-academy-pilot-architecture)
 
 ---
 
@@ -1413,6 +1414,35 @@ This section codifies permanent application security constraints established fol
   - Automatic public timeline badge feed posts
   - Admin batch backfill runner
   - Badge collection progress percentage view
+
+---
+
+## 35. Academy (pilot) architecture
+
+- **Purpose**:
+  - Academy is an admin-curated exam and certification system.
+  - Users take timed multiple-choice exams and earn certifications.
+  - It is separate from Badges and from Taste Circle data.
+  - No XP, EXP, Aura, streaks, ranks, leaderboards, challenges, or titles in V1 (they would reward volume over honesty).
+
+- **Tables (5, all RLS enabled with no policies, server-only access)**:
+  1. `academy_exams`: stable exam identity, slug, tier (Bronze first), status (`draft` / `published` / `archived`), current published version pointer.
+  2. `academy_exam_versions`: immutable once published (content changes create a new version). Holds title, description, time limit, pass mark, question count served, reveal policy (`always` / `on_pass` / `never`), cooldown, certification validity (`nullable` = no expiry).
+  3. `academy_questions`: belongs to an exam version; prompt, options; the ANSWER KEYS live in a separate table or column never selected into client-bound queries.
+  4. `academy_attempts`: stores the exact served question set and option order, server-side expiry time, started/submitted times, score, result. At most ONE in-progress attempt per user per exam (unique partial index). Retake cooldown check and attempt creation execute in the same transaction.
+  5. `academy_certifications`: append-only, never updated/deleted by app code; `valid_until` nullable; validity computed at read time (`valid_until` null or in future).
+
+- **Rules**:
+  - **Server-Only Grading**: Server-only grading against stored answer keys. Client never receives answer keys before submission, never when reveal policy is `never`.
+  - **Attempt Expiry**: Expired attempts past server expiry cannot be submitted.
+  - **Reveal Policy**: Reveal policy is per exam version (`always` / `on_pass` / `never`).
+  - **Admin Workflow**: Creation via admin JSON import: validate -> dry run (nothing written) -> save draft -> publish (freezes version).
+  - **Prerequisite Gating**: Gating by prerequisite certifications (Silver requires Bronze), not by points.
+  - **Pilot Scope**: ONE Bronze exam, multiple choice only, one certification, owner-only print-friendly certificate page. Out of scope for pilot: public verification, leaderboards, challenges, titles, wrong-question reporting, image/media questions (text only, no uploads in V1).
+  - **Admin Feature Flag**: Default OFF (`academy_config { enabled: false }`). Nav item hidden until enabled.
+  - **Content Integrity**: Question content must be original text (no copied copyrighted passages, no character art).
+  - **Database Migrations**: Migrations apply only manually in Supabase SQL Editor; applied migration is never edited.
+  - **Badge Boundary**: Badges may later reference certifications; certifications never depend on badges.
 
 ---
 
