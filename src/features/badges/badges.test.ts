@@ -135,6 +135,9 @@ describe("Badges Database Stats & Evaluator (PGlite)", () => {
       CREATE UNIQUE INDEX user_badges_featured_idx
         ON user_badges (user_id, featured_position)
         WHERE featured_position IS NOT NULL;
+
+      CREATE INDEX user_badges_user_earned_idx
+        ON user_badges (user_id, earned_at DESC);
     `);
 
     // Insert base user
@@ -510,6 +513,293 @@ describe("Badges Database Stats & Evaluator (PGlite)", () => {
       // No duplicate badges
       const keys = rows.map((r) => r.badge_key);
       expect(new Set(keys).size).toBe(keys.length);
+    });
+
+    it("ensures user data isolation: user A never sees or earns badges from user B's activity and B is unaffected by A", async () => {
+      mockConfig.value.foundingCutoff = null; // isolate activity badges
+
+      const USER_B_ID = "99999999-9999-4999-8999-999999999999";
+      await pglite.query(
+        `INSERT INTO profiles (id, username, display_name, created_at, is_suspended)
+         VALUES ($1, 'userb', 'User B', '2026-07-01T00:00:00Z', false)`,
+        [USER_B_ID]
+      );
+
+      // Seed 5 publishable titles
+      const tIds: string[] = [];
+      for (let i = 1; i <= 5; i++) {
+        const tid = `99999999-0000-0000-0000-${String(i).padStart(12, "0")}`;
+        tIds.push(tid);
+        await pglite.query(
+          `INSERT INTO titles (id, slug, type, is_publishable) VALUES ($1, $2, 'anime', true)`,
+          [tid, `title-iso-${i}`]
+        );
+      }
+
+      // Seed User B: 1 rating, 1 review (120+ chars), 1 approved news item, 1 public collection with 5 publishable titles
+      await pglite.query(
+        `INSERT INTO ratings (user_id, title_id, verdict, created_at) VALUES ($1, $2, 4, '2026-02-01T10:00:00Z')`,
+        [USER_B_ID, tIds[0]]
+      );
+      await pglite.query(
+        `INSERT INTO reviews (user_id, title_id, verdict, body, created_at)
+         VALUES ($1, $2, 4, $3, '2026-02-05T12:00:00Z')`,
+        [
+          USER_B_ID,
+          tIds[0],
+          "This is a comprehensive review for user B that easily exceeds the minimum threshold requirement of one hundred and twenty trimmed characters.",
+        ]
+      );
+      await pglite.query(
+        `INSERT INTO news_items (slug, title, source_url, status, submitted_by, published_at)
+         VALUES ('iso-news-b', 'User B News', 'https://example.com/b', 'approved', $1, '2026-02-15T09:00:00Z')`,
+        [USER_B_ID]
+      );
+      const bColId = "88888888-0000-0000-0000-000000000001";
+      await pglite.query(
+        `INSERT INTO collections (id, user_id, name, is_public) VALUES ($1, $2, 'User B Collection', true)`,
+        [bColId, USER_B_ID]
+      );
+      for (let i = 0; i < 5; i++) {
+        await pglite.query(
+          `INSERT INTO collection_items (collection_id, title_id, position, added_at) VALUES ($1, $2, $3, $4)`,
+          [bColId, tIds[i], i, `2026-02-10T1${i}:00:00Z`]
+        );
+      }
+
+      // User A (USER_ID) has none: stats must be zero and evaluate must award nothing
+      const statsA = await getBadgeStats(USER_ID);
+      expect(statsA?.firstRatingAt).toBeNull();
+      expect(statsA?.qualifyingReviewCount).toBe(0);
+      expect(statsA?.review1At).toBeNull();
+      expect(statsA?.approvedNewsCount).toBe(0);
+      expect(statsA?.news1At).toBeNull();
+      expect(statsA?.publicCollection5At).toBeNull();
+
+      const resA = await evaluateBadgesForUser(USER_ID);
+      expect(resA.newlyAwarded).toEqual([]);
+
+      const userARows = (
+        await pglite.query<{ c: number }>(
+          `SELECT COUNT(*)::int as c FROM user_badges WHERE user_id = $1`,
+          [USER_ID]
+        )
+      ).rows[0].c;
+      expect(userARows).toBe(0);
+
+      // User B stats must be intact and unaffected by A
+      const statsB = await getBadgeStats(USER_B_ID);
+      expect(statsB?.firstRatingAt).toEqual(new Date("2026-02-01T10:00:00Z"));
+      expect(statsB?.qualifyingReviewCount).toBe(1);
+      expect(statsB?.review1At).toEqual(new Date("2026-02-05T12:00:00Z"));
+      expect(statsB?.approvedNewsCount).toBe(1);
+      expect(statsB?.news1At).toEqual(new Date("2026-02-15T09:00:00Z"));
+      expect(statsB?.publicCollection5At).toEqual(
+        new Date("2026-02-10T14:00:00Z")
+      );
+
+      const resB = await evaluateBadgesForUser(USER_B_ID);
+      expect(resB.newlyAwarded.sort()).toEqual(
+        [
+          "first_verdict",
+          "first_review",
+          "news_scout",
+          "collection_starter",
+        ].sort()
+      );
+      const userBRows = (
+        await pglite.query<{ c: number }>(
+          `SELECT COUNT(*)::int as c FROM user_badges WHERE user_id = $1`,
+          [USER_B_ID]
+        )
+      ).rows[0].c;
+      expect(userBRows).toBe(4);
+    });
+
+    it("never revokes founding_member row or changes earned_at when foundingCutoff is moved earlier or set to null", async () => {
+      // User profile was created at '2026-01-01T00:00:00Z'
+      mockConfig.value.foundingCutoff = "2026-06-01T00:00:00Z";
+
+      // First evaluation: awards founding_member
+      const res1 = await evaluateBadgesForUser(USER_ID);
+      expect(res1.newlyAwarded).toContain("founding_member");
+
+      interface EarnedRow {
+        badge_key: string;
+        earned_at: string | Date;
+      }
+      const initialRow = (
+        await pglite.query<EarnedRow>(
+          `SELECT badge_key, earned_at FROM user_badges WHERE user_id = $1 AND badge_key = 'founding_member'`,
+          [USER_ID]
+        )
+      ).rows[0];
+      expect(initialRow).toBeDefined();
+      const initialEarnedAtMs = new Date(initialRow.earned_at).getTime();
+
+      // Change config cutoff earlier than profile created_at ('2025-01-01' < '2026-01-01')
+      mockConfig.value.foundingCutoff = "2025-01-01T00:00:00Z";
+
+      // Second evaluation: returns [] newly awarded and NEVER deletes or modifies existing row
+      const res2 = await evaluateBadgesForUser(USER_ID);
+      expect(res2.newlyAwarded).toEqual([]);
+
+      const afterCutoffMove = (
+        await pglite.query<EarnedRow>(
+          `SELECT badge_key, earned_at FROM user_badges WHERE user_id = $1 AND badge_key = 'founding_member'`,
+          [USER_ID]
+        )
+      ).rows;
+      expect(afterCutoffMove).toHaveLength(1);
+      expect(new Date(afterCutoffMove[0].earned_at).getTime()).toBe(
+        initialEarnedAtMs
+      );
+
+      // Set cutoff to null
+      mockConfig.value.foundingCutoff = null;
+
+      // Third evaluation: still returns [] and row remains intact
+      const res3 = await evaluateBadgesForUser(USER_ID);
+      expect(res3.newlyAwarded).toEqual([]);
+
+      const afterNullCutoff = (
+        await pglite.query<EarnedRow>(
+          `SELECT badge_key, earned_at FROM user_badges WHERE user_id = $1 AND badge_key = 'founding_member'`,
+          [USER_ID]
+        )
+      ).rows;
+      expect(afterNullCutoff).toHaveLength(1);
+      expect(new Date(afterNullCutoff[0].earned_at).getTime()).toBe(
+        initialEarnedAtMs
+      );
+    });
+
+    it("asserts user_badges.earned_at equals the seeded event timestamps and is not within a few seconds of now", async () => {
+      // Profile created at '2026-01-01T00:00:00Z'
+      mockConfig.value.foundingCutoff = "2026-06-01T00:00:00Z";
+
+      const ratingDate = new Date("2026-02-01T10:00:00Z");
+      const reviewDate = new Date("2026-02-05T12:00:00Z");
+      const fifthItemDate = new Date("2026-02-10T15:00:00Z");
+      const newsPublishedDate = new Date("2026-02-15T09:00:00Z");
+      const profileCreatedDate = new Date("2026-01-01T00:00:00Z");
+
+      const tIds: string[] = [];
+      for (let i = 1; i <= 5; i++) {
+        const tid = `77777777-1111-0000-0000-${String(i).padStart(12, "0")}`;
+        tIds.push(tid);
+        await pglite.query(
+          `INSERT INTO titles (id, slug, type, is_publishable) VALUES ($1, $2, 'anime', true)`,
+          [tid, `title-ts-${i}`]
+        );
+      }
+
+      await pglite.query(
+        `INSERT INTO ratings (user_id, title_id, verdict, created_at) VALUES ($1, $2, 4, $3)`,
+        [USER_ID, tIds[0], ratingDate.toISOString()]
+      );
+      await pglite.query(
+        `INSERT INTO reviews (user_id, title_id, verdict, body, created_at)
+         VALUES ($1, $2, 4, $3, $4)`,
+        [
+          USER_ID,
+          tIds[0],
+          "Comprehensive review written with well over one hundred and twenty characters after trimming to satisfy the qualification requirement for first review badge.",
+          reviewDate.toISOString(),
+        ]
+      );
+      await pglite.query(
+        `INSERT INTO news_items (slug, title, source_url, status, submitted_by, published_at)
+         VALUES ('news-ts-1', 'News TS', 'https://example.com/ts', 'approved', $1, $2)`,
+        [USER_ID, newsPublishedDate.toISOString()]
+      );
+
+      const colId = "77777777-2222-0000-0000-000000000001";
+      await pglite.query(
+        `INSERT INTO collections (id, user_id, name, is_public) VALUES ($1, $2, 'TS Col', true)`,
+        [colId, USER_ID]
+      );
+      for (let i = 0; i < 4; i++) {
+        await pglite.query(
+          `INSERT INTO collection_items (collection_id, title_id, position, added_at) VALUES ($1, $2, $3, $4)`,
+          [colId, tIds[i], i, `2026-02-10T1${i}:00:00Z`]
+        );
+      }
+      await pglite.query(
+        `INSERT INTO collection_items (collection_id, title_id, position, added_at) VALUES ($1, $2, 4, $3)`,
+        [colId, tIds[4], fifthItemDate.toISOString()]
+      );
+
+      const res = await evaluateBadgesForUser(USER_ID);
+      expect(res.newlyAwarded).toHaveLength(5);
+
+      interface BadgeRow {
+        badge_key: string;
+        earned_at: string | Date;
+      }
+      const rows = (
+        await pglite.query<BadgeRow>(
+          `SELECT badge_key, earned_at FROM user_badges WHERE user_id = $1`,
+          [USER_ID]
+        )
+      ).rows;
+      expect(rows).toHaveLength(5);
+
+      const map = new Map<string, Date>();
+      for (const r of rows) {
+        map.set(r.badge_key, new Date(r.earned_at));
+      }
+
+      // Assert exact equality to seeded event timestamps
+      expect(map.get("first_verdict")).toEqual(ratingDate);
+      expect(map.get("first_review")).toEqual(reviewDate);
+      expect(map.get("collection_starter")).toEqual(fifthItemDate);
+      expect(map.get("news_scout")).toEqual(newsPublishedDate);
+      expect(map.get("founding_member")).toEqual(profileCreatedDate);
+
+      // Assert none are within a few seconds of now()
+      const nowMs = Date.now();
+      for (const [, earnedAt] of map) {
+        const diffMs = Math.abs(earnedAt.getTime() - nowMs);
+        expect(diffMs).toBeGreaterThan(60_000);
+      }
+    });
+
+    it("does not award collection_starter at evaluateBadgesForUser level for a private collection with 5 publishable titles", async () => {
+      mockConfig.value.foundingCutoff = null; // isolate
+
+      const tIds: string[] = [];
+      for (let i = 1; i <= 5; i++) {
+        const tid = `66666666-3333-0000-0000-${String(i).padStart(12, "0")}`;
+        tIds.push(tid);
+        await pglite.query(
+          `INSERT INTO titles (id, slug, type, is_publishable) VALUES ($1, $2, 'anime', true)`,
+          [tid, `title-priv-${i}`]
+        );
+      }
+
+      const privColId = "66666666-4444-0000-0000-000000000001";
+      await pglite.query(
+        `INSERT INTO collections (id, user_id, name, is_public) VALUES ($1, $2, 'Private Only Collection', false)`,
+        [privColId, USER_ID]
+      );
+      for (let i = 0; i < 5; i++) {
+        await pglite.query(
+          `INSERT INTO collection_items (collection_id, title_id, position, added_at) VALUES ($1, $2, $3, $4)`,
+          [privColId, tIds[i], i, `2026-03-01T1${i}:00:00Z`]
+        );
+      }
+
+      const res = await evaluateBadgesForUser(USER_ID);
+      expect(res.newlyAwarded).not.toContain("collection_starter");
+
+      const count = (
+        await pglite.query<{ c: number }>(
+          `SELECT COUNT(*)::int as c FROM user_badges WHERE user_id = $1 AND badge_key = 'collection_starter'`,
+          [USER_ID]
+        )
+      ).rows[0].c;
+      expect(count).toBe(0);
     });
   });
 });

@@ -35,7 +35,10 @@ export const userBadges = pgTable(
     uniqueIndex("user_badges_featured_idx")
       .on(table.userId, table.featuredPosition)
       .where(sql`${table.featuredPosition} IS NOT NULL`),
-    index("user_badges_user_earned_idx").on(table.userId, table.earnedAt),
+    index("user_badges_user_earned_idx").on(
+      table.userId,
+      table.earnedAt.desc()
+    ),
   ]
 );
 
