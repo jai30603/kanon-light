@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { rateLimits } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { logger } from "@/lib/logger";
 
 export interface RateLimitOptions {
@@ -16,8 +16,9 @@ export interface RateLimitResult {
 }
 
 /**
- * PostgreSQL-backed rate limiter (no Redis dependency).
- * Tracks attempts by key with automatic expiration.
+ * PostgreSQL-backed atomic rate limiter.
+ * Tracks attempts atomically via INSERT ... ON CONFLICT DO UPDATE with window reset in SQL.
+ * Fail-closed in production; permissive in development and test environments.
  */
 export async function checkRateLimit({
   key,
@@ -28,79 +29,72 @@ export async function checkRateLimit({
   const expiresAt = new Date(now.getTime() + windowMs);
 
   try {
-    // If DATABASE_URL is not set (e.g. during build or static generation), pass through
+    // If DATABASE_URL is not set:
+    // In production, fail closed (deny request).
+    // Outside production (dev/test), allow request so local work is uninterrupted.
     if (!process.env.DATABASE_URL) {
+      if (process.env.NODE_ENV === "production") {
+        logger.error(
+          "Rate limit check denied: DATABASE_URL not set in production"
+        );
+        return {
+          success: false,
+          remaining: 0,
+          reset: expiresAt,
+        };
+      }
       return { success: true, remaining: maxAttempts - 1, reset: expiresAt };
     }
 
-    const existing = await db
-      .select()
-      .from(rateLimits)
-      .where(eq(rateLimits.key, key))
-      .limit(1);
-
-    if (existing.length === 0) {
-      // First attempt
-      await db.insert(rateLimits).values({
+    // Single atomic INSERT ... ON CONFLICT (key) DO UPDATE statement
+    // Serializes concurrent requests on the row lock and eliminates race conditions
+    const [row] = await db
+      .insert(rateLimits)
+      .values({
         key,
         count: 1,
         lastRequest: now,
         expiresAt,
+      })
+      .onConflictDoUpdate({
+        target: rateLimits.key,
+        set: {
+          count: sql`CASE WHEN ${rateLimits.expiresAt} <= ${now} THEN 1 ELSE ${rateLimits.count} + 1 END`,
+          lastRequest: now,
+          expiresAt: sql`CASE WHEN ${rateLimits.expiresAt} <= ${now} THEN ${expiresAt} ELSE ${rateLimits.expiresAt} END`,
+        },
+      })
+      .returning({
+        count: rateLimits.count,
+        expiresAt: rateLimits.expiresAt,
       });
 
-      return {
-        success: true,
-        remaining: maxAttempts - 1,
-        reset: expiresAt,
-      };
-    }
+    const currentCount = row?.count ?? 1;
+    const currentReset = row?.expiresAt ? new Date(row.expiresAt) : expiresAt;
 
-    const record = existing[0];
-
-    // If window has expired, reset counter
-    if (new Date(record.expiresAt).getTime() <= now.getTime()) {
-      await db
-        .update(rateLimits)
-        .set({
-          count: 1,
-          lastRequest: now,
-          expiresAt,
-        })
-        .where(eq(rateLimits.key, key));
-
-      return {
-        success: true,
-        remaining: maxAttempts - 1,
-        reset: expiresAt,
-      };
-    }
-
-    // Still within active window
-    if (record.count >= maxAttempts) {
+    if (currentCount > maxAttempts) {
       return {
         success: false,
         remaining: 0,
-        reset: new Date(record.expiresAt),
+        reset: currentReset,
       };
     }
 
-    // Increment count
-    await db
-      .update(rateLimits)
-      .set({
-        count: sql`${rateLimits.count} + 1`,
-        lastRequest: now,
-      })
-      .where(eq(rateLimits.key, key));
-
     return {
       success: true,
-      remaining: maxAttempts - record.count - 1,
-      reset: new Date(record.expiresAt),
+      remaining: Math.max(0, maxAttempts - currentCount),
+      reset: currentReset,
     };
   } catch (error) {
-    // Graceful fallback on database connection issues in local/dev mock environments
     logger.error("Rate limit check error", error);
+    // Fail-closed in production; permissive outside production
+    if (process.env.NODE_ENV === "production") {
+      return {
+        success: false,
+        remaining: 0,
+        reset: expiresAt,
+      };
+    }
     return { success: true, remaining: 1, reset: expiresAt };
   }
 }
