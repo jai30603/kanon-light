@@ -30,6 +30,7 @@ import {
   Tv,
   BookOpen,
   Sparkles,
+  BookText,
   MessageSquare,
   Bookmark,
   Settings,
@@ -466,7 +467,7 @@ export function ProfileClientView({
 
           {/* Stats Bar (Shown only if not restricted) */}
           {!isPrivateRestricted && !isBlockedRestricted && (
-            <div className="border-border mt-6 grid grid-cols-2 gap-2.5 border-t pt-6 sm:grid-cols-5">
+            <div className="border-border mt-6 grid grid-cols-2 gap-2.5 border-t pt-6 sm:grid-cols-4">
               <div className="border-border bg-surface flex items-center gap-3 rounded-2xl border p-3.5 shadow-xs">
                 <div className="bg-accent-soft border-border text-accent-fg flex h-8 w-8 items-center justify-center rounded-xl border">
                   <Tv className="h-4 w-4" />
@@ -479,7 +480,7 @@ export function ProfileClientView({
                     {formatCompactCount(profile.stats.animeWatched)}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
-                    Anime Watched
+                    Anime completed
                   </div>
                 </div>
               </div>
@@ -496,7 +497,7 @@ export function ProfileClientView({
                     {formatCompactCount(profile.stats.mangaRead)}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
-                    Manga Read
+                    Manga completed
                   </div>
                 </div>
               </div>
@@ -513,38 +514,24 @@ export function ProfileClientView({
                     {formatCompactCount(profile.stats.manhwaRead)}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
-                    Manhwa Read
+                    Manhwa completed
                   </div>
                 </div>
               </div>
 
               <div className="border-border bg-surface flex items-center gap-3 rounded-2xl border p-3.5 shadow-xs">
                 <div className="bg-surface-2 border-border text-text-secondary flex h-8 w-8 items-center justify-center rounded-xl border">
-                  <MessageSquare className="h-4 w-4" />
+                  <BookText className="h-4 w-4" />
                 </div>
                 <div>
                   <div
                     className="text-text font-mono text-base font-bold"
-                    title={profile.stats.totalReviews.toLocaleString()}
+                    title={(profile.stats.novelCompleted ?? 0).toLocaleString()}
                   >
-                    {formatCompactCount(profile.stats.totalReviews)}
+                    {formatCompactCount(profile.stats.novelCompleted ?? 0)}
                   </div>
                   <div className="text-muted font-mono text-[10px] uppercase">
-                    Verdicts Logged
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-border bg-surface col-span-2 flex items-center gap-3 rounded-2xl border p-3.5 shadow-xs sm:col-span-1">
-                <div className="bg-accent-soft border-border text-accent-fg flex h-8 w-8 items-center justify-center rounded-xl border">
-                  <span className="font-mono text-xs font-extrabold">★</span>
-                </div>
-                <div>
-                  <div className="text-accent-fg font-mono text-base font-bold">
-                    {profile.stats.meanScore}
-                  </div>
-                  <div className="text-muted font-mono text-[10px] uppercase">
-                    Mean Score
+                    Novels completed
                   </div>
                 </div>
               </div>

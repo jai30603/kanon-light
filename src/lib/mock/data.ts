@@ -406,6 +406,7 @@ export const MOCK_CURRENT_USER: UserProfile = {
     animeWatched: 184,
     mangaRead: 92,
     manhwaRead: 114,
+    novelCompleted: 15,
     totalReviews: 48,
     meanScore: 8.4,
   },

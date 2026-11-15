@@ -99,6 +99,7 @@ export async function getUserProfileData(
             animeWatched: 0,
             mangaRead: 0,
             manhwaRead: 0,
+            novelCompleted: 0,
             totalReviews: 0,
             meanScore: 0,
           },
@@ -155,6 +156,7 @@ export async function getUserProfileData(
           animeWatched: 0,
           mangaRead: 0,
           manhwaRead: 0,
+          novelCompleted: 0,
           totalReviews: 0,
           meanScore: 0,
         },
@@ -239,11 +241,15 @@ export async function getUserProfileData(
   let animeWatched = 0;
   let mangaRead = 0;
   let manhwaRead = 0;
+  let novelCompleted = 0;
 
   for (const r of libraryRows) {
-    if (r.title.type === "anime") animeWatched++;
-    else if (r.title.type === "manga") mangaRead++;
-    else if (r.title.type === "manhwa") manhwaRead++;
+    if (r.entry.status === "completed") {
+      if (r.title.type === "anime") animeWatched++;
+      else if (r.title.type === "manga") mangaRead++;
+      else if (r.title.type === "manhwa") manhwaRead++;
+      else if (r.title.type === "novel") novelCompleted++;
+    }
   }
 
   const libraryTitleIds = libraryRows.map((r) => r.title.id);
@@ -379,6 +385,7 @@ export async function getUserProfileData(
       animeWatched,
       mangaRead,
       manhwaRead,
+      novelCompleted,
       totalReviews: totalRatingCount || recentReviews.length,
       meanScore,
     },

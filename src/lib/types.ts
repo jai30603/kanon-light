@@ -119,6 +119,7 @@ export interface UserProfile {
     animeWatched: number;
     mangaRead: number;
     manhwaRead: number;
+    novelCompleted?: number;
     totalReviews: number;
     meanScore: number;
   };
