@@ -1,7 +1,48 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import { parsePublicCardParams, type PublicCardTheme } from "./public";
-import type { CandidatePick } from "./queries";
+import {
+  parsePublicCardParams,
+  getPublicTasteCard,
+  type PublicCardTheme,
+  type PublicTasteCardResult,
+} from "./public";
+import type { CandidatePick, TasteCardData } from "./queries";
+import {
+  getCachedTasteCardConfigSetting,
+  getCachedBadgesConfigSetting,
+} from "@/features/admin/settings-query";
+import { getFeaturedBadges } from "@/features/badges/queries";
+import { getTasteCardData } from "./queries";
+
+const mockDbSelect = vi.fn();
+vi.mock("@/db", () => ({
+  db: {
+    select: () => ({
+      from: () => ({
+        where: () => ({
+          limit: () => mockDbSelect(),
+        }),
+      }),
+    }),
+  },
+}));
+
+vi.mock("@/features/admin/settings-query", () => ({
+  getCachedTasteCardConfigSetting: vi.fn(),
+  getCachedBadgesConfigSetting: vi.fn(),
+}));
+
+vi.mock("@/features/badges/queries", () => ({
+  getFeaturedBadges: vi.fn(),
+}));
+
+vi.mock("./queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./queries")>();
+  return {
+    ...actual,
+    getTasteCardData: vi.fn(),
+  };
+});
 
 describe("Public Taste Card - Parameter Parsing (Pure, deterministic)", () => {
   const dummyCandidates: CandidatePick[] = [
@@ -510,5 +551,190 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
     expect(jsonString).not.toContain("counterpart");
     expect(jsonString).not.toContain("twin");
     expect(jsonString).not.toContain("other_user");
+  });
+
+  describe("Public Taste Card - Badges Gating & Invariants (getPublicTasteCard)", () => {
+    const eligibleProfile = {
+      id: "profile-123",
+      username: "alice",
+      isPrivate: false,
+      isSuspended: false,
+      searchIndexingOptOut: false,
+    };
+
+    const baseTasteCardData: TasteCardData = {
+      profile: {
+        displayName: "Alice",
+        username: "alice",
+        avatarColor: "text-primary",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        memberSinceFormatted: "Jan 2026",
+      },
+      verdictCounts: { 1: 0, 2: 2, 3: 5, 4: 5 },
+      verdictPercentages: {
+        skip: 0,
+        decent: 17,
+        recommended: 42,
+        masterpiece: 42,
+      },
+      totalRatings: 12,
+      totalReviews: 3,
+      genreStats: { topGenres: [], distinctGenreCount: 3, topGenreShare: 0.5 },
+      candidates: [
+        {
+          id: "t1",
+          slug: "show-1",
+          title: "Show 1",
+          type: "anime",
+          source: "masterpiece",
+          verdict: 4,
+        },
+      ],
+      bestMatchPercent: null,
+    };
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
+        success: true,
+        value: { enabled: true, publicPageEnabled: true, minRatings: 10 },
+      });
+      vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
+        success: true,
+        value: { enabled: true, disabledKeys: [], foundingCutoff: null },
+      });
+      mockDbSelect.mockResolvedValue([eligibleProfile]);
+      vi.mocked(getTasteCardData).mockResolvedValue(baseTasteCardData);
+      vi.mocked(getFeaturedBadges).mockResolvedValue([
+        {
+          key: "founding_member",
+          name: "Founding Member",
+          description: "Early member",
+          icon: "Sparkles",
+          category: "founding",
+          earnedAt: new Date(),
+          featuredPosition: 1,
+        },
+      ]);
+    });
+
+    it("sections include 'badges' but badges disabled in admin: result has featuredBadges [] and switches.showBadges false, and getFeaturedBadges NOT called", async () => {
+      vi.mocked(getCachedBadgesConfigSetting).mockResolvedValue({
+        success: true,
+        value: { enabled: false, disabledKeys: [], foundingCutoff: null },
+      });
+
+      const res = await getPublicTasteCard("alice", {
+        sections: "picks,badges",
+      });
+
+      expect(res).not.toBeNull();
+      expect(res!.data.featuredBadges).toEqual([]);
+      expect(res!.options.switches.showBadges).toBe(false);
+      expect(getFeaturedBadges).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      {
+        name: "card feature disabled",
+        setup: () =>
+          vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
+            success: true,
+            value: { enabled: false, publicPageEnabled: true, minRatings: 10 },
+          }),
+      },
+      {
+        name: "publicPageEnabled off",
+        setup: () =>
+          vi.mocked(getCachedTasteCardConfigSetting).mockResolvedValue({
+            success: true,
+            value: { enabled: true, publicPageEnabled: false, minRatings: 10 },
+          }),
+      },
+      {
+        name: "user missing",
+        setup: () => mockDbSelect.mockResolvedValue([]),
+      },
+      {
+        name: "private account",
+        setup: () =>
+          mockDbSelect.mockResolvedValue([
+            { ...eligibleProfile, isPrivate: true },
+          ]),
+      },
+      {
+        name: "suspended account",
+        setup: () =>
+          mockDbSelect.mockResolvedValue([
+            { ...eligibleProfile, isSuspended: true },
+          ]),
+      },
+      {
+        name: "search opt-out",
+        setup: () =>
+          mockDbSelect.mockResolvedValue([
+            { ...eligibleProfile, searchIndexingOptOut: true },
+          ]),
+      },
+      {
+        name: "below minRatings",
+        setup: () =>
+          vi.mocked(getTasteCardData).mockResolvedValue({
+            ...baseTasteCardData,
+            totalRatings: 5,
+          }),
+      },
+    ])(
+      "ineligible case ($name): returns null and getFeaturedBadges NOT called",
+      async ({ setup }) => {
+        setup();
+        const res = await getPublicTasteCard("alice", { sections: "badges" });
+        expect(res).toBeNull();
+        expect(getFeaturedBadges).not.toHaveBeenCalled();
+      }
+    );
+
+    it("sections without 'badges': getFeaturedBadges NOT called, featuredBadges []", async () => {
+      const res = await getPublicTasteCard("alice", {
+        sections: "picks,genres,stats",
+      });
+
+      expect(res).not.toBeNull();
+      expect(res!.data.featuredBadges).toEqual([]);
+      expect(res!.options.switches.showBadges).toBe(false);
+      expect(getFeaturedBadges).not.toHaveBeenCalled();
+    });
+
+    it("getFeaturedBadges throws: card still returned, no badges, showBadges false, no throw", async () => {
+      vi.mocked(getFeaturedBadges).mockRejectedValue(
+        new Error("Database error")
+      );
+
+      let res: PublicTasteCardResult | null = null;
+      await expect(
+        (async () => {
+          res = await getPublicTasteCard("alice", { sections: "badges" });
+        })()
+      ).resolves.not.toThrow();
+
+      expect(res).not.toBeNull();
+      expect(res!.data.featuredBadges).toEqual([]);
+      expect(res!.options.switches.showBadges).toBe(false);
+    });
+
+    it("the featuredBadges objects contain exactly the keys key, name, icon (assert Object.keys)", async () => {
+      const res = await getPublicTasteCard("alice", { sections: "badges" });
+
+      expect(res).not.toBeNull();
+      expect(res!.data.featuredBadges).toBeDefined();
+      expect(res!.data.featuredBadges!.length).toBeGreaterThan(0);
+
+      for (const badge of res!.data.featuredBadges!) {
+        expect(Object.keys(badge).sort()).toEqual(["icon", "key", "name"]);
+        expect((badge as Record<string, unknown>).earned_at).toBeUndefined();
+        expect((badge as Record<string, unknown>).awarded_at).toBeUndefined();
+        expect((badge as Record<string, unknown>).rule_version).toBeUndefined();
+      }
+    });
   });
 });

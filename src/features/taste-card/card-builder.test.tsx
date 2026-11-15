@@ -6,7 +6,7 @@ import {
   executeCardShare,
   buildPublicCardUrl,
 } from "./card-builder";
-import { TasteCard } from "./taste-card";
+import { TasteCard, isTasteCardSquareCrowded } from "./taste-card";
 import { generateCardText } from "./card-text";
 import { getTasteTitle } from "./taste-title";
 import type { TasteCardData } from "./queries";
@@ -704,6 +704,122 @@ describe("Taste Card Builder & Presentation Tests", () => {
       expect(html).not.toContain("Badges aren&#x27;t available yet");
       // The switch input should NOT be disabled
       expect(html).not.toMatch(/id="switch-badges"[^>]*disabled/);
+    });
+
+    it("Builder shows 'No room in Square' hint under Badges switch when Badges is ON, size is Square, and card is crowded", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={dataWithBadges}
+          siteUrl="https://example.com"
+          initialSize="square"
+          initialSwitches={{ showBadges: true, showTopPicks: true, showGenres: true, showVerdicts: true }}
+        />
+      );
+
+      expect(html).toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+      expect(html).toContain('data-testid="badges-square-crowded-hint"');
+    });
+
+    it("Builder hides 'No room in Square' hint when size is Portrait or Story", () => {
+      const htmlPortrait = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={dataWithBadges}
+          siteUrl="https://example.com"
+          initialSize="portrait"
+          initialSwitches={{ showBadges: true, showTopPicks: true, showGenres: true, showVerdicts: true }}
+        />
+      );
+      expect(htmlPortrait).not.toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+
+      const htmlStory = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={dataWithBadges}
+          siteUrl="https://example.com"
+          initialSize="story"
+          initialSwitches={{ showBadges: true, showTopPicks: true, showGenres: true, showVerdicts: true }}
+        />
+      );
+      expect(htmlStory).not.toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+    });
+
+    it("Builder hides 'No room in Square' hint when Badges switch is OFF", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={dataWithBadges}
+          siteUrl="https://example.com"
+          initialSize="square"
+          initialSwitches={{ showBadges: false, showTopPicks: true, showGenres: true, showVerdicts: true }}
+        />
+      );
+
+      expect(html).not.toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+    });
+
+    it("Builder hides 'No room in Square' hint when card is not crowded (e.g. top picks OFF)", () => {
+      const html = renderToStaticMarkup(
+        <TasteCardBuilder
+          data={dataWithBadges}
+          siteUrl="https://example.com"
+          initialSize="square"
+          initialSwitches={{ showBadges: true, showTopPicks: false, showGenres: true, showVerdicts: true }}
+        />
+      );
+
+      expect(html).not.toContain("No room in Square. Try Portrait or Story, or turn off a section.");
+    });
+
+    it("isTasteCardSquareCrowded shared helper returns true only for crowded square cards and false otherwise", () => {
+      const crowdedSwitches = {
+        showHeader: true,
+        showTasteTitle: true,
+        showTopPicks: true,
+        showGenres: true,
+        showBadges: true,
+        showVerdicts: true,
+        showStats: false,
+        showTasteCircle: false,
+        showCredit: true,
+      };
+
+      // Square + picks > 0 + genres > 0 + verdicts -> true
+      expect(
+        isTasteCardSquareCrowded({
+          size: "square",
+          switches: crowdedSwitches,
+          selectedPickCount: 2,
+          topGenreCount: 3,
+        })
+      ).toBe(true);
+
+      // Portrait -> false
+      expect(
+        isTasteCardSquareCrowded({
+          size: "portrait",
+          switches: crowdedSwitches,
+          selectedPickCount: 2,
+          topGenreCount: 3,
+        })
+      ).toBe(false);
+
+      // Top picks turned off -> false
+      expect(
+        isTasteCardSquareCrowded({
+          size: "square",
+          switches: { ...crowdedSwitches, showTopPicks: false },
+          selectedPickCount: 2,
+          topGenreCount: 3,
+        })
+      ).toBe(false);
+
+      // No genres -> false
+      expect(
+        isTasteCardSquareCrowded({
+          size: "square",
+          switches: crowdedSwitches,
+          selectedPickCount: 2,
+          topGenreCount: 0,
+        })
+      ).toBe(false);
     });
 
     it("TasteCard renders badge names only when showBadges is true and featuredBadges exist", () => {
