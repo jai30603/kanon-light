@@ -9,6 +9,7 @@ export interface SegmentOption<T extends string = string> {
   label: string;
   count?: number;
   icon?: React.ComponentType<{ className?: string }>;
+  disabled?: boolean;
 }
 
 export interface SegmentedControlProps<T extends string = string> {
@@ -46,10 +47,14 @@ export function SegmentedControl<T extends string = string>({
             type="button"
             role="radio"
             aria-checked={isSelected}
-            onClick={() => onChange(option.value)}
+            disabled={option.disabled}
+            onClick={() => !option.disabled && onChange(option.value)}
             className={cn(
-              "relative z-10 flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 font-medium transition-colors select-none",
+              "relative z-10 flex items-center justify-center gap-1.5 rounded-full px-3 font-medium transition-colors select-none",
               size === "sm" ? "py-1" : "py-1.5",
+              option.disabled
+                ? "cursor-not-allowed opacity-40"
+                : "cursor-pointer",
               isSelected ? "text-text" : "text-text-secondary hover:text-text"
             )}
           >

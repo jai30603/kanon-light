@@ -4,6 +4,12 @@ import * as React from "react";
 import { toPng, toBlob } from "html-to-image";
 import type { TasteCardData, CandidatePick } from "./queries";
 import { TasteCard, type TasteCardSwitches } from "./taste-card";
+import {
+  GenreIdentityCard,
+  type GenreIdentitySwitches,
+} from "./genre-identity-card";
+import { getGenreIdentity } from "./genre-identity";
+import { generateGenreIdentityText } from "./genre-identity-text";
 import { getTasteTitle } from "./taste-title";
 import { generateCardText } from "./card-text";
 import {
@@ -24,8 +30,11 @@ import {
   Sliders,
   Check,
   Link2,
+  Compass,
 } from "lucide-react";
 import { logger } from "@/lib/logger";
+
+export type TasteCardKind = "taste" | "genre-identity";
 
 export interface TasteCardBuilderProps {
   data: TasteCardData;
@@ -239,6 +248,14 @@ export function TasteCardBuilder({
 
   const [theme, setTheme] = React.useState<TasteCardThemeKey>("midnight");
   const [size, setSize] = React.useState<TasteCardSizeKey>("square");
+  const [cardKind, setCardKind] = React.useState<TasteCardKind>("taste");
+
+  const genreIdentity = React.useMemo(() => {
+    return getGenreIdentity({
+      totalRatings: data.totalRatings,
+      allGenres: data.genreStats.allGenres ?? data.genreStats.topGenres,
+    });
+  }, [data]);
 
   const [switches, setSwitches] = React.useState<TasteCardSwitches>({
     showHeader: true,
@@ -250,6 +267,18 @@ export function TasteCardBuilder({
     showTasteCircle: false,
     showCredit: true,
   });
+
+  const [genreSwitches, setGenreSwitches] =
+    React.useState<GenreIdentitySwitches>({
+      showHeader: true,
+      showHeadline: true,
+      showTopGenres: true,
+      showHighlights: Boolean(
+        genreIdentity.strongest && genreIdentity.toughest
+      ),
+      showStats: true,
+      showCredit: true,
+    });
 
   const [selectedPickIds, setSelectedPickIds] = React.useState<string[]>(() =>
     data.candidates.slice(0, 3).map((c) => c.id)
@@ -306,13 +335,16 @@ export function TasteCardBuilder({
       });
 
       const a = document.createElement("a");
-      a.download = "kanon-taste-card.png";
+      a.download =
+        cardKind === "genre-identity"
+          ? "kanon-genre-identity-card.png"
+          : "kanon-taste-card.png";
       a.href = dataUrl;
       a.click();
 
       toast({
         title: "Card Downloaded",
-        description: "Saved as kanon-taste-card.png",
+        description: `Saved as ${a.download}`,
         type: "success",
       });
     } catch (err) {
@@ -328,6 +360,26 @@ export function TasteCardBuilder({
   };
 
   const buildCardText = () => {
+    if (cardKind === "genre-identity") {
+      return generateGenreIdentityText(
+        {
+          displayName: data.profile.displayName || data.profile.username,
+          username: data.profile.username,
+          memberSinceFormatted: data.profile.memberSinceFormatted,
+          totalRatings: data.totalRatings,
+          genreIdentity,
+          siteUrl,
+        },
+        {
+          header: genreSwitches.showHeader,
+          headline: genreSwitches.showHeadline,
+          topGenres: genreSwitches.showTopGenres,
+          highlights: genreSwitches.showHighlights,
+          stats: genreSwitches.showStats,
+        }
+      );
+    }
+
     const selectedPicks = data.candidates
       .filter((c) => selectedPickIds.includes(c.id))
       .slice(0, 3);
@@ -451,15 +503,26 @@ export function TasteCardBuilder({
           pointerEvents: "none",
         }}
       >
-        <TasteCard
-          ref={exportRef}
-          data={data}
-          theme={theme}
-          size={size}
-          switches={switches}
-          selectedPickIds={selectedPickIds}
-          siteUrl={siteUrl}
-        />
+        {cardKind === "taste" ? (
+          <TasteCard
+            ref={exportRef}
+            data={data}
+            theme={theme}
+            size={size}
+            switches={switches}
+            selectedPickIds={selectedPickIds}
+            siteUrl={siteUrl}
+          />
+        ) : (
+          <GenreIdentityCard
+            ref={exportRef}
+            data={data}
+            theme={theme}
+            size={size}
+            switches={genreSwitches}
+            siteUrl={siteUrl}
+          />
+        )}
       </div>
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
@@ -481,14 +544,24 @@ export function TasteCardBuilder({
                   height: `${sizeConfig.height}px`,
                 }}
               >
-                <TasteCard
-                  data={data}
-                  theme={theme}
-                  size={size}
-                  switches={switches}
-                  selectedPickIds={selectedPickIds}
-                  siteUrl={siteUrl}
-                />
+                {cardKind === "taste" ? (
+                  <TasteCard
+                    data={data}
+                    theme={theme}
+                    size={size}
+                    switches={switches}
+                    selectedPickIds={selectedPickIds}
+                    siteUrl={siteUrl}
+                  />
+                ) : (
+                  <GenreIdentityCard
+                    data={data}
+                    theme={theme}
+                    size={size}
+                    switches={genreSwitches}
+                    siteUrl={siteUrl}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -526,7 +599,7 @@ export function TasteCardBuilder({
                 <span>Copy Text</span>
               </Button>
 
-              {isPublicEligible && (
+              {cardKind === "taste" && isPublicEligible && (
                 <Button
                   type="button"
                   variant="outline"
@@ -555,17 +628,19 @@ export function TasteCardBuilder({
             </div>
 
             {/* Ineligible reason if no public link */}
-            {!isPublicEligible && publicIneligibleReason && (
-              <p
-                data-testid="public-link-ineligible-reason"
-                className="text-muted text-center text-xs"
-              >
-                {publicIneligibleReason}
-              </p>
-            )}
+            {cardKind === "taste" &&
+              !isPublicEligible &&
+              publicIneligibleReason && (
+                <p
+                  data-testid="public-link-ineligible-reason"
+                  className="text-muted text-center text-xs"
+                >
+                  {publicIneligibleReason}
+                </p>
+              )}
 
             {/* Warning if any chosen pick is not public eligible */}
-            {isPublicEligible && hasIneligiblePick && (
+            {cardKind === "taste" && isPublicEligible && hasIneligiblePick && (
               <p
                 data-testid="public-link-picks-warning"
                 className="text-muted text-center text-xs"
@@ -580,6 +655,35 @@ export function TasteCardBuilder({
         {/* Right Column: Customization Controls */}
         <div className="space-y-6 lg:col-span-6 xl:col-span-5">
           <Card className="border-border bg-surface space-y-6 rounded-[var(--radius-card)] border p-5 shadow-xs sm:p-6">
+            {/* Card Kind Switch */}
+            <div className="space-y-2">
+              <label className="text-text font-heading flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
+                <Compass className="text-accent-fg h-3.5 w-3.5" />
+                Card Type
+              </label>
+              <SegmentedControl<TasteCardKind>
+                options={[
+                  { value: "taste", label: "Taste Card" },
+                  {
+                    value: "genre-identity",
+                    label: "Genre Identity",
+                    disabled: !genreIdentity.eligible,
+                  },
+                ]}
+                value={cardKind}
+                onChange={setCardKind}
+                className="w-full"
+              />
+              {!genreIdentity.eligible && genreIdentity.reasonIfNot && (
+                <p
+                  data-testid="genre-identity-disabled-reason"
+                  className="text-muted text-xs"
+                >
+                  {genreIdentity.reasonIfNot}
+                </p>
+              )}
+            </div>
+
             {/* Format & Dimensions */}
             <div className="space-y-2">
               <label className="text-text font-heading flex items-center gap-1.5 text-xs font-bold tracking-wider uppercase">
@@ -621,131 +725,202 @@ export function TasteCardBuilder({
               <h4 className="text-muted font-heading mb-2 text-xs font-bold tracking-wider uppercase">
                 Card Sections
               </h4>
-              <div className="divide-border/40 divide-y">
-                <SwitchItem
-                  id="switch-header"
-                  label="Profile Header"
-                  description="Avatar, display name, and @username"
-                  checked={switches.showHeader}
-                  onChange={(v) =>
-                    setSwitches((s) => ({ ...s, showHeader: v }))
-                  }
-                />
-
-                <SwitchItem
-                  id="switch-taste-title"
-                  label="Taste Title & Blurb"
-                  description="Rule-based archetype derived from your verdicts"
-                  checked={switches.showTasteTitle}
-                  onChange={(v) =>
-                    setSwitches((s) => ({ ...s, showTasteTitle: v }))
-                  }
-                />
-
-                <SwitchItem
-                  id="switch-top-picks"
-                  label="Top Picks"
-                  description="Up to 3 titles from favorites & masterpieces"
-                  checked={switches.showTopPicks}
-                  onChange={(v) =>
-                    setSwitches((s) => ({ ...s, showTopPicks: v }))
-                  }
-                  disabled={data.candidates.length === 0}
-                />
-
-                {switches.showTopPicks && data.candidates.length > 0 && (
-                  <div className="bg-surface-2/60 my-2 space-y-2 rounded-xl p-3">
-                    <span className="text-muted block text-xs font-medium">
-                      Select up to 3 titles ({selectedPickIds.length}/3 chosen):
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {data.candidates.map((c) => {
-                        const isChosen = selectedPickIds.includes(c.id);
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => togglePick(c.id)}
-                            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
-                              isChosen
-                                ? "bg-primary text-primary-foreground font-semibold"
-                                : "bg-surface border-border text-muted hover:text-text border"
-                            }`}
-                          >
-                            {isChosen && <Check className="h-3 w-3" />}
-                            <span className="max-w-[150px] truncate">
-                              {c.title}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <SwitchItem
-                  id="switch-genres"
-                  label="Favourite Genres"
-                  description="Top 3 genres from your recommended & peak titles"
-                  checked={switches.showGenres}
-                  onChange={(v) =>
-                    setSwitches((s) => ({ ...s, showGenres: v }))
-                  }
-                  disabled={data.genreStats.topGenres.length === 0}
-                />
-
-                <SwitchItem
-                  id="switch-verdicts"
-                  label="Verdict Mix"
-                  description="Percentage breakdown across the 4 verdict tiers"
-                  checked={switches.showVerdicts}
-                  onChange={(v) =>
-                    setSwitches((s) => ({ ...s, showVerdicts: v }))
-                  }
-                />
-
-                <SwitchItem
-                  id="switch-stats"
-                  label="Stats Row"
-                  description="Titles rated, reviews written, and joined date"
-                  checked={switches.showStats}
-                  onChange={(v) => setSwitches((s) => ({ ...s, showStats: v }))}
-                />
-
-                {/* Taste Circle (ONLY present if bestMatchPercent !== null) */}
-                {data.bestMatchPercent !== null && (
+              {cardKind === "taste" ? (
+                <div className="divide-border/40 divide-y">
                   <SwitchItem
-                    id="switch-taste-circle"
-                    label="Taste Circle Match"
-                    description="Displays your highest match % (never reveals counterpart identity)"
-                    checked={switches.showTasteCircle}
+                    id="switch-header"
+                    label="Profile Header"
+                    description="Avatar, display name, and @username"
+                    checked={switches.showHeader}
                     onChange={(v) =>
-                      setSwitches((s) => ({ ...s, showTasteCircle: v }))
+                      setSwitches((s) => ({ ...s, showHeader: v }))
                     }
                   />
-                )}
 
-                {/* Badges (coming soon, disabled) */}
-                <SwitchItem
-                  id="switch-badges"
-                  label="Badges"
-                  description="Achievement badges on your card"
-                  checked={false}
-                  onChange={() => {}}
-                  disabled={true}
-                  badge="Coming Soon"
-                />
+                  <SwitchItem
+                    id="switch-taste-title"
+                    label="Taste Title & Blurb"
+                    description="Rule-based archetype derived from your verdicts"
+                    checked={switches.showTasteTitle}
+                    onChange={(v) =>
+                      setSwitches((s) => ({ ...s, showTasteTitle: v }))
+                    }
+                  />
 
-                <SwitchItem
-                  id="switch-credit"
-                  label="Watermark & Credit"
-                  description="Wordmark and username credit line"
-                  checked={switches.showCredit}
-                  onChange={(v) =>
-                    setSwitches((s) => ({ ...s, showCredit: v }))
-                  }
-                />
-              </div>
+                  <SwitchItem
+                    id="switch-top-picks"
+                    label="Top Picks"
+                    description="Up to 3 titles from favorites & masterpieces"
+                    checked={switches.showTopPicks}
+                    onChange={(v) =>
+                      setSwitches((s) => ({ ...s, showTopPicks: v }))
+                    }
+                    disabled={data.candidates.length === 0}
+                  />
+
+                  {switches.showTopPicks && data.candidates.length > 0 && (
+                    <div className="bg-surface-2/60 my-2 space-y-2 rounded-xl p-3">
+                      <span className="text-muted block text-xs font-medium">
+                        Select up to 3 titles ({selectedPickIds.length}/3
+                        chosen):
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.candidates.map((c) => {
+                          const isChosen = selectedPickIds.includes(c.id);
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => togglePick(c.id)}
+                              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
+                                isChosen
+                                  ? "bg-primary text-primary-foreground font-semibold"
+                                  : "bg-surface border-border text-muted hover:text-text border"
+                              }`}
+                            >
+                              {isChosen && <Check className="h-3 w-3" />}
+                              <span className="max-w-[150px] truncate">
+                                {c.title}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <SwitchItem
+                    id="switch-genres"
+                    label="Favourite Genres"
+                    description="Top 3 genres from your recommended & peak titles"
+                    checked={switches.showGenres}
+                    onChange={(v) =>
+                      setSwitches((s) => ({ ...s, showGenres: v }))
+                    }
+                    disabled={data.genreStats.topGenres.length === 0}
+                  />
+
+                  <SwitchItem
+                    id="switch-verdicts"
+                    label="Verdict Mix"
+                    description="Percentage breakdown across the 4 verdict tiers"
+                    checked={switches.showVerdicts}
+                    onChange={(v) =>
+                      setSwitches((s) => ({ ...s, showVerdicts: v }))
+                    }
+                  />
+
+                  <SwitchItem
+                    id="switch-stats"
+                    label="Stats Row"
+                    description="Titles rated, reviews written, and joined date"
+                    checked={switches.showStats}
+                    onChange={(v) =>
+                      setSwitches((s) => ({ ...s, showStats: v }))
+                    }
+                  />
+
+                  {/* Taste Circle (ONLY present if bestMatchPercent !== null) */}
+                  {data.bestMatchPercent !== null && (
+                    <SwitchItem
+                      id="switch-taste-circle"
+                      label="Taste Circle Match"
+                      description="Displays your highest match % (never reveals counterpart identity)"
+                      checked={switches.showTasteCircle}
+                      onChange={(v) =>
+                        setSwitches((s) => ({ ...s, showTasteCircle: v }))
+                      }
+                    />
+                  )}
+
+                  {/* Badges (coming soon, disabled) */}
+                  <SwitchItem
+                    id="switch-badges"
+                    label="Badges"
+                    description="Achievement badges on your card"
+                    checked={false}
+                    onChange={() => {}}
+                    disabled={true}
+                    badge="Coming Soon"
+                  />
+
+                  <SwitchItem
+                    id="switch-credit"
+                    label="Watermark & Credit"
+                    description="Wordmark and username credit line"
+                    checked={switches.showCredit}
+                    onChange={(v) =>
+                      setSwitches((s) => ({ ...s, showCredit: v }))
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="divide-border/40 divide-y">
+                  <SwitchItem
+                    id="switch-genre-header"
+                    label="Profile Header"
+                    description="Avatar, display name, and @username"
+                    checked={genreSwitches.showHeader}
+                    onChange={(v) =>
+                      setGenreSwitches((s) => ({ ...s, showHeader: v }))
+                    }
+                  />
+
+                  <SwitchItem
+                    id="switch-genre-headline"
+                    label="Headline & Blurb"
+                    description="Rule-based sentence derived from your top genres"
+                    checked={genreSwitches.showHeadline}
+                    onChange={(v) =>
+                      setGenreSwitches((s) => ({ ...s, showHeadline: v }))
+                    }
+                  />
+
+                  <SwitchItem
+                    id="switch-genre-top-genres"
+                    label="Top Genres"
+                    description="Up to 5 horizontal bars with title counts & shares"
+                    checked={genreSwitches.showTopGenres}
+                    onChange={(v) =>
+                      setGenreSwitches((s) => ({ ...s, showTopGenres: v }))
+                    }
+                    disabled={genreIdentity.topGenres.length === 0}
+                  />
+
+                  <SwitchItem
+                    id="switch-genre-highlights"
+                    label="Strongest & Toughest"
+                    description="Genres with highest and lowest average verdicts (>= 3 rated titles)"
+                    checked={genreSwitches.showHighlights}
+                    onChange={(v) =>
+                      setGenreSwitches((s) => ({ ...s, showHighlights: v }))
+                    }
+                    disabled={
+                      !genreIdentity.strongest || !genreIdentity.toughest
+                    }
+                  />
+
+                  <SwitchItem
+                    id="switch-genre-stats"
+                    label="Stats Row"
+                    description="Titles rated, distinct genres, and joined date"
+                    checked={genreSwitches.showStats}
+                    onChange={(v) =>
+                      setGenreSwitches((s) => ({ ...s, showStats: v }))
+                    }
+                  />
+
+                  <SwitchItem
+                    id="switch-genre-credit"
+                    label="Watermark & Credit"
+                    description="Wordmark and username credit line"
+                    checked={genreSwitches.showCredit}
+                    onChange={(v) =>
+                      setGenreSwitches((s) => ({ ...s, showCredit: v }))
+                    }
+                  />
+                </div>
+              )}
             </div>
           </Card>
         </div>
