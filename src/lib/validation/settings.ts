@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BADGE_KEYS, type BadgeKey } from "@/features/badges/definitions";
 
 /**
  * Allowlist of known setting keys with a Zod schema per key.
@@ -61,6 +62,29 @@ export const appSettingSchemas = {
     enabled: z.boolean().default(true),
     minRatings: z.number().int().min(3).max(100).default(10),
     publicPageEnabled: z.boolean().default(false),
+  }),
+  badges_config: z.object({
+    enabled: z.boolean().default(false),
+    disabledKeys: z
+      .array(z.string())
+      .default([])
+      .transform((keys) => {
+        const knownSet = new Set<string>(BADGE_KEYS);
+        return keys.filter((k): k is BadgeKey => knownSet.has(k));
+      }),
+    foundingCutoff: z
+      .string()
+      .refine(
+        (val) => {
+          const ms = Date.parse(val);
+          return (
+            !isNaN(ms) && (val.includes("T") || /^\d{4}-\d{2}-\d{2}$/.test(val))
+          );
+        },
+        { message: "Invalid ISO date string" }
+      )
+      .nullable()
+      .default(null),
   }),
 } as const;
 
@@ -129,4 +153,13 @@ export const DEFAULT_TASTE_CARD_CONFIG: TasteCardConfig = {
   enabled: true,
   minRatings: 10,
   publicPageEnabled: false,
+};
+
+export type BadgesConfig = z.infer<typeof appSettingSchemas.badges_config>;
+export const badgesConfigSchema = appSettingSchemas.badges_config;
+
+export const DEFAULT_BADGES_CONFIG: BadgesConfig = {
+  enabled: false,
+  disabledKeys: [],
+  foundingCutoff: null,
 };

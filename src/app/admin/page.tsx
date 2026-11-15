@@ -8,6 +8,7 @@ import { SeoIndexingSetting } from "./seo-indexing-setting";
 import { PermalinkPagesSetting } from "./permalink-pages-setting";
 import { TasteCircleSetting } from "./taste-circle-setting";
 import { TasteCardSetting } from "./taste-card-setting";
+import { BadgesSetting } from "./badges-setting";
 import { GuestFeedPreviewSetting } from "./guest-feed-preview-setting";
 import { FeedOrderingSettings } from "./feed-ordering-settings";
 import {
@@ -19,6 +20,8 @@ import {
   type TasteCircleConfig,
   DEFAULT_TASTE_CARD_CONFIG,
   type TasteCardConfig,
+  DEFAULT_BADGES_CONFIG,
+  type BadgesConfig,
 } from "@/lib/validation/settings";
 import { getTasteDiagnostics } from "@/features/taste/diagnostics";
 import { Card } from "@/components/ui/card";
@@ -45,6 +48,7 @@ export default async function AdminDashboardPage() {
     permalinkPagesRes,
     tasteCircleConfigRes,
     tasteCardConfigRes,
+    badgesConfigRes,
     guestFeedRes,
     prioritizeFollowingRes,
     unseenWindowDaysRes,
@@ -74,6 +78,7 @@ export default async function AdminDashboardPage() {
       "taste_card_config",
       DEFAULT_TASTE_CARD_CONFIG
     ),
+    getAppSetting<BadgesConfig>("badges_config", DEFAULT_BADGES_CONFIG),
     getAppSetting<number | { count: number }>(
       "guest_feed_preview_count",
       DEFAULT_GUEST_FEED_PREVIEW_COUNT
@@ -138,6 +143,7 @@ export default async function AdminDashboardPage() {
           initialDiagnostics={tasteDiagnosticsRes}
         />
         <TasteCardSetting initialConfig={tasteCardConfigRes.value} />
+        <BadgesSetting initialConfig={badgesConfigRes.value} />
         <FeedOrderingSettings
           initialPrioritizeFollowing={prioritizeFollowing}
           initialUnseenWindowDays={unseenWindowDays}

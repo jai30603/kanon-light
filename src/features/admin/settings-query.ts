@@ -16,12 +16,15 @@ export const SEO_INDEXING_CACHE_TAG = "app-setting-seo-indexing";
 export const PERMALINK_PAGES_CACHE_TAG = "app-setting-permalink-pages";
 export const TASTE_CIRCLE_CONFIG_CACHE_TAG = "app-setting-taste-circle-config";
 export const TASTE_CARD_CONFIG_CACHE_TAG = "app-setting-taste-card-config";
+export const BADGES_CONFIG_CACHE_TAG = "app-setting-badges-config";
 
 import {
   type TasteCircleConfig,
   DEFAULT_TASTE_CIRCLE_CONFIG,
   type TasteCardConfig,
   DEFAULT_TASTE_CARD_CONFIG,
+  type BadgesConfig,
+  DEFAULT_BADGES_CONFIG,
   appSettingSchemas,
 } from "@/lib/validation/settings";
 
@@ -56,6 +59,14 @@ async function queryAppSettingDirect<T>(
       const normalized = parsed.success
         ? parsed.data
         : { ...DEFAULT_TASTE_CARD_CONFIG, ...(row.value as object) };
+      return { success: true, value: normalized as T };
+    }
+
+    if (key === "badges_config") {
+      const parsed = appSettingSchemas.badges_config.safeParse(row.value);
+      const normalized = parsed.success
+        ? parsed.data
+        : { ...DEFAULT_BADGES_CONFIG, ...(row.value as object) };
       return { success: true, value: normalized as T };
     }
 
@@ -237,6 +248,39 @@ export async function getCachedTasteCardConfigSetting(): Promise<
     return queryAppSettingDirect<TasteCardConfig>(
       "taste_card_config",
       DEFAULT_TASTE_CARD_CONFIG
+    );
+  }
+}
+
+const getCachedBadgesConfigInternal = unstable_cache(
+  async () => {
+    return queryAppSettingDirect<BadgesConfig>(
+      "badges_config",
+      DEFAULT_BADGES_CONFIG
+    );
+  },
+  ["badges_config_setting"],
+  {
+    revalidate: 60,
+    tags: [BADGES_CONFIG_CACHE_TAG],
+  }
+);
+
+export async function getCachedBadgesConfigSetting(): Promise<
+  AppSettingResult<BadgesConfig>
+> {
+  if (process.env.NODE_ENV === "test") {
+    return queryAppSettingDirect<BadgesConfig>(
+      "badges_config",
+      DEFAULT_BADGES_CONFIG
+    );
+  }
+  try {
+    return await getCachedBadgesConfigInternal();
+  } catch {
+    return queryAppSettingDirect<BadgesConfig>(
+      "badges_config",
+      DEFAULT_BADGES_CONFIG
     );
   }
 }

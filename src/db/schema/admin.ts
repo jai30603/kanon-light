@@ -85,6 +85,7 @@ export const APP_SETTING_KEYS = [
   "permalink_pages_enabled",
   "taste_circle_config",
   "taste_card_config",
+  "badges_config",
 ] as const;
 
 export type AppSettingKeyName = (typeof APP_SETTING_KEYS)[number];

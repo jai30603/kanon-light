@@ -9,6 +9,7 @@ import {
   PERMALINK_PAGES_CACHE_TAG,
   TASTE_CIRCLE_CONFIG_CACHE_TAG,
   TASTE_CARD_CONFIG_CACHE_TAG,
+  BADGES_CONFIG_CACHE_TAG,
 } from "@/features/admin/settings-query";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
@@ -99,6 +100,14 @@ export async function updateAppSettingAction(
           "Failed to revalidate taste card config cache tag",
           cacheErr
         );
+      }
+    }
+
+    if (key === "badges_config") {
+      try {
+        revalidateTag(BADGES_CONFIG_CACHE_TAG, "max");
+      } catch (cacheErr) {
+        logger.warn("Failed to revalidate badges config cache tag", cacheErr);
       }
     }
 
