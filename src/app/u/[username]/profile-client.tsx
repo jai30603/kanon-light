@@ -44,9 +44,12 @@ import {
   Loader2,
   Flag,
   AlertOctagon,
+  ChevronRight,
 } from "lucide-react";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { GeneratedCover } from "@/components/ui/generated-cover";
+import { BadgeIcon } from "@/components/badges/badge-icon";
+import type { UserBadgeView } from "@/features/badges/queries";
 import { logger } from "@/lib/logger";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 
@@ -56,6 +59,7 @@ export interface ProfileClientViewProps {
   isPrivateRestricted?: boolean;
   isBlockedRestricted?: boolean;
   isSuspendedRestricted?: boolean;
+  featuredBadges?: UserBadgeView[];
   currentUserId?: string | null;
   followCounts: { followersCount: number; followingCount: number };
   initialIsFollowing: boolean;
@@ -76,6 +80,7 @@ export function ProfileClientView({
   isPrivateRestricted = false,
   isBlockedRestricted = false,
   isSuspendedRestricted = false,
+  featuredBadges = [],
   currentUserId,
   followCounts,
   initialIsFollowing,
@@ -95,6 +100,7 @@ export function ProfileClientView({
     React.useState<string>("all");
   const [isBlocked, setIsBlocked] = React.useState(initialIsBlockedByMe);
   const [isBlockPending, setIsBlockPending] = React.useState(false);
+  const [renderTime] = React.useState(() => Date.now());
 
   // Dialog States
   const [showFollowers, setShowFollowers] = React.useState(false);
@@ -464,6 +470,61 @@ export function ProfileClientView({
               </div>
             </div>
           </div>
+
+          {/* Featured Badges Showcase */}
+          {!isPrivateRestricted &&
+            !isBlockedRestricted &&
+            !isSuspendedRestricted &&
+            featuredBadges &&
+            featuredBadges.length > 0 && (
+              <div
+                data-testid="featured-badges-showcase"
+                className="border-border mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-4"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  {featuredBadges.slice(0, 3).map((badge) => {
+                    const isNew =
+                      isOwner &&
+                      badge.earnedAt &&
+                      renderTime - new Date(badge.earnedAt).getTime() <
+                        7 * 24 * 60 * 60 * 1000;
+
+                    return (
+                      <div
+                        key={badge.key}
+                        className="bg-surface-2 border-border/80 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+                        title={badge.description}
+                      >
+                        <BadgeIcon
+                          name={badge.icon}
+                          className="text-accent-fg h-3.5 w-3.5 shrink-0"
+                        />
+                        <span className="text-text font-medium">
+                          {badge.name}
+                        </span>
+                        {isNew && (
+                          <span
+                            data-testid="new-badge-tag"
+                            className="bg-primary/20 text-accent-fg rounded px-1 py-0.5 font-mono text-[9px] font-bold tracking-wider uppercase"
+                          >
+                            New
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                {isOwner && (
+                  <Link
+                    href="/badges"
+                    className="text-muted hover:text-accent-fg flex items-center gap-1 font-mono text-xs transition-colors"
+                  >
+                    <span>Manage badges</span>
+                    <ChevronRight className="h-3 w-3" />
+                  </Link>
+                )}
+              </div>
+            )}
 
           {/* Stats Bar (Shown only if not restricted) */}
           {!isPrivateRestricted && !isBlockedRestricted && (

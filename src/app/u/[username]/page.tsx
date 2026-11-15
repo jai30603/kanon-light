@@ -13,6 +13,11 @@ import {
 } from "@/features/follows/queries";
 import { getUserCollections } from "@/features/collections/queries";
 import { getTasteMatchChip } from "@/features/taste/compare";
+import {
+  getFeaturedBadges,
+  type UserBadgeView,
+} from "@/features/badges/queries";
+import { evaluateBadgesForUser } from "@/features/badges/evaluate";
 import { ProfileClientView } from "./profile-client";
 import { Metadata } from "next";
 import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
@@ -179,6 +184,29 @@ export default async function ProfilePage({ params }: PageProps) {
     !profile.isSuspended &&
     !isBlockedRestricted;
 
+  // Evaluator wiring: only evaluate when the signed-in viewer is the profile owner
+  if (isOwner && currentUserId) {
+    try {
+      await evaluateBadgesForUser(currentUserId);
+    } catch (err) {
+      console.error("[Badges] Profile evaluation failed:", err);
+    }
+  }
+
+  const canViewBadges =
+    !isPrivateRestricted &&
+    !isBlockedRestricted &&
+    (!profile.isSuspended || showFullSuspended);
+
+  let featuredBadges: UserBadgeView[] = [];
+  if (canViewBadges) {
+    try {
+      featuredBadges = await getFeaturedBadges(profile.id);
+    } catch (err) {
+      console.error("[Badges] Failed to load featured badges:", err);
+    }
+  }
+
   return (
     <>
       {isEligibleForStructuredData && siteUrl && (
@@ -196,6 +224,7 @@ export default async function ProfilePage({ params }: PageProps) {
         isOwner={isOwner}
         isPrivateRestricted={isPrivateRestricted}
         isBlockedRestricted={isBlockedRestricted}
+        featuredBadges={featuredBadges}
         currentUserId={currentUserId}
         followCounts={followCounts}
         initialIsFollowing={followRelationship.isFollowing}
