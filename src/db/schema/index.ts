@@ -11,3 +11,4 @@ export * from "./admin";
 export * from "./settings";
 export * from "./comments";
 export * from "./taste";
+export * from "./badges";
