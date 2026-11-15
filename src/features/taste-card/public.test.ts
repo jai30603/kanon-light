@@ -731,9 +731,15 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
 
       for (const badge of res!.data.featuredBadges!) {
         expect(Object.keys(badge).sort()).toEqual(["icon", "key", "name"]);
-        expect((badge as Record<string, unknown>).earned_at).toBeUndefined();
-        expect((badge as Record<string, unknown>).awarded_at).toBeUndefined();
-        expect((badge as Record<string, unknown>).rule_version).toBeUndefined();
+        expect(
+          (badge as unknown as Record<string, unknown>).earned_at
+        ).toBeUndefined();
+        expect(
+          (badge as unknown as Record<string, unknown>).awarded_at
+        ).toBeUndefined();
+        expect(
+          (badge as unknown as Record<string, unknown>).rule_version
+        ).toBeUndefined();
       }
     });
   });
