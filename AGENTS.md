@@ -1351,8 +1351,33 @@ This section codifies permanent application security constraints established fol
 
 - **Lazy Evaluation Architecture**:
   - Badges are evaluated on demand via `evaluateBadgesForUser(userId)` (`src/features/badges/evaluate.ts`).
-  - The evaluator is a server-side background utility. UI surfaces (e.g. Profile showcase, Taste Card) invoke it lazily.
-  - In Prompt 18, the evaluator is created but intentionally not yet wired into UI routes.
+  - Evaluator invocation rule (Owner-Only): The evaluator runs lazily ONLY for the authenticated owner on their own profile (`/u/[username]`) and on `/badges` page load. It is wrapped in try/catch so evaluation failures never break page rendering. It is NEVER called when a visitor, follower, or guest views another user's profile.
+  - Deferred for Taste Card (`/card`) until Prompt 20.
+
+- **Badges Queries (`src/features/badges/queries.ts`)**:
+  - `getUserBadges(userId)`: Returns earned badges joined with definitions from code, filtered to omit keys in `disabledKeys`. Returns `[]` if the master switch is disabled. Strips internal fields (`awarded_at`, `rule_version`) so they are never exposed to clients.
+  - `getFeaturedBadges(userId)`: Returns up to 3 featured badges ordered by `featuredPosition ASC`. Returns `[]` if master switch is disabled.
+
+- **Server Action (`setFeaturedBadgesAction` in `src/features/badges/actions.ts`)**:
+  - Exactly one server action added for Badges V1 UI.
+  - Protected via `requireActiveUser` and rate-limited to 30 updates per hour per user via `checkRateLimit`.
+  - Validates all input keys: ensures each key is currently earned by the calling user, not disabled in config, free of duplicates, and at most 3 keys.
+  - Executes in a single database transaction: first sets all current `featured_position` values to `NULL` (avoiding partial unique index collision), then sets positions `1..n` for the requested keys.
+
+- **Profile Showcase & Privacy Gate (`src/app/u/[username]/profile-client.tsx`)**:
+  - Renders a compact row below bio/counts with up to 3 featured badges (icon + display name).
+  - Uses design tokens exclusively (`bg-surface-2`, `border-border`, `text-text`, `text-accent-fg` for icons).
+  - Displays a subtle "New" tag for badges earned within the last 7 days—visible to the profile owner ONLY.
+  - Displays a "Manage badges" link pointing to `/badges` for the profile owner ONLY.
+  - Strictly follows the profile privacy gate: hidden if `isPrivateRestricted`, `isBlockedRestricted`, or `isSuspendedRestricted`.
+  - If empty or badges feature is disabled, renders nothing (no empty placeholder on other users' profiles).
+
+- **Badges Management Page (`/badges`)**:
+  - Protected route registered in `PROTECTED_ROUTES` (`src/lib/supabase/middleware.ts`).
+  - Renders a calm, friendly disabled state ("Badges aren't available yet") when the feature switch is turned off.
+  - Features an interactive shelf displaying slots 1..3 with move up, move down, and remove controls.
+  - Lists earned badges with toggle-feature buttons, and locked milestones with neutral lock icons (no progress percentage or gamified counters).
+  - Mobile-first typography with 16px inputs/buttons on small screens (`text-base md:text-sm`).
 
 - **Featured Badges & Concurrency**:
   - The `user_badges` table features a partial unique index on `(user_id, featured_position) WHERE featured_position IS NOT NULL` with check constraint `featured_position BETWEEN 1 AND 3`.
@@ -1379,6 +1404,7 @@ This section codifies permanent application security constraints established fol
   - ❌ **NO Direct User Writes**: `user_badges` is protected by RLS with service_role / postgres write isolation. No client or normal user can insert or modify badge rows directly.
 
 - **Deferred Items**:
+  - Taste Card badges switch on `/card` (deferred to Prompt 20)
   - Unlock celebration toasts / in-app notifications
   - Automatic public timeline badge feed posts
   - Admin batch backfill runner
