@@ -3,7 +3,11 @@
 import * as React from "react";
 import { toPng, toBlob } from "html-to-image";
 import type { TasteCardData, CandidatePick } from "./queries";
-import { TasteCard, type TasteCardSwitches } from "./taste-card";
+import {
+  TasteCard,
+  type TasteCardSwitches,
+  isTasteCardSquareCrowded,
+} from "./taste-card";
 import {
   GenreIdentityCard,
   type GenreIdentitySwitches,
@@ -43,6 +47,8 @@ export interface TasteCardBuilderProps {
   isAccountPublic?: boolean;
   searchIndexingOptOut?: boolean;
   badgesDisabledHint?: string | null;
+  initialSwitches?: Partial<TasteCardSwitches>;
+  initialSize?: TasteCardSizeKey;
 }
 
 export interface BuildPublicCardUrlOptions {
@@ -89,6 +95,7 @@ interface SwitchItemProps {
   onChange: (val: boolean) => void;
   disabled?: boolean;
   badge?: string;
+  hint?: React.ReactNode;
 }
 
 function SwitchItem({
@@ -99,47 +106,58 @@ function SwitchItem({
   onChange,
   disabled = false,
   badge,
+  hint,
 }: SwitchItemProps) {
   return (
-    <div className="flex items-center justify-between py-2">
-      <div className="min-w-0 pr-3">
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor={id}
-            className={`text-text text-sm font-medium select-none ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
-          >
-            {label}
-          </label>
-          {badge && (
-            <span className="border-border bg-surface-2 text-muted rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase">
-              {badge}
-            </span>
+    <div className="py-2">
+      <div className="flex items-center justify-between">
+        <div className="min-w-0 pr-3">
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor={id}
+              className={`text-text text-sm font-medium select-none ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+            >
+              {label}
+            </label>
+            {badge && (
+              <span className="border-border bg-surface-2 text-muted rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase">
+                {badge}
+              </span>
+            )}
+          </div>
+          {description && (
+            <p className="text-muted text-xs leading-snug">{description}</p>
           )}
         </div>
-        {description && (
-          <p className="text-muted text-xs leading-snug">{description}</p>
-        )}
-      </div>
 
-      <button
-        id={id}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        disabled={disabled}
-        onClick={() => !disabled && onChange(!checked)}
-        className={`focus-visible:ring-ring relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 ${
-          checked ? "bg-primary" : "border-border bg-surface-2"
-        } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
-      >
-        <span
-          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm transition duration-200 ease-in-out ${
-            checked
-              ? "bg-primary-foreground translate-x-5"
-              : "bg-muted translate-x-0"
-          }`}
-        />
-      </button>
+        <button
+          id={id}
+          type="button"
+          role="switch"
+          aria-checked={checked}
+          disabled={disabled}
+          onClick={() => !disabled && onChange(!checked)}
+          className={`focus-visible:ring-ring relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 ${
+            checked ? "bg-primary" : "border-border bg-surface-2"
+          } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+        >
+          <span
+            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm transition duration-200 ease-in-out ${
+              checked
+                ? "bg-primary-foreground translate-x-5"
+                : "bg-muted translate-x-0"
+            }`}
+          />
+        </button>
+      </div>
+      {hint && (
+        <p
+          data-testid="badges-square-crowded-hint"
+          className="text-text-secondary mt-1 text-xs leading-relaxed"
+        >
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -233,6 +251,8 @@ export function TasteCardBuilder({
   isAccountPublic = true,
   searchIndexingOptOut = false,
   badgesDisabledHint = null,
+  initialSwitches,
+  initialSize,
 }: TasteCardBuilderProps) {
   const { toast } = useToast();
 
@@ -250,7 +270,9 @@ export function TasteCardBuilder({
   }
 
   const [theme, setTheme] = React.useState<TasteCardThemeKey>("midnight");
-  const [size, setSize] = React.useState<TasteCardSizeKey>("square");
+  const [size, setSize] = React.useState<TasteCardSizeKey>(
+    initialSize ?? "square"
+  );
   const [cardKind, setCardKind] = React.useState<TasteCardKind>("taste");
 
   const genreIdentity = React.useMemo(() => {
@@ -270,6 +292,7 @@ export function TasteCardBuilder({
     showStats: true,
     showTasteCircle: false,
     showCredit: true,
+    ...initialSwitches,
   });
 
   const [genreSwitches, setGenreSwitches] =
@@ -505,6 +528,13 @@ export function TasteCardBuilder({
   const badgesBadgeText =
     badgesDisabledHint ??
     (!hasFeaturedBadges ? "Earn and feature badges first" : undefined);
+
+  const isSquareCrowded = isTasteCardSquareCrowded({
+    size,
+    switches,
+    selectedPickCount: selectedPicks.length,
+    topGenreCount: data.genreStats.topGenres.length,
+  });
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8">
@@ -860,6 +890,11 @@ export function TasteCardBuilder({
                     }
                     disabled={!hasFeaturedBadges}
                     badge={!hasFeaturedBadges ? badgesBadgeText : undefined}
+                    hint={
+                      switches.showBadges && isSquareCrowded
+                        ? "No room in Square. Try Portrait or Story, or turn off a section."
+                        : undefined
+                    }
                   />
 
                   <SwitchItem

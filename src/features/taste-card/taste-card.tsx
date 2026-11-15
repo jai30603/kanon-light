@@ -49,6 +49,29 @@ const DEFAULT_SWITCHES: TasteCardSwitches = {
   showCredit: true,
 };
 
+export interface IsSquareCrowdedParams {
+  size: TasteCardSizeKey;
+  switches: TasteCardSwitches;
+  selectedPickCount: number;
+  topGenreCount: number;
+}
+
+export function isTasteCardSquareCrowded({
+  size,
+  switches,
+  selectedPickCount,
+  topGenreCount,
+}: IsSquareCrowdedParams): boolean {
+  return (
+    size === "square" &&
+    Boolean(switches.showTopPicks) &&
+    selectedPickCount > 0 &&
+    Boolean(switches.showGenres) &&
+    topGenreCount > 0 &&
+    (Boolean(switches.showVerdicts) || Boolean(switches.showStats))
+  );
+}
+
 export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
   function TasteCard(
     {
@@ -99,13 +122,12 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
     const vPct = data.verdictPercentages;
 
     // In Square (540x540), hide badges if space is tight rather than shrink text
-    const isSquareCrowded =
-      size === "square" &&
-      Boolean(switches.showTopPicks) &&
-      selectedPicks.length > 0 &&
-      Boolean(switches.showGenres) &&
-      data.genreStats.topGenres.length > 0 &&
-      (Boolean(switches.showVerdicts) || Boolean(switches.showStats));
+    const isSquareCrowded = isTasteCardSquareCrowded({
+      size,
+      switches,
+      selectedPickCount: selectedPicks.length,
+      topGenreCount: data.genreStats.topGenres.length,
+    });
 
     // Base container style with explicit fallback font stack
     const containerStyle: React.CSSProperties = {
