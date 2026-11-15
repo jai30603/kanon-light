@@ -1214,9 +1214,33 @@ Story Seeker slugs: drama, mystery, romance, suspense, slice-of-life; if a slug 
   - If ineligible, displays an informative one-line reason (disabled feature, private account, or search indexing opt-out).
   - Builds `${origin}/u/${username}/card?theme=${theme}&sections=${activeSections.join(',')}&picks=${eligiblePickSlugs.join(',')}`.
   - If any candidate chosen by the owner is not public-eligible (verdict < 3 or unrated favorite), displays a one-line notice: `"Favourites you haven't rated Recommended or Masterpiece aren't shown on the public card."`
-- **Pre-Launch Operational Notes**:
-  - `NEXT_PUBLIC_SITE_URL` must be set to the canonical production URL (e.g. `https://kanon.app`) in the deployment environment. If unset, exports cleanly omit domains and public links fall back to client origin.
-  - Importer User-Agent (`importer/src/adapters/base.ts`) requires a valid contact email/URL before running ingestion jobs against live third-party APIs.
+
+### Pre-Launch Operational Notes
+
+- **Verify OG Image Cache-Control Headers**: Verify the real `Cache-Control` response header on `/u/[username]/card/opengraph-image` on the first production deployment to ensure Edge CDN/Next ISR caching behaves as configured (`revalidate = 3600`).
+- **Canonical Site URL**: `NEXT_PUBLIC_SITE_URL` must be set to the canonical production URL (e.g. `https://kanon.app`) in the production environment. When unset, exports cleanly omit domains and public links fall back to the client origin.
+- **Importer User-Agent**: Importer User-Agent (`importer/src/adapters/base.ts`) requires a valid contact email/URL before running ingestion jobs against live third-party APIs.
+- **Vitest Suite Timeouts**: `vitest.config.mts` defines `hookTimeout: 30_000` and `testTimeout: 30_000` specifically to accommodate in-memory PostgreSQL schema creation, table initialization, and heavy SQL aggregation across slow PGlite test suites (`queries-sql.test.ts`, `compare-sql.test.ts`, `group-sql.test.ts`, `hot-takes-sql.test.ts`, `notifications-sql.test.ts`, `taste-sql.test.ts`, `public.test.ts`).
+
+### Genre Identity Card Architecture
+
+A second card kind available within the `/card` builder alongside the primary Taste Card. Generates pure typography and vector bar graphics of a user's genre preferences without cover art, AI, or server-side storage.
+
+- **Content & Sections**:
+  - **Header**: KANON LIGHT wordmark, user avatar initial (themed), display name, and @username.
+  - **Headline**: "My genre identity" and one rule-based sentence, e.g. "Mostly {A}, {B} and {C}." derived from the top 3 genres by high-rated share (Recommended and Masterpiece). Grammatically formats for 1 ("Mostly {A}."), 2 ("Mostly {A} and {B}."), and 3+ genres ("Mostly {A}, {B} and {C}.").
+  - **Top Genres (Horizontal Bars)**: Up to 5 horizontal bars ranked by total rated titles (`count DESC`). Bar fill length represents the genre's share of the user's rated titles (`(count / totalRatings) * 100%`). Label displays genre name and title count.
+  - **Strongest & Toughest Highlights**:
+    - **Strongest Genre**: Highest average verdict (1..4 smallint) among genres with $\ge 3$ rated titles.
+    - **Toughest On**: Lowest average verdict among genres with $\ge 3$ rated titles.
+    - **Display Gate**: Shown only if at least 2 qualifying genres ($\ge 3$ ratings) exist and they differ.
+  - **Stats Row**: Titles rated, distinct genres rated, and member since date.
+  - **Footer Watermark**: KANON LIGHT wordmark, @username, and production host (if configured).
+- **Core Rules & Boundaries**:
+  - **Exclusions**: `EXCLUDED_GENRE_SLUGS` (`award-winning`) is strictly excluded from all counts, shares, bars, and highlights. Titles with no genres attached are ignored.
+  - **Tie-Breaks**: Higher count first, then name A-Z (`name.localeCompare`).
+  - **Availability Gate**: Selectable only when `totalRatings >= minRatings` (from `taste_card_config`) AND the user has at least 3 distinct genres with $\ge 2$ rated titles each. Otherwise, the switch shows disabled with a clear one-line reason.
+  - **Feature Boundary**: NO public page route, NO OpenGraph image route, NO new database migration, NO new config key. Exports via PNG download, Copy as text, and Share.
 
 ### Navigation Entry Points
 
@@ -1225,8 +1249,10 @@ Story Seeker slugs: drama, mystery, romance, suspense, slice-of-life; if a slug 
 
 ### Roadmap & Future Extensions
 
+- **Wrapped Deferred**: Year-in-review "Wrapped" card is deferred until a real full year of rating timestamps exists across the user base (scheduled to build before the first December after launch).
+- **Taste Twin Card Dropped**: Dedicated Taste Twin share card is dropped (would require a reciprocal invite/consent flow); direct 1-on-1 Taste Circle compare (`/taste/compare/[username]`) and universal post sharing to Kanongram/chat already satisfy this need.
+- **Achievement Card Deferred**: Waits for the badge system to be formally introduced.
 - Custom pinned favorites selector (allowing users to pick from any title in their library, not just top-rated).
-- Taste badges integration (rendering unlocked milestone achievements once badge system is live).
 - Additional color themes (e.g. Forest, Rose, Neon).
 
 ---
