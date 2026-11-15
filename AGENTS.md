@@ -1250,13 +1250,12 @@ A second card kind available within the `/card` builder alongside the primary Ta
 - **Own Profile (`/u/[username]`)**: "My Taste Card" button rendered in profile header exclusively when `isOwner === true` (`viewer.id === profile.id`). Hidden for all other visitors.
 - **Taste Circle Header (`/taste`)**: "My Taste Card" link rendered in header action row alongside "Compare a group", active whenever `taste_card_config.enabled` is true.
 
-### Roadmap & Future Extensions
-
-- **Wrapped Deferred**: Year-in-review "Wrapped" card is deferred until a real full year of rating timestamps exists across the user base (scheduled to build before the first December after launch).
-- **Taste Twin Card Dropped**: Dedicated Taste Twin share card is dropped (would require a reciprocal invite/consent flow); direct 1-on-1 Taste Circle compare (`/taste/compare/[username]`) and universal post sharing to Kanongram/chat already satisfy this need.
-- **Achievement Card Deferred**: Waits for the badge system to be formally introduced.
-- Custom pinned favorites selector (allowing users to pick from any title in their library, not just top-rated).
-- Additional color themes (e.g. Forest, Rose, Neon).
+- **Roadmap & Future Extensions**:
+  - **Wrapped Deferred**: Year-in-review "Wrapped" card is deferred until a real full year of rating timestamps exists across the user base (scheduled to build before the first December after launch).
+  - **Taste Twin Card Dropped**: Dedicated Taste Twin share card is dropped (would require a reciprocal invite/consent flow); direct 1-on-1 Taste Circle compare (`/taste/compare/[username]`) and universal post sharing to Kanongram/chat already satisfy this need.
+  - **Badges on Taste Card (V1 Integrated)**: Renders up to 3 featured badges (`key`, `name`, `icon`) across all 3 themes and sizes (Square, Portrait, Story). When space is crowded in Square size (picks, genres, and verdicts/stats all active), badges section is cleanly omitted to preserve typographic readability. Badges switch in builder is enabled only when the user has featured badges, default OFF. Public card URL supports `sections=...badges`.
+  - Custom pinned favorites selector (allowing users to pick from any title in their library, not just top-rated).
+  - Additional color themes (e.g. Forest, Rose, Neon).
 
 ---
 
@@ -1403,8 +1402,13 @@ This section codifies permanent application security constraints established fol
   - ❌ **NO Aura / Points / Ranks / Levels / XP**: Kanon Light badges are strictly discrete milestone accomplishments. No gamified points or leaderboard ranks.
   - ❌ **NO Direct User Writes**: `user_badges` is protected by RLS with service_role / postgres write isolation. No client or normal user can insert or modify badge rows directly.
 
+- **Taste Card Integration**:
+  - The Taste Card (`/card`) loads up to 3 featured badges via `getFeaturedBadges(ownerId)` after running `evaluateBadgesForUser(ownerId)` inside an error-isolated block.
+  - The Badges switch (`switch-badges`) in `card-builder.tsx` is enabled only when at least one featured badge is present; otherwise disabled with contextual hint ("Earn and feature badges first" or "Badges aren't available yet" when globally disabled).
+  - Badges render with icon + name using `BadgeIcon` on all 3 themes and sizes; dynamically hidden on Square when layout space is saturated.
+  - Public Taste Card (`/u/[username]/card`) displays badges strictly when the owner's account passes eligibility, `sections` param includes `badges`, and badges are enabled in admin settings. Never exposes non-featured badges or timestamp metadata.
+
 - **Deferred Items**:
-  - Taste Card badges switch on `/card` (deferred to Prompt 20)
   - Unlock celebration toasts / in-app notifications
   - Automatic public timeline badge feed posts
   - Admin batch backfill runner
