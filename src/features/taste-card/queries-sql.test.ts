@@ -393,6 +393,91 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
     expect(topGenreShare).not.toBe(1.0);
   });
 
+  it("verifies per-genre rated count and verdict sum in SQL, and ensures another user's data never leaks", async () => {
+    // Seed ratings for User B on the same titles with different verdicts
+    // User B rates Bebop (Action) as Masterpiece (4) and Frieren (Drama) as Skip (1)
+    await pglite.query(
+      `INSERT INTO ratings (id, user_id, title_id, verdict)
+       VALUES 
+       (gen_random_uuid(), $1, $2, 4),
+       (gen_random_uuid(), $1, $3, 1)
+       ON CONFLICT (user_id, title_id) DO UPDATE SET verdict = EXCLUDED.verdict;`,
+      [userBId, title4Id, title2Id]
+    );
+
+    // Execute user A's genre query (exact SQL matching queries.ts)
+    const resA = await pglite.query<{
+      name: string;
+      slug: string;
+      verdict: number;
+    }>(
+      `
+      SELECT 
+        g.name,
+        g.slug,
+        r.verdict
+      FROM ratings r
+      INNER JOIN titles t ON t.id = r.title_id
+      INNER JOIN title_genres tg ON tg.title_id = t.id
+      INNER JOIN genres g ON g.id = tg.genre_id
+      WHERE r.user_id = $1 
+        AND t.is_publishable = true
+        AND g.slug NOT IN ('award-winning');
+    `,
+      [userAId]
+    );
+
+    const genreMapA = new Map<
+      string,
+      {
+        name: string;
+        slug: string;
+        count: number;
+        highCount: number;
+        verdictSum: number;
+      }
+    >();
+
+    for (const r of resA.rows) {
+      const key = r.slug.toLowerCase().trim();
+      let item = genreMapA.get(key);
+      if (!item) {
+        item = {
+          name: r.name,
+          slug: r.slug,
+          count: 0,
+          highCount: 0,
+          verdictSum: 0,
+        };
+        genreMapA.set(key, item);
+      }
+      item.count += 1;
+      item.verdictSum += r.verdict;
+      if (r.verdict === 3 || r.verdict === 4) {
+        item.highCount += 1;
+      }
+    }
+
+    // User A has:
+    // Drama: 3 titles (Eva v4, Frieren v4, Monster v3) -> count = 3, high = 3, sum = 11
+    const dramaA = genreMapA.get("drama");
+    expect(dramaA).toBeDefined();
+    expect(dramaA?.count).toBe(3);
+    expect(dramaA?.highCount).toBe(3);
+    expect(dramaA?.verdictSum).toBe(11); // User B's Skip rating (1) on Frieren DID NOT leak into User A's sum!
+
+    // Psychological: 2 titles (Eva v4, Monster v3) -> count = 2, high = 2, sum = 7
+    const psychA = genreMapA.get("psychological");
+    expect(psychA?.count).toBe(2);
+    expect(psychA?.verdictSum).toBe(7);
+
+    // Action: 1 title (Bebop v2) -> count = 1, high = 0, sum = 2
+    const actionA = genreMapA.get("action");
+    expect(actionA?.count).toBe(1);
+    expect(actionA?.highCount).toBe(0);
+    expect(actionA?.verdictSum).toBe(2); // User B's Masterpiece (4) on Bebop DID NOT leak!
+  });
+
   it("candidate picks orders favorites first, then masterpieces, then recommended with de-duplication", async () => {
     // Favorites: Monster
     // Masterpieces: Evangelion, Frieren

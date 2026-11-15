@@ -24,18 +24,15 @@ export interface GetTasteCardDataOptions {
   publicCandidatesOnly?: boolean; // default false
 }
 
-/**
- * Administrative or metadata tags excluded from taste card genre stats
- * (top-3 genres, distinct-genre count, and top-genre share).
- * "award-winning" is a MAL ingestion tag rather than an organic taste genre.
- */
-export const EXCLUDED_GENRE_SLUGS = ["award-winning"] as const;
+import { EXCLUDED_GENRE_SLUGS } from "./genre-identity";
+export { EXCLUDED_GENRE_SLUGS };
 
 export interface TasteCardGenreStat {
   name: string;
   slug: string;
   count: number; // total rated titles in this genre
   highCount: number; // rated Recommended (3) or Masterpiece (4)
+  verdictSum?: number; // sum of verdicts (1..4) for this genre
 }
 
 export interface TasteCardData {
@@ -64,6 +61,7 @@ export interface TasteCardData {
     topGenres: TasteCardGenreStat[];
     distinctGenreCount: number;
     topGenreShare: number;
+    allGenres?: TasteCardGenreStat[];
   };
   candidates: CandidatePick[];
   bestMatchPercent: number | null;
@@ -190,7 +188,13 @@ export async function getTasteCardData(
 
     const genreMap = new Map<
       string,
-      { name: string; slug: string; total: number; high: number }
+      {
+        name: string;
+        slug: string;
+        total: number;
+        high: number;
+        verdictSum: number;
+      }
     >();
 
     for (const r of genreRows) {
@@ -200,10 +204,17 @@ export async function getTasteCardData(
       }
       let item = genreMap.get(key);
       if (!item) {
-        item = { name: r.name, slug: r.slug, total: 0, high: 0 };
+        item = {
+          name: r.name,
+          slug: r.slug,
+          total: 0,
+          high: 0,
+          verdictSum: 0,
+        };
         genreMap.set(key, item);
       }
       item.total += 1;
+      item.verdictSum += r.verdict;
       if (r.verdict === 3 || r.verdict === 4) {
         item.high += 1;
       }
@@ -216,6 +227,7 @@ export async function getTasteCardData(
       slug: g.slug,
       count: g.total,
       highCount: g.high,
+      verdictSum: g.verdictSum,
     }));
 
     // Rank genres by highCount DESC, ties by total count DESC, then name ASC
@@ -437,6 +449,7 @@ export async function getTasteCardData(
         topGenres,
         distinctGenreCount,
         topGenreShare,
+        allGenres: allGenreStats,
       },
       candidates,
       bestMatchPercent,
