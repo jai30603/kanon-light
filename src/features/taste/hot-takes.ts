@@ -90,7 +90,7 @@ export function buildHotTakesQuery(
       t.title,
       t.type,
       t.year,
-      t.cover_image_url,
+      t.cover_source_url,
       vr.verdict AS viewer_verdict,
       round(${commAvgSql}, 0)::int AS rounded_community_verdict,
       ${gapSql}::float AS gap
@@ -151,7 +151,7 @@ export async function getHotTakesForViewer(
       title: string;
       type: string;
       year: number | null;
-      cover_image_url: string | null;
+      cover_source_url: string | null;
       viewer_verdict: number;
       rounded_community_verdict: number;
     }>;
@@ -162,14 +162,15 @@ export async function getHotTakesForViewer(
       title: r.title,
       type: r.type as MediaType,
       year: r.year ?? null,
-      coverImageUrl: r.cover_image_url ?? null,
+      coverImageUrl: r.cover_source_url ?? null,
       viewerVerdict: Number(r.viewer_verdict) as 1 | 2 | 3 | 4,
       communityVerdictLabel: formatCommunityVerdictLabel(
         Number(r.rounded_community_verdict)
       ),
     }));
-  } catch (err) {
-    logger.error("Failed to fetch hot takes for viewer:", err);
+  } catch (err: unknown) {
+    const cause = (err as { cause?: unknown })?.cause;
+    logger.error("Failed to fetch hot takes for viewer:", cause || err);
     return [];
   }
 }

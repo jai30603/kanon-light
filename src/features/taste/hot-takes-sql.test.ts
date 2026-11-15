@@ -45,7 +45,7 @@ function buildOldHotTakesQuery(
       t.title,
       t.type,
       t.year,
-      t.cover_image_url,
+      t.cover_source_url,
       vr.verdict AS viewer_verdict,
       round(avg(r.verdict)::numeric, 0)::int AS rounded_community_verdict,
       abs(vr.verdict - avg(r.verdict))::float AS gap
@@ -54,7 +54,7 @@ function buildOldHotTakesQuery(
     INNER JOIN ${schema.ratings} r ON r.title_id = vr.title_id AND r.user_id != ${viewerId}::uuid
     WHERE vr.user_id = ${viewerId}::uuid
       AND (${publishCheck})
-    GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_image_url, vr.verdict
+    GROUP BY t.id, t.slug, t.title, t.type, t.year, t.cover_source_url, vr.verdict
     HAVING count(r.id) >= ${options.minRaters}
        AND abs(vr.verdict - avg(r.verdict)) >= ${options.minGap}
     ORDER BY abs(vr.verdict - avg(r.verdict)) DESC, t.id ASC
@@ -91,7 +91,7 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
         type text NOT NULL,
         year integer NULL,
         format text NULL,
-        cover_image_url text NULL,
+        cover_source_url text NULL,
         is_publishable boolean NOT NULL DEFAULT true
       );
 
