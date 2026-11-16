@@ -12,3 +12,4 @@ export * from "./settings";
 export * from "./comments";
 export * from "./taste";
 export * from "./badges";
+export * from "./academy";
