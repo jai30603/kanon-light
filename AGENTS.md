@@ -22,7 +22,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - [12.1 Kanongram Hub Architecture & Top Section Strip](#121-kanongram-hub-architecture--top-section-strip)
     - [12.2 Canonical Trailers Surface & "New Releases" Tracking (`trailer_first_seen_at`)](#122-canonical-trailers-surface--new-releases-tracking-trailer_first_seen_at)
 13. [Content Security Policy (CSP) & Security Boundaries](#13-content-security-policy-csp--security-boundaries)
-14. [Database Migrations (0000–0024)](#14-database-migrations-00000024)
+14. [Database Migrations (0000–0033)](#14-database-migrations-00000033)
 15. [NOT-BUILDING-YET List (Strict Prohibition)](#15-not-building-yet-list-strict-prohibition)
 16. ["Where to Watch / Where to Read" & Streaming Links Architecture](#16-where-to-watch--where-to-read--streaming-links-architecture)
 17. [Verdict Share & Social Export Architecture](#17-verdict-share--social-export-architecture)
@@ -472,13 +472,14 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ---
 
-## 14. Database Migrations (0000–0032)
+## 14. Database Migrations (0000–0033)
 
-- Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0032_user_badges.sql`).
+- Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0033_academy.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
 - **NO AUTO-APPLY / NO SCRIPTS**: AI agents and automated scripts MUST NEVER run migrations directly against the database or execute helper scripts (no `drizzle-kit push`, no `drizzle-kit migrate`, no `apply-migration-*.ts`). Migration files are prepared as static SQL artifacts in `drizzle/` and handed off to the user to review and run in the Supabase SQL Editor.
 - **APPLIED MIGRATIONS ARE NEVER EDITED**: Once applied to any live database, a migration file is immutable. Any fixes, column alterations, or constraint updates strictly go into a new incremented numbered file (e.g. `0023_suspended_by_set_null.sql`).
 - **MIGRATION PREREQUISITE (0032)**: `drizzle/0032_user_badges.sql` must be executed manually in Supabase before deploying any frontend surfaces or queries that read `user_badges`.
+- **MIGRATION PREREQUISITE (0033)**: `drizzle/0033_academy.sql` must be executed manually in Supabase before deploying any frontend surfaces or queries that read academy tables.
 
 ---
 
@@ -1425,12 +1426,18 @@ This section codifies permanent application security constraints established fol
   - It is separate from Badges and from Taste Circle data.
   - No XP, EXP, Aura, streaks, ranks, leaderboards, challenges, or titles in V1 (they would reward volume over honesty).
 
-- **Tables (5, all RLS enabled with no policies, server-only access)**:
-  1. `academy_exams`: stable exam identity, slug, tier (Bronze first), status (`draft` / `published` / `archived`), current published version pointer.
-  2. `academy_exam_versions`: immutable once published (content changes create a new version). Holds title, description, time limit, pass mark, question count served, reveal policy (`always` / `on_pass` / `never`), cooldown, certification validity (`nullable` = no expiry).
-  3. `academy_questions`: belongs to an exam version; prompt, options; the ANSWER KEYS live in a separate table or column never selected into client-bound queries.
-  4. `academy_attempts`: stores the exact served question set and option order, server-side expiry time, started/submitted times, score, result. At most ONE in-progress attempt per user per exam (unique partial index). Retake cooldown check and attempt creation execute in the same transaction.
-  5. `academy_certifications`: append-only, never updated/deleted by app code; `valid_until` nullable; validity computed at read time (`valid_until` null or in future).
+- **Tables (6, all RLS enabled with no policies, server-only access)**:
+  1. `academy_exams`: stable exam identity, slug, tier (`bronze` first, `silver`, `gold`), status (`draft` / `published` / `archived`), `created_by`, `created_at`. No current-version pointer column; active published versions are enforced via a partial unique index on `academy_exam_versions`.
+  2. `academy_exam_versions`: immutable once published (content changes create a new version). Holds title, description, time limit, pass mark, question count served, reveal policy (`always` / `on_pass` / `never`), cooldown, certification validity (`nullable` = no expiry). Exactly one published version per exam enforced via unique partial index `(exam_id) WHERE status = 'published'`.
+  3. `academy_questions`: belongs to an exam version; position, prompt, options (`jsonb`, 2–6 choices).
+  4. `academy_question_keys`: separate answer keys table (`question_id` PK references `academy_questions(id) ON DELETE CASCADE`, `correct_option_id`, `explanation`). Never selected into any client-bound queries.
+  5. `academy_attempts`: stores the exact served question set and option order, server-side expiry time, started/submitted times, score, result. At most ONE in-progress attempt per user per exam enforced via unique partial index `(user_id, exam_id) WHERE status = 'in_progress'`. Retake cooldown check and attempt creation execute in the same transaction.
+  6. `academy_certifications`: append-only, never updated/deleted by app code; `valid_until` nullable; validity computed at read time (`valid_until` null or in future).
+
+- **Database Triggers (plpgsql, prefixed with `academy_`)**:
+  1. **Exam Versions Immutability** (`academy_exam_versions_before_update`): If `OLD.status = 'published'`, raises an exception unless the only change is `status -> 'retired'`. If `OLD.status = 'retired'`, raises an exception on any modification.
+  2. **Question & Key Immutability** (`academy_questions_before_write` & `academy_question_keys_before_write`): BEFORE INSERT OR UPDATE, raises an exception whenever the owning exam version's status is not `'draft'`.
+  3. **Certification Append-Only Protection** (`academy_certifications_before_update`): BEFORE UPDATE, always raises an exception. `DELETE` is not blocked so cascade deletion on profile removal operates normally.
 
 - **Rules**:
   - **Server-Only Grading**: Server-only grading against stored answer keys. Client never receives answer keys before submission, never when reveal policy is `never`.
