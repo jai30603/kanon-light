@@ -1,0 +1,116 @@
+"use client";
+
+import * as React from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
+import { updateAppSettingAction } from "@/features/admin/settings";
+import { GraduationCap, Power, Loader2, CheckCircle2 } from "lucide-react";
+import type { AcademyConfig } from "@/lib/validation/settings";
+
+export function AcademySetting({
+  initialConfig,
+}: {
+  initialConfig: AcademyConfig;
+}) {
+  const { toast } = useToast();
+  const [enabled, setEnabled] = React.useState(initialConfig.enabled);
+  const [isUpdating, setIsUpdating] = React.useState(false);
+
+  const handleToggle = async () => {
+    const nextState = !enabled;
+    setEnabled(nextState);
+    setIsUpdating(true);
+
+    try {
+      const res = await updateAppSettingAction({
+        key: "academy_config",
+        value: { enabled: nextState },
+      });
+
+      if (res.success) {
+        toast({
+          title: `Academy ${nextState ? "Enabled" : "Disabled"}`,
+          description: nextState
+            ? "Academy examination and certification features are now enabled."
+            : "Academy is now disabled and hidden from users.",
+          type: nextState ? "success" : "info",
+        });
+      } else {
+        setEnabled(!nextState); // Rollback
+        toast({
+          title: "Failed to update switch",
+          description: res.error || "Please try again.",
+          type: "danger",
+        });
+      }
+    } catch {
+      setEnabled(!nextState); // Rollback
+      toast({
+        title: "Network error",
+        description: "Failed to communicate with server.",
+        type: "danger",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  return (
+    <Card className="border-border bg-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-5 sm:flex-row sm:items-center">
+      <div className="flex items-start gap-3.5">
+        <div className="bg-accent-soft text-accent-fg mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+          <GraduationCap className="h-5 w-5" />
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="font-heading text-text text-sm font-bold">
+              Academy System
+            </h3>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                enabled
+                  ? "bg-accent-soft text-accent-fg border-accent-fg/30 border"
+                  : "border-border bg-surface-2 text-muted border"
+              }`}
+            >
+              {enabled ? (
+                <>
+                  <CheckCircle2 className="h-3 w-3" />
+                  Active
+                </>
+              ) : (
+                "Disabled"
+              )}
+            </span>
+          </div>
+          <p className="text-muted mt-1 text-xs">
+            Global feature flag for the Academy exam and certification system.
+            When turned off, exam taking, submissions, and academy surfaces are
+            completely disabled.
+          </p>
+        </div>
+      </div>
+
+      <Button
+        type="button"
+        variant={enabled ? "outline" : "primary"}
+        size="sm"
+        disabled={isUpdating}
+        onClick={handleToggle}
+        className={`shrink-0 rounded-full text-xs font-semibold ${
+          enabled
+            ? "border-danger/30 text-danger hover:bg-danger/10"
+            : "bg-primary text-primary-foreground hover:bg-primary-hover"
+        }`}
+      >
+        {isUpdating ? (
+          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Power className="mr-1.5 h-3.5 w-3.5" />
+        )}
+        {enabled ? "Disable Academy" : "Enable Academy"}
+      </Button>
+    </Card>
+  );
+}

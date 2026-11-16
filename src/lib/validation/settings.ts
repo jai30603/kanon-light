@@ -86,6 +86,9 @@ export const appSettingSchemas = {
       .nullable()
       .default(null),
   }),
+  academy_config: z.object({
+    enabled: z.boolean().default(false),
+  }),
 } as const;
 
 export type AppSettingKey = keyof typeof appSettingSchemas;
@@ -162,4 +165,11 @@ export const DEFAULT_BADGES_CONFIG: BadgesConfig = {
   enabled: false,
   disabledKeys: [],
   foundingCutoff: null,
+};
+
+export type AcademyConfig = z.infer<typeof appSettingSchemas.academy_config>;
+export const academyConfigSchema = appSettingSchemas.academy_config;
+
+export const DEFAULT_ACADEMY_CONFIG: AcademyConfig = {
+  enabled: false,
 };

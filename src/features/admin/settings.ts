@@ -10,6 +10,7 @@ import {
   TASTE_CIRCLE_CONFIG_CACHE_TAG,
   TASTE_CARD_CONFIG_CACHE_TAG,
   BADGES_CONFIG_CACHE_TAG,
+  ACADEMY_CONFIG_CACHE_TAG,
 } from "@/features/admin/settings-query";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
@@ -108,6 +109,14 @@ export async function updateAppSettingAction(
         revalidateTag(BADGES_CONFIG_CACHE_TAG, "max");
       } catch (cacheErr) {
         logger.warn("Failed to revalidate badges config cache tag", cacheErr);
+      }
+    }
+
+    if (key === "academy_config") {
+      try {
+        revalidateTag(ACADEMY_CONFIG_CACHE_TAG, "max");
+      } catch (cacheErr) {
+        logger.warn("Failed to revalidate academy config cache tag", cacheErr);
       }
     }
 

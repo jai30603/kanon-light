@@ -17,6 +17,7 @@ export const PERMALINK_PAGES_CACHE_TAG = "app-setting-permalink-pages";
 export const TASTE_CIRCLE_CONFIG_CACHE_TAG = "app-setting-taste-circle-config";
 export const TASTE_CARD_CONFIG_CACHE_TAG = "app-setting-taste-card-config";
 export const BADGES_CONFIG_CACHE_TAG = "app-setting-badges-config";
+export const ACADEMY_CONFIG_CACHE_TAG = "app-setting-academy-config";
 
 import {
   type TasteCircleConfig,
@@ -25,6 +26,8 @@ import {
   DEFAULT_TASTE_CARD_CONFIG,
   type BadgesConfig,
   DEFAULT_BADGES_CONFIG,
+  type AcademyConfig,
+  DEFAULT_ACADEMY_CONFIG,
   appSettingSchemas,
 } from "@/lib/validation/settings";
 
@@ -67,6 +70,14 @@ async function queryAppSettingDirect<T>(
       const normalized = parsed.success
         ? parsed.data
         : { ...DEFAULT_BADGES_CONFIG, ...(row.value as object) };
+      return { success: true, value: normalized as T };
+    }
+
+    if (key === "academy_config") {
+      const parsed = appSettingSchemas.academy_config.safeParse(row.value);
+      const normalized = parsed.success
+        ? parsed.data
+        : { ...DEFAULT_ACADEMY_CONFIG, ...(row.value as object) };
       return { success: true, value: normalized as T };
     }
 
@@ -281,6 +292,39 @@ export async function getCachedBadgesConfigSetting(): Promise<
     return queryAppSettingDirect<BadgesConfig>(
       "badges_config",
       DEFAULT_BADGES_CONFIG
+    );
+  }
+}
+
+const getCachedAcademyConfigInternal = unstable_cache(
+  async () => {
+    return queryAppSettingDirect<AcademyConfig>(
+      "academy_config",
+      DEFAULT_ACADEMY_CONFIG
+    );
+  },
+  ["academy_config_setting"],
+  {
+    revalidate: 60,
+    tags: [ACADEMY_CONFIG_CACHE_TAG],
+  }
+);
+
+export async function getCachedAcademyConfigSetting(): Promise<
+  AppSettingResult<AcademyConfig>
+> {
+  if (process.env.NODE_ENV === "test") {
+    return queryAppSettingDirect<AcademyConfig>(
+      "academy_config",
+      DEFAULT_ACADEMY_CONFIG
+    );
+  }
+  try {
+    return await getCachedAcademyConfigInternal();
+  } catch {
+    return queryAppSettingDirect<AcademyConfig>(
+      "academy_config",
+      DEFAULT_ACADEMY_CONFIG
     );
   }
 }
