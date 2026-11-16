@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS public.academy_attempts (
   score_total smallint NULL,
   score_percent smallint NULL CONSTRAINT academy_attempts_score_percent_check CHECK (score_percent BETWEEN 0 AND 100),
   passed boolean NULL,
+  CONSTRAINT academy_attempts_expiry_check CHECK (expires_at > started_at),
   CONSTRAINT academy_attempts_submission_check CHECK (
     status <> 'submitted' OR (
       submitted_at IS NOT NULL AND
@@ -118,7 +119,10 @@ ALTER TABLE public.academy_certifications ENABLE ROW LEVEL SECURITY;
 -- Trigger (i): academy_exam_versions BEFORE UPDATE
 -- If status = 'published', immutable except status -> 'retired'. If 'retired', completely immutable.
 CREATE OR REPLACE FUNCTION public.academy_prevent_published_version_mutation()
-RETURNS trigger AS $$
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 BEGIN
   IF OLD.status = 'retired' THEN
     RAISE EXCEPTION 'Retired exam versions are immutable and cannot be updated.';
@@ -147,7 +151,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 DROP TRIGGER IF EXISTS academy_exam_versions_before_update ON public.academy_exam_versions;
 CREATE TRIGGER academy_exam_versions_before_update
@@ -156,12 +160,25 @@ CREATE TRIGGER academy_exam_versions_before_update
   EXECUTE FUNCTION public.academy_prevent_published_version_mutation();
 
 -- Trigger (ii-a): academy_questions BEFORE INSERT OR UPDATE
--- Questions can only be added or modified on draft versions.
+-- Questions can only be added or modified on draft versions, and cannot be moved out of a non-draft version.
 CREATE OR REPLACE FUNCTION public.academy_prevent_question_mutation_on_non_draft()
-RETURNS trigger AS $$
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 DECLARE
   v_status text;
 BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    SELECT status INTO v_status
+    FROM public.academy_exam_versions
+    WHERE id = OLD.version_id;
+
+    IF v_status IS NOT NULL AND v_status <> 'draft' THEN
+      RAISE EXCEPTION 'Cannot update or move questions from a non-draft exam version (version status: %).', v_status;
+    END IF;
+  END IF;
+
   SELECT status INTO v_status
   FROM public.academy_exam_versions
   WHERE id = NEW.version_id;
@@ -176,7 +193,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 DROP TRIGGER IF EXISTS academy_questions_before_write ON public.academy_questions;
 CREATE TRIGGER academy_questions_before_write
@@ -185,12 +202,26 @@ CREATE TRIGGER academy_questions_before_write
   EXECUTE FUNCTION public.academy_prevent_question_mutation_on_non_draft();
 
 -- Trigger (ii-b): academy_question_keys BEFORE INSERT OR UPDATE
--- Question keys can only be added or modified on draft versions.
+-- Question keys can only be added or modified on draft versions, and cannot be moved out of a non-draft version.
 CREATE OR REPLACE FUNCTION public.academy_prevent_question_key_mutation_on_non_draft()
-RETURNS trigger AS $$
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 DECLARE
   v_status text;
 BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    SELECT v.status INTO v_status
+    FROM public.academy_questions q
+    JOIN public.academy_exam_versions v ON v.id = q.version_id
+    WHERE q.id = OLD.question_id;
+
+    IF v_status IS NOT NULL AND v_status <> 'draft' THEN
+      RAISE EXCEPTION 'Cannot update or move question keys from a non-draft exam version (version status: %).', v_status;
+    END IF;
+  END IF;
+
   SELECT v.status INTO v_status
   FROM public.academy_questions q
   JOIN public.academy_exam_versions v ON v.id = q.version_id
@@ -206,7 +237,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 DROP TRIGGER IF EXISTS academy_question_keys_before_write ON public.academy_question_keys;
 CREATE TRIGGER academy_question_keys_before_write
@@ -217,14 +248,97 @@ CREATE TRIGGER academy_question_keys_before_write
 -- Trigger (iii): academy_certifications BEFORE UPDATE
 -- Append-only table: updates are strictly rejected; delete is allowed for profile cascade.
 CREATE OR REPLACE FUNCTION public.academy_prevent_certification_update()
-RETURNS trigger AS $$
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
 BEGIN
   RAISE EXCEPTION 'academy_certifications is append-only and cannot be updated.';
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 DROP TRIGGER IF EXISTS academy_certifications_before_update ON public.academy_certifications;
 CREATE TRIGGER academy_certifications_before_update
   BEFORE UPDATE ON public.academy_certifications
   FOR EACH ROW
   EXECUTE FUNCTION public.academy_prevent_certification_update();
+
+-- Trigger (iv): academy_exam_versions BEFORE DELETE
+-- Exam versions can only be deleted if they are in 'draft' status.
+CREATE OR REPLACE FUNCTION public.academy_prevent_exam_version_delete_on_non_draft()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF OLD.status <> 'draft' THEN
+    RAISE EXCEPTION 'Cannot delete a non-draft exam version (version status: %).', OLD.status;
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS academy_exam_versions_before_delete ON public.academy_exam_versions;
+CREATE TRIGGER academy_exam_versions_before_delete
+  BEFORE DELETE ON public.academy_exam_versions
+  FOR EACH ROW
+  EXECUTE FUNCTION public.academy_prevent_exam_version_delete_on_non_draft();
+
+-- Trigger (v): academy_questions BEFORE DELETE
+-- Questions can only be deleted if the parent version exists and is 'draft'.
+-- If parent row no longer exists (cascade from deleting draft version), deletion is allowed.
+CREATE OR REPLACE FUNCTION public.academy_prevent_question_delete_on_non_draft()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  v_status text;
+BEGIN
+  SELECT status INTO v_status
+  FROM public.academy_exam_versions
+  WHERE id = OLD.version_id;
+
+  IF v_status IS NOT NULL AND v_status <> 'draft' THEN
+    RAISE EXCEPTION 'Cannot delete questions belonging to a non-draft exam version (version status: %).', v_status;
+  END IF;
+
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS academy_questions_before_delete ON public.academy_questions;
+CREATE TRIGGER academy_questions_before_delete
+  BEFORE DELETE ON public.academy_questions
+  FOR EACH ROW
+  EXECUTE FUNCTION public.academy_prevent_question_delete_on_non_draft();
+
+-- Trigger (vi): academy_question_keys BEFORE DELETE
+-- Question keys can only be deleted if the owning version exists and is 'draft'.
+-- If question or version is already gone (cascade), deletion is allowed.
+CREATE OR REPLACE FUNCTION public.academy_prevent_question_key_delete_on_non_draft()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+DECLARE
+  v_status text;
+BEGIN
+  SELECT v.status INTO v_status
+  FROM public.academy_questions q
+  JOIN public.academy_exam_versions v ON v.id = q.version_id
+  WHERE q.id = OLD.question_id;
+
+  IF v_status IS NOT NULL AND v_status <> 'draft' THEN
+    RAISE EXCEPTION 'Cannot delete question keys belonging to a non-draft exam version (version status: %).', v_status;
+  END IF;
+
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS academy_question_keys_before_delete ON public.academy_question_keys;
+CREATE TRIGGER academy_question_keys_before_delete
+  BEFORE DELETE ON public.academy_question_keys
+  FOR EACH ROW
+  EXECUTE FUNCTION public.academy_prevent_question_key_delete_on_non_draft();

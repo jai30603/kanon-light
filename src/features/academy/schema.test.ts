@@ -289,7 +289,7 @@ describe("Academy 0033 Migration & Schema Tests (PGlite)", () => {
         [questionId]
       )
     ).rejects.toThrow(
-      /Cannot insert or update questions for a non-draft exam version/
+      /Cannot update or move questions from a non-draft exam version/
     );
 
     // Updating existing question key under published version fails
@@ -299,7 +299,7 @@ describe("Academy 0033 Migration & Schema Tests (PGlite)", () => {
         [questionId]
       )
     ).rejects.toThrow(
-      /Cannot insert or update question keys for a non-draft exam version/
+      /Cannot update or move question keys from a non-draft exam version/
     );
   });
 
@@ -561,5 +561,410 @@ describe("Academy 0033 Migration & Schema Tests (PGlite)", () => {
         AND column_name = 'correct_option_id';
     `);
     expect(dbColsRes.rows).toHaveLength(0);
+  });
+
+  it("fails when moving a question of a published version to a draft version", async () => {
+    const examRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exams (slug, tier, status) VALUES ('move-q-exam', 'bronze', 'draft') RETURNING id;`
+    );
+    const examId = examRes.rows[0].id;
+
+    // Draft v1
+    const v1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 1, 'draft', 'V1', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v1Id = v1Res.rows[0].id;
+
+    // Insert question into v1
+    const qRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_questions (version_id, position, prompt, options)
+       VALUES ($1, 1, 'Question 1', '[{"id":"a","text":"A"},{"id":"b","text":"B"}]'::jsonb)
+       RETURNING id;`,
+      [v1Id]
+    );
+    const qId = qRes.rows[0].id;
+
+    // Publish v1
+    await pglite.query(
+      `UPDATE public.academy_exam_versions SET status = 'published' WHERE id = $1;`,
+      [v1Id]
+    );
+
+    // Create v2 as draft
+    const v2Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 2, 'draft', 'V2', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v2Id = v2Res.rows[0].id;
+
+    // Attempting to move q from published v1 to draft v2 must fail
+    await expect(
+      pglite.query(
+        `UPDATE public.academy_questions SET version_id = $1 WHERE id = $2;`,
+        [v2Id, qId]
+      )
+    ).rejects.toThrow(
+      /Cannot update or move questions from a non-draft exam version/
+    );
+  });
+
+  it("fails when moving a key to another question under a draft/published pair", async () => {
+    const examRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exams (slug, tier, status) VALUES ('move-k-exam', 'bronze', 'draft') RETURNING id;`
+    );
+    const examId = examRes.rows[0].id;
+
+    // Draft v1
+    const v1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 1, 'draft', 'V1', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v1Id = v1Res.rows[0].id;
+
+    const q1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_questions (version_id, position, prompt, options)
+       VALUES ($1, 1, 'Q1', '[{"id":"a","text":"A"},{"id":"b","text":"B"}]'::jsonb)
+       RETURNING id;`,
+      [v1Id]
+    );
+    const q1Id = q1Res.rows[0].id;
+
+    await pglite.query(
+      `INSERT INTO public.academy_question_keys (question_id, correct_option_id) VALUES ($1, 'a');`,
+      [q1Id]
+    );
+
+    // Publish v1
+    await pglite.query(
+      `UPDATE public.academy_exam_versions SET status = 'published' WHERE id = $1;`,
+      [v1Id]
+    );
+
+    // Draft v2
+    const v2Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 2, 'draft', 'V2', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v2Id = v2Res.rows[0].id;
+
+    const q2Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_questions (version_id, position, prompt, options)
+       VALUES ($1, 1, 'Q2', '[{"id":"a","text":"A"},{"id":"b","text":"B"}]'::jsonb)
+       RETURNING id;`,
+      [v2Id]
+    );
+    const q2Id = q2Res.rows[0].id;
+
+    // Attempting to move key from q1 (published) to q2 (draft) must fail (OLD is published)
+    await expect(
+      pglite.query(
+        `UPDATE public.academy_question_keys SET question_id = $1 WHERE question_id = $2;`,
+        [q2Id, q1Id]
+      )
+    ).rejects.toThrow(
+      /Cannot update or move question keys from a non-draft exam version/
+    );
+
+    // Draft question key moved to published question must fail (NEW is published)
+    await pglite.query(
+      `INSERT INTO public.academy_question_keys (question_id, correct_option_id) VALUES ($1, 'b');`,
+      [q2Id]
+    );
+    await expect(
+      pglite.query(
+        `UPDATE public.academy_question_keys SET question_id = $1 WHERE question_id = $2;`,
+        [q1Id, q2Id]
+      )
+    ).rejects.toThrow(
+      /Cannot insert or update question keys for a non-draft exam version/
+    );
+  });
+
+  it("fails when deleting a question or key of a published or retired version", async () => {
+    const examRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exams (slug, tier, status) VALUES ('del-pub-exam', 'bronze', 'draft') RETURNING id;`
+    );
+    const examId = examRes.rows[0].id;
+
+    const v1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 1, 'draft', 'V1', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v1Id = v1Res.rows[0].id;
+
+    const q1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_questions (version_id, position, prompt, options)
+       VALUES ($1, 1, 'Q1', '[{"id":"a","text":"A"},{"id":"b","text":"B"}]'::jsonb)
+       RETURNING id;`,
+      [v1Id]
+    );
+    const q1Id = q1Res.rows[0].id;
+
+    await pglite.query(
+      `INSERT INTO public.academy_question_keys (question_id, correct_option_id) VALUES ($1, 'a');`,
+      [q1Id]
+    );
+
+    // Publish v1
+    await pglite.query(
+      `UPDATE public.academy_exam_versions SET status = 'published' WHERE id = $1;`,
+      [v1Id]
+    );
+
+    // Deleting key of published version fails
+    await expect(
+      pglite.query(
+        `DELETE FROM public.academy_question_keys WHERE question_id = $1;`,
+        [q1Id]
+      )
+    ).rejects.toThrow(
+      /Cannot delete question keys belonging to a non-draft exam version/
+    );
+
+    // Deleting question of published version fails
+    await expect(
+      pglite.query(`DELETE FROM public.academy_questions WHERE id = $1;`, [
+        q1Id,
+      ])
+    ).rejects.toThrow(
+      /Cannot delete questions belonging to a non-draft exam version/
+    );
+
+    // Retire v1
+    await pglite.query(
+      `UPDATE public.academy_exam_versions SET status = 'retired' WHERE id = $1;`,
+      [v1Id]
+    );
+
+    // Deleting key of retired version fails
+    await expect(
+      pglite.query(
+        `DELETE FROM public.academy_question_keys WHERE question_id = $1;`,
+        [q1Id]
+      )
+    ).rejects.toThrow(
+      /Cannot delete question keys belonging to a non-draft exam version/
+    );
+
+    // Deleting question of retired version fails
+    await expect(
+      pglite.query(`DELETE FROM public.academy_questions WHERE id = $1;`, [
+        q1Id,
+      ])
+    ).rejects.toThrow(
+      /Cannot delete questions belonging to a non-draft exam version/
+    );
+  });
+
+  it("succeeds when deleting a question or key of a draft version", async () => {
+    const examRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exams (slug, tier, status) VALUES ('del-draft-exam', 'bronze', 'draft') RETURNING id;`
+    );
+    const examId = examRes.rows[0].id;
+
+    const v1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 1, 'draft', 'V1', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v1Id = v1Res.rows[0].id;
+
+    const q1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_questions (version_id, position, prompt, options)
+       VALUES ($1, 1, 'Q1', '[{"id":"a","text":"A"},{"id":"b","text":"B"}]'::jsonb)
+       RETURNING id;`,
+      [v1Id]
+    );
+    const q1Id = q1Res.rows[0].id;
+
+    await pglite.query(
+      `INSERT INTO public.academy_question_keys (question_id, correct_option_id) VALUES ($1, 'a');`,
+      [q1Id]
+    );
+
+    // Delete key succeeds
+    await expect(
+      pglite.query(
+        `DELETE FROM public.academy_question_keys WHERE question_id = $1;`,
+        [q1Id]
+      )
+    ).resolves.not.toThrow();
+
+    // Delete question succeeds
+    await expect(
+      pglite.query(`DELETE FROM public.academy_questions WHERE id = $1;`, [
+        q1Id,
+      ])
+    ).resolves.not.toThrow();
+  });
+
+  it("cascades questions and keys without error when deleting a draft version", async () => {
+    const examRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exams (slug, tier, status) VALUES ('cascade-draft-exam', 'bronze', 'draft') RETURNING id;`
+    );
+    const examId = examRes.rows[0].id;
+
+    const v1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 1, 'draft', 'V1', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v1Id = v1Res.rows[0].id;
+
+    const q1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_questions (version_id, position, prompt, options)
+       VALUES ($1, 1, 'Q1', '[{"id":"a","text":"A"},{"id":"b","text":"B"}]'::jsonb)
+       RETURNING id;`,
+      [v1Id]
+    );
+    const q1Id = q1Res.rows[0].id;
+
+    await pglite.query(
+      `INSERT INTO public.academy_question_keys (question_id, correct_option_id) VALUES ($1, 'a');`,
+      [q1Id]
+    );
+
+    // Deleting draft version succeeds and cascades
+    await expect(
+      pglite.query(`DELETE FROM public.academy_exam_versions WHERE id = $1;`, [
+        v1Id,
+      ])
+    ).resolves.not.toThrow();
+
+    // Verify questions and keys are gone
+    const qCount = await pglite.query<{ count: string }>(
+      `SELECT count(*) FROM public.academy_questions WHERE id = $1;`,
+      [q1Id]
+    );
+    expect(Number(qCount.rows[0].count)).toBe(0);
+
+    const kCount = await pglite.query<{ count: string }>(
+      `SELECT count(*) FROM public.academy_question_keys WHERE question_id = $1;`,
+      [q1Id]
+    );
+    expect(Number(kCount.rows[0].count)).toBe(0);
+  });
+
+  it("fails when deleting a published or retired version", async () => {
+    const examRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exams (slug, tier, status) VALUES ('del-ver-exam', 'bronze', 'draft') RETURNING id;`
+    );
+    const examId = examRes.rows[0].id;
+
+    const v1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 1, 'draft', 'V1', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v1Id = v1Res.rows[0].id;
+
+    // Publish
+    await pglite.query(
+      `UPDATE public.academy_exam_versions SET status = 'published' WHERE id = $1;`,
+      [v1Id]
+    );
+
+    // Deleting published version fails
+    await expect(
+      pglite.query(`DELETE FROM public.academy_exam_versions WHERE id = $1;`, [
+        v1Id,
+      ])
+    ).rejects.toThrow(/Cannot delete a non-draft exam version/);
+
+    // Retire
+    await pglite.query(
+      `UPDATE public.academy_exam_versions SET status = 'retired' WHERE id = $1;`,
+      [v1Id]
+    );
+
+    // Deleting retired version fails
+    await expect(
+      pglite.query(`DELETE FROM public.academy_exam_versions WHERE id = $1;`, [
+        v1Id,
+      ])
+    ).rejects.toThrow(/Cannot delete a non-draft exam version/);
+  });
+
+  it("fails when deleting an exam that has a published version", async () => {
+    const examRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exams (slug, tier, status) VALUES ('del-exam-with-pub', 'bronze', 'published') RETURNING id;`
+    );
+    const examId = examRes.rows[0].id;
+
+    const v1Res = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 1, 'draft', 'V1', 600, 70, 1, 'always') RETURNING id;`,
+      [examId]
+    );
+    const v1Id = v1Res.rows[0].id;
+
+    // Publish version
+    await pglite.query(
+      `UPDATE public.academy_exam_versions SET status = 'published' WHERE id = $1;`,
+      [v1Id]
+    );
+
+    // Deleting exam cascades to published version which triggers delete check and fails
+    await expect(
+      pglite.query(`DELETE FROM public.academy_exams WHERE id = $1;`, [examId])
+    ).rejects.toThrow(/Cannot delete a non-draft exam version/);
+  });
+
+  it("rejects attempt where expires_at <= started_at", async () => {
+    const examRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exams (slug, tier, status) VALUES ('expiry-check-exam', 'bronze', 'published') RETURNING id;`
+    );
+    const examId = examRes.rows[0].id;
+
+    const versionRes = await pglite.query<{ id: string }>(
+      `INSERT INTO public.academy_exam_versions (
+        exam_id, version_number, status, title, time_limit_seconds, pass_percent, questions_served, reveal_policy
+      ) VALUES ($1, 1, 'published', 'Version 1', 600, 75, 10, 'always') RETURNING id;`,
+      [examId]
+    );
+    const versionId = versionRes.rows[0].id;
+
+    const servedPayload = JSON.stringify([
+      {
+        questionId: "00000000-0000-0000-0000-000000000001",
+        optionOrder: ["a", "b"],
+      },
+    ]);
+
+    // 1. expires_at < started_at rejected
+    await expect(
+      pglite.query(
+        `INSERT INTO public.academy_attempts (
+          user_id, exam_id, version_id, status, served, started_at, expires_at
+        ) VALUES ($1, $2, $3, 'in_progress', $4::jsonb, now(), now() - interval '1 second');`,
+        [USER_ID, examId, versionId, servedPayload]
+      )
+    ).rejects.toThrow(/academy_attempts_expiry_check/);
+
+    // 2. expires_at = started_at rejected
+    const ts = new Date().toISOString();
+    await expect(
+      pglite.query(
+        `INSERT INTO public.academy_attempts (
+          user_id, exam_id, version_id, status, served, started_at, expires_at
+        ) VALUES ($1, $2, $3, 'in_progress', $4::jsonb, $5, $5);`,
+        [USER_ID, examId, versionId, servedPayload, ts]
+      )
+    ).rejects.toThrow(/academy_attempts_expiry_check/);
   });
 });

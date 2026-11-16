@@ -1431,13 +1431,19 @@ This section codifies permanent application security constraints established fol
   2. `academy_exam_versions`: immutable once published (content changes create a new version). Holds title, description, time limit, pass mark, question count served, reveal policy (`always` / `on_pass` / `never`), cooldown, certification validity (`nullable` = no expiry). Exactly one published version per exam enforced via unique partial index `(exam_id) WHERE status = 'published'`.
   3. `academy_questions`: belongs to an exam version; position, prompt, options (`jsonb`, 2–6 choices).
   4. `academy_question_keys`: separate answer keys table (`question_id` PK references `academy_questions(id) ON DELETE CASCADE`, `correct_option_id`, `explanation`). Never selected into any client-bound queries.
-  5. `academy_attempts`: stores the exact served question set and option order, server-side expiry time, started/submitted times, score, result. At most ONE in-progress attempt per user per exam enforced via unique partial index `(user_id, exam_id) WHERE status = 'in_progress'`. Retake cooldown check and attempt creation execute in the same transaction.
+  5. `academy_attempts`: stores the exact served question set and option order, server-side expiry time, started/submitted times, score, result. Checked constraint `academy_attempts_expiry_check` enforces `expires_at > started_at`. At most ONE in-progress attempt per user per exam enforced via unique partial index `(user_id, exam_id) WHERE status = 'in_progress'`. Retake cooldown check and attempt creation execute in the same transaction.
   6. `academy_certifications`: append-only, never updated/deleted by app code; `valid_until` nullable; validity computed at read time (`valid_until` null or in future).
 
-- **Database Triggers (plpgsql, prefixed with `academy_`)**:
-  1. **Exam Versions Immutability** (`academy_exam_versions_before_update`): If `OLD.status = 'published'`, raises an exception unless the only change is `status -> 'retired'`. If `OLD.status = 'retired'`, raises an exception on any modification.
-  2. **Question & Key Immutability** (`academy_questions_before_write` & `academy_question_keys_before_write`): BEFORE INSERT OR UPDATE, raises an exception whenever the owning exam version's status is not `'draft'`.
-  3. **Certification Append-Only Protection** (`academy_certifications_before_update`): BEFORE UPDATE, always raises an exception. `DELETE` is not blocked so cascade deletion on profile removal operates normally.
+- **Database Triggers (plpgsql, prefixed with `academy_`, with `SET search_path = public`)**:
+  1. **Exam Versions Immutability & Deletion** (`academy_exam_versions_before_update`, `academy_exam_versions_before_delete`):
+     - **UPDATE**: If `OLD.status = 'published'`, raises an exception unless the only change is `status -> 'retired'`. If `OLD.status = 'retired'`, raises an exception on any modification.
+     - **DELETE**: Raises an exception unless `OLD.status = 'draft'`. Deleting published or retired versions is strictly forbidden.
+  2. **Question & Key Immutability & Deletion** (`academy_questions_before_write`, `academy_question_keys_before_write`, `academy_questions_before_delete`, `academy_question_keys_before_delete`):
+     - **INSERT / UPDATE**: Allowed only when the target exam version is `'draft'`. On UPDATE, moving questions or keys out of a non-draft version is strictly forbidden.
+     - **DELETE**: Allowed only if the parent version exists and is `'draft'`. If parent records no longer exist (e.g. cascade during deletion of a draft version), deletion is permitted.
+  3. **Certification Append-Only Protection** (`academy_certifications_before_update`):
+     - **UPDATE**: Always raises an exception (append-only ledger).
+     - **DELETE**: Not blocked by trigger so profile cascade deletion operates normally.
 
 - **Rules**:
   - **Server-Only Grading**: Server-only grading against stored answer keys. Client never receives answer keys before submission, never when reveal policy is `never`.

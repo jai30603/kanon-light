@@ -216,6 +216,10 @@ export const academyAttempts = pgTable(
       sql`${table.scorePercent} BETWEEN 0 AND 100`
     ),
     check(
+      "academy_attempts_expiry_check",
+      sql`${table.expiresAt} > ${table.startedAt}`
+    ),
+    check(
       "academy_attempts_submission_check",
       sql`${table.status} <> 'submitted' OR (${table.submittedAt} IS NOT NULL AND ${table.scorePercent} IS NOT NULL AND ${table.passed} IS NOT NULL)`
     ),
