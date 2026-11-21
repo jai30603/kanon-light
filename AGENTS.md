@@ -1490,13 +1490,25 @@ This section codifies permanent application security constraints established fol
     - Strings containing `http://` or `https://` produce non-blocking warnings (original text only, no links).
     - Errors capped at 50.
   - **Server Actions (`src/features/academy/actions.ts`)**:
-    - All actions protected by `requireAdmin()`, rate-limited under `user:${id}:academy:validate/save/publish`.
+    - All admin actions protected by `requireAdmin()`, rate-limited under `user:${id}:academy:validate/save/publish`.
     - `validateExamJsonAction(rawJson)`: Dry run; validates, then reads DB only to report what save would do (`new_exam`, `new_version`, or `replace_draft`). Rejects tier mismatch with existing exam. Never writes anything.
     - `saveExamDraftAction({ rawJson, confirmReplaceDraft })`: Re-validates on server; in ONE `db.transaction`: finds or creates exam (draft status, created_by admin); if draft version exists, requires `confirmReplaceDraft === true` to delete existing draft (cascading its questions/keys) and reuses its version number; otherwise increments highest version number; inserts questions and keys. **Answer keys are written ONLY to `academy_question_keys`** (never stored in `academy_questions.options`).
     - `publishExamVersionAction({ versionId })`: In ONE `db.transaction`: validates version is draft, has >= `questionsServed` questions, all questions have keys, keys point to valid option IDs (re-checked from DB); retires currently published version if any (`status -> 'retired'`), sets new version to published with `published_at = now()` in SQL, and marks exam as published.
+  - **Exam-Taking Runtime & Flow (`/academy`, `/academy/[slug]`, `/academy/attempt/[id]`)**:
+    - **Navigation & Gating**: Main nav item (`GraduationCap` icon) visible for signed-in users only when `academy_config.enabled` is true via pure `getSidebarNavLinks(isAuthenticated, isAdmin, academyEnabled)`. Protected route `/academy` registered in `PROTECTED_ROUTES` in `src/lib/supabase/middleware.ts` and `src/lib/auth/route-protection.test.ts`. When `academy_config.enabled` is false, `/academy` routes render a calm "Academy isn't available yet" state and execute ZERO Academy database queries.
+    - **Catalog (`/academy`)**: Lists published exams with tier pill, description, question count, duration, pass mark, validity, and personalized user status (*Start*, *Resume*, *"Retake available in X"*, *Certified*, or *Expired*).
+    - **Exam Details (`/academy/[slug]`)**: Plain-English rules, time limits, question counts, passing scores, cooldown rules, and Start / Resume action buttons.
+    - **Taking & Result Flow (`/academy/attempt/[id]`)**: Protected taking and result screen. Strictly verifies attempt ownership (`attempt.userId === userId`); other users get `notFound()`. Taking screen is mobile-first, one question at a time, question stepper tabs, answers kept in client state, countdown display computed in SQL with auto-submit at zero, and confirmation submit dialog displaying unanswered counts. Result screen displays score, pass mark, passed/failed status, certificate summary, and question review per policy.
+  - **Exam-Taking Server Actions (`src/features/academy/actions.ts`)**:
+    - `startAcademyAttemptAction({ examSlug })`: Guarded with `requireActiveUser`, checks `academy_config.enabled`, rate-limited (20/hr, `user:${id}:academy:start`). In ONE transaction: (a) marks in-progress attempts with `expires_at <= now()` in SQL as expired; (b) returns unexpired in-progress attempt if present (resume); (c) enforces version `cooldown_seconds` from latest finished attempt using SQL `now()`; (d) cryptographically samples `questions_served` questions and shuffles option order using `crypto.randomInt`; (e) inserts attempt with `expires_at = now() + (timeLimitSeconds * interval '1 second')` with `onConflictDoNothing` to safely resolve concurrent races with the unique in-progress index.
+    - `submitAcademyAttemptAction({ attemptId, answers })`: Guarded with `requireActiveUser`, rate-limited (30/hr, `user:${id}:academy:submit`). In ONE transaction: locks attempt row `FOR UPDATE` matching `id` and `userId`; enforces `in_progress` status; enforces 5-second grace period via SQL `now() > expires_at + interval '5 seconds'` (marking attempt expired and returning "Time is up" if exceeded); validates answer question and option IDs against served questions; loads keys for served questions only; computes correct score, total, percentage, and passed boolean; updates attempt status to `'submitted'` with `submitted_at = now()`; if passed, inserts one `academy_certifications` row (`onConflictDoNothing`) with `valid_until = NULL` or `now() + validity_days`; returns review filtered strictly per version `reveal_policy` (`always`, `on_pass`, `never`).
+  - **Answer Key Safety Contract**:
+    - `academy_question_keys` may ONLY be read by admin actions/queries and submit action grading/reveal.
+    - Taking screen queries (`getAcademyAttemptDetail`) never load or leak answer keys or explanations during an in-progress attempt.
+    - Enforced repo-wide by `src/features/academy/answer-key-safety.test.ts`.
+  - **Database Clock Contract**:
+    - Cooldowns, expiry checks, and started/expires timestamps strictly use PostgreSQL `now()` in SQL. Never rely on client or application clocks.
   - **Deferred Items**:
-    - User-facing exam-taking runtime & runner (`/academy/[slug]`).
-    - Main navigation link (hidden until `academy_config.enabled` is switched on).
     - Archive and unpublish admin actions.
     - Certificate generator, social share cards, and public certificate verification.
 
