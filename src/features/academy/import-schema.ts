@@ -547,10 +547,7 @@ export function validateExamJson(rawInput: string): ValidationResult {
       timeLimitSeconds: Number(versionObj.timeLimitSeconds),
       passPercent: Number(versionObj.passPercent),
       questionsServed: Number(versionObj.questionsServed),
-      revealPolicy: versionObj.revealPolicy as
-        | "always"
-        | "on_pass"
-        | "never",
+      revealPolicy: versionObj.revealPolicy as "always" | "on_pass" | "never",
       cooldownSeconds:
         versionObj.cooldownSeconds !== undefined
           ? Number(versionObj.cooldownSeconds)

@@ -146,9 +146,7 @@ export async function validateExamJsonAction(
   }
 
   const maxVersionNumber =
-    versions.length > 0
-      ? Math.max(...versions.map((v) => v.versionNumber))
-      : 0;
+    versions.length > 0 ? Math.max(...versions.map((v) => v.versionNumber)) : 0;
 
   return {
     success: true,
@@ -342,8 +340,7 @@ export async function saveExamDraftAction({
   } catch (err) {
     return {
       success: false,
-      error:
-        err instanceof Error ? err.message : "Failed to save exam draft.",
+      error: err instanceof Error ? err.message : "Failed to save exam draft.",
     };
   }
 }

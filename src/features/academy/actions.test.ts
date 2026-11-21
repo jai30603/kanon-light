@@ -198,7 +198,9 @@ describe("Academy Admin Server Actions (PGlite)", () => {
     const keyRows = await pgliteRaw.query<{
       question_id: string;
       correct_option_id: string;
-    }>(`SELECT question_id, correct_option_id FROM public.academy_question_keys;`);
+    }>(
+      `SELECT question_id, correct_option_id FROM public.academy_question_keys;`
+    );
     expect(keyRows.rows).toHaveLength(2);
     expect(keyRows.rows.map((k) => k.correct_option_id)).toEqual(
       expect.arrayContaining(["opt_a", "opt_d"])

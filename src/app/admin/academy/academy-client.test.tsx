@@ -119,15 +119,13 @@ describe("AcademyClient Component Tests", () => {
     expect(parsed.exam.tier).toBe("bronze");
     expect(parsed.questions).toHaveLength(3);
 
-    const prompts = parsed.questions.map(
-      (q: { prompt: string }) => q.prompt
-    );
+    const prompts = parsed.questions.map((q: { prompt: string }) => q.prompt);
     expect(prompts.some((p: string) => p.includes("pinnacle honor"))).toBe(
       true
     );
-    expect(prompts.some((p: string) => p.includes("four fixed verdict tiers"))).toBe(
-      true
-    );
+    expect(
+      prompts.some((p: string) => p.includes("four fixed verdict tiers"))
+    ).toBe(true);
   });
 
   it("renders validation errors list when errors exist", () => {
@@ -173,10 +171,7 @@ describe("AcademyClient Component Tests", () => {
 
   it("renders confirm replace draft checkbox when showConfirmCheckbox is true", () => {
     const html = renderToStaticMarkup(
-      <AcademyClient
-        initialExams={[]}
-        initialShowConfirmCheckbox={true}
-      />
+      <AcademyClient initialExams={[]} initialShowConfirmCheckbox={true} />
     );
 
     expect(html).toContain("Replace existing draft version");

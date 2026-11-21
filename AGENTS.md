@@ -1464,7 +1464,7 @@ This section codifies permanent application security constraints established fol
       "questions": [
         {
           "prompt": "...",
-          "options": [ { "id": "opt_a", "text": "..." } ],
+          "options": [{ "id": "opt_a", "text": "..." }],
           "correctOptionId": "opt_a",
           "explanation": "..."
         }

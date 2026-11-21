@@ -187,12 +187,16 @@ describe("Academy Import Schema Validation", () => {
     payload.version.validityDays = 0;
     let res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
-    expect(res.errors.some((e) => e.path === "version.validityDays")).toBe(true);
+    expect(res.errors.some((e) => e.path === "version.validityDays")).toBe(
+      true
+    );
 
     payload.version.validityDays = 3651;
     res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
-    expect(res.errors.some((e) => e.path === "version.validityDays")).toBe(true);
+    expect(res.errors.some((e) => e.path === "version.validityDays")).toBe(
+      true
+    );
 
     payload.version.validityDays = 365;
     res = validateExamJson(JSON.stringify(payload));
@@ -205,7 +209,9 @@ describe("Academy Import Schema Validation", () => {
     payload.version.revealPolicy = "sometimes";
     const res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
-    expect(res.errors.some((e) => e.path === "version.revealPolicy")).toBe(true);
+    expect(res.errors.some((e) => e.path === "version.revealPolicy")).toBe(
+      true
+    );
   });
 
   it("enforces questionsServed <= questions.length", () => {
@@ -247,7 +253,9 @@ describe("Academy Import Schema Validation", () => {
     payload.questions[0].correctOptionId = "opt_a";
     let res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
-    expect(res.errors.some((e) => e.path === "questions[0].options")).toBe(true);
+    expect(res.errors.some((e) => e.path === "questions[0].options")).toBe(
+      true
+    );
 
     payload.questions[0].options = [
       { id: "1", text: "1" },
@@ -261,7 +269,9 @@ describe("Academy Import Schema Validation", () => {
     payload.questions[0].correctOptionId = "1";
     res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
-    expect(res.errors.some((e) => e.path === "questions[0].options")).toBe(true);
+    expect(res.errors.some((e) => e.path === "questions[0].options")).toBe(
+      true
+    );
   });
 
   it("enforces option id regex and uniqueness within question", () => {
@@ -269,9 +279,9 @@ describe("Academy Import Schema Validation", () => {
     payload.questions[0].options[0].id = "INVALID ID!";
     let res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
-    expect(res.errors.some((e) => e.path === "questions[0].options[0].id")).toBe(
-      true
-    );
+    expect(
+      res.errors.some((e) => e.path === "questions[0].options[0].id")
+    ).toBe(true);
 
     // Duplicate option id
     payload.questions[0].options[0].id = "duplicate";
@@ -317,9 +327,9 @@ describe("Academy Import Schema Validation", () => {
     payload.questions[0].explanation = "e".repeat(1001);
     const res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
-    expect(
-      res.errors.some((e) => e.path === "questions[0].explanation")
-    ).toBe(true);
+    expect(res.errors.some((e) => e.path === "questions[0].explanation")).toBe(
+      true
+    );
   });
 
   it("rejects forbidden control characters in strings", () => {

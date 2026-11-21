@@ -129,7 +129,9 @@ export function AcademyClient({
   const [errors, setErrors] = React.useState<ValidationError[]>(initialErrors);
   const [warnings, setWarnings] =
     React.useState<ValidationError[]>(initialWarnings);
-  const [dryRun, setDryRun] = React.useState<DryRunResult | null>(initialDryRun);
+  const [dryRun, setDryRun] = React.useState<DryRunResult | null>(
+    initialDryRun
+  );
   const [summary, setSummary] = React.useState<ValidationSummary | null>(null);
 
   const [showConfirmCheckbox, setShowConfirmCheckbox] = React.useState(
@@ -243,7 +245,12 @@ export function AcademyClient({
         setErrors(
           res.errors && res.errors.length > 0
             ? res.errors
-            : [{ path: "action", message: res.error || "Failed to save draft." }]
+            : [
+                {
+                  path: "action",
+                  message: res.error || "Failed to save draft.",
+                },
+              ]
         );
         setWarnings(res.warnings || []);
         toast({
@@ -298,11 +305,11 @@ export function AcademyClient({
   return (
     <div className="space-y-8">
       {/* 1. JSON Import Console Card */}
-      <div className="border-border bg-surface-2 rounded-[var(--radius-card)] p-4 sm:p-6 space-y-4">
+      <div className="border-border bg-surface-2 space-y-4 rounded-[var(--radius-card)] p-4 sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <FileCode className="text-accent-fg h-5 w-5" />
-            <h2 className="font-heading text-text text-base sm:text-lg font-bold">
+            <h2 className="font-heading text-text text-base font-bold sm:text-lg">
               JSON Import Editor
             </h2>
           </div>
@@ -331,7 +338,7 @@ export function AcademyClient({
             onChange={(e) => setJsonInput(e.target.value)}
             placeholder='{ "schemaVersion": 1, "exam": { "slug": "bronze-foundations", "tier": "bronze" }, ... }'
             rows={12}
-            className="border-border bg-surface text-text focus-visible:ring-ring w-full rounded-xl border p-3 font-mono text-base sm:text-xs transition-colors focus-visible:outline-none focus-visible:ring-2"
+            className="border-border bg-surface text-text focus-visible:ring-ring w-full rounded-xl border p-3 font-mono text-base transition-colors focus-visible:ring-2 focus-visible:outline-none sm:text-xs"
           />
         </div>
 
@@ -393,16 +400,16 @@ export function AcademyClient({
 
         {/* Dry Run Summary */}
         {dryRun && (
-          <div className="border-border/80 bg-surface rounded-xl border p-4 space-y-2">
+          <div className="border-border/80 bg-surface space-y-2 rounded-xl border p-4">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-              <span className="text-text font-semibold text-xs uppercase tracking-wider">
+              <span className="text-text text-xs font-semibold tracking-wider uppercase">
                 Dry Run Result: {dryRun.status.replace("_", " ")}
               </span>
             </div>
             <p className="text-text-secondary text-xs">{dryRun.message}</p>
             {summary && (
-              <div className="flex flex-wrap gap-4 pt-1 text-xs text-muted">
+              <div className="text-muted flex flex-wrap gap-4 pt-1 text-xs">
                 <span>
                   Total Questions:{" "}
                   <strong className="text-text">{summary.questions}</strong>
@@ -423,17 +430,17 @@ export function AcademyClient({
 
         {/* Validation Errors List */}
         {errors.length > 0 && (
-          <div className="border-brand-red/40 bg-brand-red/10 rounded-xl border p-4 space-y-2">
+          <div className="border-brand-red/40 bg-brand-red/10 space-y-2 rounded-xl border p-4">
             <div className="flex items-center gap-2">
               <XCircle className="text-brand-red h-4 w-4" />
-              <span className="text-brand-red font-semibold text-xs uppercase tracking-wider">
+              <span className="text-brand-red text-xs font-semibold tracking-wider uppercase">
                 Validation Errors ({errors.length})
               </span>
             </div>
             <ul className="space-y-1 text-xs">
               {errors.map((err, idx) => (
                 <li key={idx} className="text-text flex items-start gap-1.5">
-                  <span className="font-mono text-muted">[{err.path}]:</span>
+                  <span className="text-muted font-mono">[{err.path}]:</span>
                   <span>{err.message}</span>
                 </li>
               ))}
@@ -443,17 +450,17 @@ export function AcademyClient({
 
         {/* Validation Warnings List */}
         {warnings.length > 0 && (
-          <div className="border-amber-500/40 bg-amber-500/10 rounded-xl border p-4 space-y-2">
+          <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="text-amber-500 h-4 w-4" />
-              <span className="text-amber-500 font-semibold text-xs uppercase tracking-wider">
+              <AlertTriangle className="h-4 w-4 text-amber-500" />
+              <span className="text-xs font-semibold tracking-wider text-amber-500 uppercase">
                 Validation Warnings ({warnings.length})
               </span>
             </div>
             <ul className="space-y-1 text-xs">
               {warnings.map((warn, idx) => (
                 <li key={idx} className="text-text flex items-start gap-1.5">
-                  <span className="font-mono text-muted">[{warn.path}]:</span>
+                  <span className="text-muted font-mono">[{warn.path}]:</span>
                   <span>{warn.message}</span>
                 </li>
               ))}
@@ -463,9 +470,9 @@ export function AcademyClient({
       </div>
 
       {/* 2. Exams and Versions Directory Table */}
-      <div className="border-border bg-surface-2 rounded-[var(--radius-card)] p-4 sm:p-6 space-y-4">
+      <div className="border-border bg-surface-2 space-y-4 rounded-[var(--radius-card)] p-4 sm:p-6">
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-text text-base sm:text-lg font-bold">
+          <h2 className="font-heading text-text text-base font-bold sm:text-lg">
             Curated Exams & Versions
           </h2>
           <span className="text-muted text-xs">
@@ -474,7 +481,7 @@ export function AcademyClient({
         </div>
 
         {initialExams.length === 0 ? (
-          <div className="border-border/60 bg-surface rounded-xl border p-8 text-center space-y-2">
+          <div className="border-border/60 bg-surface space-y-2 rounded-xl border p-8 text-center">
             <HelpCircle className="text-muted mx-auto h-8 w-8" />
             <p className="text-text text-sm font-semibold">
               No exams found in database
@@ -489,22 +496,22 @@ export function AcademyClient({
             {initialExams.map((exam) => (
               <div
                 key={exam.id}
-                className="border-border/70 bg-surface rounded-xl border p-4 space-y-3"
+                className="border-border/70 bg-surface space-y-3 rounded-xl border p-4"
               >
                 {/* Exam header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5">
+                <div className="border-border/40 flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-text text-sm font-bold">
+                    <span className="text-text font-mono text-sm font-bold">
                       {exam.slug}
                     </span>
                     <span className="bg-surface-2 text-text-secondary border-border/60 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold uppercase">
                       {exam.tier}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${
                         exam.status === "published"
-                          ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/30"
-                          : "bg-amber-500/10 text-amber-500 border border-amber-500/30"
+                          ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                          : "border border-amber-500/30 bg-amber-500/10 text-amber-500"
                       }`}
                     >
                       {exam.status}
@@ -519,7 +526,7 @@ export function AcademyClient({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-border/40 text-muted">
+                      <tr className="border-border/40 text-muted border-b">
                         <th className="py-2 pr-3 font-semibold">Ver</th>
                         <th className="py-2 pr-3 font-semibold">Title</th>
                         <th className="py-2 pr-3 font-semibold">Status</th>
@@ -530,43 +537,43 @@ export function AcademyClient({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border/30">
+                    <tbody className="divide-border/30 divide-y">
                       {exam.versions.map((v) => (
                         <tr key={v.id} className="hover:bg-surface-2/40">
                           <td className="py-2.5 pr-3 font-mono font-medium">
                             v{v.versionNumber}
                           </td>
-                          <td className="py-2.5 pr-3 font-medium text-text max-w-xs truncate">
+                          <td className="text-text max-w-xs truncate py-2.5 pr-3 font-medium">
                             {v.title}
                           </td>
                           <td className="py-2.5 pr-3">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                                 v.status === "published"
-                                  ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/30"
+                                  ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
                                   : v.status === "retired"
-                                    ? "bg-muted/10 text-muted border border-border"
-                                    : "bg-amber-500/10 text-amber-500 border border-amber-500/30"
+                                    ? "bg-muted/10 text-muted border-border border"
+                                    : "border border-amber-500/30 bg-amber-500/10 text-amber-500"
                               }`}
                             >
                               {v.status}
                             </span>
                           </td>
-                          <td className="py-2.5 pr-3 text-muted">
+                          <td className="text-muted py-2.5 pr-3">
                             {v.questionCount} served ({v.questionsServed} req)
                           </td>
-                          <td className="py-2.5 pr-3 text-muted">
+                          <td className="text-muted py-2.5 pr-3">
                             {v.publishedAt
                               ? new Date(v.publishedAt).toLocaleDateString()
                               : "—"}
                           </td>
-                          <td className="py-2.5 text-right space-x-1.5">
+                          <td className="space-x-1.5 py-2.5 text-right">
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
                               onClick={() => setPreviewVersion(v)}
-                              className="rounded-full text-[11px] h-7 px-2.5"
+                              className="h-7 rounded-full px-2.5 text-[11px]"
                             >
                               <Eye className="mr-1 h-3 w-3" />
                               Preview
@@ -581,7 +588,7 @@ export function AcademyClient({
                                   handlePublish(v.id, v.versionNumber)
                                 }
                                 disabled={publishingId === v.id}
-                                className="rounded-full text-[11px] h-7 px-2.5"
+                                className="h-7 rounded-full px-2.5 text-[11px]"
                               >
                                 {publishingId === v.id ? (
                                   <Loader2 className="mr-1 h-3 w-3 animate-spin" />
@@ -608,7 +615,7 @@ export function AcademyClient({
         open={Boolean(previewVersion)}
         onOpenChange={(open) => !open && setPreviewVersion(null)}
       >
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
           {previewVersion && (
             <>
               <DialogHeader>
@@ -621,7 +628,7 @@ export function AcademyClient({
                 <DialogDescription>
                   {previewVersion.description || "No description provided."}
                 </DialogDescription>
-                <div className="flex flex-wrap gap-3 pt-2 text-xs text-muted">
+                <div className="text-muted flex flex-wrap gap-3 pt-2 text-xs">
                   <span>
                     Time Limit: {previewVersion.timeLimitSeconds / 60}m
                   </span>
@@ -640,30 +647,30 @@ export function AcademyClient({
                   {previewVersion.questions.map((q) => (
                     <div
                       key={q.id}
-                      className="border-border bg-surface-2 rounded-xl border p-3.5 space-y-2 text-xs"
+                      className="border-border bg-surface-2 space-y-2 rounded-xl border p-3.5 text-xs"
                     >
                       <div className="flex items-start gap-2">
-                        <span className="font-mono text-muted font-bold">
+                        <span className="text-muted font-mono font-bold">
                           #{q.position}
                         </span>
                         <p className="text-text font-medium">{q.prompt}</p>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                      <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
                         {q.options.map((opt) => {
                           const isCorrect = opt.id === q.correctOptionId;
                           return (
                             <div
                               key={opt.id}
-                              className={`rounded-lg border px-2.5 py-1.5 flex items-center justify-between gap-2 ${
+                              className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
                                 isCorrect
-                                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-500 font-semibold"
+                                  ? "border-emerald-500/50 bg-emerald-500/10 font-semibold text-emerald-500"
                                   : "border-border/60 bg-surface text-text"
                               }`}
                             >
                               <span>{opt.text}</span>
                               {isCorrect && (
-                                <span className="text-[10px] uppercase font-bold tracking-wider">
+                                <span className="text-[10px] font-bold tracking-wider uppercase">
                                   ✓ Correct
                                 </span>
                               )}

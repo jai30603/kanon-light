@@ -19,8 +19,8 @@ export default async function AdminAcademyPage() {
           Academy Exam Management
         </h1>
         <p className="text-muted text-xs sm:text-sm">
-          Import exam definitions via JSON, preview drafts, and publish immutable
-          certification versions.
+          Import exam definitions via JSON, preview drafts, and publish
+          immutable certification versions.
         </p>
       </div>
 
