@@ -3,10 +3,10 @@ import { validateExamJson } from "./import-schema";
 
 function makeValidPayload() {
   return {
-    schemaVersion: 1,
+    schemaVersion: 1 as number,
     exam: {
       slug: "kanon-foundations",
-      tier: "bronze",
+      tier: "bronze" as string,
     },
     version: {
       title: "Kanon Foundations",
@@ -14,9 +14,9 @@ function makeValidPayload() {
       timeLimitSeconds: 600,
       passPercent: 70,
       questionsServed: 2,
-      revealPolicy: "on_pass",
+      revealPolicy: "on_pass" as string,
       cooldownSeconds: 3600,
-      validityDays: null,
+      validityDays: null as number | null,
     },
     questions: [
       {
@@ -37,7 +37,7 @@ function makeValidPayload() {
           { id: "opt_b", text: "Skip" },
         ],
         correctOptionId: "opt_b",
-        explanation: null,
+        explanation: null as string | null,
       },
     ],
   };
@@ -90,7 +90,6 @@ describe("Academy Import Schema Validation", () => {
 
   it("rejects invalid schemaVersion", () => {
     const payload = makeValidPayload();
-    // @ts-expect-error testing invalid version
     payload.schemaVersion = 2;
     const res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
@@ -107,7 +106,6 @@ describe("Academy Import Schema Validation", () => {
 
   it("rejects invalid tier", () => {
     const payload = makeValidPayload();
-    // @ts-expect-error testing invalid tier
     payload.exam.tier = "diamond";
     const res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
@@ -205,7 +203,6 @@ describe("Academy Import Schema Validation", () => {
 
   it("enforces revealPolicy ('always' | 'on_pass' | 'never')", () => {
     const payload = makeValidPayload();
-    // @ts-expect-error testing invalid reveal policy
     payload.version.revealPolicy = "sometimes";
     const res = validateExamJson(JSON.stringify(payload));
     expect(res.ok).toBe(false);
