@@ -1445,17 +1445,60 @@ This section codifies permanent application security constraints established fol
      - **UPDATE**: Always raises an exception (append-only ledger).
      - **DELETE**: Not blocked by trigger so profile cascade deletion operates normally.
 
-- **Rules**:
-  - **Server-Only Grading**: Server-only grading against stored answer keys. Client never receives answer keys before submission, never when reveal policy is `never`.
-  - **Attempt Expiry**: Expired attempts past server expiry cannot be submitted.
-  - **Reveal Policy**: Reveal policy is per exam version (`always` / `on_pass` / `never`).
-  - **Admin Workflow**: Creation via admin JSON import: validate -> dry run (nothing written) -> save draft -> publish (freezes version).
-  - **Prerequisite Gating**: Gating by prerequisite certifications (Silver requires Bronze), not by points.
-  - **Pilot Scope**: ONE Bronze exam, multiple choice only, one certification, owner-only print-friendly certificate page. Out of scope for pilot: public verification, leaderboards, challenges, titles, wrong-question reporting, image/media questions (text only, no uploads in V1).
-  - **Admin Feature Flag**: Default OFF (`academy_config { enabled: false }`). Nav item hidden until enabled.
-  - **Content Integrity**: Question content must be original text (no copied copyrighted passages, no character art).
-  - **Database Migrations**: Migrations apply only manually in Supabase SQL Editor; applied migration is never edited.
-  - **Badge Boundary**: Badges may later reference certifications; certifications never depend on badges.
+- **Admin JSON Import & Workflow (Phase 18 / Prompt 24)**:
+  - **JSON Format (`schemaVersion 1`)**:
+    ```json
+    {
+      "schemaVersion": 1,
+      "exam": { "slug": "kanon-verdict-foundations", "tier": "bronze" },
+      "version": {
+        "title": "Kanon Light Verdict Foundations",
+        "description": "...",
+        "timeLimitSeconds": 600,
+        "passPercent": 70,
+        "questionsServed": 3,
+        "revealPolicy": "on_pass",
+        "cooldownSeconds": 3600,
+        "validityDays": null
+      },
+      "questions": [
+        {
+          "prompt": "...",
+          "options": [ { "id": "opt_a", "text": "..." } ],
+          "correctOptionId": "opt_a",
+          "explanation": "..."
+        }
+      ]
+    }
+    ```
+    - `validityDays` may be null (never expires). `explanation` is optional. Plain text only.
+  - **Validation Rules (`src/features/academy/import-schema.ts`)**:
+    - Payload max 200 KB checked before `JSON.parse`.
+    - Leading BOM stripped cleanly; invalid JSON returns a single clear error.
+    - `schemaVersion` strictly 1.
+    - `slug` matches `^[a-z0-9]+(-[a-z0-9]+)*$`. Tier in `bronze` | `silver` | `gold`.
+    - `title` 1..120 chars; `description` max 2000 chars.
+    - `timeLimitSeconds` 60..14400; `passPercent` 1..100; `cooldownSeconds` 0..2592000; `validityDays` null or 1..3650.
+    - `revealPolicy` in `always` | `on_pass` | `never`.
+    - `questions` array length 1..100; `questionsServed` >= 1 and <= total questions.
+    - `prompt` 1..1000 chars; duplicate prompts within one exam are rejected.
+    - `options` array length 2..6; option `id` matches `^[a-z0-9_-]{1,20}$` and unique within question.
+    - option `text` 1..300 chars and unique within question.
+    - `correctOptionId` must match one of that question's option ids.
+    - `explanation` max 1000 chars.
+    - Control characters (`[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]`) strictly rejected.
+    - Strings containing `http://` or `https://` produce non-blocking warnings (original text only, no links).
+    - Errors capped at 50.
+  - **Server Actions (`src/features/academy/actions.ts`)**:
+    - All actions protected by `requireAdmin()`, rate-limited under `user:${id}:academy:validate/save/publish`.
+    - `validateExamJsonAction(rawJson)`: Dry run; validates, then reads DB only to report what save would do (`new_exam`, `new_version`, or `replace_draft`). Rejects tier mismatch with existing exam. Never writes anything.
+    - `saveExamDraftAction({ rawJson, confirmReplaceDraft })`: Re-validates on server; in ONE `db.transaction`: finds or creates exam (draft status, created_by admin); if draft version exists, requires `confirmReplaceDraft === true` to delete existing draft (cascading its questions/keys) and reuses its version number; otherwise increments highest version number; inserts questions and keys. **Answer keys are written ONLY to `academy_question_keys`** (never stored in `academy_questions.options`).
+    - `publishExamVersionAction({ versionId })`: In ONE `db.transaction`: validates version is draft, has >= `questionsServed` questions, all questions have keys, keys point to valid option IDs (re-checked from DB); retires currently published version if any (`status -> 'retired'`), sets new version to published with `published_at = now()` in SQL, and marks exam as published.
+  - **Deferred Items**:
+    - User-facing exam-taking runtime & runner (`/academy/[slug]`).
+    - Main navigation link (hidden until `academy_config.enabled` is switched on).
+    - Archive and unpublish admin actions.
+    - Certificate generator, social share cards, and public certificate verification.
 
 ---
 
