@@ -16,8 +16,6 @@ import {
   getAcademyExamDetail,
   getAcademyAttemptDetail,
 } from "./queries";
-import { checkRateLimit } from "@/lib/rate-limit";
-import { getCachedAcademyConfigSetting } from "@/features/admin/settings-query";
 
 const migrationSql = fs.readFileSync(
   path.join(process.cwd(), "drizzle", "0033_academy.sql"),
@@ -71,7 +69,11 @@ vi.mock("@/features/admin/auth", () => ({
 vi.mock("@/lib/auth/active-user", () => ({
   requireActiveUser: vi.fn().mockImplementation(async () => {
     if (!authState.userId) {
-      return { ok: false, error: "Authentication required.", code: "unauthenticated" };
+      return {
+        ok: false,
+        error: "Authentication required.",
+        code: "unauthenticated",
+      };
     }
     if (authState.isSuspended) {
       return { ok: false, error: "Account suspended.", code: "suspended" };
@@ -101,7 +103,8 @@ vi.mock("@/lib/rate-limit", () => ({
 }));
 
 vi.mock("@/features/admin/settings-query", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/admin/settings-query")>();
+  const actual =
+    await importOriginal<typeof import("@/features/admin/settings-query")>();
   return {
     ...actual,
     getCachedAcademyConfigSetting: vi.fn().mockImplementation(async () => ({
@@ -226,10 +229,23 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     pgliteDb = drizzle(pgliteRaw, { schema });
   });
 
-  async function seedPublishedExam(slug = "shonen-trivia", revealPolicy = "on_pass", cooldown = 3600, validityDays: number | null = 365, passPercent = 50) {
+  async function seedPublishedExam(
+    slug = "shonen-trivia",
+    revealPolicy = "on_pass",
+    cooldown = 3600,
+    validityDays: number | null = 365,
+    passPercent = 50
+  ) {
     authState.userId = ADMIN_ID;
     authState.role = "admin";
-    const rawJson = getSampleExamJson(slug, "bronze", revealPolicy, cooldown, validityDays, passPercent);
+    const rawJson = getSampleExamJson(
+      slug,
+      "bronze",
+      revealPolicy,
+      cooldown,
+      validityDays,
+      passPercent
+    );
     const draft = await saveExamDraftAction({ rawJson });
     expect(draft.success).toBe(true);
     const pub = await publishExamVersionAction({ versionId: draft.versionId! });
@@ -247,7 +263,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     // Run multiple attempts (clearing in-progress attempt between each to start fresh)
     for (let i = 0; i < 6; i++) {
       await pgliteRaw.query(`DELETE FROM public.academy_attempts;`);
-      const startRes = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+      const startRes = await startAcademyAttemptAction({
+        examSlug: "shonen-trivia",
+      });
       expect(startRes.success).toBe(true);
 
       const [attempt] = await pgliteDb
@@ -269,10 +287,15 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const startRes = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(startRes.success).toBe(true);
 
-    const takingScreen = await getAcademyAttemptDetail(startRes.attemptId!, USER_ID);
+    const takingScreen = await getAcademyAttemptDetail(
+      startRes.attemptId!,
+      USER_ID
+    );
     expect(takingScreen).not.toBeNull();
     expect(takingScreen?.status).toBe("in_progress");
 
@@ -283,14 +306,20 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
         expect(q).toHaveProperty("id");
         expect(q).toHaveProperty("prompt");
         expect(q).toHaveProperty("options");
-        expect((q as any).correctOptionId).toBeUndefined();
-        expect((q as any).explanation).toBeUndefined();
+        expect(
+          (q as unknown as Record<string, unknown>).correctOptionId
+        ).toBeUndefined();
+        expect(
+          (q as unknown as Record<string, unknown>).explanation
+        ).toBeUndefined();
 
         // Check options inside question
         for (const opt of q.options) {
           expect(opt).toHaveProperty("id");
           expect(opt).toHaveProperty("text");
-          expect((opt as any).isCorrect).toBeUndefined();
+          expect(
+            (opt as unknown as Record<string, unknown>).isCorrect
+          ).toBeUndefined();
         }
       }
     }
@@ -301,11 +330,15 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const first = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const first = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(first.success).toBe(true);
     expect(first.resumed).toBe(false);
 
-    const second = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const second = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(second.success).toBe(true);
     expect(second.resumed).toBe(true);
     expect(second.attemptId).toBe(first.attemptId);
@@ -321,7 +354,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const startRes = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(startRes.success).toBe(true);
 
     // Submit attempt with empty answers
@@ -332,7 +367,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     expect(subRes.success).toBe(true);
 
     // Starting immediately should fail with cooldown
-    const cooldownStart = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const cooldownStart = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(cooldownStart.success).toBe(false);
     expect(cooldownStart.error).toContain("Cooldown active");
     expect(cooldownStart.cooldownRemainingSeconds).toBeGreaterThan(3500);
@@ -344,7 +381,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     );
 
     // Now start should succeed
-    const afterCooldown = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const afterCooldown = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(afterCooldown.success).toBe(true);
     expect(afterCooldown.resumed).toBe(false);
   });
@@ -354,7 +393,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const firstStart = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const firstStart = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(firstStart.success).toBe(true);
 
     // Simulate expiry by setting expires_at to 1 minute in the past and started_at to 2 minutes in the past
@@ -363,7 +404,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
       [firstStart.attemptId!]
     );
 
-    const secondStart = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const secondStart = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(secondStart.success).toBe(true);
     expect(secondStart.resumed).toBe(false);
     expect(secondStart.attemptId).not.toBe(firstStart.attemptId);
@@ -381,7 +424,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const startRes = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(startRes.success).toBe(false);
     expect(startRes.error).toContain("unavailable");
 
@@ -402,7 +447,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const startRes = await startAcademyAttemptAction({ examSlug: "draft-exam" });
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "draft-exam",
+    });
     expect(startRes.success).toBe(false);
     expect(startRes.error).toContain("Exam not found or not published");
   });
@@ -414,7 +461,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.role = "user";
 
     // 1. All Correct
-    const start1 = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const start1 = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     const [att1] = await pgliteDb
       .select()
       .from(schema.academyAttempts)
@@ -426,7 +475,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
       .select()
       .from(schema.academyQuestionKeys)
       .where(inArray(schema.academyQuestionKeys.questionId, servedIds1));
-    const keyMap1 = new Map(keys1.map((k) => [k.questionId, k.correctOptionId]));
+    const keyMap1 = new Map(
+      keys1.map((k) => [k.questionId, k.correctOptionId])
+    );
 
     const allCorrectAnswers: Record<string, string> = {};
     for (const id of servedIds1) {
@@ -444,7 +495,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     expect(sub1.passed).toBe(true);
 
     // 2. Half Correct (2 of 4)
-    const start2 = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const start2 = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     const [att2] = await pgliteDb
       .select()
       .from(schema.academyAttempts)
@@ -455,7 +508,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
       .select()
       .from(schema.academyQuestionKeys)
       .where(inArray(schema.academyQuestionKeys.questionId, servedIds2));
-    const keyMap2 = new Map(keys2.map((k) => [k.questionId, k.correctOptionId]));
+    const keyMap2 = new Map(
+      keys2.map((k) => [k.questionId, k.correctOptionId])
+    );
 
     const halfCorrectAnswers: Record<string, string> = {};
     // First 2 correct, remaining 2 wrong
@@ -466,7 +521,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
       if (i < 2) {
         halfCorrectAnswers[qId] = correct;
       } else {
-        const wrongOpt = servedEntry.optionOrder.find((opt) => opt !== correct)!;
+        const wrongOpt = servedEntry.optionOrder.find(
+          (opt) => opt !== correct
+        )!;
         halfCorrectAnswers[qId] = wrongOpt;
       }
     }
@@ -482,7 +539,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     expect(sub2.passed).toBe(true); // passPercent is 50
 
     // 3. All Wrong (0 of 4)
-    const start3 = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const start3 = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     const [att3] = await pgliteDb
       .select()
       .from(schema.academyAttempts)
@@ -493,7 +552,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
       .select()
       .from(schema.academyQuestionKeys)
       .where(inArray(schema.academyQuestionKeys.questionId, servedIds3));
-    const keyMap3 = new Map(keys3.map((k) => [k.questionId, k.correctOptionId]));
+    const keyMap3 = new Map(
+      keys3.map((k) => [k.questionId, k.correctOptionId])
+    );
 
     const allWrongAnswers: Record<string, string> = {};
     for (const qId of servedIds3) {
@@ -519,7 +580,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const startRes = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(startRes.success).toBe(true);
 
     // 1. Bogus question ID
@@ -550,7 +613,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const startRes = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     expect(startRes.success).toBe(true);
 
     // Switch to another user
@@ -569,7 +634,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const startRes = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     const sub1 = await submitAcademyAttemptAction({
       attemptId: startRes.attemptId!,
       answers: {},
@@ -590,7 +657,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.role = "user";
 
     // 1. Within grace period (expires_at is 2 seconds in the past, within 5s grace)
-    const start1 = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const start1 = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     await pgliteRaw.query(
       `UPDATE public.academy_attempts SET started_at = now() - interval '1 hour', expires_at = now() - interval '2 seconds' WHERE id = $1;`,
       [start1.attemptId!]
@@ -603,7 +672,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     expect(subWithinGrace.success).toBe(true);
 
     // 2. After grace period (expires_at is 10 seconds in the past, exceeds 5s grace)
-    const start2 = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const start2 = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     await pgliteRaw.query(
       `UPDATE public.academy_attempts SET started_at = now() - interval '1 hour', expires_at = now() - interval '10 seconds' WHERE id = $1;`,
       [start2.attemptId!]
@@ -631,7 +702,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.role = "user";
 
     // 1. Failed attempt -> no certification
-    const startFail = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const startFail = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     const subFail = await submitAcademyAttemptAction({
       attemptId: startFail.attemptId!,
       answers: {}, // 0%
@@ -646,7 +719,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     expect(certsNone.rows).toHaveLength(0);
 
     // 2. Passed attempt -> 1 certification row
-    const startPass = await startAcademyAttemptAction({ examSlug: "shonen-trivia" });
+    const startPass = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
     const [att] = await pgliteDb
       .select()
       .from(schema.academyAttempts)
@@ -692,7 +767,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     authState.userId = USER_ID;
     authState.role = "user";
 
-    const startAlways = await startAcademyAttemptAction({ examSlug: "always-exam" });
+    const startAlways = await startAcademyAttemptAction({
+      examSlug: "always-exam",
+    });
     const subAlwaysFailed = await submitAcademyAttemptAction({
       attemptId: startAlways.attemptId!,
       answers: {}, // Failed (passPercent is 100)
@@ -704,7 +781,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
 
     // 2. revealPolicy = 'never'
     await seedPublishedExam("never-exam", "never", 0, null, 1);
-    const startNever = await startAcademyAttemptAction({ examSlug: "never-exam" });
+    const startNever = await startAcademyAttemptAction({
+      examSlug: "never-exam",
+    });
     const [neverAtt] = await pgliteDb
       .select()
       .from(schema.academyAttempts)
@@ -714,7 +793,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
       .select()
       .from(schema.academyQuestionKeys)
       .where(inArray(schema.academyQuestionKeys.questionId, neverServedIds));
-    const neverKeyMap = new Map(neverKeys.map((k) => [k.questionId, k.correctOptionId]));
+    const neverKeyMap = new Map(
+      neverKeys.map((k) => [k.questionId, k.correctOptionId])
+    );
     const neverPassAnswers: Record<string, string> = {};
     for (const qId of neverServedIds) {
       neverPassAnswers[qId] = neverKeyMap.get(qId)!;
@@ -730,7 +811,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     // 3. revealPolicy = 'on_pass'
     await seedPublishedExam("on-pass-exam", "on_pass", 0, null, 50);
     // 3a. on_pass when failed -> no review
-    const startOnPassFail = await startAcademyAttemptAction({ examSlug: "on-pass-exam" });
+    const startOnPassFail = await startAcademyAttemptAction({
+      examSlug: "on-pass-exam",
+    });
     const subOnPassFail = await submitAcademyAttemptAction({
       attemptId: startOnPassFail.attemptId!,
       answers: {},
@@ -739,7 +822,9 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     expect(subOnPassFail.review).toBeUndefined();
 
     // 3b. on_pass when passed -> review included
-    const startOnPassPass = await startAcademyAttemptAction({ examSlug: "on-pass-exam" });
+    const startOnPassPass = await startAcademyAttemptAction({
+      examSlug: "on-pass-exam",
+    });
     const [att] = await pgliteDb
       .select()
       .from(schema.academyAttempts)

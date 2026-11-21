@@ -505,7 +505,9 @@ describe("Academy Admin Server Actions (PGlite)", () => {
     authState.userId = ADMIN_ID;
 
     // Trigger unexpected error by passing an invalid UUID that fails database query
-    const pubRes = await publishExamVersionAction({ versionId: "not-a-valid-uuid" });
+    const pubRes = await publishExamVersionAction({
+      versionId: "not-a-valid-uuid",
+    });
     expect(pubRes.success).toBe(false);
     expect(pubRes.error).toBe("Something went wrong. Please try again.");
     expect(logger.error).toHaveBeenCalledWith(

@@ -152,7 +152,9 @@ export async function validateExamJsonAction(
     }
 
     const maxVersionNumber =
-      versions.length > 0 ? Math.max(...versions.map((v) => v.versionNumber)) : 0;
+      versions.length > 0
+        ? Math.max(...versions.map((v) => v.versionNumber))
+        : 0;
 
     return {
       success: true,
@@ -553,6 +555,19 @@ function secureShuffle<T>(array: T[]): T[] {
   return result;
 }
 
+function extractRows<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res as T[];
+  if (
+    res &&
+    typeof res === "object" &&
+    "rows" in res &&
+    Array.isArray((res as { rows: unknown[] }).rows)
+  ) {
+    return (res as { rows: unknown[] }).rows as T[];
+  }
+  return [];
+}
+
 /**
  * 4. Start or resume an academy exam attempt.
  * Validates active user, checks academy enabled, rate limits,
@@ -670,7 +685,7 @@ export async function startAcademyAttemptAction({
       interface CooldownRow {
         remainingSeconds: number;
       }
-      const cooldownRes = await tx.execute<CooldownRow>(
+      const cooldownRaw = await tx.execute(
         sql`SELECT GREATEST(0, CEIL(EXTRACT(EPOCH FROM ((COALESCE(${schema.academyAttempts.submittedAt}, ${schema.academyAttempts.expiresAt}) + (${version.cooldownSeconds} * interval '1 second')) - now()))))::int AS "remainingSeconds"
             FROM ${schema.academyAttempts}
             WHERE ${schema.academyAttempts.userId} = ${session.user.id}
@@ -680,7 +695,7 @@ export async function startAcademyAttemptAction({
             LIMIT 1;`
       );
 
-      const latestFinished = cooldownRes.rows[0];
+      const latestFinished = extractRows<CooldownRow>(cooldownRaw)[0];
       if (latestFinished && Number(latestFinished.remainingSeconds) > 0) {
         const remaining = Number(latestFinished.remainingSeconds);
         return {
@@ -850,13 +865,15 @@ export async function submitAcademyAttemptAction({
       interface GraceCheckRow {
         isExpired: boolean;
       }
-      const graceRes = await tx.execute<GraceCheckRow>(
+      const graceRaw = await tx.execute(
         sql`SELECT (now() > ${schema.academyAttempts.expiresAt} + interval '5 seconds') AS "isExpired"
             FROM ${schema.academyAttempts}
             WHERE ${schema.academyAttempts.id} = ${attempt.id};`
       );
 
-      if (graceRes.rows[0]?.isExpired) {
+      const isGraceExpired = extractRows<GraceCheckRow>(graceRaw)[0]?.isExpired;
+
+      if (isGraceExpired) {
         await tx
           .update(schema.academyAttempts)
           .set({ status: "expired" })

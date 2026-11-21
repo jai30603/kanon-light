@@ -44,7 +44,7 @@ function formatCooldown(seconds: number): string {
 
 export function ExamDetailClient({ detail }: ExamDetailClientProps) {
   const router = useRouter();
-  const { showToast } = useToast();
+  const { toast } = useToast();
   const [isStarting, setIsStarting] = React.useState(false);
   const { exam, version, userStatus } = detail;
 
@@ -53,14 +53,20 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
     try {
       const res = await startAcademyAttemptAction({ examSlug: exam.slug });
       if (!res.success) {
-        showToast(res.error || "Failed to start exam.", "error");
+        toast({
+          title: res.error || "Failed to start exam.",
+          type: "danger",
+        });
         setIsStarting(false);
         return;
       }
 
       router.push(`/academy/attempt/${res.attemptId}`);
     } catch {
-      showToast("Something went wrong. Please try again.", "error");
+      toast({
+        title: "Something went wrong. Please try again.",
+        type: "danger",
+      });
       setIsStarting(false);
     }
   };
@@ -92,18 +98,18 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
       </div>
 
       {/* Main Card */}
-      <div className="bg-surface border-border space-y-6 rounded-[var(--radius-card)] border p-6 sm:p-8 shadow-xs">
+      <div className="bg-surface border-border space-y-6 rounded-[var(--radius-card)] border p-6 shadow-xs sm:p-8">
         {/* Header */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <span className="bg-surface-2 text-text-secondary border-border/80 rounded-md border px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider">
+            <span className="bg-surface-2 text-text-secondary border-border/80 rounded-md border px-2 py-0.5 font-mono text-xs font-bold tracking-wider uppercase">
               {exam.tier} Tier
             </span>
             <span className="text-muted font-mono text-xs">
               Version {version.versionNumber}
             </span>
           </div>
-          <h1 className="font-display text-text text-2xl sm:text-3xl font-bold leading-tight">
+          <h1 className="font-display text-text text-2xl leading-tight font-bold sm:text-3xl">
             {version.title}
           </h1>
           <p className="text-text-secondary text-sm leading-relaxed">
@@ -113,7 +119,7 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
 
         {/* Rules & Parameters Grid */}
         <div className="border-border/60 grid grid-cols-1 gap-4 border-t pt-6 sm:grid-cols-3">
-          <div className="bg-surface-2/60 border-border/60 rounded-xl border p-4 space-y-1">
+          <div className="bg-surface-2/60 border-border/60 space-y-1 rounded-xl border p-4">
             <div className="text-muted flex items-center gap-1.5 text-xs font-medium">
               <Clock className="h-3.5 w-3.5" />
               <span>Time Limit</span>
@@ -123,7 +129,7 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
             </p>
           </div>
 
-          <div className="bg-surface-2/60 border-border/60 rounded-xl border p-4 space-y-1">
+          <div className="bg-surface-2/60 border-border/60 space-y-1 rounded-xl border p-4">
             <div className="text-muted flex items-center gap-1.5 text-xs font-medium">
               <HelpCircle className="h-3.5 w-3.5" />
               <span>Question Count</span>
@@ -133,7 +139,7 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
             </p>
           </div>
 
-          <div className="bg-surface-2/60 border-border/60 rounded-xl border p-4 space-y-1">
+          <div className="bg-surface-2/60 border-border/60 space-y-1 rounded-xl border p-4">
             <div className="text-muted flex items-center gap-1.5 text-xs font-medium">
               <Award className="h-3.5 w-3.5" />
               <span>Pass Score</span>
@@ -146,7 +152,7 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
 
         {/* Plain English Rules */}
         <div className="border-border/60 space-y-3 border-t pt-6">
-          <h2 className="font-display text-text text-sm font-bold uppercase tracking-wider">
+          <h2 className="font-display text-text text-sm font-bold tracking-wider uppercase">
             Exam Rules & Conditions
           </h2>
           <ul className="text-text-secondary space-y-2.5 text-xs leading-relaxed">
@@ -188,7 +194,7 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
         <div className="border-border/60 flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {userStatus.type === "in_progress" && (
-              <span className="text-amber-500 font-mono text-xs font-semibold">
+              <span className="font-mono text-xs font-semibold text-amber-500">
                 You currently have an attempt in progress.
               </span>
             )}
@@ -199,12 +205,12 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
               </span>
             )}
             {userStatus.type === "certified" && (
-              <span className="text-emerald-500 font-mono text-xs font-semibold">
+              <span className="font-mono text-xs font-semibold text-emerald-500">
                 You are currently certified in this exam.
               </span>
             )}
             {userStatus.type === "expired" && (
-              <span className="text-amber-500 font-mono text-xs font-semibold">
+              <span className="font-mono text-xs font-semibold text-amber-500">
                 Your certification has expired. Retake to renew.
               </span>
             )}

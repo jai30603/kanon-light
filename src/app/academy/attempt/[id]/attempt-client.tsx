@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Clock,
   CheckCircle2,
@@ -47,8 +46,7 @@ function formatTime(seconds: number): string {
 }
 
 export function AttemptClient({ initialData }: AttemptClientProps) {
-  const router = useRouter();
-  const { showToast } = useToast();
+  const { toast } = useToast();
 
   const [data, setData] = React.useState<AttemptDetailResult>(initialData);
   const [currentIdx, setCurrentIdx] = React.useState(0);
@@ -92,10 +90,16 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
               versionTitle: data.versionTitle,
               expiresAt: data.expiresAt,
             });
-            showToast("Time is up! Attempt marked expired.", "error");
+            toast({
+              title: "Time is up! Attempt marked expired.",
+              type: "danger",
+            });
             return;
           }
-          showToast(res.error || "Submission failed.", "error");
+          toast({
+            title: res.error || "Submission failed.",
+            type: "danger",
+          });
           setIsSubmitting(false);
           isSubmittingRef.current = false;
           return;
@@ -143,20 +147,28 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
 
         setData(resultScreen);
         if (isAutoSubmit) {
-          showToast("Time reached zero. Exam submitted automatically.", "info");
+          toast({
+            title: "Time reached zero. Exam submitted automatically.",
+            type: "info",
+          });
         } else {
-          showToast(
-            res.passed ? "Exam passed! Congratulations!" : "Exam completed.",
-            res.passed ? "success" : "info"
-          );
+          toast({
+            title: res.passed
+              ? "Exam passed! Congratulations!"
+              : "Exam completed.",
+            type: res.passed ? "success" : "info",
+          });
         }
       } catch {
-        showToast("Unexpected error submitting attempt.", "error");
+        toast({
+          title: "Unexpected error submitting attempt.",
+          type: "danger",
+        });
         setIsSubmitting(false);
         isSubmittingRef.current = false;
       }
     },
-    [data, answers, showToast]
+    [data, answers, toast]
   );
 
   // Countdown timer effect
@@ -226,7 +238,7 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
         <div
           className={`flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-sm font-bold transition-colors ${
             isTimerCritical
-              ? "border-red-500/50 bg-red-500/10 text-red-500 animate-pulse"
+              ? "animate-pulse border-red-500/50 bg-red-500/10 text-red-500"
               : "border-border bg-surface-2 text-text"
           }`}
         >
@@ -248,8 +260,8 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
                 isCurrent
                   ? "bg-primary text-primary-foreground"
                   : isAnswered
-                  ? "bg-surface-2 text-text border-border/80 border"
-                  : "bg-surface-2/40 text-muted hover:text-text border-border/40 border"
+                    ? "bg-surface-2 text-text border-border/80 border"
+                    : "bg-surface-2/40 text-muted hover:text-text border-border/40 border"
               }`}
             >
               {idx + 1}
@@ -259,13 +271,13 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
       </div>
 
       {/* Current Question Card */}
-      <div className="bg-surface border-border space-y-6 rounded-[var(--radius-card)] border p-6 sm:p-8 shadow-xs">
+      <div className="bg-surface border-border space-y-6 rounded-[var(--radius-card)] border p-6 shadow-xs sm:p-8">
         {/* Prompt */}
         <div className="space-y-2">
-          <span className="text-muted text-xs font-semibold uppercase tracking-wider">
+          <span className="text-muted text-xs font-semibold tracking-wider uppercase">
             Question {currentIdx + 1}
           </span>
-          <p className="font-display text-text text-lg sm:text-xl font-bold leading-relaxed">
+          <p className="font-display text-text text-lg leading-relaxed font-bold sm:text-xl">
             {currentQ.prompt}
           </p>
         </div>
@@ -293,7 +305,9 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
                       : "border-border/80 bg-surface"
                   }`}
                 >
-                  {isSelected && <div className="h-2 w-2 rounded-full bg-current" />}
+                  {isSelected && (
+                    <div className="h-2 w-2 rounded-full bg-current" />
+                  )}
                 </div>
               </button>
             );
@@ -332,7 +346,7 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
               size="sm"
               onClick={() => setShowConfirmDialog(true)}
               disabled={isSubmitting}
-              className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5"
             >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -356,12 +370,12 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
               You have answered <strong>{answeredCount}</strong> of{" "}
               <strong>{totalCount}</strong> questions.
               {unansweredCount > 0 ? (
-                <span className="text-amber-500 mt-2 block font-medium">
+                <span className="mt-2 block font-medium text-amber-500">
                   Warning: {unansweredCount} unanswered questions will be marked
                   as incorrect.
                 </span>
               ) : (
-                <span className="text-emerald-500 mt-2 block font-medium">
+                <span className="mt-2 block font-medium text-emerald-500">
                   All questions have been answered.
                 </span>
               )}
@@ -402,13 +416,13 @@ function ResultView({ data }: { data: ResultScreenData }) {
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       {/* Result Summary Banner */}
       <div
-        className={`rounded-[var(--radius-card)] border p-6 sm:p-8 text-center shadow-xs ${
+        className={`rounded-[var(--radius-card)] border p-6 text-center shadow-xs sm:p-8 ${
           isPassed
             ? "border-emerald-500/40 bg-emerald-500/10"
             : "border-red-500/40 bg-red-500/10"
         }`}
       >
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border mb-3">
+        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border">
           {isPassed ? (
             <CheckCircle2 className="h-8 w-8 text-emerald-500" />
           ) : (
@@ -416,7 +430,7 @@ function ResultView({ data }: { data: ResultScreenData }) {
           )}
         </div>
 
-        <h1 className="font-display text-text text-2xl sm:text-3xl font-bold">
+        <h1 className="font-display text-text text-2xl font-bold sm:text-3xl">
           {isPassed ? "Exam Passed!" : "Exam Not Passed"}
         </h1>
 
@@ -427,9 +441,9 @@ function ResultView({ data }: { data: ResultScreenData }) {
         </p>
 
         {/* Score metrics */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-6 border-t border-border/40 pt-6">
+        <div className="border-border/40 mt-6 flex flex-wrap items-center justify-center gap-6 border-t pt-6">
           <div className="text-center">
-            <span className="text-text-secondary text-xs uppercase tracking-wider font-semibold">
+            <span className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
               Your Score
             </span>
             <p className="font-display text-text text-2xl font-bold">
@@ -437,7 +451,7 @@ function ResultView({ data }: { data: ResultScreenData }) {
             </p>
           </div>
           <div className="text-center">
-            <span className="text-text-secondary text-xs uppercase tracking-wider font-semibold">
+            <span className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
               Correct Answers
             </span>
             <p className="font-display text-text text-2xl font-bold">
@@ -445,7 +459,7 @@ function ResultView({ data }: { data: ResultScreenData }) {
             </p>
           </div>
           <div className="text-center">
-            <span className="text-text-secondary text-xs uppercase tracking-wider font-semibold">
+            <span className="text-text-secondary text-xs font-semibold tracking-wider uppercase">
               Required Score
             </span>
             <p className="font-display text-text text-2xl font-bold">
@@ -456,8 +470,8 @@ function ResultView({ data }: { data: ResultScreenData }) {
 
         {/* Certification badge if passed */}
         {data.certification && (
-          <div className="mt-6 bg-surface border-border/80 rounded-xl border p-4 text-left flex items-center gap-3">
-            <div className="bg-emerald-500/10 text-emerald-500 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30">
+          <div className="bg-surface border-border/80 mt-6 flex items-center gap-3 rounded-xl border p-4 text-left">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500">
               <Award className="h-5 w-5" />
             </div>
             <div>
@@ -478,7 +492,7 @@ function ResultView({ data }: { data: ResultScreenData }) {
       {data.review ? (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Eye className="h-4 w-4 text-accent-fg" />
+            <Eye className="text-accent-fg h-4 w-4" />
             <h2 className="font-display text-text text-lg font-bold">
               Question Review
             </h2>
@@ -488,10 +502,8 @@ function ResultView({ data }: { data: ResultScreenData }) {
             {data.review.map((item, idx) => (
               <div
                 key={item.id}
-                className={`bg-surface border rounded-[var(--radius-card)] p-5 space-y-4 shadow-xs ${
-                  item.isCorrect
-                    ? "border-emerald-500/30"
-                    : "border-red-500/30"
+                className={`bg-surface space-y-4 rounded-[var(--radius-card)] border p-5 shadow-xs ${
+                  item.isCorrect ? "border-emerald-500/30" : "border-red-500/30"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -499,15 +511,15 @@ function ResultView({ data }: { data: ResultScreenData }) {
                     <span className="text-muted text-xs font-semibold uppercase">
                       Question {idx + 1}
                     </span>
-                    <p className="text-text font-bold text-sm leading-snug">
+                    <p className="text-text text-sm leading-snug font-bold">
                       {item.prompt}
                     </p>
                   </div>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       item.isCorrect
-                        ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/30"
-                        : "bg-red-500/10 text-red-500 border border-red-500/30"
+                        ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                        : "border border-red-500/30 bg-red-500/10 text-red-500"
                     }`}
                   >
                     {item.isCorrect ? "Correct" : "Incorrect"}
@@ -534,7 +546,7 @@ function ResultView({ data }: { data: ResultScreenData }) {
                         className={`flex items-center justify-between rounded-xl border p-3 text-xs ${optionStyle}`}
                       >
                         <span>{opt.text}</span>
-                        <div className="flex items-center gap-1.5 font-semibold text-[11px]">
+                        <div className="flex items-center gap-1.5 text-[11px] font-semibold">
                           {isSelected && <span>(Your answer)</span>}
                           {isCorrectAnswer && <span>✓ Correct</span>}
                         </div>
@@ -544,8 +556,8 @@ function ResultView({ data }: { data: ResultScreenData }) {
                 </div>
 
                 {item.explanation && (
-                  <div className="bg-surface-2/60 border-border/60 rounded-xl border p-3 text-xs text-text-secondary leading-relaxed">
-                    <strong className="text-text block mb-0.5">
+                  <div className="bg-surface-2/60 border-border/60 text-text-secondary rounded-xl border p-3 text-xs leading-relaxed">
+                    <strong className="text-text mb-0.5 block">
                       Explanation:
                     </strong>
                     {item.explanation}
@@ -574,8 +586,8 @@ function ResultView({ data }: { data: ResultScreenData }) {
 function ExpiredView({ data }: { data: ExpiredScreenData }) {
   return (
     <div className="mx-auto w-full max-w-md space-y-6 px-4 py-16 text-center">
-      <div className="bg-surface border-border rounded-[var(--radius-card)] border p-8 space-y-4 shadow-xs">
-        <div className="bg-red-500/10 text-red-500 mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/30">
+      <div className="bg-surface border-border space-y-4 rounded-[var(--radius-card)] border p-8 shadow-xs">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 text-red-500">
           <AlertTriangle className="h-6 w-6" />
         </div>
         <div className="space-y-1">

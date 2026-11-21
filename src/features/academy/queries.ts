@@ -156,6 +156,19 @@ export interface AcademyCatalogResult {
   exams: PublishedExamListItem[];
 }
 
+function extractRows<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res as T[];
+  if (
+    res &&
+    typeof res === "object" &&
+    "rows" in res &&
+    Array.isArray((res as { rows: unknown[] }).rows)
+  ) {
+    return (res as { rows: unknown[] }).rows as T[];
+  }
+  return [];
+}
+
 /**
  * Helper to compute a user's status for a given published exam.
  */
@@ -185,12 +198,12 @@ async function computeUserExamStatus(
     interface ExpiredCheck {
       isExpired: boolean;
     }
-    const checkRes = await db.execute<ExpiredCheck>(
+    const checkRaw = await db.execute(
       sql`SELECT (now() >= ${schema.academyAttempts.expiresAt}) AS "isExpired"
           FROM ${schema.academyAttempts}
           WHERE ${schema.academyAttempts.id} = ${inProgress.id};`
     );
-    if (checkRes.rows[0]?.isExpired) {
+    if (extractRows<ExpiredCheck>(checkRaw)[0]?.isExpired) {
       await db
         .update(schema.academyAttempts)
         .set({ status: "expired" })
@@ -243,7 +256,7 @@ async function computeUserExamStatus(
   interface CooldownRow {
     remainingSeconds: number;
   }
-  const cooldownRes = await db.execute<CooldownRow>(
+  const cooldownRaw = await db.execute(
     sql`SELECT GREATEST(0, CEIL(EXTRACT(EPOCH FROM ((COALESCE(${schema.academyAttempts.submittedAt}, ${schema.academyAttempts.expiresAt}) + (${cooldownSeconds} * interval '1 second')) - now()))))::int AS "remainingSeconds"
         FROM ${schema.academyAttempts}
         WHERE ${schema.academyAttempts.userId} = ${userId}
@@ -253,7 +266,7 @@ async function computeUserExamStatus(
         LIMIT 1;`
   );
 
-  const latestFinished = cooldownRes.rows[0];
+  const latestFinished = extractRows<CooldownRow>(cooldownRaw)[0];
   if (latestFinished && Number(latestFinished.remainingSeconds) > 0) {
     return {
       type: "cooldown",
@@ -477,9 +490,7 @@ export interface ExpiredScreenData {
 }
 
 export type AttemptDetailResult =
-  | TakingScreenData
-  | ResultScreenData
-  | ExpiredScreenData;
+  TakingScreenData | ResultScreenData | ExpiredScreenData;
 
 /**
  * Fetches taking screen or result screen data for an attempt.
@@ -530,13 +541,13 @@ export async function getAcademyAttemptDetail(
     interface ExpiredCheck {
       isExpired: boolean;
     }
-    const checkRes = await db.execute<ExpiredCheck>(
+    const checkRaw = await db.execute(
       sql`SELECT (now() >= ${schema.academyAttempts.expiresAt}) AS "isExpired"
           FROM ${schema.academyAttempts}
           WHERE ${schema.academyAttempts.id} = ${attempt.id};`
     );
 
-    if (checkRes.rows[0]?.isExpired) {
+    if (extractRows<ExpiredCheck>(checkRaw)[0]?.isExpired) {
       await db
         .update(schema.academyAttempts)
         .set({ status: "expired" })

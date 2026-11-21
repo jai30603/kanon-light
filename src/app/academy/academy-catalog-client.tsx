@@ -12,7 +12,10 @@ import {
   RotateCcw,
   Play,
 } from "lucide-react";
-import type { AcademyCatalogResult, PublishedExamListItem } from "@/features/academy/queries";
+import type {
+  AcademyCatalogResult,
+  PublishedExamListItem,
+} from "@/features/academy/queries";
 
 interface AcademyCatalogClientProps {
   catalog: AcademyCatalogResult;
@@ -83,22 +86,22 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
   const { version, userStatus } = exam;
 
   return (
-    <div className="bg-surface border-border flex flex-col justify-between rounded-[var(--radius-card)] border p-5 shadow-xs transition-colors hover:border-border/80">
+    <div className="bg-surface border-border hover:border-border/80 flex flex-col justify-between rounded-[var(--radius-card)] border p-5 shadow-xs transition-colors">
       <div className="space-y-3">
         {/* Tier + Title */}
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1">
-            <span className="bg-surface-2 text-text-secondary border-border/80 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider">
+            <span className="bg-surface-2 text-text-secondary border-border/80 rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase">
               {exam.tier} Tier
             </span>
-            <h2 className="font-display text-text text-lg font-bold leading-snug">
+            <h2 className="font-display text-text text-lg leading-snug font-bold">
               {version.title}
             </h2>
           </div>
         </div>
 
         {/* Description */}
-        <p className="text-text-secondary text-xs leading-relaxed line-clamp-3">
+        <p className="text-text-secondary line-clamp-3 text-xs leading-relaxed">
           {version.description}
         </p>
 
@@ -128,7 +131,7 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
       <div className="border-border/60 mt-4 flex items-center justify-between border-t pt-3">
         {userStatus.type === "in_progress" && (
           <div className="flex w-full items-center justify-between gap-3">
-            <span className="text-amber-500 font-mono text-xs font-semibold">
+            <span className="font-mono text-xs font-semibold text-amber-500">
               Attempt In Progress
             </span>
             <Link
@@ -157,7 +160,7 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
 
         {userStatus.type === "certified" && (
           <div className="flex w-full items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 text-xs text-emerald-500 font-semibold">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-500">
               <CheckCircle2 className="h-4 w-4" />
               <span>
                 Certified{" "}
@@ -177,7 +180,7 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
 
         {userStatus.type === "expired" && (
           <div className="flex w-full items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 text-xs text-amber-500 font-semibold">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-500">
               <AlertTriangle className="h-4 w-4" />
               <span>Certification Expired</span>
             </div>
