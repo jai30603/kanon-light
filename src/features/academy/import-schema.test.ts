@@ -356,7 +356,7 @@ describe("Academy Import Schema Validation", () => {
   it("caps reported errors at 50", () => {
     const payload = makeValidPayload();
     // Generate 60 questions with invalid empty prompts
-    payload.questions = Array.from({ length: 60 }, (_, i) => ({
+    payload.questions = Array.from({ length: 60 }, () => ({
       prompt: "",
       options: [
         { id: "a", text: "A" },
