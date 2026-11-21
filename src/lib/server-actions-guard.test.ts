@@ -394,6 +394,10 @@ export const CLIENT_ACTION_GATING_ALLOWLIST: Record<string, string> = {
     "Admin surface protected by requireAdmin route layout",
 
   // Authenticated-only route pages: redirect unauthenticated guests to /login
+  "src/app/academy/[slug]/exam-detail-client.tsx":
+    "Protected route (/academy) redirects guests to /login",
+  "src/app/academy/attempt/[id]/attempt-client.tsx":
+    "Protected route (/academy) redirects guests to /login",
   "src/app/badges/badges-client.tsx":
     "Protected route (/badges) redirects guests to /login",
   "src/app/library/library-client.tsx":
