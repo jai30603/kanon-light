@@ -10,6 +10,15 @@ import {
   publishExamVersionAction,
 } from "./actions";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
+
+vi.mock("@/lib/logger", () => ({
+  logger: {
+    error: vi.fn(),
+    warn: vi.fn(),
+    info: vi.fn(),
+  },
+}));
 
 const migrationSql = fs.readFileSync(
   path.join(process.cwd(), "drizzle", "0033_academy.sql"),
@@ -489,5 +498,19 @@ describe("Academy Admin Server Actions (PGlite)", () => {
     const pubRes = await publishExamVersionAction({ versionId: "any-id" });
     expect(pubRes.success).toBe(false);
     expect(pubRes.error).toContain("Too many requests");
+  });
+
+  it("unexpected database errors return generic message and log server-side", async () => {
+    authState.role = "admin";
+    authState.userId = ADMIN_ID;
+
+    // Trigger unexpected error by passing an invalid UUID that fails database query
+    const pubRes = await publishExamVersionAction({ versionId: "not-a-valid-uuid" });
+    expect(pubRes.success).toBe(false);
+    expect(pubRes.error).toBe("Something went wrong. Please try again.");
+    expect(logger.error).toHaveBeenCalledWith(
+      "publishExamVersionAction unexpected error",
+      expect.anything()
+    );
   });
 });

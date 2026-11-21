@@ -5,11 +5,19 @@ import * as schema from "@/db/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { requireAdmin } from "@/features/admin/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 import {
   validateExamJson,
   type ValidationError,
   type ValidationSummary,
 } from "./import-schema";
+
+export class AcademyBusinessError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AcademyBusinessError";
+  }
+}
 
 export interface DryRunResult {
   status: "new_exam" | "new_version" | "replace_draft";
@@ -83,81 +91,89 @@ export async function validateExamJsonAction(
 
   const payload = validation.data;
 
-  // Database read-only dry run check
-  const [existingExam] = await db
-    .select()
-    .from(schema.academyExams)
-    .where(eq(schema.academyExams.slug, payload.exam.slug))
-    .limit(1);
+  try {
+    // Database read-only dry run check
+    const [existingExam] = await db
+      .select()
+      .from(schema.academyExams)
+      .where(eq(schema.academyExams.slug, payload.exam.slug))
+      .limit(1);
 
-  if (!existingExam) {
-    return {
-      success: true,
-      dryRun: {
-        status: "new_exam",
-        message:
-          "New exam will be created; initial draft version 1 will be created.",
-        targetVersionNumber: 1,
-      },
-      summary: validation.summary,
-      warnings: validation.warnings,
-    };
-  }
-
-  // Tier check against existing exam
-  if (existingExam.tier !== payload.exam.tier) {
-    return {
-      success: false,
-      error: `Tier mismatch with existing exam "${payload.exam.slug}". Existing tier is "${existingExam.tier}", but import payload specifies "${payload.exam.tier}".`,
-      errors: [
-        {
-          path: "exam.tier",
-          message: `Tier mismatch: existing exam is "${existingExam.tier}".`,
+    if (!existingExam) {
+      return {
+        success: true,
+        dryRun: {
+          status: "new_exam",
+          message:
+            "New exam will be created; initial draft version 1 will be created.",
+          targetVersionNumber: 1,
         },
-      ],
-      warnings: validation.warnings,
-    };
-  }
+        summary: validation.summary,
+        warnings: validation.warnings,
+      };
+    }
 
-  // Check existing versions for this exam
-  const versions = await db
-    .select({
-      versionNumber: schema.academyExamVersions.versionNumber,
-      status: schema.academyExamVersions.status,
-    })
-    .from(schema.academyExamVersions)
-    .where(eq(schema.academyExamVersions.examId, existingExam.id));
+    // Tier check against existing exam
+    if (existingExam.tier !== payload.exam.tier) {
+      return {
+        success: false,
+        error: `Tier mismatch with existing exam "${payload.exam.slug}". Existing tier is "${existingExam.tier}", but import payload specifies "${payload.exam.tier}".`,
+        errors: [
+          {
+            path: "exam.tier",
+            message: `Tier mismatch: existing exam is "${existingExam.tier}".`,
+          },
+        ],
+        warnings: validation.warnings,
+      };
+    }
 
-  const draftVer = versions.find((v) => v.status === "draft");
+    // Check existing versions for this exam
+    const versions = await db
+      .select({
+        versionNumber: schema.academyExamVersions.versionNumber,
+        status: schema.academyExamVersions.status,
+      })
+      .from(schema.academyExamVersions)
+      .where(eq(schema.academyExamVersions.examId, existingExam.id));
 
-  if (draftVer) {
+    const draftVer = versions.find((v) => v.status === "draft");
+
+    if (draftVer) {
+      return {
+        success: true,
+        dryRun: {
+          status: "replace_draft",
+          message: `Will replace existing draft version ${draftVer.versionNumber}. Confirmation required.`,
+          existingDraftVersionNumber: draftVer.versionNumber,
+          targetVersionNumber: draftVer.versionNumber,
+          requiresConfirmation: true,
+        },
+        summary: validation.summary,
+        warnings: validation.warnings,
+      };
+    }
+
+    const maxVersionNumber =
+      versions.length > 0 ? Math.max(...versions.map((v) => v.versionNumber)) : 0;
+
     return {
       success: true,
       dryRun: {
-        status: "replace_draft",
-        message: `Will replace existing draft version ${draftVer.versionNumber}. Confirmation required.`,
-        existingDraftVersionNumber: draftVer.versionNumber,
-        targetVersionNumber: draftVer.versionNumber,
-        requiresConfirmation: true,
+        status: "new_version",
+        message: `New draft version ${maxVersionNumber + 1} will be created.`,
+        targetVersionNumber: maxVersionNumber + 1,
       },
       summary: validation.summary,
       warnings: validation.warnings,
     };
+  } catch (err) {
+    if (err instanceof AcademyBusinessError) {
+      return { success: false, error: err.message };
+    }
+    logger.error("validateExamJsonAction unexpected error", err);
+    return { success: false, error: "Something went wrong. Please try again." };
   }
-
-  const maxVersionNumber =
-    versions.length > 0 ? Math.max(...versions.map((v) => v.versionNumber)) : 0;
-
-  return {
-    success: true,
-    dryRun: {
-      status: "new_version",
-      message: `New draft version ${maxVersionNumber + 1} will be created.`,
-      targetVersionNumber: maxVersionNumber + 1,
-    },
-    summary: validation.summary,
-    warnings: validation.warnings,
-  };
 }
 
 /**
@@ -216,7 +232,7 @@ export async function saveExamDraftAction({
 
       if (existingExam) {
         if (existingExam.tier !== payload.exam.tier) {
-          throw new Error(
+          throw new AcademyBusinessError(
             `Tier mismatch with existing exam "${payload.exam.slug}". Existing: ${existingExam.tier}, import: ${payload.exam.tier}`
           );
         }
@@ -338,9 +354,16 @@ export async function saveExamDraftAction({
       warnings: validation.warnings,
     };
   } catch (err) {
+    if (err instanceof AcademyBusinessError) {
+      return {
+        success: false,
+        error: err.message,
+      };
+    }
+    logger.error("saveExamDraftAction unexpected error", err);
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to save exam draft.",
+      error: "Something went wrong. Please try again.",
     };
   }
 }
@@ -383,11 +406,11 @@ export async function publishExamVersionAction({
         .limit(1);
 
       if (!version) {
-        throw new Error("Exam version not found.");
+        throw new AcademyBusinessError("Exam version not found.");
       }
 
       if (version.status !== "draft") {
-        throw new Error(
+        throw new AcademyBusinessError(
           `Only draft versions can be published (version status is "${version.status}").`
         );
       }
@@ -400,7 +423,7 @@ export async function publishExamVersionAction({
         .orderBy(schema.academyQuestions.position);
 
       if (questions.length < version.questionsServed) {
-        throw new Error(
+        throw new AcademyBusinessError(
           `Version requires at least ${version.questionsServed} questions, but only has ${questions.length}.`
         );
       }
@@ -418,7 +441,7 @@ export async function publishExamVersionAction({
       for (const q of questions) {
         const key = keyMap.get(q.id);
         if (!key) {
-          throw new Error(
+          throw new AcademyBusinessError(
             `Question position ${q.position} is missing an answer key.`
           );
         }
@@ -428,7 +451,7 @@ export async function publishExamVersionAction({
         ).map((opt) => opt.id);
 
         if (!validOptionIds.includes(key.correctOptionId)) {
-          throw new Error(
+          throw new AcademyBusinessError(
             `Question position ${q.position} key points to non-existent option id "${key.correctOptionId}".`
           );
         }
@@ -480,10 +503,16 @@ export async function publishExamVersionAction({
       examId: result.examId,
     };
   } catch (err) {
+    if (err instanceof AcademyBusinessError) {
+      return {
+        success: false,
+        error: err.message,
+      };
+    }
+    logger.error("publishExamVersionAction unexpected error", err);
     return {
       success: false,
-      error:
-        err instanceof Error ? err.message : "Failed to publish exam version.",
+      error: "Something went wrong. Please try again.",
     };
   }
 }

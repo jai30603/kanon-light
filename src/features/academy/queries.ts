@@ -1,3 +1,5 @@
+import "server-only";
+
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, desc, asc } from "drizzle-orm";
