@@ -7,6 +7,7 @@ const PROTECTED_ROUTES = [
   "/taste",
   "/card",
   "/badges",
+  "/academy",
 ];
 const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
 

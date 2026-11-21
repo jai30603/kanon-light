@@ -12,6 +12,7 @@ import {
   Newspaper,
   User,
   LogIn,
+  GraduationCap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -48,7 +49,8 @@ export interface MobileTabItem {
  */
 export function getSidebarNavLinks(
   isAuthenticated: boolean,
-  isAdmin = false
+  isAdmin = false,
+  academyEnabled = false
 ): NavLinkItem[] {
   const links: NavLinkItem[] = [
     { label: "Overview", href: "/", icon: Compass, exact: true },
@@ -64,6 +66,9 @@ export function getSidebarNavLinks(
   if (isAuthenticated) {
     links.push({ label: "Library", href: "/library", icon: Bookmark });
     links.push({ label: "Taste Circle", href: "/taste", icon: Sparkles });
+    if (academyEnabled) {
+      links.push({ label: "Academy", href: "/academy", icon: GraduationCap });
+    }
     if (isAdmin) {
       links.push({ label: "Admin", href: "/admin", icon: ShieldCheck });
     }

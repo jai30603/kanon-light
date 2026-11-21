@@ -13,6 +13,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isSuspensionPathAllowlisted } from "@/lib/auth/active-user";
+import { getCachedAcademyConfigSetting } from "@/features/admin/settings-query";
 import { SessionUser } from "@/lib/types";
 import { getSiteUrl } from "@/features/seo/rules";
 import "./globals.css";
@@ -91,6 +92,10 @@ export default async function RootLayout({
   const pathname = headerList.get("x-pathname") || "";
 
   const session = await getCurrentUser();
+  const academyConfig = await getCachedAcademyConfigSetting();
+  const academyEnabled = academyConfig.success
+    ? academyConfig.value.enabled
+    : false;
 
   // Page enforcement: suspended users are redirected to /suspended (except allowlisted paths)
   if (session?.profile.isSuspended) {
@@ -154,7 +159,10 @@ export default async function RootLayout({
                 <GlobalSearch>
                   <div className="flex min-h-screen w-full">
                     {/* Left Sidebar (Desktop full + Tablet icon-only, hidden on mobile) */}
-                    <Sidebar currentUser={currentUser} />
+                    <Sidebar
+                      currentUser={currentUser}
+                      academyEnabled={academyEnabled}
+                    />
 
                     {/* Main Column & Content Shell */}
                     <div className="flex min-w-0 flex-1 flex-col">

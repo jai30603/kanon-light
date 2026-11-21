@@ -6,6 +6,7 @@ const PROTECTED_ROUTES = [
   "/taste",
   "/card",
   "/badges",
+  "/academy",
 ];
 const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
 
@@ -96,6 +97,44 @@ describe("Route Protection Logic", () => {
       expect(result).toEqual({
         redirectUrl: "/login?next=%2Fbadges",
       });
+    });
+
+    it("should redirect unauthenticated user from /academy to /login with next param", () => {
+      const result = getRouteRedirect({
+        pathname: "/academy",
+        isAuthenticated: false,
+      });
+      expect(result).toEqual({
+        redirectUrl: "/login?next=%2Facademy",
+      });
+    });
+
+    it("should redirect unauthenticated user from /academy/shonen-trivia to /login with next param", () => {
+      const result = getRouteRedirect({
+        pathname: "/academy/shonen-trivia",
+        isAuthenticated: false,
+      });
+      expect(result).toEqual({
+        redirectUrl: "/login?next=%2Facademy%2Fshonen-trivia",
+      });
+    });
+
+    it("should redirect unauthenticated user from /academy/attempt/123 to /login with next param", () => {
+      const result = getRouteRedirect({
+        pathname: "/academy/attempt/123",
+        isAuthenticated: false,
+      });
+      expect(result).toEqual({
+        redirectUrl: "/login?next=%2Facademy%2Fattempt%2F123",
+      });
+    });
+
+    it("should allow authenticated user on /academy", () => {
+      const result = getRouteRedirect({
+        pathname: "/academy",
+        isAuthenticated: true,
+      });
+      expect(result).toBeNull();
     });
 
     it("should allow authenticated user on /badges", () => {

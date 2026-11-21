@@ -18,14 +18,15 @@ import { SessionUser, UserProfile } from "@/lib/types";
 
 export interface SidebarProps {
   currentUser?: SessionUser | UserProfile | null;
+  academyEnabled?: boolean;
 }
 
-export function Sidebar({ currentUser }: SidebarProps) {
+export function Sidebar({ currentUser, academyEnabled = false }: SidebarProps) {
   const pathname = usePathname();
   const isAdmin = currentUser?.role === "admin";
   const isAuthenticated = Boolean(currentUser);
 
-  const navLinks = getSidebarNavLinks(isAuthenticated, isAdmin);
+  const navLinks = getSidebarNavLinks(isAuthenticated, isAdmin, academyEnabled);
 
   return (
     <TooltipProvider delayDuration={200}>
