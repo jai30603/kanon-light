@@ -360,6 +360,8 @@ export const CLIENT_ACTION_GATING_ALLOWLIST: Record<string, string> = {
   // Admin-only surfaces: server-side protected by requireAdmin middleware and route redirects
   "src/app/admin/academy-setting.tsx":
     "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/academy/academy-client.tsx":
+    "Admin surface protected by requireAdmin route layout",
   "src/app/admin/badges-setting.tsx":
     "Admin surface protected by requireAdmin route layout",
   "src/app/admin/catalog/catalog-client.tsx":
