@@ -2,12 +2,24 @@ export type UserExamStatus =
   | { type: "available" }
   | { type: "in_progress"; attemptId: string }
   | { type: "cooldown"; remainingSeconds: number }
-  | { type: "certified"; validUntil: Date | null }
+  | { type: "certified"; validUntil: Date | null; certificationId?: string }
   | { type: "expired" };
+
+/**
+ * Pure helper to determine if a certification is valid at the given reference timestamp.
+ * Valid when validUntil is null (no expiry) or strictly in the future.
+ */
+export function isCertificationValid(
+  validUntil: Date | null,
+  now: Date
+): boolean {
+  if (validUntil === null) return true;
+  return new Date(validUntil).getTime() > now.getTime();
+}
 
 export interface ResolveExamStatusInput {
   inProgressAttemptId?: string | null;
-  certifications?: Array<{ validUntil: Date | null }>;
+  certifications?: Array<{ id?: string; validUntil: Date | null }>;
   cooldownRemainingSeconds?: number;
   now?: Date;
 }
@@ -24,20 +36,22 @@ export function resolveUserExamStatus(
     return { type: "in_progress", attemptId: input.inProgressAttemptId };
   }
 
-  const nowMs = (input.now ?? new Date()).getTime();
+  const now = input.now ?? new Date();
   const certs = input.certifications ?? [];
 
   // 1. Check for any active certification (no expiry or validUntil strictly in the future)
-  const activeCert = certs.find(
-    (c) => c.validUntil === null || new Date(c.validUntil).getTime() > nowMs
-  );
+  const activeCert = certs.find((c) => isCertificationValid(c.validUntil, now));
   if (activeCert) {
-    return { type: "certified", validUntil: activeCert.validUntil };
+    return {
+      type: "certified",
+      validUntil: activeCert.validUntil,
+      ...(activeCert.id ? { certificationId: activeCert.id } : {}),
+    };
   }
 
   // 2. Check for an expired certification (validUntil in the past)
   const hasExpiredCert = certs.some(
-    (c) => c.validUntil !== null && new Date(c.validUntil).getTime() <= nowMs
+    (c) => !isCertificationValid(c.validUntil, now)
   );
   if (hasExpiredCert) {
     return { type: "expired" };

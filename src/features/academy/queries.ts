@@ -126,7 +126,7 @@ export async function getAdminExamsList(): Promise<AdminExamListItem[]> {
   return results;
 }
 
-import { type UserExamStatus } from "./status";
+import { isCertificationValid, type UserExamStatus } from "./status";
 export type { UserExamStatus };
 
 export interface PublishedExamListItem {
@@ -227,7 +227,11 @@ async function computeUserExamStatus(
     .limit(1);
 
   if (activeCert) {
-    return { type: "certified", validUntil: activeCert.validUntil };
+    return {
+      type: "certified",
+      validUntil: activeCert.validUntil,
+      certificationId: activeCert.id,
+    };
   }
 
   // 3. Check for expired certification
@@ -726,5 +730,160 @@ export async function getAcademyAttemptDetail(
     examTier: exam.tier,
     versionTitle: version.title,
     expiresAt: attempt.expiresAt,
+  };
+}
+
+export interface AcademyCertificateItem {
+  id: string;
+  referenceCode: string;
+  examId: string;
+  examSlug: string;
+  examTier: string;
+  versionId: string;
+  examTitle: string;
+  attemptId: string;
+  holderName: string;
+  scorePercent: number;
+  issuedAt: Date;
+  validUntil: Date | null;
+  isValid: boolean;
+}
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Lists all Academy certificates owned by the given user.
+ * When academy_config.enabled is false, makes ZERO Academy queries and returns [].
+ */
+export async function getOwnCertificates(
+  userId: string
+): Promise<AcademyCertificateItem[]> {
+  const config = await getCachedAcademyConfigSetting();
+  if (!config.success || !config.value.enabled) {
+    return [];
+  }
+
+  const rows = await db
+    .select({
+      id: schema.academyCertifications.id,
+      examId: schema.academyCertifications.examId,
+      examSlug: schema.academyExams.slug,
+      examTier: schema.academyExams.tier,
+      versionId: schema.academyCertifications.versionId,
+      examTitle: schema.academyExamVersions.title,
+      attemptId: schema.academyCertifications.attemptId,
+      displayName: schema.profiles.displayName,
+      username: schema.profiles.username,
+      scorePercent: schema.academyCertifications.scorePercent,
+      issuedAt: schema.academyCertifications.issuedAt,
+      validUntil: schema.academyCertifications.validUntil,
+      dbNow: sql<Date>`now()`,
+    })
+    .from(schema.academyCertifications)
+    .innerJoin(
+      schema.academyExams,
+      eq(schema.academyCertifications.examId, schema.academyExams.id)
+    )
+    .innerJoin(
+      schema.academyExamVersions,
+      eq(schema.academyCertifications.versionId, schema.academyExamVersions.id)
+    )
+    .innerJoin(
+      schema.profiles,
+      eq(schema.academyCertifications.userId, schema.profiles.id)
+    )
+    .where(eq(schema.academyCertifications.userId, userId))
+    .orderBy(desc(schema.academyCertifications.issuedAt));
+
+  return rows.map((row) => ({
+    id: row.id,
+    referenceCode: row.id.slice(0, 8).toUpperCase(),
+    examId: row.examId,
+    examSlug: row.examSlug,
+    examTier: row.examTier,
+    versionId: row.versionId,
+    examTitle: row.examTitle,
+    attemptId: row.attemptId,
+    holderName: row.displayName?.trim() || row.username,
+    scorePercent: row.scorePercent,
+    issuedAt: row.issuedAt,
+    validUntil: row.validUntil,
+    isValid: isCertificationValid(row.validUntil, new Date(row.dbNow)),
+  }));
+}
+
+/**
+ * Fetches a single Academy certificate strictly owned by userId.
+ * Returns null if Academy is disabled, id is invalid/unknown, or belongs to another user.
+ */
+export async function getOwnCertificate(
+  userId: string,
+  certificationId: string
+): Promise<AcademyCertificateItem | null> {
+  const config = await getCachedAcademyConfigSetting();
+  if (!config.success || !config.value.enabled) {
+    return null;
+  }
+
+  if (!UUID_REGEX.test(certificationId)) {
+    return null;
+  }
+
+  const [row] = await db
+    .select({
+      id: schema.academyCertifications.id,
+      examId: schema.academyCertifications.examId,
+      examSlug: schema.academyExams.slug,
+      examTier: schema.academyExams.tier,
+      versionId: schema.academyCertifications.versionId,
+      examTitle: schema.academyExamVersions.title,
+      attemptId: schema.academyCertifications.attemptId,
+      displayName: schema.profiles.displayName,
+      username: schema.profiles.username,
+      scorePercent: schema.academyCertifications.scorePercent,
+      issuedAt: schema.academyCertifications.issuedAt,
+      validUntil: schema.academyCertifications.validUntil,
+      dbNow: sql<Date>`now()`,
+    })
+    .from(schema.academyCertifications)
+    .innerJoin(
+      schema.academyExams,
+      eq(schema.academyCertifications.examId, schema.academyExams.id)
+    )
+    .innerJoin(
+      schema.academyExamVersions,
+      eq(schema.academyCertifications.versionId, schema.academyExamVersions.id)
+    )
+    .innerJoin(
+      schema.profiles,
+      eq(schema.academyCertifications.userId, schema.profiles.id)
+    )
+    .where(
+      and(
+        eq(schema.academyCertifications.id, certificationId),
+        eq(schema.academyCertifications.userId, userId)
+      )
+    )
+    .limit(1);
+
+  if (!row) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    referenceCode: row.id.slice(0, 8).toUpperCase(),
+    examId: row.examId,
+    examSlug: row.examSlug,
+    examTier: row.examTier,
+    versionId: row.versionId,
+    examTitle: row.examTitle,
+    attemptId: row.attemptId,
+    holderName: row.displayName?.trim() || row.username,
+    scorePercent: row.scorePercent,
+    issuedAt: row.issuedAt,
+    validUntil: row.validUntil,
+    isValid: isCertificationValid(row.validUntil, new Date(row.dbNow)),
   };
 }
