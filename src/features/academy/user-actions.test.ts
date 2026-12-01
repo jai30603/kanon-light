@@ -1005,4 +1005,34 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
       );
     }
   });
+
+  it("attempt isolation: getAcademyAttemptDetail returns null for another user's attempt id and for a non-existent id", async () => {
+    await seedPublishedExam();
+    authState.userId = USER_ID;
+    authState.role = "user";
+
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "shonen-trivia",
+    });
+    expect(startRes.success).toBe(true);
+
+    const ownDetail = await getAcademyAttemptDetail(
+      startRes.attemptId!,
+      USER_ID
+    );
+    expect(ownDetail).not.toBeNull();
+
+    const otherUserDetail = await getAcademyAttemptDetail(
+      startRes.attemptId!,
+      OTHER_USER_ID
+    );
+    const nonExistentDetail = await getAcademyAttemptDetail(
+      "99999999-9999-4999-8999-999999999999",
+      USER_ID
+    );
+
+    expect(otherUserDetail).toBeNull();
+    expect(nonExistentDetail).toBeNull();
+    expect(otherUserDetail).toBe(nonExistentDetail);
+  });
 });
