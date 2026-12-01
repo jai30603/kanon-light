@@ -1508,9 +1508,14 @@ This section codifies permanent application security constraints established fol
     - Enforced repo-wide by `src/features/academy/answer-key-safety.test.ts`.
   - **Database Clock Contract**:
     - Cooldowns, expiry checks, and started/expires timestamps strictly use PostgreSQL `now()` in SQL. Never rely on client or application clocks.
+  - **Certificate Pages (Owner-Only, Printable)**:
+    - **Routes**: `/academy/certificates` (owner's certificate list) and `/academy/certificates/[id]` (printable certificate page). Both gated under protected `/academy`, showing the calm unavailable state with ZERO Academy queries when `academy_config.enabled` is false.
+    - **Owner-Only Rule**: `getOwnCertificates(userId)` and `getOwnCertificate(userId, certificationId)` return `null` (triggering `notFound()`) identically for unknown IDs and certificates belonging to other users. Validity (`Valid` / `Expired`) is computed at read time via `isCertificationValid` against PostgreSQL `now()`.
+    - **Print Approach**: `@page { size: A4 landscape; margin: 12mm; }` in `src/app/globals.css`; `print:hidden` applied to layout shell components (`sidebar.tsx`, `header.tsx`, `mobile-tab-bar.tsx`, `footer.tsx`) and action buttons. Certificate renders centred with black text on white, crisp borders instead of background fills, and `print:break-inside-avoid`.
+    - **Disclaimer**: `"Issued by Kanon Light Academy for fan knowledge. Not an academic or professional qualification."`
   - **Deferred Items**:
     - Archive and unpublish admin actions.
-    - Certificate generator, social share cards, and public certificate verification.
+    - Public certificate verification / QR codes, profile display, sharing, notifications, and nav badge.
 
 ---
 
