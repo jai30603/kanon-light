@@ -34,15 +34,30 @@ import type {
   ResultScreenData,
   ExpiredScreenData,
 } from "@/features/academy/queries";
+import {
+  countUnanswered,
+  clampQuestionIndex,
+  formatRemaining,
+  getConfirmSubmitMessage,
+  loadAttemptAnswers,
+  saveAttemptAnswers,
+  clearAttemptAnswers,
+  type StorageLike,
+} from "@/features/academy/attempt-ui";
 
 interface AttemptClientProps {
   initialData: AttemptDetailResult;
 }
 
-function formatTime(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
+function getSafeSessionStorage(): StorageLike | null {
+  try {
+    if (typeof window !== "undefined" && window.sessionStorage) {
+      return window.sessionStorage;
+    }
+  } catch {
+    // Ignore storage access errors (e.g. restricted contexts)
+  }
+  return null;
 }
 
 export function AttemptClient({ initialData }: AttemptClientProps) {
@@ -65,6 +80,18 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
 
   const isSubmittingRef = React.useRef(false);
 
+  // Restore convenience answers from sessionStorage on mount
+  React.useEffect(() => {
+    if (initialData.status !== "in_progress") return;
+    const restored = loadAttemptAnswers(
+      initialData.id,
+      getSafeSessionStorage()
+    );
+    if (Object.keys(restored).length > 0) {
+      setAnswers((prev) => ({ ...prev, ...restored }));
+    }
+  }, [initialData.id, initialData.status]);
+
   // Auto-submit handler when timer reaches 0
   const executeSubmit = React.useCallback(
     async (isAutoSubmit = false) => {
@@ -82,6 +109,7 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
 
         if (!res.success) {
           if (res.expired) {
+            clearAttemptAnswers(data.id, getSafeSessionStorage());
             setData({
               status: "expired",
               id: data.id,
@@ -145,6 +173,7 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
             : null,
         };
 
+        clearAttemptAnswers(data.id, getSafeSessionStorage());
         setData(resultScreen);
         if (isAutoSubmit) {
           toast({
@@ -192,10 +221,14 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
   // Option selection
   const handleSelectOption = (questionId: string, optionId: string) => {
     if (data.status !== "in_progress") return;
-    setAnswers((prev) => ({
-      ...prev,
-      [questionId]: optionId,
-    }));
+    setAnswers((prev) => {
+      const next = {
+        ...prev,
+        [questionId]: optionId,
+      };
+      saveAttemptAnswers(data.id, next, getSafeSessionStorage());
+      return next;
+    });
   };
 
   // Render Expired Screen
@@ -210,10 +243,11 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
 
   // Render Taking Screen (in_progress)
   const { questions } = data;
-  const currentQ = questions[currentIdx];
-  const answeredCount = Object.keys(answers).length;
   const totalCount = questions.length;
-  const unansweredCount = totalCount - answeredCount;
+  const safeIdx = clampQuestionIndex(currentIdx, totalCount);
+  const currentQ = questions[safeIdx];
+  const unansweredCount = countUnanswered(questions, answers);
+  const answeredCount = totalCount - unansweredCount;
   const isTimerCritical = secondsRemaining <= 60;
 
   return (
@@ -243,7 +277,7 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
           }`}
         >
           <Clock className="h-4 w-4" />
-          <span>{formatTime(secondsRemaining)}</span>
+          <span>{formatRemaining(secondsRemaining)}</span>
         </div>
       </div>
 
@@ -319,8 +353,10 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-            disabled={currentIdx === 0}
+            onClick={() =>
+              setCurrentIdx((i) => clampQuestionIndex(i - 1, totalCount))
+            }
+            disabled={safeIdx === 0}
             className="gap-1.5"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -328,12 +364,12 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
           </Button>
 
           <div className="flex items-center gap-2">
-            {currentIdx < totalCount - 1 ? (
+            {safeIdx < totalCount - 1 ? (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() =>
-                  setCurrentIdx((i) => Math.min(totalCount - 1, i + 1))
+                  setCurrentIdx((i) => clampQuestionIndex(i + 1, totalCount))
                 }
                 className="gap-1.5"
               >
@@ -371,12 +407,11 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
               <strong>{totalCount}</strong> questions.
               {unansweredCount > 0 ? (
                 <span className="mt-2 block font-medium text-amber-500">
-                  Warning: {unansweredCount} unanswered questions will be marked
-                  as incorrect.
+                  {getConfirmSubmitMessage(unansweredCount)}
                 </span>
               ) : (
                 <span className="mt-2 block font-medium text-emerald-500">
-                  All questions have been answered.
+                  {getConfirmSubmitMessage(unansweredCount)}
                 </span>
               )}
             </DialogDescription>
