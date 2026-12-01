@@ -3,7 +3,7 @@ import { BrandLogo } from "@/components/ui/brand-logo";
 
 export function Footer() {
   return (
-    <footer className="border-border bg-surface border-t py-8">
+    <footer className="border-border bg-surface border-t py-8 print:hidden">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
           <div className="flex items-center gap-3">

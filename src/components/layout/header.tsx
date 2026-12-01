@@ -41,7 +41,7 @@ export function Header({ currentUser }: HeaderProps) {
   }
 
   return (
-    <header className="border-border bg-surface sticky top-0 z-40 w-full border-b">
+    <header className="border-border bg-surface sticky top-0 z-40 w-full border-b print:hidden">
       <div className="mx-auto flex h-16 w-full items-center justify-between px-4 sm:px-6">
         {/* Left: Mobile-only Logo or Desktop Page Context */}
         <div className="flex items-center gap-3">

@@ -32,7 +32,7 @@ export function Sidebar({ currentUser, academyEnabled = false }: SidebarProps) {
     <TooltipProvider delayDuration={200}>
       <aside
         suppressHydrationWarning
-        className="border-border bg-surface sticky top-0 z-30 hidden h-screen shrink-0 flex-col justify-between border-r transition-all md:flex md:w-16 md:p-3 lg:w-64 lg:p-5"
+        className="border-border bg-surface sticky top-0 z-30 hidden h-screen shrink-0 flex-col justify-between border-r transition-all md:flex md:w-16 md:p-3 lg:w-64 lg:p-5 print:hidden"
       >
         <div className="flex flex-col gap-6">
           {/* Logo Area */}
