@@ -507,20 +507,29 @@ function ResultView({ data }: { data: ResultScreenData }) {
 
         {/* Certification badge if passed */}
         {data.certification && (
-          <div className="bg-surface border-border/80 mt-6 flex items-center gap-3 rounded-xl border p-4 text-left">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500">
-              <Award className="h-5 w-5" />
+          <div className="bg-surface border-border/80 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-left">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500">
+                <Award className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-text text-sm font-bold">
+                  Certification Credential Issued
+                </p>
+                <p className="text-text-secondary text-xs">
+                  {data.certification.validUntil
+                    ? `Valid until ${new Date(data.certification.validUntil).toLocaleDateString()}`
+                    : "Permanent credential (no expiration date)"}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-text text-sm font-bold">
-                Certification Credential Issued
-              </p>
-              <p className="text-text-secondary text-xs">
-                {data.certification.validUntil
-                  ? `Valid until ${new Date(data.certification.validUntil).toLocaleDateString()}`
-                  : "Permanent credential (no expiration date)"}
-              </p>
-            </div>
+
+            <Link
+              href={`/academy/certificates/${data.certification.id}`}
+              className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring inline-flex h-9 shrink-0 items-center justify-center rounded-full px-4 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+            >
+              View certificate
+            </Link>
           </div>
         )}
       </div>

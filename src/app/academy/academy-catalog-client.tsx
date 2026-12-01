@@ -35,7 +35,7 @@ export function AcademyCatalogClient({ catalog }: AcademyCatalogClientProps) {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8 sm:px-6">
       {/* Header */}
-      <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <div className="bg-surface-2 border-border/80 text-accent-fg flex h-10 w-10 items-center justify-center rounded-xl border">
             <GraduationCap className="h-5 w-5" />
@@ -50,6 +50,14 @@ export function AcademyCatalogClient({ catalog }: AcademyCatalogClientProps) {
             </p>
           </div>
         </div>
+
+        <Link
+          href="/academy/certificates"
+          className="border-border bg-surface-2 text-text hover:bg-surface hover:text-accent-fg focus-visible:ring-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+        >
+          <Award className="h-4 w-4" />
+          My certificates
+        </Link>
       </div>
 
       {/* Catalog List */}
@@ -153,10 +161,17 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
 
         {userStatus.type === "certified" && (
           <div className="flex w-full items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-500">
+            <Link
+              href={
+                userStatus.certificationId
+                  ? `/academy/certificates/${userStatus.certificationId}`
+                  : "/academy/certificates"
+              }
+              className="flex items-center gap-1.5 text-xs font-semibold text-emerald-500 hover:underline"
+            >
               <CheckCircle2 className="h-4 w-4" />
               <span>{presentation.statusText}</span>
-            </div>
+            </Link>
             <Link
               href={`/academy/${exam.slug}`}
               className="border-border bg-surface-2 text-text hover:bg-surface hover:text-accent-fg inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors"

@@ -201,9 +201,16 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
               </span>
             )}
             {userStatus.type === "certified" && (
-              <span className="font-mono text-xs font-semibold text-emerald-500">
+              <Link
+                href={
+                  userStatus.certificationId
+                    ? `/academy/certificates/${userStatus.certificationId}`
+                    : "/academy/certificates"
+                }
+                className="font-mono text-xs font-semibold text-emerald-500 hover:underline"
+              >
                 You are currently certified in this exam.
-              </span>
+              </Link>
             )}
             {userStatus.type === "expired" && (
               <span className="font-mono text-xs font-semibold text-amber-500">
