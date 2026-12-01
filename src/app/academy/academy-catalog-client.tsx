@@ -16,6 +16,7 @@ import type {
   AcademyCatalogResult,
   PublishedExamListItem,
 } from "@/features/academy/queries";
+import { getExamStatusPresentation } from "@/features/academy/status";
 
 interface AcademyCatalogClientProps {
   catalog: AcademyCatalogResult;
@@ -26,15 +27,6 @@ function formatDuration(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const remainingSecs = seconds % 60;
   return remainingSecs > 0 ? `${minutes}m ${remainingSecs}s` : `${minutes}m`;
-}
-
-function formatCooldown(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  const remainingMins = minutes % 60;
-  return remainingMins > 0 ? `${hours}h ${remainingMins}m` : `${hours}h`;
 }
 
 export function AcademyCatalogClient({ catalog }: AcademyCatalogClientProps) {
@@ -84,6 +76,7 @@ export function AcademyCatalogClient({ catalog }: AcademyCatalogClientProps) {
 
 function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
   const { version, userStatus } = exam;
+  const presentation = getExamStatusPresentation(userStatus);
 
   return (
     <div className="bg-surface border-border hover:border-border/80 flex flex-col justify-between rounded-[var(--radius-card)] border p-5 shadow-xs transition-colors">
@@ -132,14 +125,14 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
         {userStatus.type === "in_progress" && (
           <div className="flex w-full items-center justify-between gap-3">
             <span className="font-mono text-xs font-semibold text-amber-500">
-              Attempt In Progress
+              {presentation.statusText}
             </span>
             <Link
               href={`/academy/attempt/${userStatus.attemptId}`}
               className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Resume Exam
+              {presentation.catalogCtaLabel}
             </Link>
           </div>
         )}
@@ -147,13 +140,13 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
         {userStatus.type === "cooldown" && (
           <div className="flex w-full items-center justify-between gap-3">
             <span className="text-text-secondary font-mono text-xs">
-              Retake available in {formatCooldown(userStatus.remainingSeconds)}
+              {presentation.statusText}
             </span>
             <button
               disabled
               className="bg-surface-2 text-muted border-border cursor-not-allowed rounded-full border px-4 py-2 text-xs font-semibold opacity-60"
             >
-              On Cooldown
+              {presentation.catalogCtaLabel}
             </button>
           </div>
         )}
@@ -162,18 +155,13 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
           <div className="flex w-full items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-500">
               <CheckCircle2 className="h-4 w-4" />
-              <span>
-                Certified{" "}
-                {userStatus.validUntil
-                  ? `(until ${new Date(userStatus.validUntil).toLocaleDateString()})`
-                  : "(no expiry)"}
-              </span>
+              <span>{presentation.statusText}</span>
             </div>
             <Link
               href={`/academy/${exam.slug}`}
               className="border-border bg-surface-2 text-text hover:bg-surface hover:text-accent-fg inline-flex h-8 items-center justify-center rounded-full border px-3 text-xs font-medium transition-colors"
             >
-              Details
+              {presentation.catalogCtaLabel}
             </Link>
           </div>
         )}
@@ -182,14 +170,14 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
           <div className="flex w-full items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-500">
               <AlertTriangle className="h-4 w-4" />
-              <span>Certification Expired</span>
+              <span>{presentation.statusText}</span>
             </div>
             <Link
               href={`/academy/${exam.slug}`}
               className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring inline-flex h-8 items-center justify-center gap-1 rounded-full px-3 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Retake
+              {presentation.catalogCtaLabel}
             </Link>
           </div>
         )}
@@ -201,7 +189,7 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
               className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              Take Exam
+              {presentation.catalogCtaLabel}
             </Link>
           </div>
         )}

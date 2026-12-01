@@ -19,6 +19,10 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { startAcademyAttemptAction } from "@/features/academy/actions";
 import type { AcademyExamDetailResult } from "@/features/academy/queries";
+import {
+  formatCooldown,
+  getExamStatusPresentation,
+} from "@/features/academy/status";
 
 interface ExamDetailClientProps {
   detail: AcademyExamDetailResult;
@@ -33,20 +37,12 @@ function formatDuration(seconds: number): string {
     : `${minutes} minutes`;
 }
 
-function formatCooldown(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  const remainingMins = minutes % 60;
-  return remainingMins > 0 ? `${hours}h ${remainingMins}m` : `${hours}h`;
-}
-
 export function ExamDetailClient({ detail }: ExamDetailClientProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [isStarting, setIsStarting] = React.useState(false);
   const { exam, version, userStatus } = detail;
+  const presentation = getExamStatusPresentation(userStatus);
 
   const handleStart = async () => {
     setIsStarting(true);
@@ -223,11 +219,11 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
                 className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring inline-flex h-10 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2"
               >
                 <RotateCcw className="h-4 w-4" />
-                Resume Exam
+                {presentation.detailCtaLabel}
               </Link>
             ) : userStatus.type === "cooldown" ? (
               <Button disabled className="cursor-not-allowed opacity-60">
-                On Cooldown
+                {presentation.detailCtaLabel}
               </Button>
             ) : (
               <Button
@@ -240,9 +236,7 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
                 ) : (
                   <Play className="h-4 w-4 fill-current" />
                 )}
-                {userStatus.type === "certified"
-                  ? "Retake Exam"
-                  : "Start Exam Now"}
+                {presentation.detailCtaLabel}
               </Button>
             )}
           </div>

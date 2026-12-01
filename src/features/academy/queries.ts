@@ -126,12 +126,8 @@ export async function getAdminExamsList(): Promise<AdminExamListItem[]> {
   return results;
 }
 
-export type UserExamStatus =
-  | { type: "available" }
-  | { type: "in_progress"; attemptId: string }
-  | { type: "cooldown"; remainingSeconds: number }
-  | { type: "certified"; validUntil: Date | null }
-  | { type: "expired" };
+import { type UserExamStatus } from "./status";
+export type { UserExamStatus };
 
 export interface PublishedExamListItem {
   id: string;
