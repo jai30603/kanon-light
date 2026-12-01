@@ -941,7 +941,7 @@ export async function submitAcademyAttemptAction({
       }
 
       const scorePercent = Math.round((scoreCorrect * 100) / scoreTotal);
-      const passed = scorePercent >= version.passPercent;
+      const passed = scoreCorrect * 100 >= version.passPercent * scoreTotal;
 
       // 7. Update attempt to 'submitted'
       await tx

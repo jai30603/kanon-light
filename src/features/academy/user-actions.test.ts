@@ -849,4 +849,160 @@ describe("Academy Exam-Taking Flow (PGlite)", () => {
     expect(subOnPassPass.review).toBeDefined();
     expect(subOnPassPass.review).toHaveLength(4);
   });
+
+  it("exact pass check: 16/23 at 70% fails (69.57 rounds to 70), 17/23 passes, 7/10 passes, 6/10 fails, 1/4 at 50% fails, 2/4 at 50% passes, 100% and 0%", async () => {
+    async function seedAndScore(
+      slug: string,
+      totalQuestions: number,
+      passPercent: number,
+      correctCount: number
+    ) {
+      authState.userId = ADMIN_ID;
+      authState.role = "admin";
+      const questions = Array.from({ length: totalQuestions }, (_, i) => ({
+        prompt: `Question ${i + 1} for ${slug}?`,
+        options: [
+          { id: "opt_a", text: `Correct ${i + 1}` },
+          { id: "opt_b", text: `Wrong ${i + 1}` },
+        ],
+        correctOptionId: "opt_a",
+      }));
+
+      const rawJson = JSON.stringify({
+        schemaVersion: 1,
+        exam: { slug, tier: "bronze" },
+        version: {
+          title: `Exam ${slug}`,
+          description: "Precision pass check test.",
+          timeLimitSeconds: 600,
+          passPercent,
+          questionsServed: totalQuestions,
+          revealPolicy: "never",
+          cooldownSeconds: 0,
+          validityDays: null,
+        },
+        questions,
+      });
+
+      const draft = await saveExamDraftAction({ rawJson });
+      expect(draft.success).toBe(true);
+      const pub = await publishExamVersionAction({
+        versionId: draft.versionId!,
+      });
+      expect(pub.success).toBe(true);
+
+      authState.userId = USER_ID;
+      authState.role = "user";
+
+      const startRes = await startAcademyAttemptAction({ examSlug: slug });
+      expect(startRes.success).toBe(true);
+
+      const [att] = await pgliteDb
+        .select()
+        .from(schema.academyAttempts)
+        .where(eq(schema.academyAttempts.id, startRes.attemptId!));
+
+      const answers: Record<string, string> = {};
+      for (let i = 0; i < att.served.length; i++) {
+        answers[att.served[i].questionId] =
+          i < correctCount ? "opt_a" : "opt_b";
+      }
+
+      return submitAcademyAttemptAction({
+        attemptId: startRes.attemptId!,
+        answers,
+      });
+    }
+
+    // 16 of 23 at 70%: 16/23 = 69.565% -> Math.round is 70, but 16*100 (1600) < 70*23 (1610) -> MUST FAIL
+    const res16of23 = await seedAndScore("exam-23-fail", 23, 70, 16);
+    expect(res16of23.success).toBe(true);
+    expect(res16of23.scorePercent).toBe(70);
+    expect(res16of23.passed).toBe(false);
+
+    // 17 of 23 at 70%: 1700 >= 1610 -> PASSES
+    const res17of23 = await seedAndScore("exam-23-pass", 23, 70, 17);
+    expect(res17of23.success).toBe(true);
+    expect(res17of23.scorePercent).toBe(74);
+    expect(res17of23.passed).toBe(true);
+
+    // 7 of 10 at 70%: 700 >= 700 -> PASSES
+    const res7of10 = await seedAndScore("exam-10-pass", 10, 70, 7);
+    expect(res7of10.success).toBe(true);
+    expect(res7of10.scorePercent).toBe(70);
+    expect(res7of10.passed).toBe(true);
+
+    // 6 of 10 at 70%: 600 < 700 -> FAILS
+    const res6of10 = await seedAndScore("exam-10-fail", 10, 70, 6);
+    expect(res6of10.success).toBe(true);
+    expect(res6of10.scorePercent).toBe(60);
+    expect(res6of10.passed).toBe(false);
+
+    // 1 of 4 at 50%: 100 < 200 -> FAILS
+    const res1of4 = await seedAndScore("exam-4-fail", 4, 50, 1);
+    expect(res1of4.success).toBe(true);
+    expect(res1of4.scorePercent).toBe(25);
+    expect(res1of4.passed).toBe(false);
+
+    // 2 of 4 at 50%: 200 >= 200 -> PASSES
+    const res2of4 = await seedAndScore("exam-4-pass", 4, 50, 2);
+    expect(res2of4.success).toBe(true);
+    expect(res2of4.scorePercent).toBe(50);
+    expect(res2of4.passed).toBe(true);
+
+    // 100% and 0%
+    const res100 = await seedAndScore("exam-4-full", 4, 50, 4);
+    expect(res100.scorePercent).toBe(100);
+    expect(res100.passed).toBe(true);
+
+    const res0 = await seedAndScore("exam-4-zero", 4, 50, 0);
+    expect(res0.scorePercent).toBe(0);
+    expect(res0.passed).toBe(false);
+  });
+
+  it("served integrity: start serves exactly questions_served distinct questions from published version with exact option id permutations", async () => {
+    const { versionId } = await seedPublishedExam("served-check");
+    authState.userId = USER_ID;
+    authState.role = "user";
+
+    const versionQuestions = await pgliteDb
+      .select({
+        id: schema.academyQuestions.id,
+        options: schema.academyQuestions.options,
+      })
+      .from(schema.academyQuestions)
+      .where(eq(schema.academyQuestions.versionId, versionId));
+
+    const questionMap = new Map(
+      versionQuestions.map((q) => [
+        q.id,
+        (q.options as Array<{ id: string; text: string }>).map((o) => o.id),
+      ])
+    );
+
+    const startRes = await startAcademyAttemptAction({
+      examSlug: "served-check",
+    });
+    expect(startRes.success).toBe(true);
+
+    const [attempt] = await pgliteDb
+      .select()
+      .from(schema.academyAttempts)
+      .where(eq(schema.academyAttempts.id, startRes.attemptId!));
+
+    // Exactly questions_served (4) and all distinct
+    expect(attempt.served).toHaveLength(4);
+    const servedIds = attempt.served.map((s) => s.questionId);
+    expect(new Set(servedIds).size).toBe(4);
+
+    // Every served question belongs to the published version and optionOrder is an exact permutation
+    for (const entry of attempt.served) {
+      const originalOptionIds = questionMap.get(entry.questionId);
+      expect(originalOptionIds).toBeDefined();
+      expect(entry.optionOrder).toHaveLength(originalOptionIds!.length);
+      expect([...entry.optionOrder].sort()).toEqual(
+        [...originalOptionIds!].sort()
+      );
+    }
+  });
 });
