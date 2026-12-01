@@ -52,9 +52,7 @@ describe("Academy Taking-Screen Pure Helpers", () => {
     expect(countUnanswered([], {})).toBe(0);
     expect(countUnanswered(questions, {})).toBe(3);
     expect(countUnanswered(questions, { q1: "a" })).toBe(2);
-    expect(
-      countUnanswered(questions, { q1: "a", q2: "b", q3: "c" })
-    ).toBe(0);
+    expect(countUnanswered(questions, { q1: "a", q2: "b", q3: "c" })).toBe(0);
   });
 
   it("clampQuestionIndex clamps negative, overflow, valid, and zero-total bounds", () => {
@@ -77,7 +75,9 @@ describe("Academy Taking-Screen Pure Helpers", () => {
   });
 
   it("getConfirmSubmitMessage reports unanswered count or all-answered confirmation", () => {
-    expect(getConfirmSubmitMessage(0)).toBe("All questions have been answered.");
+    expect(getConfirmSubmitMessage(0)).toBe(
+      "All questions have been answered."
+    );
     expect(getConfirmSubmitMessage(-1)).toBe(
       "All questions have been answered."
     );
