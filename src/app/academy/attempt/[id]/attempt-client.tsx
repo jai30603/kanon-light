@@ -88,7 +88,9 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
       getSafeSessionStorage()
     );
     if (Object.keys(restored).length > 0) {
-      setAnswers((prev) => ({ ...prev, ...restored }));
+      queueMicrotask(() => {
+        setAnswers((prev) => ({ ...prev, ...restored }));
+      });
     }
   }, [initialData.id, initialData.status]);
 
