@@ -13,7 +13,7 @@ import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/components/ui/toast";
 import { LibraryStatus } from "@/lib/types";
 import { Plus, Minus, Trash2, BookOpen } from "lucide-react";
-import { GeneratedCover } from "@/components/ui/generated-cover";
+import { TitlePosterFrame } from "@/components/ui/title-card";
 
 interface LibraryClientProps {
   initialEntries: UserLibraryItem[];
@@ -224,23 +224,20 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                   className="border-border bg-surface hover:border-border/80 group flex flex-col justify-between space-y-3.5 rounded-[var(--radius-card)] border p-4 transition-all"
                 >
                   <div className="flex items-start gap-3">
-                    <Link
+                    <TitlePosterFrame
+                      id={item.title.id}
+                      title={item.title.title}
+                      type={item.title.type}
+                      year={item.title.year}
+                      coverUrl={item.title.coverImageUrl}
+                      size="xs"
+                      aspectRatio="poster"
+                      showTypeBadge={false}
+                      showDetails={false}
+                      showRating={false}
                       href={`/title/${item.title.slug}`}
-                      className="shrink-0 focus:outline-none"
-                    >
-                      <GeneratedCover
-                        id={item.title.id}
-                        title={item.title.title}
-                        type={item.title.type}
-                        year={item.title.year}
-                        coverUrl={item.title.coverImageUrl}
-                        size="xs"
-                        aspectRatio="poster"
-                        showTypeBadge={false}
-                        showDetails={false}
-                        className="h-24 w-16 rounded-xl shadow-sm"
-                      />
-                    </Link>
+                      className="h-24 w-16 shrink-0 rounded-xl shadow-sm"
+                    />
 
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex items-center justify-between gap-1">

@@ -49,7 +49,7 @@ import {
   ShieldCheck,
   Heart,
 } from "lucide-react";
-import { GeneratedCover } from "@/components/ui/generated-cover";
+import { TitlePosterFrame } from "@/components/ui/title-card";
 import { cn, formatCompactCount } from "@/lib/utils";
 import { CommentsSection } from "@/components/comments/comments-section";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
@@ -609,9 +609,9 @@ export function CollectionClient({
               >
                 <Link
                   href={`/title/${item.title.slug}`}
-                  className="flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
+                  className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2"
                 >
-                  <GeneratedCover
+                  <TitlePosterFrame
                     id={item.title.id}
                     title={item.title.title}
                     type={item.title.type}
@@ -621,6 +621,7 @@ export function CollectionClient({
                     aspectRatio="poster"
                     showTypeBadge={false}
                     showDetails={false}
+                    showRating={false}
                     className="h-14 w-10 shrink-0 rounded-lg shadow-xs"
                   />
                   <div className="min-w-0 flex-1">

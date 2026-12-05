@@ -34,82 +34,82 @@ function hashString(str: string): number {
   return hash >>> 0;
 }
 
+export function getTitleInitials(title: string): string {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  return `${words[0][0] ?? ""}${words[1][0] ?? ""}`.toUpperCase();
+}
+
 /**
- * 12 Curated, Harmonious Dark/Cinematic Gradient Palettes
- * Using design token variables and dark surface blends
+ * Deterministic token-only fallback palettes built exclusively from
+ * --surface-2, --elevated, --border and accent tokens (--primary, --purple, --cyan, --amber, --rose).
  */
 const COVER_PALETTES = [
   {
     gradient:
-      "radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--primary) 34%, transparent) 0%, transparent 65%), linear-gradient(145deg, #091a14 0%, #050e0b 50%, #071510 100%)",
+      "radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--primary) 24%, transparent) 0%, transparent 65%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
     accentBorder: "color-mix(in srgb, var(--primary) 30%, var(--border))",
-    patternColor: "rgba(46, 242, 168, 0.08)",
+    patternColor: "color-mix(in srgb, var(--primary) 16%, transparent)",
+    accentBar: "color-mix(in srgb, var(--primary) 75%, transparent)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 15% 85%, color-mix(in srgb, var(--purple) 30%, transparent) 0%, transparent 65%), linear-gradient(145deg, #130f20 0%, #0a0812 50%, #150e24 100%)",
-    accentBorder: "color-mix(in srgb, var(--purple) 30%, var(--border))",
-    patternColor: "rgba(123, 94, 192, 0.12)",
+      "radial-gradient(ellipse at 15% 85%, color-mix(in srgb, var(--purple) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
+    accentBorder: "color-mix(in srgb, var(--purple) 32%, var(--border))",
+    patternColor: "color-mix(in srgb, var(--purple) 18%, transparent)",
+    accentBar: "color-mix(in srgb, var(--purple) 80%, transparent)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 85% 85%, color-mix(in srgb, var(--cyan) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #071720 0%, #050d12 50%, #081a24 100%)",
+      "radial-gradient(ellipse at 85% 85%, color-mix(in srgb, var(--cyan) 26%, transparent) 0%, transparent 65%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
     accentBorder: "color-mix(in srgb, var(--cyan) 30%, var(--border))",
-    patternColor: "rgba(42, 140, 158, 0.12)",
+    patternColor: "color-mix(in srgb, var(--cyan) 18%, transparent)",
+    accentBar: "color-mix(in srgb, var(--cyan) 80%, transparent)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 15% 15%, color-mix(in srgb, var(--amber) 30%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1a1207 0%, #0d0a04 50%, #171006 100%)",
+      "radial-gradient(ellipse at 15% 15%, color-mix(in srgb, var(--amber) 26%, transparent) 0%, transparent 65%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
     accentBorder: "color-mix(in srgb, var(--amber) 30%, var(--border))",
-    patternColor: "rgba(200, 122, 30, 0.12)",
+    patternColor: "color-mix(in srgb, var(--amber) 18%, transparent)",
+    accentBar: "color-mix(in srgb, var(--amber) 80%, transparent)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 75% 25%, color-mix(in srgb, var(--rose) 30%, transparent) 0%, transparent 65%), linear-gradient(145deg, #1f0b12 0%, #100609 50%, #1a0810 100%)",
+      "radial-gradient(ellipse at 75% 25%, color-mix(in srgb, var(--rose) 26%, transparent) 0%, transparent 65%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
     accentBorder: "color-mix(in srgb, var(--rose) 30%, var(--border))",
-    patternColor: "rgba(212, 68, 98, 0.12)",
+    patternColor: "color-mix(in srgb, var(--rose) 18%, transparent)",
+    accentBar: "color-mix(in srgb, var(--rose) 80%, transparent)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 25% 75%, color-mix(in srgb, var(--success) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #071c12 0%, #04100a 50%, #071e13 100%)",
-    accentBorder: "color-mix(in srgb, var(--success) 30%, var(--border))",
-    patternColor: "rgba(40, 168, 86, 0.12)",
-  },
-  {
-    gradient:
-      "radial-gradient(ellipse at 50% 10%, color-mix(in srgb, var(--purple) 25%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 80% 90%, color-mix(in srgb, var(--cyan) 22%, transparent) 0%, transparent 60%), linear-gradient(145deg, #100d1e 0%, #060912 100%)",
+      "radial-gradient(ellipse at 50% 10%, color-mix(in srgb, var(--purple) 22%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 80% 90%, color-mix(in srgb, var(--cyan) 20%, transparent) 0%, transparent 60%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
     accentBorder: "color-mix(in srgb, var(--purple) 28%, var(--border))",
-    patternColor: "rgba(123, 94, 192, 0.10)",
+    patternColor: "color-mix(in srgb, var(--purple) 15%, transparent)",
+    accentBar: "color-mix(in srgb, var(--cyan) 75%, transparent)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 20% 20%, color-mix(in srgb, var(--danger) 28%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 90% 80%, color-mix(in srgb, var(--primary) 24%, transparent) 0%, transparent 60%), linear-gradient(145deg, #180808 0%, #0c0505 100%)",
-    accentBorder: "color-mix(in srgb, var(--danger) 30%, var(--border))",
-    patternColor: "rgba(197, 70, 70, 0.12)",
-  },
-  {
-    gradient:
-      "radial-gradient(ellipse at 80% 20%, color-mix(in srgb, var(--cyan) 26%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 20% 80%, color-mix(in srgb, var(--amber) 22%, transparent) 0%, transparent 60%), linear-gradient(145deg, #08171b 0%, #060d11 100%)",
+      "radial-gradient(ellipse at 80% 20%, color-mix(in srgb, var(--cyan) 24%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 20% 80%, color-mix(in srgb, var(--amber) 20%, transparent) 0%, transparent 60%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
     accentBorder: "color-mix(in srgb, var(--cyan) 28%, var(--border))",
-    patternColor: "rgba(42, 140, 158, 0.10)",
+    patternColor: "color-mix(in srgb, var(--cyan) 15%, transparent)",
+    accentBar: "color-mix(in srgb, var(--amber) 75%, transparent)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 70% 70%, color-mix(in srgb, var(--rose) 26%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--purple) 22%, transparent) 0%, transparent 60%), linear-gradient(145deg, #180a1a 0%, #0a060f 100%)",
+      "radial-gradient(ellipse at 70% 70%, color-mix(in srgb, var(--rose) 24%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 30% 20%, color-mix(in srgb, var(--purple) 20%, transparent) 0%, transparent 60%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
     accentBorder: "color-mix(in srgb, var(--rose) 28%, var(--border))",
-    patternColor: "rgba(212, 68, 98, 0.10)",
+    patternColor: "color-mix(in srgb, var(--rose) 15%, transparent)",
+    accentBar: "color-mix(in srgb, var(--rose) 75%, transparent)",
   },
   {
     gradient:
-      "radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--primary) 28%, transparent) 0%, transparent 65%), linear-gradient(145deg, #091a14 0%, #050e0b 60%, #071510 100%)",
+      "radial-gradient(ellipse at 15% 50%, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 65%), radial-gradient(ellipse at 85% 80%, color-mix(in srgb, var(--cyan) 18%, transparent) 0%, transparent 60%), linear-gradient(145deg, var(--elevated) 0%, var(--surface-2) 100%)",
     accentBorder: "color-mix(in srgb, var(--primary) 28%, var(--border))",
-    patternColor: "rgba(46, 242, 168, 0.08)",
-  },
-  {
-    gradient:
-      "radial-gradient(ellipse at 85% 30%, color-mix(in srgb, var(--purple) 28%, transparent) 0%, transparent 60%), radial-gradient(ellipse at 15% 80%, color-mix(in srgb, var(--cyan) 22%, transparent) 0%, transparent 60%), linear-gradient(145deg, #110b1f 0%, #060b14 100%)",
-    accentBorder: "color-mix(in srgb, var(--cyan) 28%, var(--border))",
-    patternColor: "rgba(42, 140, 158, 0.10)",
+    patternColor: "color-mix(in srgb, var(--primary) 14%, transparent)",
+    accentBar: "color-mix(in srgb, var(--primary) 75%, transparent)",
   },
 ];
 
@@ -121,6 +121,7 @@ function renderPattern(patternIdx: number, patternColor: string) {
     case 0: // Diagonal architectural lines
       return (
         <svg
+          aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-70"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -148,6 +149,7 @@ function renderPattern(patternIdx: number, patternColor: string) {
     case 1: // Concentric Radiance / Circles in corner
       return (
         <svg
+          aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-60"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -182,6 +184,7 @@ function renderPattern(patternIdx: number, patternColor: string) {
     case 2: // Dot Matrix Grid
       return (
         <svg
+          aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-50"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -201,6 +204,7 @@ function renderPattern(patternIdx: number, patternColor: string) {
     default: // Isometric Diamond Wireframe
       return (
         <svg
+          aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -259,31 +263,26 @@ export function GeneratedCover({
         ? "aspect-[16/9]"
         : "aspect-square";
 
-  // Size styling tokens
   const isXs = size === "xs";
   const isSm = size === "sm";
   const isLg = size === "lg";
-
-  // Clean initials / short monogram for tiny covers
-  const initials = title
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
+  const initials = getTitleInitials(title);
 
   return (
     <div
       className={cn(
-        "bg-surface-2 relative flex flex-col justify-between overflow-hidden rounded-xl border text-white transition-all duration-300 select-none",
+        "bg-surface-2 text-text border-border relative flex flex-col justify-between overflow-hidden rounded-xl border transition-all duration-300 select-none",
         aspectClass,
         className
       )}
       style={{
         background: showRealPoster ? undefined : palette.gradient,
-        borderColor: palette.accentBorder,
+        borderColor: showRealPoster ? undefined : palette.accentBorder,
       }}
     >
+      {/* Subtle inner frame highlight */}
+      <div className="ring-text/10 pointer-events-none absolute inset-0 z-10 rounded-xl ring-1 ring-inset" />
+
       {/* 1. Real Poster Image Layer (if available) */}
       {showRealPoster ? (
         <>
@@ -293,10 +292,10 @@ export function GeneratedCover({
             alt={title}
             loading="lazy"
             onError={() => setHasImageError(true)}
-            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
           {/* Bottom vignette gradient for metadata legibility */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+          <div className="from-background/85 via-background/15 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent" />
         </>
       ) : (
         <>
@@ -304,43 +303,55 @@ export function GeneratedCover({
           {renderPattern(patternIdx, palette.patternColor)}
 
           {/* 2. Radial Depth Lighting & Edge Softener */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+          <div className="from-surface/80 pointer-events-none absolute inset-0 bg-gradient-to-t via-transparent to-transparent" />
         </>
       )}
 
-      {/* 3. Top Section: Type Badge (Fixed decoupled token colors) */}
-      <div className="relative z-10 flex items-start justify-between p-2 sm:p-2.5">
+      {/* 3. Top Section: Type Badge */}
+      <div className="relative z-20 flex items-start justify-between p-2 sm:p-2.5">
         {showTypeBadge && type && !isXs && (
-          <TypeBadge type={type as MediaType} size={isSm ? "sm" : "sm"} />
+          <TypeBadge type={type as MediaType} size="sm" />
         )}
         <div />
       </div>
 
-      {/* 4. Center / Middle Graphic Identity: Title Typography (Shown on fallback or large hero) */}
+      {/* 4. Center / Middle Graphic Identity: Initials + Title Fallback */}
       {!showRealPoster &&
         (isXs ? (
-          <div className="relative z-10 flex flex-1 items-center justify-center p-1 text-center font-mono text-[10px] font-bold tracking-wider text-white/90">
-            {initials}
+          <div className="relative z-20 flex flex-1 flex-col items-center justify-center gap-0.5 p-1 text-center">
+            <span className="text-text font-mono text-xs font-bold tracking-wider">
+              {initials}
+            </span>
+            {showDetails && (year || type) && (
+              <span className="text-text-secondary truncate font-mono text-xs">
+                {year || type}
+              </span>
+            )}
           </div>
         ) : isSm ? (
-          <div className="relative z-10 flex flex-1 flex-col justify-center px-2 py-1 text-left">
-            <h4 className="font-heading line-clamp-2 text-[11px] leading-tight font-bold tracking-tight text-white drop-shadow-md">
+          <div className="relative z-20 flex flex-1 flex-col justify-between px-2.5 pb-2 text-left">
+            <span className="border-border/80 bg-surface/80 text-text-secondary inline-flex w-fit items-center rounded-md border px-1.5 py-0.5 font-mono text-xs font-bold">
+              {initials}
+            </span>
+            <h4 className="font-heading text-text line-clamp-2 text-xs leading-tight font-bold tracking-tight">
               {title}
             </h4>
           </div>
         ) : (
-          <div className="relative z-10 flex flex-1 flex-col justify-end p-3 sm:p-3.5">
-            {/* Subtle Decorative Category Accent Line */}
-            <div
-              className="mb-1.5 h-0.5 w-6 rounded-full"
-              style={{
-                backgroundColor: palette.patternColor.replace("0.1", "0.8"),
-              }}
-            />
+          <div className="relative z-20 flex flex-1 flex-col justify-end p-3 sm:p-3.5">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="border-border/80 bg-surface/80 text-text inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider">
+                {initials}
+              </span>
+              <div
+                className="h-0.5 w-6 rounded-full"
+                style={{ backgroundColor: palette.accentBar }}
+              />
+            </div>
 
             <h3
               className={cn(
-                "font-heading font-extrabold tracking-tight text-white drop-shadow-md",
+                "font-heading text-text font-extrabold tracking-tight",
                 isLg
                   ? "line-clamp-4 text-xl leading-tight sm:text-2xl"
                   : "line-clamp-3 text-xs leading-snug sm:text-sm"
@@ -354,11 +365,11 @@ export function GeneratedCover({
       {/* Spacer if real poster is shown and no typography is in the center */}
       {showRealPoster && <div className="flex-1" />}
 
-      {/* 5. Bottom Metadata Bar (Year & Format) */}
-      {showDetails && !isXs && !isSm && (year || format) && (
-        <div className="relative z-10 flex items-center justify-between border-t border-white/10 bg-black/50 px-3 py-1.5 font-mono text-[10px] text-white/90 backdrop-blur-xs sm:px-3.5">
+      {/* 5. Bottom Metadata Bar (Year & Format/Type) */}
+      {showDetails && !isXs && !isSm && (year || format || type) && (
+        <div className="border-border/80 bg-surface/80 text-text-secondary relative z-20 flex items-center justify-between border-t px-3 py-1.5 font-mono text-xs backdrop-blur-xs sm:px-3.5">
           <span>{year || "—"}</span>
-          <span className="max-w-[120px] truncate tracking-wider text-white/70 uppercase">
+          <span className="max-w-28 truncate tracking-wider uppercase">
             {format || type || "Title"}
           </span>
         </div>
