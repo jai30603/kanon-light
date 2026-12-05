@@ -1,10 +1,10 @@
 :root {
-  /* Default (Dark mode base) */
-  --background: #0b0b0d;
-  --surface: #121214;
-  --surface-2: #17171a;
-  --elevated: #1e1e23;
-  --border: #26262b;
+  /* Default (Dark mode base — violet-tinted dark) */
+  --background: #0b0a12;
+  --surface: #12101c;
+  --surface-2: #191626;
+  --elevated: #221e33;
+  --border: #2d2842;
 
   /* Accent (Mint — Single Accent System) */
   --primary: #2ef2a8;
@@ -185,11 +185,11 @@ html:not(.dark) {
 /* Dark Theme explicit class */
 .dark,
 [data-theme="dark"] {
-  --background: #0b0b0d;
-  --surface: #121214;
-  --surface-2: #17171a;
-  --elevated: #1e1e23;
-  --border: #26262b;
+  --background: #0b0a12;
+  --surface: #12101c;
+  --surface-2: #191626;
+  --elevated: #221e33;
+  --border: #2d2842;
 
   --primary: #2ef2a8;
   --primary-hover: #1fd992;
