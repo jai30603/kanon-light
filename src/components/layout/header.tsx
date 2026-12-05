@@ -19,7 +19,7 @@ import { Search, User, Bookmark, Settings, LogOut } from "lucide-react";
 import { SessionUser, UserProfile } from "@/lib/types";
 import { logoutAction } from "@/features/auth/actions";
 
-import { BrandLogo } from "@/components/ui/brand-logo";
+import { BrandLogo, BrandMark } from "@/components/ui/brand-logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 
 export interface HeaderProps {
@@ -42,23 +42,30 @@ export function Header({ currentUser }: HeaderProps) {
 
   return (
     <header className="border-border bg-surface sticky top-0 z-40 w-full border-b print:hidden">
-      <div className="mx-auto flex h-16 w-full items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-16 w-full items-center justify-between px-3 sm:px-6">
         {/* Left: Mobile-only Logo or Desktop Page Context */}
-        <div className="flex items-center gap-3">
-          {/* Logo on mobile only, since sidebar has it on tablet/desktop */}
-          <div className="md:hidden">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {/* Compact mark on small mobile (<640px), full sm logo on 640px-767px */}
+          <Link
+            href="/"
+            aria-label="Kanon Light Home"
+            className="focus-visible:ring-ring flex min-h-11 min-w-11 items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 sm:hidden"
+          >
+            <BrandMark size={28} />
+          </Link>
+          <div className="hidden sm:block md:hidden">
             <BrandLogo size="sm" href="/" />
           </div>
         </div>
 
         {/* Right: Search, Notification, Theme Switcher, Avatar / Auth Buttons */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           {/* Global Search Trigger */}
           <button
             type="button"
             onClick={openSearch}
             aria-label="Open search dialog"
-            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-ring flex min-h-[36px] cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition-all focus-visible:ring-2 focus-visible:outline-none"
+            className="border-border bg-surface-2 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-ring flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border px-0 text-xs transition-all focus-visible:ring-2 focus-visible:outline-none sm:min-h-9 sm:min-w-0 sm:px-3.5 sm:py-1.5"
           >
             <Search className="text-muted h-3.5 w-3.5" />
             <span className="hidden text-[11px] sm:inline">
@@ -142,17 +149,23 @@ export function Header({ currentUser }: HeaderProps) {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <div className="flex items-center gap-1.5">
-              <Link href="/login">
-                <Button variant="ghost" size="sm">
-                  Log in
-                </Button>
-              </Link>
-              <Link href="/signup">
-                <Button variant="default" size="sm">
-                  Sign up
-                </Button>
-              </Link>
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="min-h-11 px-2.5 sm:min-h-8 sm:px-3.5"
+              >
+                <Link href="/login">Log in</Link>
+              </Button>
+              <Button
+                asChild
+                variant="default"
+                size="sm"
+                className="min-h-11 px-3 sm:min-h-8 sm:px-3.5"
+              >
+                <Link href="/signup">Sign up</Link>
+              </Button>
             </div>
           )}
         </div>

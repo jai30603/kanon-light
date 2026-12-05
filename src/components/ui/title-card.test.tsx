@@ -1,6 +1,8 @@
+import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TitleCard, TitlePosterFrame } from "./title-card";
+import { GeneratedCover } from "./generated-cover";
 import type { Title } from "@/lib/types";
 
 const { reducedMotionState } = vi.hoisted(() => ({
@@ -9,6 +11,20 @@ const { reducedMotionState } = vi.hoisted(() => ({
 
 vi.mock("@/components/motion/use-reduced-motion", () => ({
   usePrefersReducedMotion: () => reducedMotionState.enabled,
+}));
+
+vi.mock("motion/react", () => ({
+  motion: {
+    div: ({
+      whileHover,
+      children,
+      ...rest
+    }: React.HTMLAttributes<HTMLDivElement> & { whileHover?: unknown }) => (
+      <div data-while-hover={whileHover ? "active" : "disabled"} {...rest}>
+        {children}
+      </div>
+    ),
+  },
 }));
 
 const sampleTitle: Title = {
@@ -71,11 +87,33 @@ describe("TitleCard & GeneratedCover SSR Tests", () => {
   });
 
   it("respects usePrefersReducedMotion on TitleCard hover path", () => {
-    reducedMotionState.enabled = true;
-    const html = renderToStaticMarkup(<TitleCard title={sampleTitle} />);
+    reducedMotionState.enabled = false;
+    const activeHtml = renderToStaticMarkup(<TitleCard title={sampleTitle} />);
+    expect(activeHtml).toContain('data-while-hover="active"');
 
+    reducedMotionState.enabled = true;
+    const reducedHtml = renderToStaticMarkup(<TitleCard title={sampleTitle} />);
+    expect(reducedHtml).toContain('data-while-hover="disabled"');
+  });
+
+  it("falls back to initials frame when image error state is triggered", () => {
+    const html = renderToStaticMarkup(
+      <GeneratedCover
+        id={sampleTitle.id}
+        title={sampleTitle.title}
+        type={sampleTitle.type}
+        year={sampleTitle.year}
+        format={sampleTitle.format}
+        coverUrl="https://cdn.example.com/broken.jpg"
+        initialImageError={true}
+      />
+    );
+
+    expect(html).not.toContain("<img");
+    expect(html).toContain("FA");
+    expect(html).toContain("2009");
+    expect(html).toContain("ANIME");
     expect(html).toContain("Fullmetal Alchemist");
-    expect(html).toContain("motion-reduce:transition-none");
   });
 
   it("includes focus-visible ring classes on card links and uses accent-fg", () => {

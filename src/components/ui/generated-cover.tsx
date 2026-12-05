@@ -19,6 +19,7 @@ export interface GeneratedCoverProps {
   aspectRatio?: CoverAspectRatio;
   showTypeBadge?: boolean;
   showDetails?: boolean;
+  initialImageError?: boolean;
   className?: string;
 }
 
@@ -244,9 +245,10 @@ export function GeneratedCover({
   aspectRatio = "poster",
   showTypeBadge = true,
   showDetails = true,
+  initialImageError = false,
   className,
 }: GeneratedCoverProps) {
-  const [hasImageError, setHasImageError] = React.useState(false);
+  const [hasImageError, setHasImageError] = React.useState(initialImageError);
   const showRealPoster = Boolean(coverUrl && !hasImageError);
 
   // Compute deterministic seed from ID or Title
@@ -367,9 +369,9 @@ export function GeneratedCover({
 
       {/* 5. Bottom Metadata Bar (Year & Format/Type) */}
       {showDetails && !isXs && !isSm && (year || format || type) && (
-        <div className="border-border/80 bg-surface/80 text-text-secondary relative z-20 flex items-center justify-between border-t px-3 py-1.5 font-mono text-xs backdrop-blur-xs sm:px-3.5">
-          <span>{year || "—"}</span>
-          <span className="max-w-28 truncate tracking-wider uppercase">
+        <div className="border-border/80 bg-surface/80 text-text-secondary relative z-20 flex items-center justify-between gap-2 border-t px-2.5 py-1.5 font-mono text-xs backdrop-blur-xs sm:px-3.5">
+          <span className="shrink-0">{year || "—"}</span>
+          <span className="min-w-0 truncate tracking-wider uppercase">
             {format || type || "Title"}
           </span>
         </div>
