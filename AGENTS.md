@@ -1222,6 +1222,7 @@ Story Seeker slugs: drama, mystery, romance, suspense, slice-of-life; if a slug 
 
 ### Pre-Launch Operational Notes
 
+- **Data Rights**: Title cards currently hotlink `cdn.myanimelist.net` images in development; needs a rights decision before launch.
 - **Verify OG Image Cache-Control Headers**: Verify the real `Cache-Control` response header on `/u/[username]/card/opengraph-image` on the first production deployment to ensure Edge CDN/Next ISR caching behaves as configured (`revalidate = 3600`).
 - **Canonical Site URL**: `NEXT_PUBLIC_SITE_URL` must be set to the canonical production URL (e.g. `https://kanon.app`) in the production environment. When unset, exports cleanly omit domains and public links fall back to the client origin.
 - **Importer User-Agent**: Importer User-Agent (`importer/src/adapters/base.ts`) requires a valid contact email/URL before running ingestion jobs against live third-party APIs.
