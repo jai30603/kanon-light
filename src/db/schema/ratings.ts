@@ -24,7 +24,7 @@ export const ratings = pgTable(
     titleId: uuid("title_id")
       .notNull()
       .references(() => titles.id, { onDelete: "cascade" }),
-    verdict: smallint("verdict").notNull(), // 1: Skip, 2: Decent, 3: Recommended, 4: Masterpiece
+    verdict: smallint("verdict").notNull(), // 1: Skip, 2: Not for Me, 3: One Time, 4: Solid, 5: Masterpiece, 6: Goated
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -130,6 +130,8 @@ export const titlesVerdictSummary = pgTable("titles_verdict_summary", {
   v2Count: integer("v2_count").notNull().default(0),
   v3Count: integer("v3_count").notNull().default(0),
   v4Count: integer("v4_count").notNull().default(0),
+  v5Count: integer("v5_count").notNull().default(0),
+  v6Count: integer("v6_count").notNull().default(0),
   totalCount: integer("total_count").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .defaultNow()

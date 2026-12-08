@@ -26,6 +26,7 @@
     var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
   --font-heading: var(--font-heading), var(--font-inter), sans-serif;
+  --font-display: var(--font-heading), var(--font-inter), sans-serif;
   --font-mono: var(--font-inter), monospace;
 
   --color-foreground: var(--foreground);
@@ -47,14 +48,18 @@
   --color-accent-fg: var(--accent-fg);
   --color-success-subtle: var(--success-subtle);
   --color-danger-subtle: var(--danger-subtle);
-  --color-verdict-skip: var(--verdict-skip);
-  --color-verdict-decent: var(--verdict-decent);
-  --color-verdict-recommended: var(--verdict-recommended);
+  --color-verdict-goated: var(--verdict-goated);
   --color-verdict-masterpiece: var(--verdict-masterpiece);
-  --color-verdict-skip-text: var(--verdict-skip-text);
-  --color-verdict-decent-text: var(--verdict-decent-text);
-  --color-verdict-recommended-text: var(--verdict-recommended-text);
+  --color-verdict-solid: var(--verdict-solid);
+  --color-verdict-one-time: var(--verdict-one-time);
+  --color-verdict-not-for-me: var(--verdict-not-for-me);
+  --color-verdict-skip: var(--verdict-skip);
+  --color-verdict-goated-text: var(--verdict-goated-text);
   --color-verdict-masterpiece-text: var(--verdict-masterpiece-text);
+  --color-verdict-solid-text: var(--verdict-solid-text);
+  --color-verdict-one-time-text: var(--verdict-one-time-text);
+  --color-verdict-not-for-me-text: var(--verdict-not-for-me-text);
+  --color-verdict-skip-text: var(--verdict-skip-text);
   --color-post-review: var(--post-review);
   --color-post-verdict: var(--post-verdict);
   --color-post-collection: var(--post-collection);
@@ -132,6 +137,34 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Kanon Light UI Direction editorial hero mesh */
+.em-hero-mesh {
+  background:
+    radial-gradient(
+      900px 400px at 85% 10%,
+      rgba(150, 110, 255, 0.28),
+      transparent 60%
+    ),
+    radial-gradient(
+      700px 400px at 0% 100%,
+      var(--primary-subtle),
+      transparent 60%
+    ),
+    linear-gradient(120deg, var(--elevated) 0%, var(--background) 100%);
+}
+
+.editorial-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.halftone-bg {
+  background-image: radial-gradient(var(--primary-subtle) 1px, transparent 1px);
+  background-size: 14px 14px;
 }
 
 /* Print layout for Academy certificates */

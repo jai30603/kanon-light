@@ -1,5 +1,5 @@
 :root {
-  /* Default (Dark mode base — violet-tinted dark) */
+  /* Default (Dark mode base — Kanon Light UI Direction) */
   --background: #0b0a12;
   --surface: #12101c;
   --surface-2: #191626;
@@ -9,7 +9,7 @@
   /* Accent (Mint — Single Accent System) */
   --primary: #2ef2a8;
   --primary-hover: #1fd992;
-  --primary-foreground: #0d0d0e;
+  --primary-foreground: #0b0a12;
   --primary-subtle: rgba(46, 242, 168, 0.12);
   --accent-soft: rgba(46, 242, 168, 0.12);
   --accent-fg: #2ef2a8;
@@ -19,17 +19,21 @@
   --brand-red: #c54646;
   --brand-gradient: #2ef2a8;
 
-  /* Fixed Verdict Tier Colors (DO NOT REUSE FOR ANY OTHER MEANING) */
-  --verdict-skip: #c54646;
-  --verdict-decent: #c87a1e;
-  --verdict-recommended: #2a8c9e;
-  --verdict-masterpiece: #7b5ec0;
+  /* Fixed Six-Verdict Tier Colors (DO NOT REUSE FOR ANY OTHER MEANING) */
+  --verdict-goated: #ffd166;
+  --verdict-masterpiece: #c9b8ff;
+  --verdict-solid: #86cbff;
+  --verdict-one-time: #bdc5d3;
+  --verdict-not-for-me: #f5aa74;
+  --verdict-skip: #f07478;
 
-  /* Verdict Text Colors (WCAG AA >= 4.5:1 compliant on 15% tinted fills and surfaces) */
-  --verdict-skip-text: #d27171;
-  --verdict-decent-text: #cc7d1f;
-  --verdict-recommended-text: #2f9eb2;
-  --verdict-masterpiece-text: #967fcd;
+  /* Verdict Text Colors (WCAG AA >= 4.5:1 compliant on 15% tinted fills and dark surfaces) */
+  --verdict-goated-text: #ffd166;
+  --verdict-masterpiece-text: #c9b8ff;
+  --verdict-solid-text: #86cbff;
+  --verdict-one-time-text: #bdc5d3;
+  --verdict-not-for-me-text: #f5aa74;
+  --verdict-skip-text: #f07478;
 
   /* Palette variables preserved for verdict meters & compatibility */
   --purple: #7b5ec0;
@@ -114,17 +118,21 @@ html:not(.dark) {
   --brand-red: #c54646;
   --brand-gradient: #2ef2a8;
 
-  /* Fixed Verdict Tier Colors (DO NOT REUSE FOR ANY OTHER MEANING) */
-  --verdict-skip: #c54646;
-  --verdict-decent: #c87a1e;
-  --verdict-recommended: #2a8c9e;
-  --verdict-masterpiece: #7b5ec0;
+  /* Fixed Six-Verdict Tier Colors (DO NOT REUSE FOR ANY OTHER MEANING) */
+  --verdict-goated: #ffd166;
+  --verdict-masterpiece: #c9b8ff;
+  --verdict-solid: #86cbff;
+  --verdict-one-time: #bdc5d3;
+  --verdict-not-for-me: #f5aa74;
+  --verdict-skip: #f07478;
 
-  /* Verdict Text Colors (WCAG AA >= 4.5:1 compliant on 15% tinted fills and surfaces) */
-  --verdict-skip-text: #a83535;
-  --verdict-decent-text: #8a5415;
-  --verdict-recommended-text: #1f6876;
-  --verdict-masterpiece-text: #6948b7;
+  /* Verdict Text Colors (WCAG AA >= 4.5:1 compliant on 15% tinted fills and light surfaces) */
+  --verdict-goated-text: #8a6000;
+  --verdict-masterpiece-text: #5d43b8;
+  --verdict-solid-text: #165e96;
+  --verdict-one-time-text: #485366;
+  --verdict-not-for-me-text: #964b18;
+  --verdict-skip-text: #a8282c;
 
   --purple: #7b5ec0;
   --cyan: #2a8c9e;
@@ -193,7 +201,7 @@ html:not(.dark) {
 
   --primary: #2ef2a8;
   --primary-hover: #1fd992;
-  --primary-foreground: #0d0d0e;
+  --primary-foreground: #0b0a12;
   --primary-subtle: rgba(46, 242, 168, 0.12);
   --accent-soft: rgba(46, 242, 168, 0.12);
   --accent-fg: #2ef2a8;
@@ -202,16 +210,20 @@ html:not(.dark) {
   --brand-red: #c54646;
   --brand-gradient: #2ef2a8;
 
-  /* Fixed Verdict Tier Colors */
-  --verdict-skip: #c54646;
-  --verdict-decent: #c87a1e;
-  --verdict-recommended: #2a8c9e;
-  --verdict-masterpiece: #7b5ec0;
+  /* Fixed Six-Verdict Tier Colors */
+  --verdict-goated: #ffd166;
+  --verdict-masterpiece: #c9b8ff;
+  --verdict-solid: #86cbff;
+  --verdict-one-time: #bdc5d3;
+  --verdict-not-for-me: #f5aa74;
+  --verdict-skip: #f07478;
 
-  --verdict-skip-text: #d27171;
-  --verdict-decent-text: #cc7d1f;
-  --verdict-recommended-text: #2f9eb2;
-  --verdict-masterpiece-text: #967fcd;
+  --verdict-goated-text: #ffd166;
+  --verdict-masterpiece-text: #c9b8ff;
+  --verdict-solid-text: #86cbff;
+  --verdict-one-time-text: #bdc5d3;
+  --verdict-not-for-me-text: #f5aa74;
+  --verdict-skip-text: #f07478;
 
   --purple: #7b5ec0;
   --cyan: #2a8c9e;
