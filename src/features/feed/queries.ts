@@ -587,6 +587,8 @@ async function hydrateRawFeedPosts(
       v2Count: number;
       v3Count: number;
       v4Count: number;
+      v5Count: number;
+      v6Count: number;
     }
   >();
 
@@ -1011,6 +1013,8 @@ export async function getPostsByIds(
       v2Count: number;
       v3Count: number;
       v4Count: number;
+      v5Count: number;
+      v6Count: number;
     }
   >();
 
@@ -1132,6 +1136,8 @@ export async function getPostsByIds(
         v2Count: schema.titlesVerdictSummary.v2Count,
         v3Count: schema.titlesVerdictSummary.v3Count,
         v4Count: schema.titlesVerdictSummary.v4Count,
+        v5Count: schema.titlesVerdictSummary.v5Count,
+        v6Count: schema.titlesVerdictSummary.v6Count,
         totalCount: schema.titlesVerdictSummary.totalCount,
       })
       .from(schema.titles)

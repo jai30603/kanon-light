@@ -194,8 +194,10 @@ export const VERDICT_LEVELS: VerdictLevel[] = [1, 2, 3, 4, 5, 6];
 /** Best-to-worst numeric levels [6..1]. */
 export const VERDICT_LEVELS_BEST_FIRST: VerdictLevel[] = [6, 5, 4, 3, 2, 1];
 
-export function listVerdictsInOrder(): VerdictTier[] {
-  return [...VERDICT_TIERS];
+export function listVerdictsInOrder(
+  order: "best" | "worst" = "best"
+): VerdictTier[] {
+  return order === "worst" ? [...VERDICT_TIERS].reverse() : [...VERDICT_TIERS];
 }
 
 export function isValidVerdictKey(key: unknown): key is VerdictKey {
@@ -229,9 +231,11 @@ export function mapLegacyVerdictLevel(
 
 export function getVerdict(
   level: number | null | undefined
-): VerdictTier | undefined {
-  if (!level || level < 1 || level > 6) return undefined;
-  return VERDICT_CONFIG[level as VerdictLevel];
+): VerdictTier {
+  if (!level || level < 1 || level > 6) {
+    return VERDICT_CONFIG[3];
+  }
+  return VERDICT_CONFIG[level as VerdictLevel] ?? VERDICT_CONFIG[3];
 }
 
 /**

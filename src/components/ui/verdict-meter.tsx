@@ -2,15 +2,20 @@
 
 import * as React from "react";
 import { motion } from "motion/react";
-import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
+import {
+  calculateVerdictScore,
+  listVerdictsInOrder,
+} from "@/lib/verdict-config";
 import { cn } from "@/lib/utils";
 import { Gauge } from "lucide-react";
 
 export interface VerdictDistribution {
   1: number; // Skip
-  2: number; // Decent
-  3: number; // Recommended
-  4: number; // Masterpiece
+  2: number; // Not for Me
+  3: number; // One Time
+  4: number; // Solid
+  5: number; // Masterpiece
+  6: number; // Goated
 }
 
 export interface VerdictMeterProps {
@@ -30,7 +35,9 @@ export function VerdictMeter({
     (distribution[1] || 0) +
     (distribution[2] || 0) +
     (distribution[3] || 0) +
-    (distribution[4] || 0);
+    (distribution[4] || 0) +
+    (distribution[5] || 0) +
+    (distribution[6] || 0);
 
   // If below threshold, show awaiting consensus state
   if (total < minVotesThreshold) {
@@ -79,22 +86,16 @@ export function VerdictMeter({
   // Prevent divide by zero
   const safeTotal = total > 0 ? total : 1;
 
-  const percentages = {
+  const percentages: Record<number, number> = {
     1: Math.round(((distribution[1] || 0) / safeTotal) * 100),
     2: Math.round(((distribution[2] || 0) / safeTotal) * 100),
     3: Math.round(((distribution[3] || 0) / safeTotal) * 100),
     4: Math.round(((distribution[4] || 0) / safeTotal) * 100),
+    5: Math.round(((distribution[5] || 0) / safeTotal) * 100),
+    6: Math.round(((distribution[6] || 0) / safeTotal) * 100),
   };
 
-  // Rescaled score from 1-4 mapped to full 0-10 scale (Skip=0.0, Decent=3.3, Recommended=6.7, Masterpiece=10.0)
-  // formula: score = ((average_tier - 1) / 3) * 10
-  const avgTier =
-    (distribution[1] * 1 +
-      distribution[2] * 2 +
-      distribution[3] * 3 +
-      distribution[4] * 4) /
-    total;
-  const weightedScore = Math.max(0, Math.min(10, ((avgTier - 1) / 3) * 10));
+  const weightedScore = calculateVerdictScore(distribution);
   const weightedAvg = weightedScore.toFixed(1);
 
   const arcRadius = 74;
@@ -177,20 +178,20 @@ export function VerdictMeter({
         </div>
       </div>
 
-      {/* Breakdown Legend: Vertical line-by-line list */}
+      {/* Breakdown Legend: Vertical line-by-line list (best to worst) */}
       {showLegend && (
         <div className="border-border/40 flex flex-col space-y-1.5 border-t pt-3">
-          {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
-            const option = VERDICT_CONFIG[lvl];
+          {listVerdictsInOrder("best").map((option) => {
+            const Icon = option.icon;
             return (
               <div
-                key={lvl}
+                key={option.level}
                 className="bg-surface-2/60 border-border/50 flex items-center justify-between gap-3 rounded-xl border px-3 py-1.5 text-xs"
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: option.colorVar }}
+                <div className="flex min-w-0 items-center gap-2">
+                  <Icon
+                    aria-hidden="true"
+                    className={cn("h-3.5 w-3.5 shrink-0", option.textClass)}
                   />
                   <span className="text-text font-medium whitespace-nowrap">
                     {option.label}
@@ -198,7 +199,7 @@ export function VerdictMeter({
                 </div>
                 <div className="flex shrink-0 items-center">
                   <span className="text-text-secondary font-mono text-xs font-semibold tabular-nums">
-                    {percentages[lvl]}%
+                    {percentages[option.level] ?? 0}%
                   </span>
                 </div>
               </div>

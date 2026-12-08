@@ -64,7 +64,7 @@ export interface GenreIdentityStatsInput {
  * Rules:
  * - Excludes EXCLUDED_GENRE_SLUGS (award-winning) everywhere.
  * - Titles with no genre are ignored.
- * - Verdict average uses the 1..4 smallint.
+ * - Verdict average uses the 1..6 smallint.
  * - Tie-breaks everywhere: higher count, then name A-Z.
  * - Headline sentence: "Mostly {A}, {B} and {C}." (top 3 by high-rated share).
  * - Top genres: up to 5 horizontal bars by rated title count.

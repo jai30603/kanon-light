@@ -6,7 +6,9 @@ import { TypeBadge } from "@/components/ui/badge";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { FeedPost } from "@/features/feed/queries";
 import { togglePostLikeAction } from "@/features/feed/actions";
-import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
+import {
+  listVerdictsInOrder,
+} from "@/lib/verdict-config";
 import { PostCardShell } from "./post-card-shell";
 import { LikeButton } from "./like-button";
 import { useToast } from "@/components/ui/toast";
@@ -136,11 +138,13 @@ export function VerdictSharePostCard({
     });
   };
 
-  const percentages = {
+  const percentages: Record<number, number> = {
     1: Math.round((verdictShare.v1Count / safeTotal) * 100),
     2: Math.round((verdictShare.v2Count / safeTotal) * 100),
     3: Math.round((verdictShare.v3Count / safeTotal) * 100),
     4: Math.round((verdictShare.v4Count / safeTotal) * 100),
+    5: Math.round((verdictShare.v5Count / safeTotal) * 100),
+    6: Math.round((verdictShare.v6Count / safeTotal) * 100),
   };
 
   const scoreFormatted = verdictShare.score.toFixed(1);
@@ -232,25 +236,25 @@ export function VerdictSharePostCard({
 
         {/* Breakdown Mini-Bars directly in content area — NO double-nested border */}
         <div className="space-y-1.5">
-          <div className="grid grid-cols-4 gap-1.5 text-xs sm:gap-2">
-            {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
-              const opt = VERDICT_CONFIG[lvl];
+          <div className="grid grid-cols-3 gap-1.5 text-xs sm:grid-cols-6 sm:gap-2">
+            {listVerdictsInOrder("best").map((opt) => {
+              const Icon = opt.icon;
               return (
                 <div
-                  key={lvl}
+                  key={opt.level}
                   className="border-border/50 bg-surface-2/40 flex flex-col items-center rounded-xl border p-1.5 text-center"
                 >
                   <div className="flex items-center gap-1">
-                    <div
-                      className="h-1.5 w-1.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: opt.colorVar }}
+                    <Icon
+                      aria-hidden="true"
+                      className={`h-3 w-3 shrink-0 ${opt.textClass}`}
                     />
-                    <span className="text-muted max-w-[50px] truncate text-[10px]">
-                      {opt.label}
+                    <span className="text-muted max-w-[56px] truncate text-[10px]">
+                      {opt.shortLabel}
                     </span>
                   </div>
                   <span className="text-text font-mono text-xs font-bold tabular-nums">
-                    {percentages[lvl]}%
+                    {percentages[opt.level] ?? 0}%
                   </span>
                 </div>
               );

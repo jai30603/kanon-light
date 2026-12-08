@@ -4,7 +4,7 @@
  * Rules:
  * - Pure function, zero database dependencies, zero app imports, zero AI.
  * - Input: shared titles with both verdicts and genres.
- * - "Both love" genres = genres of titles where BOTH verdicts are Recommended (3) or Masterpiece (4),
+ * - "Both love" genres = genres of titles where BOTH verdicts are Solid (4), Masterpiece (5), or Goated (6),
  *   counted per genre; take the top 2 with at least 2 titles each.
  * - "Differ most" genre = highest mean disagreement (Math.abs(viewer - target)) with at least 2 shared titles.
  * - Output at most two short sentences, e.g. "You both love psychological and thriller." and "You differ most on romance."
@@ -37,10 +37,10 @@ export function generateSharedTasteSummary(
   }
 
   // 2. Compute "Both love" genres
-  // Titles where BOTH viewer and target rated Recommended (3) or Masterpiece (4)
+  // Titles where BOTH viewer and target rated Solid (4) or higher
   const bothLoveCounts = new Map<string, number>();
   for (const t of titles) {
-    if (t.viewerVerdict >= 3 && t.targetVerdict >= 3 && t.genres) {
+    if (t.viewerVerdict >= 4 && t.targetVerdict >= 4 && t.genres) {
       const seenInTitle = new Set<string>();
       for (const g of t.genres) {
         const clean = g.trim().toLowerCase();

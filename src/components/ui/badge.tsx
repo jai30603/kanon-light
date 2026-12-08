@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
 import { MediaType } from "@/lib/types";
+import { getVerdict } from "@/lib/verdict-config";
 
 const badgeVariants = cva(
   "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide transition-colors focus:outline-none focus:ring-2 focus:ring-ring select-none",
@@ -105,76 +106,39 @@ export function TypeBadge({
   );
 }
 
-// Specialized VerdictBadge (Skip, Decent, Recommended, Masterpiece) — Fixed verdict colors with rounded pill styling
+// Specialized VerdictBadge (6-tier: Goated, Masterpiece, Solid, One Time, Not for Me, Skip)
 export function VerdictBadge({
   verdict,
   short = false,
+  size = "md",
   className,
 }: {
   verdict: number;
   short?: boolean;
+  size?: "sm" | "md";
   className?: string;
 }) {
-  const level = verdict as 1 | 2 | 3 | 4;
-  const configMap: Record<
-    1 | 2 | 3 | 4,
-    {
-      label: string;
-      shortLabel: string;
-      bgClass: string;
-      borderClass: string;
-      textClass: string;
-      dotClass: string;
-    }
-  > = {
-    1: {
-      label: "Skip",
-      shortLabel: "Skip",
-      bgClass: "bg-verdict-skip/15",
-      borderClass: "border-verdict-skip/30",
-      textClass: "text-verdict-skip-text",
-      dotClass: "bg-verdict-skip",
-    },
-    2: {
-      label: "Decent",
-      shortLabel: "Decent",
-      bgClass: "bg-verdict-decent/15",
-      borderClass: "border-verdict-decent/30",
-      textClass: "text-verdict-decent-text",
-      dotClass: "bg-verdict-decent",
-    },
-    3: {
-      label: "Recommended",
-      shortLabel: "Rec",
-      bgClass: "bg-verdict-recommended/15",
-      borderClass: "border-verdict-recommended/30",
-      textClass: "text-verdict-recommended-text",
-      dotClass: "bg-verdict-recommended",
-    },
-    4: {
-      label: "Masterpiece",
-      shortLabel: "Peak",
-      bgClass: "bg-verdict-masterpiece/15",
-      borderClass: "border-verdict-masterpiece/30",
-      textClass: "text-verdict-masterpiece-text",
-      dotClass: "bg-verdict-masterpiece",
-    },
-  };
-
-  const cfg = configMap[level] || configMap[2];
+  const cfg = getVerdict(verdict);
+  const Icon = cfg.icon;
+  const text = short ? cfg.shortLabel : cfg.label;
 
   return (
     <span
+      aria-label={cfg.label}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide select-none",
-        cfg.bgClass,
-        cfg.borderClass,
-        cfg.textClass,
+        "inline-flex items-center rounded-full border font-semibold tracking-wide select-none",
+        size === "sm"
+          ? "gap-1 px-2 py-0.5 text-[11px]"
+          : "gap-1.5 px-2.5 py-0.5 text-xs",
+        cfg.badgeClass,
         className
       )}
     >
-      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", cfg.dotClass)} />
-      <span>{short ? cfg.shortLabel : cfg.label}</span>
+      <Icon
+        aria-hidden="true"
+        className={cn("shrink-0", size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5")}
+      />
+      <span>{text}</span>
     </span>
   );
 }

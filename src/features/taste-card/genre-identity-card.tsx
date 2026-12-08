@@ -251,7 +251,7 @@ export const GenreIdentityCard = React.forwardRef<
               <div className="flex items-center gap-1.5 text-[9px] font-bold tracking-wider uppercase">
                 <Flame
                   className="h-3 w-3"
-                  style={{ color: themeConfig.verdicts.recommended }}
+                  style={{ color: themeConfig.verdicts.solid }}
                 />
                 <span style={{ color: themeConfig.textSecondary }}>
                   Strongest Genre
@@ -267,7 +267,7 @@ export const GenreIdentityCard = React.forwardRef<
                 className="font-mono text-[10px]"
                 style={{ color: themeConfig.textMuted }}
               >
-                {identity.strongest.verdictAvg}/4 avg (
+                {identity.strongest.verdictAvg}/6 avg (
                 {identity.strongest.count} titles)
               </span>
             </div>
@@ -299,7 +299,7 @@ export const GenreIdentityCard = React.forwardRef<
                 className="font-mono text-[10px]"
                 style={{ color: themeConfig.textMuted }}
               >
-                {identity.toughest.verdictAvg}/4 avg ({identity.toughest.count}{" "}
+                {identity.toughest.verdictAvg}/6 avg ({identity.toughest.count}{" "}
                 titles)
               </span>
             </div>

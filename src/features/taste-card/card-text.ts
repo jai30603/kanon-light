@@ -25,9 +25,11 @@ export interface CardTextData {
   totalReviews: number;
   verdictPercentages: {
     skip: number;
-    decent: number;
-    recommended: number;
+    not_for_me: number;
+    one_time: number;
+    solid: number;
     masterpiece: number;
+    goated: number;
   };
   tasteTitle: TasteTitleResult;
   selectedPicks: string[];
@@ -67,7 +69,7 @@ export function generateCardText(
   if (toggles.verdicts) {
     const v = data.verdictPercentages;
     lines.push(
-      `Verdicts: Skip ${v.skip}% • Decent ${v.decent}% • Rec ${v.recommended}% • Masterpiece ${v.masterpiece}%`
+      `Verdicts: Goated ${v.goated}% • Masterpiece ${v.masterpiece}% • Solid ${v.solid}% • One Time ${v.one_time}% • Not for Me ${v.not_for_me}% • Skip ${v.skip}%`
     );
   }
 

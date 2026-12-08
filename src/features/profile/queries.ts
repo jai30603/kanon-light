@@ -202,6 +202,10 @@ export async function getUserProfileData(
     }
   }
 
+  const totalRatingCount = Object.values(verdictCounts).reduce(
+    (sum, c) => sum + c,
+    0
+  );
   const meanScore = Number(calculateVerdictScore(verdictCounts).toFixed(1));
 
   const showDevUnpublished = isDevUnpublishedMode();

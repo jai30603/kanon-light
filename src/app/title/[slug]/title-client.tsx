@@ -481,6 +481,8 @@ export function TitleClientView({
     2: summary.v2Count,
     3: summary.v3Count,
     4: summary.v4Count,
+    5: summary.v5Count,
+    6: summary.v6Count,
   };
 
   const encodedTitle = encodeURIComponent(title.title);

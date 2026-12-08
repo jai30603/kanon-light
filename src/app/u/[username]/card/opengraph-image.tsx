@@ -28,9 +28,11 @@ export type OgCardModel =
       totalReviews: number;
       verdictPercentages: {
         skip: number;
-        decent: number;
-        recommended: number;
+        not_for_me: number;
+        one_time: number;
+        solid: number;
         masterpiece: number;
+        goated: number;
       };
       topPicks: string[];
       topGenres: string[];
@@ -429,21 +431,30 @@ export default async function Image({
                 }}
               />
             )}
-            {p.decent > 0 && (
+            {p.not_for_me > 0 && (
               <div
                 style={{
                   display: "flex",
-                  width: `${p.decent}%`,
-                  backgroundColor: theme.verdicts.decent,
+                  width: `${p.not_for_me}%`,
+                  backgroundColor: theme.verdicts.not_for_me,
                 }}
               />
             )}
-            {p.recommended > 0 && (
+            {p.one_time > 0 && (
               <div
                 style={{
                   display: "flex",
-                  width: `${p.recommended}%`,
-                  backgroundColor: theme.verdicts.recommended,
+                  width: `${p.one_time}%`,
+                  backgroundColor: theme.verdicts.one_time,
+                }}
+              />
+            )}
+            {p.solid > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  width: `${p.solid}%`,
+                  backgroundColor: theme.verdicts.solid,
                 }}
               />
             )}
@@ -453,6 +464,15 @@ export default async function Image({
                   display: "flex",
                   width: `${p.masterpiece}%`,
                   backgroundColor: theme.verdicts.masterpiece,
+                }}
+              />
+            )}
+            {p.goated > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  width: `${p.goated}%`,
+                  backgroundColor: theme.verdicts.goated,
                 }}
               />
             )}
@@ -470,62 +490,88 @@ export default async function Image({
             <div
               style={{
                 display: "flex",
-                gap: "24px",
-                fontSize: "14px",
+                gap: "14px",
+                fontSize: "12px",
                 color: theme.textSecondary,
               }}
             >
               <div
-                style={{ display: "flex", alignItems: "center", gap: "6px" }}
+                style={{ display: "flex", alignItems: "center", gap: "5px" }}
               >
                 <div
                   style={{
-                    width: "10px",
-                    height: "10px",
+                    width: "9px",
+                    height: "9px",
                     borderRadius: "9999px",
-                    backgroundColor: theme.verdicts.skip,
+                    backgroundColor: theme.verdicts.goated,
                   }}
                 />
-                <span>Skip {p.skip}%</span>
+                <span>Goated {p.goated}%</span>
               </div>
               <div
-                style={{ display: "flex", alignItems: "center", gap: "6px" }}
+                style={{ display: "flex", alignItems: "center", gap: "5px" }}
               >
                 <div
                   style={{
-                    width: "10px",
-                    height: "10px",
-                    borderRadius: "9999px",
-                    backgroundColor: theme.verdicts.decent,
-                  }}
-                />
-                <span>Decent {p.decent}%</span>
-              </div>
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "6px" }}
-              >
-                <div
-                  style={{
-                    width: "10px",
-                    height: "10px",
-                    borderRadius: "9999px",
-                    backgroundColor: theme.verdicts.recommended,
-                  }}
-                />
-                <span>Recommended {p.recommended}%</span>
-              </div>
-              <div
-                style={{ display: "flex", alignItems: "center", gap: "6px" }}
-              >
-                <div
-                  style={{
-                    width: "10px",
-                    height: "10px",
+                    width: "9px",
+                    height: "9px",
                     borderRadius: "9999px",
                     backgroundColor: theme.verdicts.masterpiece,
                   }}
                 />
                 <span>Masterpiece {p.masterpiece}%</span>
+              </div>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "5px" }}
+              >
+                <div
+                  style={{
+                    width: "9px",
+                    height: "9px",
+                    borderRadius: "9999px",
+                    backgroundColor: theme.verdicts.solid,
+                  }}
+                />
+                <span>Solid {p.solid}%</span>
+              </div>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "5px" }}
+              >
+                <div
+                  style={{
+                    width: "9px",
+                    height: "9px",
+                    borderRadius: "9999px",
+                    backgroundColor: theme.verdicts.one_time,
+                  }}
+                />
+                <span>One Time {p.one_time}%</span>
+              </div>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "5px" }}
+              >
+                <div
+                  style={{
+                    width: "9px",
+                    height: "9px",
+                    borderRadius: "9999px",
+                    backgroundColor: theme.verdicts.not_for_me,
+                  }}
+                />
+                <span>Not for Me {p.not_for_me}%</span>
+              </div>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "5px" }}
+              >
+                <div
+                  style={{
+                    width: "9px",
+                    height: "9px",
+                    borderRadius: "9999px",
+                    backgroundColor: theme.verdicts.skip,
+                  }}
+                />
+                <span>Skip {p.skip}%</span>
               </div>
             </div>
 

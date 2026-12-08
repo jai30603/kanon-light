@@ -5,7 +5,10 @@ import { Title } from "@/lib/types";
 import { VerdictDistribution } from "@/components/ui/verdict-meter";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { BrandLogo } from "@/components/ui/brand-logo";
-import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
+import {
+  calculateVerdictScore,
+  listVerdictsInOrder,
+} from "@/lib/verdict-config";
 
 export interface VerdictExportData {
   title: Title;
@@ -24,23 +27,21 @@ export const StoryExportCard = React.forwardRef<
     (distribution[1] || 0) +
     (distribution[2] || 0) +
     (distribution[3] || 0) +
-    (distribution[4] || 0);
+    (distribution[4] || 0) +
+    (distribution[5] || 0) +
+    (distribution[6] || 0);
   const safeTotal = total > 0 ? total : 1;
 
-  const avgTier =
-    (distribution[1] * 1 +
-      distribution[2] * 2 +
-      distribution[3] * 3 +
-      distribution[4] * 4) /
-    safeTotal;
-  const weightedScore = Math.max(0, Math.min(10, ((avgTier - 1) / 3) * 10));
+  const weightedScore = calculateVerdictScore(distribution);
   const weightedAvg = weightedScore.toFixed(1);
 
-  const percentages = {
+  const percentages: Record<number, number> = {
     1: Math.round(((distribution[1] || 0) / safeTotal) * 100),
     2: Math.round(((distribution[2] || 0) / safeTotal) * 100),
     3: Math.round(((distribution[3] || 0) / safeTotal) * 100),
     4: Math.round(((distribution[4] || 0) / safeTotal) * 100),
+    5: Math.round(((distribution[5] || 0) / safeTotal) * 100),
+    6: Math.round(((distribution[6] || 0) / safeTotal) * 100),
   };
 
   return (
@@ -122,12 +123,11 @@ export const StoryExportCard = React.forwardRef<
           </div>
 
           {/* Breakdown Pills */}
-          <div className="grid grid-cols-4 gap-4 pt-6">
-            {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
-              const opt = VERDICT_CONFIG[lvl];
+          <div className="grid grid-cols-3 gap-4 pt-6">
+            {listVerdictsInOrder("best").map((opt) => {
               return (
                 <div
-                  key={lvl}
+                  key={opt.level}
                   className="border-border bg-surface-2 flex flex-col items-center rounded-2xl border p-4 text-center"
                 >
                   <div className="flex items-center gap-2">
@@ -140,7 +140,7 @@ export const StoryExportCard = React.forwardRef<
                     </span>
                   </div>
                   <span className="text-text mt-1 font-mono text-2xl font-black tabular-nums">
-                    {percentages[lvl]}%
+                    {percentages[opt.level] ?? 0}%
                   </span>
                 </div>
               );
@@ -173,23 +173,21 @@ export const PostExportCard = React.forwardRef<
     (distribution[1] || 0) +
     (distribution[2] || 0) +
     (distribution[3] || 0) +
-    (distribution[4] || 0);
+    (distribution[4] || 0) +
+    (distribution[5] || 0) +
+    (distribution[6] || 0);
   const safeTotal = total > 0 ? total : 1;
 
-  const avgTier =
-    (distribution[1] * 1 +
-      distribution[2] * 2 +
-      distribution[3] * 3 +
-      distribution[4] * 4) /
-    safeTotal;
-  const weightedScore = Math.max(0, Math.min(10, ((avgTier - 1) / 3) * 10));
+  const weightedScore = calculateVerdictScore(distribution);
   const weightedAvg = weightedScore.toFixed(1);
 
-  const percentages = {
+  const percentages: Record<number, number> = {
     1: Math.round(((distribution[1] || 0) / safeTotal) * 100),
     2: Math.round(((distribution[2] || 0) / safeTotal) * 100),
     3: Math.round(((distribution[3] || 0) / safeTotal) * 100),
     4: Math.round(((distribution[4] || 0) / safeTotal) * 100),
+    5: Math.round(((distribution[5] || 0) / safeTotal) * 100),
+    6: Math.round(((distribution[6] || 0) / safeTotal) * 100),
   };
 
   return (
@@ -276,11 +274,10 @@ export const PostExportCard = React.forwardRef<
 
             {/* Breakdown Grid */}
             <div className="grid grid-cols-2 gap-3">
-              {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
-                const opt = VERDICT_CONFIG[lvl];
+              {listVerdictsInOrder("best").map((opt) => {
                 return (
                   <div
-                    key={lvl}
+                    key={opt.level}
                     className="border-border bg-surface-2 flex items-center justify-between rounded-xl border px-3.5 py-2.5"
                   >
                     <div className="flex items-center gap-2">
@@ -293,7 +290,7 @@ export const PostExportCard = React.forwardRef<
                       </span>
                     </div>
                     <span className="text-text font-mono text-base font-bold tabular-nums">
-                      {percentages[lvl]}%
+                      {percentages[opt.level] ?? 0}%
                     </span>
                   </div>
                 );
