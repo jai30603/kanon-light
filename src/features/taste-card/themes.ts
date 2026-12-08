@@ -61,9 +61,11 @@ export interface TasteCardThemeColors {
   accentText: string;
   verdicts: {
     skip: string;
-    decent: string;
-    recommended: string;
+    not_for_me: string;
+    one_time: string;
+    solid: string;
     masterpiece: string;
+    goated: string;
   };
 }
 
@@ -83,10 +85,12 @@ export const TASTE_CARD_THEMES: Record<
     accentBg: "rgba(46, 242, 168, 0.12)",
     accentText: "#2EF2A8",
     verdicts: {
-      skip: "#C54646",
-      decent: "#C87A1E",
-      recommended: "#2A8C9E",
-      masterpiece: "#7B5EC0",
+      skip: "#F07478",
+      not_for_me: "#F5AA74",
+      one_time: "#BDC5D3",
+      solid: "#86CBFF",
+      masterpiece: "#C9B8FF",
+      goated: "#FFD166",
     },
   },
   // Graphite: Sleek industrial slate-graphite with subtle borders
@@ -101,10 +105,12 @@ export const TASTE_CARD_THEMES: Record<
     accentBg: "rgba(46, 242, 168, 0.15)",
     accentText: "#2EF2A8",
     verdicts: {
-      skip: "#C54646",
-      decent: "#C87A1E",
-      recommended: "#2A8C9E",
-      masterpiece: "#7B5EC0",
+      skip: "#F07478",
+      not_for_me: "#F5AA74",
+      one_time: "#BDC5D3",
+      solid: "#86CBFF",
+      masterpiece: "#C9B8FF",
+      goated: "#FFD166",
     },
   },
   // Outline: Minimalist wireframe design with crisp borders and dark surface
@@ -119,10 +125,12 @@ export const TASTE_CARD_THEMES: Record<
     accentBg: "rgba(46, 242, 168, 0.10)",
     accentText: "#2EF2A8",
     verdicts: {
-      skip: "#C54646",
-      decent: "#C87A1E",
-      recommended: "#2A8C9E",
-      masterpiece: "#7B5EC0",
+      skip: "#F07478",
+      not_for_me: "#F5AA74",
+      one_time: "#BDC5D3",
+      solid: "#86CBFF",
+      masterpiece: "#C9B8FF",
+      goated: "#FFD166",
     },
   },
 };

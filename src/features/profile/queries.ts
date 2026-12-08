@@ -3,7 +3,10 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, or, desc, inArray, sql } from "drizzle-orm";
 import type { UserProfile, LibraryEntry, Review, MediaType } from "@/lib/types";
-import type { VerdictLevel } from "@/lib/verdict-config";
+import {
+  calculateVerdictScore,
+  type VerdictLevel,
+} from "@/lib/verdict-config";
 import {
   mapRowToTitle,
   isDevUnpublishedMode,
@@ -103,7 +106,7 @@ export async function getUserProfileData(
             totalReviews: 0,
             meanScore: 0,
           },
-          verdictCounts: { 1: 0, 2: 0, 3: 0, 4: 0 },
+          verdictCounts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
           favorites: [],
           libraryItems: [],
           recentReviews: [],
@@ -160,7 +163,7 @@ export async function getUserProfileData(
           totalReviews: 0,
           meanScore: 0,
         },
-        verdictCounts: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        verdictCounts: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
         favorites: [],
         libraryItems: [],
         recentReviews: [],
@@ -188,28 +191,18 @@ export async function getUserProfileData(
     2: 0,
     3: 0,
     4: 0,
+    5: 0,
+    6: 0,
   };
-  let totalRatingCount = 0;
-  let totalRatingSum = 0;
 
   for (const r of ratingsRows) {
     const v = r.verdict as VerdictLevel;
     if (v in verdictCounts) {
       verdictCounts[v] = Number(r.count);
-      totalRatingCount += Number(r.count);
-      totalRatingSum += Number(r.verdict) * Number(r.count);
     }
   }
 
-  const meanScore =
-    totalRatingCount > 0
-      ? Number(
-          Math.max(
-            0,
-            Math.min(10, ((totalRatingSum / totalRatingCount - 1) / 3) * 10)
-          ).toFixed(1)
-        )
-      : 0;
+  const meanScore = Number(calculateVerdictScore(verdictCounts).toFixed(1));
 
   const showDevUnpublished = isDevUnpublishedMode();
   const publishCheckSql = showDevUnpublished

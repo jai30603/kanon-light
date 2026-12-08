@@ -5,11 +5,11 @@ import * as schema from "@/db/schema";
 import { sql } from "drizzle-orm";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
+import { getVerdict, type VerdictLevel } from "@/lib/verdict-config";
 import type { MediaType } from "@/lib/types";
 import { logger } from "@/lib/logger";
 
-export type CommunityVerdictLabel =
-  "Skip" | "Decent" | "Recommended" | "Masterpiece";
+export type CommunityVerdictLabel = string;
 
 export interface HotTakeItem {
   id: string;
@@ -18,29 +18,15 @@ export interface HotTakeItem {
   type: MediaType;
   year: number | null;
   coverImageUrl: string | null;
-  viewerVerdict: 1 | 2 | 3 | 4;
+  viewerVerdict: VerdictLevel;
   communityVerdictLabel: CommunityVerdictLabel;
 }
 
 export function formatCommunityVerdictLabel(
   roundedVerdict: number
 ): CommunityVerdictLabel {
-  switch (roundedVerdict) {
-    case 1:
-      return "Skip";
-    case 2:
-      return "Decent";
-    case 3:
-      return "Recommended";
-    case 4:
-      return "Masterpiece";
-    default:
-      return roundedVerdict <= 1
-        ? "Skip"
-        : roundedVerdict >= 4
-          ? "Masterpiece"
-          : "Recommended";
-  }
+  const clamped = Math.min(6, Math.max(1, Math.round(roundedVerdict)));
+  return getVerdict(clamped)?.label ?? "Solid";
 }
 
 export interface BuildHotTakesQueryOptions {
@@ -78,7 +64,7 @@ export function buildHotTakesQuery(
     ? sql`true`
     : sql`t.is_publishable = true`;
 
-  const commSumSql = sql`((1 * s.v1_count + 2 * s.v2_count + 3 * s.v3_count + 4 * s.v4_count) - vr.verdict)`;
+  const commSumSql = sql`((1 * s.v1_count + 2 * s.v2_count + 3 * s.v3_count + 4 * s.v4_count + 5 * s.v5_count + 6 * s.v6_count) - vr.verdict)`;
   const commCountSql = sql`(s.total_count - 1)`;
   const commAvgSql = sql`(${commSumSql}::numeric / nullif(${commCountSql}, 0))`;
   const gapSql = sql`abs(vr.verdict - ${commAvgSql})`;
@@ -163,7 +149,7 @@ export async function getHotTakesForViewer(
       type: r.type as MediaType,
       year: r.year ?? null,
       coverImageUrl: r.cover_source_url ?? null,
-      viewerVerdict: Number(r.viewer_verdict) as 1 | 2 | 3 | 4,
+      viewerVerdict: Number(r.viewer_verdict) as VerdictLevel,
       communityVerdictLabel: formatCommunityVerdictLabel(
         Number(r.rounded_community_verdict)
       ),

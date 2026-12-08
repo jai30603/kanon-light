@@ -3,10 +3,10 @@
  *
  * Invariants:
  * - Pure functions only, zero database dependencies, zero app imports.
- * - Verdicts: smallint 1 to 4 (1: Skip, 2: Decent, 3: Recommended, 4: Masterpiece).
- * - Agreement per shared title: (3 - |a - b|) points out of 3.
- * - Match%: round(100 * sum(points) / (3 * n)), rounding half up.
- * - Ranking: Bayesian smoothed score (sum(points)/3 + k * b) / (n + k).
+ * - Verdicts: smallint 1 to 6 (1: Skip .. 6: Goated).
+ * - Agreement per shared title: (5 - |a - b|) points out of 5.
+ * - Match%: round(100 * sum(points) / (5 * n)), rounding half up.
+ * - Ranking: Bayesian smoothed score (sum(points)/5 + k * b) / (n + k).
  */
 
 export type ConfidenceBand = "early_read" | "solid" | "very_solid";
@@ -29,14 +29,14 @@ export const DEFAULT_RANKING_K = 5;
  * - 3: exact agreement (|a - b| = 0)
  */
 export function pairPoints(a: number, b: number): number {
-  return 3 - Math.abs(a - b);
+  return 5 - Math.abs(a - b);
 }
 
 /**
  * Calculates integer percentage match between two users from accumulated points
  * across n shared titles.
  *
- * Formula: round(100 * sum(points) / (3 * n)), rounding half up.
+ * Formula: round(100 * sum(points) / (5 * n)), rounding half up.
  * Returns null if sharedCount is below minShared (below minimum, no percentage exists).
  */
 export function matchPercent(
@@ -47,7 +47,7 @@ export function matchPercent(
   if (sharedCount < minShared || sharedCount <= 0) {
     return null;
   }
-  const maxPossiblePoints = 3 * sharedCount;
+  const maxPossiblePoints = 5 * sharedCount;
   return Math.round((100 * points) / maxPossiblePoints);
 }
 
@@ -96,7 +96,7 @@ export function rankScore(
     return 0;
   }
   const b = baselinePercent / 100;
-  const agreementEquivalent = points / 3;
+  const agreementEquivalent = points / 5;
   return (agreementEquivalent + k * b) / (sharedCount + k);
 }
 

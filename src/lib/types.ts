@@ -48,9 +48,11 @@ export interface Title {
   backdropGradient: string;
   verdictDistribution: {
     1: number; // Skip
-    2: number; // Decent
-    3: number; // Recommended
-    4: number; // Masterpiece
+    2: number; // Not for Me
+    3: number; // One Time
+    4: number; // Solid
+    5: number; // Masterpiece
+    6: number; // Goated
   };
   totalReviews: number;
   totalTracking: number;

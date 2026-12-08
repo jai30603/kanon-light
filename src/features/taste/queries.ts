@@ -84,7 +84,7 @@ export function buildTasteRecomputeQuery(
       SELECT 
         CASE WHEN ${viewerId}::uuid < r_other.user_id THEN ${viewerId}::uuid ELSE r_other.user_id END AS user_a,
         CASE WHEN ${viewerId}::uuid < r_other.user_id THEN r_other.user_id ELSE ${viewerId}::uuid END AS user_b,
-        (3 - abs(vr.verdict - r_other.verdict)) AS pts,
+        (5 - abs(vr.verdict - r_other.verdict)) AS pts,
         vr.title_type
       FROM viewer_ratings vr
       INNER JOIN ${schema.ratings} r_other ON r_other.title_id = vr.title_id AND r_other.user_id != ${viewerId}::uuid

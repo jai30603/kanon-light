@@ -127,7 +127,7 @@ export function buildTasteCompareLiveQuery(
       t.cover_source_url,
       r_viewer.verdict AS viewer_verdict,
       r_target.verdict AS target_verdict,
-      (3 - abs(r_viewer.verdict - r_target.verdict))::int AS points
+      (5 - abs(r_viewer.verdict - r_target.verdict))::int AS points
     FROM ${schema.ratings} r_viewer
     INNER JOIN ${schema.ratings} r_target
       ON r_target.title_id = r_viewer.title_id
@@ -137,7 +137,7 @@ export function buildTasteCompareLiveQuery(
     WHERE r_viewer.user_id = ${viewerId}::uuid
       AND (${publishCheck})
     ORDER BY
-      (3 - abs(r_viewer.verdict - r_target.verdict)) DESC,
+      (5 - abs(r_viewer.verdict - r_target.verdict)) DESC,
       t.source_popularity_rank ASC NULLS LAST,
       t.year DESC NULLS LAST,
       t.id DESC

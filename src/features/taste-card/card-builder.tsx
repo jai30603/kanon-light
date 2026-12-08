@@ -78,7 +78,7 @@ export function buildPublicCardUrl({
   const eligiblePickSlugs = candidates
     .filter((c) => selectedPickIds.includes(c.id))
     .filter(
-      (c) => typeof c.verdict === "number" && c.verdict >= 3 && Boolean(c.slug)
+      (c) => typeof c.verdict === "number" && c.verdict >= 4 && Boolean(c.slug)
     )
     .slice(0, 3)
     .map((c) => c.slug);
@@ -466,11 +466,11 @@ export function TasteCardBuilder({
     return data.candidates.filter((c) => selectedPickIds.includes(c.id));
   }, [data.candidates, selectedPickIds]);
 
-  // Check if any chosen pick is not public-eligible (verdict < 3 or null/undefined rating)
+  // Check if any chosen pick is not public-eligible (verdict < 4 or null/undefined rating)
   const hasIneligiblePick = React.useMemo(() => {
     return (
       switches.showTopPicks &&
-      selectedPicks.some((c) => typeof c.verdict !== "number" || c.verdict < 3)
+      selectedPicks.some((c) => typeof c.verdict !== "number" || c.verdict < 4)
     );
   }, [switches.showTopPicks, selectedPicks]);
 
@@ -849,7 +849,7 @@ export function TasteCardBuilder({
                   <SwitchItem
                     id="switch-verdicts"
                     label="Verdict Mix"
-                    description="Percentage breakdown across the 4 verdict tiers"
+                    description="Percentage breakdown across the 6 verdict tiers"
                     checked={switches.showVerdicts}
                     onChange={(v) =>
                       setSwitches((s) => ({ ...s, showVerdicts: v }))

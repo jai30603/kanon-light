@@ -15,9 +15,11 @@ export interface TasteTitleInput {
   totalRatings: number;
   verdictCounts: {
     1: number; // Skip
-    2: number; // Decent
-    3: number; // Recommended
-    4: number; // Masterpiece
+    2: number; // Not for Me
+    3: number; // One Time
+    4: number; // Solid
+    5: number; // Masterpiece
+    6: number; // Goated
   };
   topGenres: GenreItem[];
   distinctGenreCount: number;
@@ -56,15 +58,16 @@ export const TASTE_TITLE_RULES: readonly TitleRuleDefinition[] = [
     predicate: ({ totalRatings, verdictCounts }) =>
       totalRatings > 0 && verdictCounts[1] / totalRatings >= 0.4,
   },
-  // 2. The Masterpiece Collector: Masterpiece >= 30%
+  // 2. The Masterpiece Collector: (Masterpiece + Goated) >= 30%
   {
     key: "masterpiece_collector",
     title: "The Masterpiece Collector",
     sentence: "Finds a masterpiece more often than most.",
     predicate: ({ totalRatings, verdictCounts }) =>
-      totalRatings > 0 && verdictCounts[4] / totalRatings >= 0.3,
+      totalRatings > 0 &&
+      (verdictCounts[5] + verdictCounts[6]) / totalRatings >= 0.3,
   },
-  // 3. The Optimist: (Recommended + Masterpiece) >= 70% AND Skip <= 10%
+  // 3. The Optimist: (Solid + Masterpiece + Goated) >= 70% AND Skip <= 10%
   {
     key: "optimist",
     title: "The Optimist",
@@ -72,7 +75,7 @@ export const TASTE_TITLE_RULES: readonly TitleRuleDefinition[] = [
     predicate: ({ totalRatings, verdictCounts }) => {
       if (totalRatings <= 0) return false;
       const positiveShare =
-        (verdictCounts[3] + verdictCounts[4]) / totalRatings;
+        (verdictCounts[4] + verdictCounts[5] + verdictCounts[6]) / totalRatings;
       const skipShare = verdictCounts[1] / totalRatings;
       return positiveShare >= 0.7 && skipShare <= 0.1;
     },
@@ -114,13 +117,13 @@ export const TASTE_TITLE_RULES: readonly TitleRuleDefinition[] = [
       return topShare < 0.2;
     },
   },
-  // 7. The Fair Judge: Decent >= 40%
+  // 7. The Fair Judge: One Time >= 40%
   {
     key: "fair_judge",
     title: "The Fair Judge",
     sentence: "Weighs every story on its merits.",
     predicate: ({ totalRatings, verdictCounts }) =>
-      totalRatings > 0 && verdictCounts[2] / totalRatings >= 0.4,
+      totalRatings > 0 && verdictCounts[3] / totalRatings >= 0.4,
   },
   // 8. The Balanced Fan (fallback)
   {

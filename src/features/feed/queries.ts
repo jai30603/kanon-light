@@ -4,6 +4,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, desc, sql, inArray, type SQL } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
+import { calculateVerdictScore } from "@/lib/verdict-config";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
 import { getAppSetting } from "@/features/admin/settings-query";
@@ -84,6 +85,8 @@ export interface VerdictShareFeedPayload {
   v2Count: number;
   v3Count: number;
   v4Count: number;
+  v5Count: number;
+  v6Count: number;
   sharerVerdict?: number | null;
   likeCount: number;
   viewerHasLiked: boolean;
@@ -728,6 +731,8 @@ async function hydrateRawFeedPosts(
         v2Count: schema.titlesVerdictSummary.v2Count,
         v3Count: schema.titlesVerdictSummary.v3Count,
         v4Count: schema.titlesVerdictSummary.v4Count,
+        v5Count: schema.titlesVerdictSummary.v5Count,
+        v6Count: schema.titlesVerdictSummary.v6Count,
         totalCount: schema.titlesVerdictSummary.totalCount,
       })
       .from(schema.titles)
@@ -742,11 +747,18 @@ async function hydrateRawFeedPosts(
       const v2 = t.v2Count ?? 0;
       const v3 = t.v3Count ?? 0;
       const v4 = t.v4Count ?? 0;
-      const totalCount = t.totalCount ?? v1 + v2 + v3 + v4;
+      const v5 = t.v5Count ?? 0;
+      const v6 = t.v6Count ?? 0;
+      const totalCount = t.totalCount ?? v1 + v2 + v3 + v4 + v5 + v6;
 
-      const avgTier =
-        totalCount > 0 ? (v1 * 1 + v2 * 2 + v3 * 3 + v4 * 4) / totalCount : 3;
-      const score = Math.max(0, Math.min(10, ((avgTier - 1) / 3) * 10));
+      const score = calculateVerdictScore({
+        1: v1,
+        2: v2,
+        3: v3,
+        4: v4,
+        5: v5,
+        6: v6,
+      });
 
       verdictShareMap.set(t.id, {
         titleId: t.id,
@@ -761,6 +773,8 @@ async function hydrateRawFeedPosts(
         v2Count: v2,
         v3Count: v3,
         v4Count: v4,
+        v5Count: v5,
+        v6Count: v6,
       });
     }
   }
@@ -1132,14 +1146,23 @@ export async function getPostsByIds(
       const v2 = t.v2Count ?? 0;
       const v3 = t.v3Count ?? 0;
       const v4 = t.v4Count ?? 0;
-      const total = t.totalCount ?? v1 + v2 + v3 + v4;
+      const v5 = t.v5Count ?? 0;
+      const v6 = t.v6Count ?? 0;
+      const total = t.totalCount ?? v1 + v2 + v3 + v4 + v5 + v6;
 
-      let score = 0;
-      if (total > 0) {
-        const weightedSum = v1 * 1 + v2 * 2 + v3 * 3 + v4 * 4;
-        const normalized = (weightedSum / total - 1) / 3;
-        score = Math.round(normalized * 100) / 10;
-      }
+      const score =
+        total > 0
+          ? Math.round(
+              calculateVerdictScore({
+                1: v1,
+                2: v2,
+                3: v3,
+                4: v4,
+                5: v5,
+                6: v6,
+              }) * 10
+            ) / 10
+          : 0;
 
       verdictShareMap.set(t.id, {
         titleId: t.id,
@@ -1154,6 +1177,8 @@ export async function getPostsByIds(
         v2Count: v2,
         v3Count: v3,
         v4Count: v4,
+        v5Count: v5,
+        v6Count: v6,
       });
     }
   }

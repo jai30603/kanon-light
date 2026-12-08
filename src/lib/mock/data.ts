@@ -25,9 +25,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-purple-950/40 via-background to-background",
     verdictDistribution: {
       1: 42,
-      2: 380,
-      3: 3200,
-      4: 8900,
+      2: 120,
+      3: 380,
+      4: 3200,
+      5: 6200,
+      6: 2700,
     },
     totalReviews: 12522,
     totalTracking: 165000,
@@ -53,9 +55,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-cyan-950/50 via-background to-background",
     verdictDistribution: {
       1: 320,
-      2: 1200,
-      3: 4500,
-      4: 7800,
+      2: 450,
+      3: 1200,
+      4: 4500,
+      5: 5400,
+      6: 2400,
     },
     totalReviews: 13820,
     totalTracking: 230000,
@@ -82,9 +86,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-amber-950/40 via-background to-background",
     verdictDistribution: {
       1: 80,
-      2: 450,
-      3: 2800,
-      4: 6900,
+      2: 160,
+      3: 450,
+      4: 2800,
+      5: 4900,
+      6: 2000,
     },
     totalReviews: 10230,
     totalTracking: 148000,
@@ -110,9 +116,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-purple-950/50 via-background to-background",
     verdictDistribution: {
       1: 54,
-      2: 310,
-      3: 3100,
-      4: 8400,
+      2: 110,
+      3: 310,
+      4: 3100,
+      5: 5900,
+      6: 2500,
     },
     totalReviews: 11864,
     totalTracking: 195000,
@@ -138,9 +146,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-rose-950/40 via-background to-background",
     verdictDistribution: {
       1: 120,
-      2: 430,
-      3: 2100,
-      4: 15400,
+      2: 180,
+      3: 430,
+      4: 2100,
+      5: 9400,
+      6: 6000,
     },
     totalReviews: 18050,
     totalTracking: 290000,
@@ -166,9 +176,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-amber-950/30 via-background to-background",
     verdictDistribution: {
       1: 30,
-      2: 240,
-      3: 2600,
-      4: 5100,
+      2: 90,
+      3: 240,
+      4: 2600,
+      5: 3600,
+      6: 1500,
     },
     totalReviews: 7970,
     totalTracking: 120000,
@@ -194,9 +206,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-slate-900/50 via-background to-background",
     verdictDistribution: {
       1: 65,
-      2: 320,
-      3: 1950,
-      4: 7200,
+      2: 140,
+      3: 320,
+      4: 1950,
+      5: 5000,
+      6: 2200,
     },
     totalReviews: 9535,
     totalTracking: 110000,
@@ -223,9 +237,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-cyan-950/40 via-background to-background",
     verdictDistribution: {
       1: 180,
-      2: 890,
-      3: 3900,
-      4: 5800,
+      2: 310,
+      3: 890,
+      4: 3900,
+      5: 4100,
+      6: 1700,
     },
     totalReviews: 10770,
     totalTracking: 180000,
@@ -251,9 +267,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-purple-950/30 via-background to-background",
     verdictDistribution: {
       1: 120,
-      2: 740,
-      3: 2100,
-      4: 2400,
+      2: 260,
+      3: 740,
+      4: 2100,
+      5: 1700,
+      6: 700,
     },
     totalReviews: 5360,
     totalTracking: 91000,
@@ -280,9 +298,11 @@ export const MOCK_TITLES: Title[] = [
     backdropGradient: "from-amber-950/40 via-background to-background",
     verdictDistribution: {
       1: 60,
-      2: 420,
-      3: 3100,
-      4: 4900,
+      2: 140,
+      3: 420,
+      4: 3100,
+      5: 3500,
+      6: 1400,
     },
     totalReviews: 8480,
     totalTracking: 125000,
@@ -412,9 +432,11 @@ export const MOCK_CURRENT_USER: UserProfile = {
   },
   verdictCounts: {
     1: 4, // Skip
-    2: 26, // Decent
-    3: 78, // Recommended
-    4: 42, // Masterpiece
+    2: 8, // Not for Me
+    3: 26, // One Time
+    4: 78, // Solid
+    5: 30, // Masterpiece
+    6: 12, // Goated
   },
   favorites: [
     MOCK_TITLES[0], // Frieren

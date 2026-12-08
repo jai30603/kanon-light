@@ -11,7 +11,10 @@ import {
 } from "./themes";
 import { Sparkles } from "lucide-react";
 import { BadgeIcon } from "@/components/badges/badge-icon";
-import { VERDICT_CONFIG, type VerdictLevel } from "@/lib/verdict-config";
+import {
+  listVerdictsInOrder,
+  type VerdictKey,
+} from "@/lib/verdict-config";
 import { getProductionHost } from "@/features/seo/rules";
 
 export interface TasteCardSwitches {
@@ -358,63 +361,31 @@ export const TasteCard = React.forwardRef<HTMLDivElement, TasteCardProps>(
                 className="flex h-2.5 w-full overflow-hidden rounded-full"
                 style={{ backgroundColor: themeConfig.cardSurface }}
               >
-                {vPct.skip > 0 && (
-                  <div
-                    style={{
-                      width: `${vPct.skip}%`,
-                      backgroundColor: themeConfig.verdicts.skip,
-                    }}
-                  />
-                )}
-                {vPct.decent > 0 && (
-                  <div
-                    style={{
-                      width: `${vPct.decent}%`,
-                      backgroundColor: themeConfig.verdicts.decent,
-                    }}
-                  />
-                )}
-                {vPct.recommended > 0 && (
-                  <div
-                    style={{
-                      width: `${vPct.recommended}%`,
-                      backgroundColor: themeConfig.verdicts.recommended,
-                    }}
-                  />
-                )}
-                {vPct.masterpiece > 0 && (
-                  <div
-                    style={{
-                      width: `${vPct.masterpiece}%`,
-                      backgroundColor: themeConfig.verdicts.masterpiece,
-                    }}
-                  />
-                )}
+                {listVerdictsInOrder("worst").map((opt) => {
+                  const pct = vPct[opt.key as keyof typeof vPct] ?? 0;
+                  if (pct <= 0) return null;
+                  return (
+                    <div
+                      key={opt.key}
+                      style={{
+                        width: `${pct}%`,
+                        backgroundColor:
+                          themeConfig.verdicts[opt.key as VerdictKey],
+                      }}
+                    />
+                  );
+                })}
               </div>
 
               {/* Legend Row */}
-              <div className="grid grid-cols-4 gap-1 pt-0.5 text-center">
-                {([1, 2, 3, 4] as VerdictLevel[]).map((lvl) => {
-                  const opt = VERDICT_CONFIG[lvl];
+              <div className="grid grid-cols-3 gap-x-2 gap-y-1 pt-0.5 text-center">
+                {listVerdictsInOrder("worst").map((opt) => {
                   const verdictColor =
-                    lvl === 1
-                      ? themeConfig.verdicts.skip
-                      : lvl === 2
-                        ? themeConfig.verdicts.decent
-                        : lvl === 3
-                          ? themeConfig.verdicts.recommended
-                          : themeConfig.verdicts.masterpiece;
-                  const pct =
-                    lvl === 1
-                      ? vPct.skip
-                      : lvl === 2
-                        ? vPct.decent
-                        : lvl === 3
-                          ? vPct.recommended
-                          : vPct.masterpiece;
+                    themeConfig.verdicts[opt.key as VerdictKey];
+                  const pct = vPct[opt.key as keyof typeof vPct] ?? 0;
                   return (
                     <div
-                      key={lvl}
+                      key={opt.level}
                       className="flex items-center justify-center gap-1 font-mono text-[10px]"
                     >
                       <span

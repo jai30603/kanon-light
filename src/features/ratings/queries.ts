@@ -9,6 +9,8 @@ export interface VerdictSummary {
   v2Count: number;
   v3Count: number;
   v4Count: number;
+  v5Count: number;
+  v6Count: number;
   totalCount: number;
 }
 
@@ -47,6 +49,8 @@ export async function getTitleVerdictSummary(
       v2Count: 0,
       v3Count: 0,
       v4Count: 0,
+      v5Count: 0,
+      v6Count: 0,
       totalCount: 0,
     };
   }
@@ -56,6 +60,8 @@ export async function getTitleVerdictSummary(
     v2Count: row.v2Count,
     v3Count: row.v3Count,
     v4Count: row.v4Count,
+    v5Count: row.v5Count,
+    v6Count: row.v6Count,
     totalCount: row.totalCount,
   };
 }

@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc, sql, notInArray } from "drizzle-orm";
+import { eq, and, desc, gte, sql, notInArray } from "drizzle-orm";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { buildTasteEligibilityCondition } from "@/features/taste/eligibility";
@@ -15,7 +15,7 @@ export interface CandidatePick {
   slug?: string;
   title: string;
   type: string;
-  source: "favorite" | "masterpiece" | "recommended";
+  source: "favorite" | "goated" | "masterpiece" | "solid" | "recommended";
   verdict?: number | null;
 }
 
@@ -32,8 +32,8 @@ export interface TasteCardGenreStat {
   name: string;
   slug: string;
   count: number; // total rated titles in this genre
-  highCount: number; // rated Recommended (3) or Masterpiece (4)
-  verdictSum?: number; // sum of verdicts (1..4) for this genre
+  highCount: number; // rated Solid (4), Masterpiece (5), or Goated (6)
+  verdictSum?: number; // sum of verdicts (1..6) for this genre
 }
 
 export interface TasteCardBadge {
@@ -55,12 +55,16 @@ export interface TasteCardData {
     2: number;
     3: number;
     4: number;
+    5: number;
+    6: number;
   };
   verdictPercentages: {
     skip: number;
-    decent: number;
-    recommended: number;
+    not_for_me: number;
+    one_time: number;
+    solid: number;
     masterpiece: number;
+    goated: number;
   };
   totalRatings: number;
   totalReviews: number;
@@ -124,16 +128,18 @@ export async function getTasteCardData(
       .where(and(eq(schema.ratings.userId, userId), publishCheck))
       .groupBy(schema.ratings.verdict);
 
-    const verdictCounts: Record<1 | 2 | 3 | 4, number> = {
+    const verdictCounts: Record<1 | 2 | 3 | 4 | 5 | 6, number> = {
       1: 0,
       2: 0,
       3: 0,
       4: 0,
+      5: 0,
+      6: 0,
     };
     let totalRatings = 0;
 
     for (const r of ratingRows) {
-      const v = Number(r.verdict) as 1 | 2 | 3 | 4;
+      const v = Number(r.verdict) as 1 | 2 | 3 | 4 | 5 | 6;
       if (v in verdictCounts) {
         const cnt = Number(r.count) || 0;
         verdictCounts[v] = cnt;
@@ -141,23 +147,16 @@ export async function getTasteCardData(
       }
     }
 
+    const pct = (count: number) =>
+      totalRatings > 0 ? Math.round((count / totalRatings) * 100) : 0;
+
     const verdictPercentages = {
-      skip:
-        totalRatings > 0
-          ? Math.round((verdictCounts[1] / totalRatings) * 100)
-          : 0,
-      decent:
-        totalRatings > 0
-          ? Math.round((verdictCounts[2] / totalRatings) * 100)
-          : 0,
-      recommended:
-        totalRatings > 0
-          ? Math.round((verdictCounts[3] / totalRatings) * 100)
-          : 0,
-      masterpiece:
-        totalRatings > 0
-          ? Math.round((verdictCounts[4] / totalRatings) * 100)
-          : 0,
+      skip: pct(verdictCounts[1]),
+      not_for_me: pct(verdictCounts[2]),
+      one_time: pct(verdictCounts[3]),
+      solid: pct(verdictCounts[4]),
+      masterpiece: pct(verdictCounts[5]),
+      goated: pct(verdictCounts[6]),
     };
 
     // 3. Review count (matching profile page logic)
@@ -223,7 +222,7 @@ export async function getTasteCardData(
       }
       item.total += 1;
       item.verdictSum += r.verdict;
-      if (r.verdict === 3 || r.verdict === 4) {
+      if (r.verdict >= 4) {
         item.high += 1;
       }
     }
@@ -301,11 +300,11 @@ export async function getTasteCardData(
         .where(
           and(
             eq(schema.ratings.userId, userId),
-            eq(schema.ratings.verdict, 4),
+            gte(schema.ratings.verdict, 5),
             publishCheck
           )
         )
-        .orderBy(desc(schema.ratings.updatedAt))
+        .orderBy(desc(schema.ratings.verdict), desc(schema.ratings.updatedAt))
         .limit(12),
       db
         .select({
@@ -321,7 +320,7 @@ export async function getTasteCardData(
         .where(
           and(
             eq(schema.ratings.userId, userId),
-            eq(schema.ratings.verdict, 3),
+            eq(schema.ratings.verdict, 4),
             publishCheck
           )
         )
@@ -357,7 +356,7 @@ export async function getTasteCardData(
           title: m.titleEnglish || m.title,
           type: m.type,
           source: "masterpiece",
-          verdict: 4,
+          verdict: 5,
         });
       }
     }
@@ -371,8 +370,8 @@ export async function getTasteCardData(
           slug: r.slug,
           title: r.titleEnglish || r.title,
           type: r.type,
-          source: "recommended",
-          verdict: 3,
+          source: "solid",
+          verdict: 4,
         });
       }
     }
