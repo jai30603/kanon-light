@@ -11,10 +11,7 @@ import {
 } from "./themes";
 import { Sparkles } from "lucide-react";
 import { BadgeIcon } from "@/components/badges/badge-icon";
-import {
-  listVerdictsInOrder,
-  type VerdictKey,
-} from "@/lib/verdict-config";
+import { listVerdictsInOrder, type VerdictKey } from "@/lib/verdict-config";
 import { getProductionHost } from "@/features/seo/rules";
 
 export interface TasteCardSwitches {

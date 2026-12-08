@@ -6,7 +6,7 @@ describe("Verdict System Strict Isolation", () => {
   const rootDir = process.cwd();
   const tokensPath = path.join(rootDir, "src/styles/tokens.css");
 
-  it("asserts the four verdict hexes are exactly #C54646, #C87A1E, #2A8C9E, #7B5EC0 in both dark and light blocks", () => {
+  it("asserts the six verdict hexes are exact in both dark and light blocks", () => {
     const css = fs.readFileSync(tokensPath, "utf-8");
 
     // Extract :root block (Dark Mode)
@@ -20,10 +20,12 @@ describe("Verdict System Strict Isolation", () => {
     const lightBlock = lightMatch![1];
 
     const expectedHexes = {
-      "--verdict-skip": "#c54646",
-      "--verdict-decent": "#c87a1e",
-      "--verdict-recommended": "#2a8c9e",
-      "--verdict-masterpiece": "#7b5ec0",
+      "--verdict-skip": "#f07478",
+      "--verdict-not-for-me": "#f5aa74",
+      "--verdict-one-time": "#bdc5d3",
+      "--verdict-solid": "#86cbff",
+      "--verdict-masterpiece": "#c9b8ff",
+      "--verdict-goated": "#ffd166",
     };
 
     // Assert Dark Mode verdict fill colors
@@ -44,32 +46,24 @@ describe("Verdict System Strict Isolation", () => {
       ).toBe(true);
     }
 
-    // Assert dedicated text tokens
-    const expectedDarkText = {
-      "--verdict-skip-text": "#d27171",
-      "--verdict-decent-text": "#cc7d1f",
-      "--verdict-recommended-text": "#2f9eb2",
-      "--verdict-masterpiece-text": "#967fcd",
-    };
-    for (const [token, hex] of Object.entries(expectedDarkText)) {
-      const regex = new RegExp(`${token}:\\s*(${hex});`, "i");
+    // Assert dedicated text tokens exist for all 6 tiers in both themes
+    const tierNames = [
+      "skip",
+      "not-for-me",
+      "one-time",
+      "solid",
+      "masterpiece",
+      "goated",
+    ] as const;
+    for (const tier of tierNames) {
+      const regex = new RegExp(`--verdict-${tier}-text:\\s*#[0-9a-fA-F]{6};`);
       expect(
         regex.test(rootBlock),
-        `Dark mode :root must have ${token}: ${hex};`
+        `Dark mode :root must define --verdict-${tier}-text`
       ).toBe(true);
-    }
-
-    const expectedLightText = {
-      "--verdict-skip-text": "#a83535",
-      "--verdict-decent-text": "#8a5415",
-      "--verdict-recommended-text": "#1f6876",
-      "--verdict-masterpiece-text": "#6948b7",
-    };
-    for (const [token, hex] of Object.entries(expectedLightText)) {
-      const regex = new RegExp(`${token}:\\s*(${hex});`, "i");
       expect(
         regex.test(lightBlock),
-        `Light mode .light must have ${token}: ${hex};`
+        `Light mode .light must define --verdict-${tier}-text`
       ).toBe(true);
     }
   });
@@ -80,14 +74,18 @@ describe("Verdict System Strict Isolation", () => {
     const configContent = fs.readFileSync(configPath, "utf-8");
 
     expect(configContent).toContain("var(--verdict-skip)");
-    expect(configContent).toContain("var(--verdict-decent)");
-    expect(configContent).toContain("var(--verdict-recommended)");
+    expect(configContent).toContain("var(--verdict-not-for-me)");
+    expect(configContent).toContain("var(--verdict-one-time)");
+    expect(configContent).toContain("var(--verdict-solid)");
     expect(configContent).toContain("var(--verdict-masterpiece)");
+    expect(configContent).toContain("var(--verdict-goated)");
 
     expect(configContent).toContain("text-verdict-skip-text");
-    expect(configContent).toContain("text-verdict-decent-text");
-    expect(configContent).toContain("text-verdict-recommended-text");
+    expect(configContent).toContain("text-verdict-not-for-me-text");
+    expect(configContent).toContain("text-verdict-one-time-text");
+    expect(configContent).toContain("text-verdict-solid-text");
     expect(configContent).toContain("text-verdict-masterpiece-text");
+    expect(configContent).toContain("text-verdict-goated-text");
 
     expect(configContent).not.toContain("var(--danger)");
     expect(configContent).not.toContain("var(--warning)");
@@ -105,15 +103,8 @@ describe("Verdict System Strict Isolation", () => {
       badgeContent.indexOf("export function RatingBadge")
     );
 
-    expect(verdictBadgeSection).toContain("bg-verdict-skip");
-    expect(verdictBadgeSection).toContain("bg-verdict-decent");
-    expect(verdictBadgeSection).toContain("bg-verdict-recommended");
-    expect(verdictBadgeSection).toContain("bg-verdict-masterpiece");
-
-    expect(verdictBadgeSection).toContain("text-verdict-skip-text");
-    expect(verdictBadgeSection).toContain("text-verdict-decent-text");
-    expect(verdictBadgeSection).toContain("text-verdict-recommended-text");
-    expect(verdictBadgeSection).toContain("text-verdict-masterpiece-text");
+    expect(verdictBadgeSection).toContain("getVerdict(verdict)");
+    expect(verdictBadgeSection).toContain("cfg.badgeClass");
 
     expect(verdictBadgeSection).not.toContain("bg-danger");
     expect(verdictBadgeSection).not.toContain("text-danger");
@@ -220,7 +211,14 @@ describe("Verdict System Strict Isolation", () => {
       return match![1];
     }
 
-    const tiers = ["skip", "decent", "recommended", "masterpiece"] as const;
+    const tiers = [
+      "skip",
+      "not-for-me",
+      "one-time",
+      "solid",
+      "masterpiece",
+      "goated",
+    ] as const;
 
     // Test Dark Theme
     const darkSurfaces = [

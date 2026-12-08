@@ -112,6 +112,8 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
         v2_count integer NOT NULL DEFAULT 0,
         v3_count integer NOT NULL DEFAULT 0,
         v4_count integer NOT NULL DEFAULT 0,
+        v5_count integer NOT NULL DEFAULT 0,
+        v6_count integer NOT NULL DEFAULT 0,
         total_count integer NOT NULL DEFAULT 0,
         updated_at timestamptz NOT NULL DEFAULT now()
       );
@@ -129,7 +131,7 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
           t_id := NEW.title_id;
           v_new := NEW.verdict;
           INSERT INTO titles_verdict_summary (
-            title_id, v1_count, v2_count, v3_count, v4_count, total_count, updated_at
+            title_id, v1_count, v2_count, v3_count, v4_count, v5_count, v6_count, total_count, updated_at
           )
           VALUES (
             t_id,
@@ -137,6 +139,8 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
             CASE WHEN v_new = 2 THEN 1 ELSE 0 END,
             CASE WHEN v_new = 3 THEN 1 ELSE 0 END,
             CASE WHEN v_new = 4 THEN 1 ELSE 0 END,
+            CASE WHEN v_new = 5 THEN 1 ELSE 0 END,
+            CASE WHEN v_new = 6 THEN 1 ELSE 0 END,
             1,
             now()
           )
@@ -145,6 +149,8 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
             v2_count = titles_verdict_summary.v2_count + (CASE WHEN v_new = 2 THEN 1 ELSE 0 END),
             v3_count = titles_verdict_summary.v3_count + (CASE WHEN v_new = 3 THEN 1 ELSE 0 END),
             v4_count = titles_verdict_summary.v4_count + (CASE WHEN v_new = 4 THEN 1 ELSE 0 END),
+            v5_count = titles_verdict_summary.v5_count + (CASE WHEN v_new = 5 THEN 1 ELSE 0 END),
+            v6_count = titles_verdict_summary.v6_count + (CASE WHEN v_new = 6 THEN 1 ELSE 0 END),
             total_count = titles_verdict_summary.total_count + 1,
             updated_at = now();
 
@@ -159,6 +165,8 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
               v2_count = GREATEST(0, v2_count - (CASE WHEN v_old = 2 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 2 THEN 1 ELSE 0 END)),
               v3_count = GREATEST(0, v3_count - (CASE WHEN v_old = 3 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 3 THEN 1 ELSE 0 END)),
               v4_count = GREATEST(0, v4_count - (CASE WHEN v_old = 4 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 4 THEN 1 ELSE 0 END)),
+              v5_count = GREATEST(0, v5_count - (CASE WHEN v_old = 5 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 5 THEN 1 ELSE 0 END)),
+              v6_count = GREATEST(0, v6_count - (CASE WHEN v_old = 6 THEN 1 ELSE 0 END) + (CASE WHEN v_new = 6 THEN 1 ELSE 0 END)),
               updated_at = now()
             WHERE title_id = t_id;
           END IF;
@@ -172,6 +180,8 @@ describe("Taste Hot Takes Real SQL Tests (PGlite)", () => {
             v2_count = GREATEST(0, v2_count - (CASE WHEN v_old = 2 THEN 1 ELSE 0 END)),
             v3_count = GREATEST(0, v3_count - (CASE WHEN v_old = 3 THEN 1 ELSE 0 END)),
             v4_count = GREATEST(0, v4_count - (CASE WHEN v_old = 4 THEN 1 ELSE 0 END)),
+            v5_count = GREATEST(0, v5_count - (CASE WHEN v_old = 5 THEN 1 ELSE 0 END)),
+            v6_count = GREATEST(0, v6_count - (CASE WHEN v_old = 6 THEN 1 ELSE 0 END)),
             total_count = GREATEST(0, total_count - 1),
             updated_at = now()
           WHERE title_id = t_id;

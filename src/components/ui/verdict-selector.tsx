@@ -63,11 +63,7 @@ export function VerdictSelector({
   };
 
   const iconSizeClass =
-    size === "sm"
-      ? "h-4 w-4"
-      : size === "lg"
-        ? "h-5 w-5"
-        : "h-[18px] w-[18px]";
+    size === "sm" ? "h-4 w-4" : size === "lg" ? "h-5 w-5" : "h-[18px] w-[18px]";
 
   return (
     <TooltipProvider delayDuration={180}>

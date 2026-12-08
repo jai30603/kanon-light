@@ -3,10 +3,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, or, desc, inArray, sql } from "drizzle-orm";
 import type { UserProfile, LibraryEntry, Review, MediaType } from "@/lib/types";
-import {
-  calculateVerdictScore,
-  type VerdictLevel,
-} from "@/lib/verdict-config";
+import { calculateVerdictScore, type VerdictLevel } from "@/lib/verdict-config";
 import {
   mapRowToTitle,
   isDevUnpublishedMode,

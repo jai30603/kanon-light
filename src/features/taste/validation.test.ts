@@ -116,8 +116,8 @@ describe("Taste Validation Module", () => {
       return Array.from({ length: count }, (_, i) => {
         const titles = Array.from({ length: 10 }, (_, j) => `title-${j}`);
         // In real pair, verdicts correlate heavily
-        const verdictsA = [3, 4, 3, 4, 3, 2, 4, 3, 4, 3];
-        const verdictsB = [3, 4, 3, 4, 3, 2, 4, 3, 4, 3];
+        const verdictsA = [1, 6, 2, 5, 3, 4, 6, 1, 5, 2];
+        const verdictsB = [1, 6, 2, 5, 3, 4, 6, 1, 5, 2];
 
         return {
           userAId: `uA-${i}`,

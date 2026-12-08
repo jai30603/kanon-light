@@ -8,7 +8,7 @@ import {
 describe("Taste Title Generator (Pure, deterministic)", () => {
   const baseInput: TasteTitleInput = {
     totalRatings: 100,
-    verdictCounts: { 1: 10, 2: 30, 3: 40, 4: 20 },
+    verdictCounts: { 1: 10, 2: 10, 3: 20, 4: 40, 5: 15, 6: 5 },
     topGenres: [
       { name: "Action", slug: "action", count: 25 },
       { name: "Sci-Fi", slug: "sci-fi", count: 20 },
@@ -21,7 +21,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Exactly at threshold 40%
     const input40: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 40, 2: 20, 3: 20, 4: 20 },
+      verdictCounts: { 1: 40, 2: 10, 3: 10, 4: 20, 5: 15, 6: 5 },
     };
     const res40 = getTasteTitle(input40);
     expect(res40.key).toBe("harsh_critic");
@@ -31,17 +31,17 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Just below threshold 39%
     const input39: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 39, 2: 21, 3: 20, 4: 20 },
+      verdictCounts: { 1: 39, 2: 11, 3: 10, 4: 20, 5: 15, 6: 5 },
     };
     const res39 = getTasteTitle(input39);
     expect(res39.key).not.toBe("harsh_critic");
   });
 
-  it("identifies The Masterpiece Collector (Masterpiece >= 30%)", () => {
+  it("identifies The Masterpiece Collector (Masterpiece + Goated >= 30%)", () => {
     // Exactly at threshold 30%
     const input30: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 25, 3: 30, 4: 30 },
+      verdictCounts: { 1: 15, 2: 10, 3: 15, 4: 30, 5: 20, 6: 10 },
     };
     const res30 = getTasteTitle(input30);
     expect(res30.key).toBe("masterpiece_collector");
@@ -51,17 +51,17 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Just below threshold 29%
     const input29: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 26, 3: 30, 4: 29 },
+      verdictCounts: { 1: 15, 2: 10, 3: 16, 4: 30, 5: 20, 6: 9 },
     };
     const res29 = getTasteTitle(input29);
     expect(res29.key).not.toBe("masterpiece_collector");
   });
 
-  it("identifies The Optimist (Rec + Masterpiece >= 70% AND Skip <= 10%)", () => {
-    // Exactly 70% positive (40 Rec + 30 Masterpiece), exactly 10% skip
+  it("identifies The Optimist (Solid + Masterpiece + Goated >= 70% AND Skip <= 10%)", () => {
+    // Exactly 70% positive (45 Solid + 20 Masterpiece + 5 Goated), exactly 10% skip
     const inputOpt: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 10, 2: 20, 3: 45, 4: 25 },
+      verdictCounts: { 1: 10, 2: 10, 3: 10, 4: 45, 5: 20, 6: 5 },
     };
     const res = getTasteTitle(inputOpt);
     expect(res.key).toBe("optimist");
@@ -71,14 +71,14 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Skip at 11% fails optimist
     const inputSkip11: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 11, 2: 19, 3: 45, 4: 25 },
+      verdictCounts: { 1: 11, 2: 9, 3: 10, 4: 45, 5: 20, 6: 5 },
     };
     expect(getTasteTitle(inputSkip11).key).not.toBe("optimist");
 
     // Positive at 69% fails optimist
     const inputPos69: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 10, 2: 21, 3: 44, 4: 25 },
+      verdictCounts: { 1: 10, 2: 11, 3: 10, 4: 44, 5: 20, 6: 5 },
     };
     expect(getTasteTitle(inputPos69).key).not.toBe("optimist");
   });
@@ -87,7 +87,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Top genre exactly 40/100
     const inputDev: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      verdictCounts: { 1: 15, 2: 15, 3: 20, 4: 35, 5: 10, 6: 5 },
       topGenres: [
         { name: "Psychological", slug: "psychological", count: 40 },
         { name: "Action", slug: "action", count: 30 },
@@ -118,7 +118,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Fires for drama + mystery
     const inputDramaMystery: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      verdictCounts: { 1: 15, 2: 15, 3: 20, 4: 35, 5: 10, 6: 5 },
       topGenres: [
         { name: "Drama", slug: "drama", count: 25 },
         { name: "Sci-Fi", slug: "sci-fi", count: 20 },
@@ -133,7 +133,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Fires for suspense + romance
     const inputSuspenseRomance: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      verdictCounts: { 1: 15, 2: 15, 3: 20, 4: 35, 5: 10, 6: 5 },
       topGenres: [
         { name: "Suspense", slug: "suspense", count: 25 },
         { name: "Romance", slug: "romance", count: 20 },
@@ -145,7 +145,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Does NOT fire for action + fantasy
     const inputActionFantasy: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      verdictCounts: { 1: 15, 2: 15, 3: 20, 4: 35, 5: 10, 6: 5 },
       topGenres: [
         { name: "Action", slug: "action", count: 25 },
         { name: "Fantasy", slug: "fantasy", count: 20 },
@@ -157,7 +157,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Psychological is removed: Drama + Psychological + Action only has 1 story genre (Drama), does NOT fire
     const inputDramaPsych: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      verdictCounts: { 1: 15, 2: 15, 3: 20, 4: 35, 5: 10, 6: 5 },
       topGenres: [
         { name: "Drama", slug: "drama", count: 25 },
         { name: "Psychological", slug: "psychological", count: 20 },
@@ -169,7 +169,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Only 1 story genre in top 3 fails
     const inputOnly1Story: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      verdictCounts: { 1: 15, 2: 15, 3: 20, 4: 35, 5: 10, 6: 5 },
       topGenres: [
         { name: "Action", slug: "action", count: 25 },
         { name: "Drama", slug: "drama", count: 20 },
@@ -181,7 +181,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // Story genre in 4th position does NOT count
     const inputStoryIn4th: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      verdictCounts: { 1: 15, 2: 15, 3: 20, 4: 35, 5: 10, 6: 5 },
       topGenres: [
         { name: "Drama", slug: "drama", count: 25 },
         { name: "Action", slug: "action", count: 20 },
@@ -196,7 +196,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     // 10 distinct genres, top share 18/100 = 18% < 20%
     const inputHopper: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 35, 3: 35, 4: 15 },
+      verdictCounts: { 1: 15, 2: 15, 3: 20, 4: 35, 5: 10, 6: 5 },
       distinctGenreCount: 10,
       topGenres: [
         { name: "Action", slug: "action", count: 18 },
@@ -223,10 +223,10 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     expect(getTasteTitle(input9).key).not.toBe("genre_hopper");
   });
 
-  it("identifies The Fair Judge (Decent >= 40%)", () => {
+  it("identifies The Fair Judge (One Time >= 40%)", () => {
     const inputJudge: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 15, 2: 40, 3: 30, 4: 15 },
+      verdictCounts: { 1: 15, 2: 10, 3: 40, 4: 20, 5: 10, 6: 5 },
     };
     const res = getTasteTitle(inputJudge);
     expect(res.key).toBe("fair_judge");
@@ -237,7 +237,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
   it("falls back to The Balanced Fan when no specialized rule matches", () => {
     const inputBalanced: TasteTitleInput = {
       totalRatings: 100,
-      verdictCounts: { 1: 20, 2: 30, 3: 30, 4: 20 },
+      verdictCounts: { 1: 20, 2: 15, 3: 15, 4: 30, 5: 15, 6: 5 },
       topGenres: [
         { name: "Action", slug: "action", count: 25 },
         { name: "Comedy", slug: "comedy", count: 20 },
@@ -252,18 +252,18 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
   });
 
   it("strictly respects priority ordering when multiple conditions are met", () => {
-    // Both Harsh Critic (Skip 45%) AND Masterpiece Collector (Masterpiece 35%)
+    // Both Harsh Critic (Skip 45%) AND Masterpiece Collector (Masterpiece+Goated 35%)
     const inputBoth: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 45, 2: 5, 3: 15, 4: 35 },
+      verdictCounts: { 1: 45, 2: 5, 3: 5, 4: 10, 5: 25, 6: 10 },
     };
     // Harsh Critic is rule #1, Masterpiece Collector is #2 -> Harsh Critic wins!
     expect(getTasteTitle(inputBoth).key).toBe("harsh_critic");
 
-    // Both Masterpiece Collector (Masterpiece 35%) AND Optimist (Pos 75%, Skip 5%)
+    // Both Masterpiece Collector (35%) AND Optimist (Pos 75%, Skip 5%)
     const inputMpOpt: TasteTitleInput = {
       ...baseInput,
-      verdictCounts: { 1: 5, 2: 20, 3: 40, 4: 35 },
+      verdictCounts: { 1: 5, 2: 10, 3: 10, 4: 40, 5: 25, 6: 10 },
     };
     // Masterpiece Collector is #2, Optimist is #3 -> Masterpiece Collector wins!
     expect(getTasteTitle(inputMpOpt).key).toBe("masterpiece_collector");

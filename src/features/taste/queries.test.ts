@@ -218,11 +218,11 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
           user_a: "user-1",
           user_b: "candidate-2",
           shared_count: 10,
-          points: 27, // 90%
+          points: 45, // 90%
           shared_anime: 6,
-          points_anime: 16,
+          points_anime: 27,
           shared_manga: 4,
-          points_manga: 11,
+          points_manga: 18,
           shared_manhwa: 0,
           points_manhwa: 0,
           shared_novel: 0,
@@ -268,8 +268,8 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
         lowVariety: false,
         isTasteTwin: false,
         typeBreakdown: {
-          anime: { matchPercent: 89, sharedCount: 6 },
-          manga: { matchPercent: 92, sharedCount: 4 },
+          anime: { matchPercent: 90, sharedCount: 6 },
+          manga: { matchPercent: 90, sharedCount: 4 },
         },
       });
 

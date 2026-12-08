@@ -143,23 +143,23 @@ describe("Taste Circle Real SQL Smoke Tests (PGlite)", () => {
       );
     }
 
-    // Viewer rates all 5 as Masterpiece (4)
+    // Viewer rates all 5 as Goated (6)
     for (let i = 0; i < 5; i++) {
       await pglite.query(
-        "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 4)",
+        "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 6)",
         [viewerId, titleIds[i]]
       );
     }
 
-    // userIdentical rates all 5 as Masterpiece (4) -> points = 5 * 3 = 15
+    // userIdentical rates all 5 as Goated (6) -> points = 5 * 5 = 25
     for (let i = 0; i < 5; i++) {
       await pglite.query(
-        "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 4)",
+        "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 6)",
         [userIdentical, titleIds[i]]
       );
     }
 
-    // userMirrored rates all 5 as Skip (1) -> points = 5 * (3 - 3) = 0
+    // userMirrored rates all 5 as Skip (1) -> points = 5 * (5 - 5) = 0
     for (let i = 0; i < 5; i++) {
       await pglite.query(
         "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 1)",
@@ -170,7 +170,7 @@ describe("Taste Circle Real SQL Smoke Tests (PGlite)", () => {
     // userFourShared rates only first 4 titles -> 4 shared (< 5 minShared)
     for (let i = 0; i < 4; i++) {
       await pglite.query(
-        "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 4)",
+        "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 6)",
         [userFourShared, titleIds[i]]
       );
     }
@@ -193,12 +193,12 @@ describe("Taste Circle Real SQL Smoke Tests (PGlite)", () => {
 
     expect(pairsRes.rows).toHaveLength(2);
 
-    // Identical: 5 shared, 15 points (100%)
+    // Identical: 5 shared, 25 points (100%)
     expect(pairsRes.rows[0]).toEqual({
       user_a: viewerId,
       user_b: userIdentical,
       shared_count: 5,
-      points: 15,
+      points: 25,
     });
 
     // Mirrored: 5 shared, 0 points (0%)
@@ -528,13 +528,13 @@ describe("Taste Circle Real SQL Smoke Tests (PGlite)", () => {
     }>("SELECT * FROM taste_pair_cache");
 
     expect(rowRes.rows[0].shared_count).toBe(5);
-    expect(rowRes.rows[0].points).toBe(13); // 5 + 5 + 3 = 13
+    expect(rowRes.rows[0].points).toBe(23); // 9 + 9 + 5 = 23
     expect(rowRes.rows[0].shared_anime).toBe(2);
-    expect(rowRes.rows[0].points_anime).toBe(5);
+    expect(rowRes.rows[0].points_anime).toBe(9);
     expect(rowRes.rows[0].shared_manga).toBe(2);
-    expect(rowRes.rows[0].points_manga).toBe(5);
+    expect(rowRes.rows[0].points_manga).toBe(9);
     expect(rowRes.rows[0].shared_manhwa).toBe(1);
-    expect(rowRes.rows[0].points_manhwa).toBe(3);
+    expect(rowRes.rows[0].points_manhwa).toBe(5);
     expect(rowRes.rows[0].shared_novel).toBe(0);
     expect(rowRes.rows[0].points_novel).toBe(0);
   });

@@ -571,7 +571,7 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
       cachedRow.rows[0].shared_count,
       5
     );
-    expect(pct).toBe(93);
+    expect(pct).toBe(56);
 
     // Mock final serialized TasteCardData payload
     const tasteCardPayload = {
@@ -582,12 +582,14 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
         createdAt: "2026-01-15T12:00:00.000Z",
         memberSinceFormatted: "Jan 2026",
       },
-      verdictCounts: { 1: 0, 2: 1, 3: 1, 4: 2 },
+      verdictCounts: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 0 },
       verdictPercentages: {
         skip: 0,
-        decent: 25,
-        recommended: 25,
+        not_for_me: 0,
+        one_time: 25,
+        solid: 25,
         masterpiece: 50,
+        goated: 0,
       },
       totalRatings: 4,
       totalReviews: 2,
@@ -626,7 +628,7 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
     const serialized = JSON.stringify(tasteCardPayload);
 
     // Check bestMatchPercent is present
-    expect(serialized).toContain('"bestMatchPercent":93');
+    expect(serialized).toContain('"bestMatchPercent":56');
 
     // Strict privacy assertion: User B's username and ID are NEVER in the serialized payload!
     expect(serialized).not.toContain("user_b");

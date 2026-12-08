@@ -14,9 +14,11 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     totalReviews: 8,
     verdictPercentages: {
       skip: 10,
-      decent: 20,
-      recommended: 40,
-      masterpiece: 30,
+      not_for_me: 5,
+      one_time: 15,
+      solid: 40,
+      masterpiece: 20,
+      goated: 10,
     },
     tasteTitle: {
       key: "masterpiece_collector",
@@ -55,7 +57,7 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     );
     expect(text).toContain("Top Genres: Psychological, Drama, Sci-Fi");
     expect(text).toContain(
-      "Verdicts: Skip 10% • Decent 20% • Rec 40% • Masterpiece 30%"
+      "Verdicts: Goated 10% • Masterpiece 20% • Solid 40% • One Time 15% • Not for Me 5% • Skip 10%"
     );
     expect(text).toContain("Stats: 42 rated • 8 reviews • Joined Nov 2026");
     expect(text).toContain("Taste Circle: 88% best match");
@@ -87,7 +89,7 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     expect(text).not.toContain("Top Picks:");
     expect(text).not.toContain("Top Genres:");
     expect(text).toContain(
-      "Verdicts: Skip 10% • Decent 20% • Rec 40% • Masterpiece 30%"
+      "Verdicts: Goated 10% • Masterpiece 20% • Solid 40% • One Time 15% • Not for Me 5% • Skip 10%"
     );
     expect(text).not.toContain("Stats:");
     expect(text).not.toContain("Taste Circle:");

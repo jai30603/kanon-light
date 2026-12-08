@@ -41,7 +41,7 @@ describe("Profile Taste Match Chip & Ineligibility Gating", () => {
       totalReviews: 3,
       meanScore: 8.5,
     },
-    verdictCounts: { 1: 1, 2: 2, 3: 4, 4: 5 },
+    verdictCounts: { 1: 1, 2: 0, 3: 2, 4: 4, 5: 4, 6: 1 },
     favorites: [],
     libraryItems: [],
     recentReviews: [],

@@ -6,7 +6,7 @@ const VALID_UUID = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11";
 
 describe("Phase 5: Ratings & Verdict Validation", () => {
   describe("Verdict Theme Decoupling", () => {
-    it("ensures all 4 verdict levels have unique, fixed theme-independent colors", () => {
+    it("ensures all 6 verdict levels have unique, fixed theme-independent colors", () => {
       const colorVars = new Set<string>();
       const textClasses = new Set<string>();
 
@@ -22,15 +22,15 @@ describe("Phase 5: Ratings & Verdict Validation", () => {
         textClasses.add(option.textClass);
       }
 
-      // Assert all 4 tiers have mutually distinct colors
-      expect(colorVars.size).toBe(4);
-      expect(textClasses.size).toBe(4);
+      // Assert all 6 tiers have mutually distinct colors
+      expect(colorVars.size).toBe(6);
+      expect(textClasses.size).toBe(6);
     });
   });
 
   describe("rateTitleSchema", () => {
-    it("accepts valid verdict levels 1, 2, 3, and 4", () => {
-      const validVerdicts = [1, 2, 3, 4] as const;
+    it("accepts valid verdict levels 1 through 6", () => {
+      const validVerdicts = [1, 2, 3, 4, 5, 6] as const;
       for (const verdict of validVerdicts) {
         const result = rateTitleSchema.safeParse({
           titleId: VALID_UUID,
@@ -43,8 +43,8 @@ describe("Phase 5: Ratings & Verdict Validation", () => {
       }
     });
 
-    it("rejects verdict numbers outside 1..4 (0, 5, negative numbers, floats)", () => {
-      const invalidVerdicts = [0, 5, -1, 2.5, 99];
+    it("rejects verdict numbers outside 1..6 (0, 7, negative numbers, floats)", () => {
+      const invalidVerdicts = [0, 7, -1, 2.5, 99];
       for (const verdict of invalidVerdicts) {
         const result = rateTitleSchema.safeParse({
           titleId: VALID_UUID,
@@ -90,70 +90,96 @@ describe("Phase 5: Ratings & Verdict Validation", () => {
   });
 
   describe("Verdict summary calculations & rescaled 0-10 point scale formula", () => {
-    // Rescaled formula: score = ((average_tier - 1) / 3) * 10
+    // Rescaled formula: score = ((average_tier - 1) / 5) * 10
     function computeTenPointScore(dist: {
       1: number;
       2: number;
       3: number;
       4: number;
+      5: number;
+      6: number;
     }) {
-      const total = dist[1] + dist[2] + dist[3] + dist[4];
+      const total = dist[1] + dist[2] + dist[3] + dist[4] + dist[5] + dist[6];
       if (total === 0) return "0.0";
       const avgTier =
-        (dist[1] * 1 + dist[2] * 2 + dist[3] * 3 + dist[4] * 4) / total;
-      const weightedScore = Math.max(0, Math.min(10, ((avgTier - 1) / 3) * 10));
+        (dist[1] * 1 +
+          dist[2] * 2 +
+          dist[3] * 3 +
+          dist[4] * 4 +
+          dist[5] * 5 +
+          dist[6] * 6) /
+        total;
+      const weightedScore = Math.max(0, Math.min(10, ((avgTier - 1) / 5) * 10));
       return weightedScore.toFixed(1);
     }
 
     it("maps pure verdict tiers to exact 0-10 scale benchmarks", () => {
-      // All Skip (1) -> ((1-1)/3)*10 = 0.0
-      expect(computeTenPointScore({ 1: 5, 2: 0, 3: 0, 4: 0 })).toBe("0.0");
-      // All Decent (2) -> ((2-1)/3)*10 = 3.333 -> 3.3
-      expect(computeTenPointScore({ 1: 0, 2: 5, 3: 0, 4: 0 })).toBe("3.3");
-      // All Recommended (3) -> ((3-1)/3)*10 = 6.666 -> 6.7
-      expect(computeTenPointScore({ 1: 0, 2: 0, 3: 5, 4: 0 })).toBe("6.7");
-      // All Masterpiece (4) -> ((4-1)/3)*10 = 10.0
-      expect(computeTenPointScore({ 1: 0, 2: 0, 3: 0, 4: 5 })).toBe("10.0");
+      // All Skip (1) -> ((1-1)/5)*10 = 0.0
+      expect(computeTenPointScore({ 1: 5, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 })).toBe(
+        "0.0"
+      );
+      // All Not for Me (2) -> ((2-1)/5)*10 = 2.0
+      expect(computeTenPointScore({ 1: 0, 2: 5, 3: 0, 4: 0, 5: 0, 6: 0 })).toBe(
+        "2.0"
+      );
+      // All One Time (3) -> ((3-1)/5)*10 = 4.0
+      expect(computeTenPointScore({ 1: 0, 2: 0, 3: 5, 4: 0, 5: 0, 6: 0 })).toBe(
+        "4.0"
+      );
+      // All Solid (4) -> ((4-1)/5)*10 = 6.0
+      expect(computeTenPointScore({ 1: 0, 2: 0, 3: 0, 4: 5, 5: 0, 6: 0 })).toBe(
+        "6.0"
+      );
+      // All Masterpiece (5) -> ((5-1)/5)*10 = 8.0
+      expect(computeTenPointScore({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 5, 6: 0 })).toBe(
+        "8.0"
+      );
+      // All Goated (6) -> ((6-1)/5)*10 = 10.0
+      expect(computeTenPointScore({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 5 })).toBe(
+        "10.0"
+      );
     });
 
     it("correctly calculates weighted composite scores for mixed distributions", () => {
-      const dist = { 1: 1, 2: 2, 3: 4, 4: 3 }; // Total 10, sum = 29, avgTier = 2.9
-      // ((2.9 - 1) / 3) * 10 = (1.9 / 3) * 10 = 6.333 -> 6.3
-      expect(computeTenPointScore(dist)).toBe("6.3");
+      const dist = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 2, 6: 1 }; // Total 10, sum = 37, avgTier = 3.7
+      // ((3.7 - 1) / 5) * 10 = 5.4
+      expect(computeTenPointScore(dist)).toBe("5.4");
     });
 
-    it("correctly simulates trigger update on verdict shift (Recommended -> Masterpiece)", () => {
-      const state = { v1: 0, v2: 1, v3: 2, v4: 1, total: 4 }; // avg = 12/4 = 3.0 -> ((3-1)/3)*10 = 6.7
+    it("correctly simulates trigger update on verdict shift (Masterpiece -> Goated)", () => {
+      const state = { v1: 0, v2: 0, v3: 1, v4: 2, v5: 1, v6: 0, total: 4 }; // avg = 16/4 = 4.0 -> 6.0
       expect(
         computeTenPointScore({
           1: state.v1,
           2: state.v2,
           3: state.v3,
           4: state.v4,
+          5: state.v5,
+          6: state.v6,
         })
-      ).toBe("6.7");
+      ).toBe("6.0");
 
-      // User changes from v3 to v4:
+      // User changes from v5 to v6:
       const nextState = {
-        v1: state.v1,
-        v2: state.v2,
-        v3: state.v3 - 1,
-        v4: state.v4 + 1,
-        total: state.total, // unchanged
+        ...state,
+        v5: state.v5 - 1,
+        v6: state.v6 + 1,
       };
 
-      expect(nextState.v3).toBe(1);
-      expect(nextState.v4).toBe(2);
+      expect(nextState.v5).toBe(0);
+      expect(nextState.v6).toBe(1);
       expect(nextState.total).toBe(4);
-      // next avg = 13/4 = 3.25 -> ((3.25-1)/3)*10 = 7.5
+      // next avg = 17/4 = 4.25 -> ((4.25-1)/5)*10 = 6.5
       expect(
         computeTenPointScore({
           1: nextState.v1,
           2: nextState.v2,
           3: nextState.v3,
           4: nextState.v4,
+          5: nextState.v5,
+          6: nextState.v6,
         })
-      ).toBe("7.5");
+      ).toBe("6.5");
     });
 
     it("correctly simulates trigger deletion decrement", () => {

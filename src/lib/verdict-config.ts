@@ -4,14 +4,10 @@ import { Crown, Gem, BadgeCheck, Eye, ThumbsDown, X } from "lucide-react";
 export type VerdictLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type VerdictKey =
-  | "goated"
-  | "masterpiece"
-  | "solid"
-  | "one_time"
-  | "not_for_me"
-  | "skip";
+  "goated" | "masterpiece" | "solid" | "one_time" | "not_for_me" | "skip";
 
-export type LegacyVerdictKey = "masterpiece" | "recommended" | "decent" | "skip";
+export type LegacyVerdictKey =
+  "masterpiece" | "recommended" | "decent" | "skip";
 
 export interface VerdictTier {
   level: VerdictLevel;
@@ -144,7 +140,8 @@ export const VERDICT_TIERS: readonly VerdictTier[] = [
     token: "--verdict-skip",
     colorVar: "var(--verdict-skip)",
     hex: "#F07478",
-    description: "Not worth your time. Major flaws outweigh redeeming qualities.",
+    description:
+      "Not worth your time. Major flaws outweigh redeeming qualities.",
     bgClass: "bg-verdict-skip/15",
     textClass: "text-verdict-skip-text",
     borderClass: "border-verdict-skip/40",
@@ -201,7 +198,9 @@ export function listVerdictsInOrder(
 }
 
 export function isValidVerdictKey(key: unknown): key is VerdictKey {
-  return typeof key === "string" && Object.prototype.hasOwnProperty.call(BY_KEY, key);
+  return (
+    typeof key === "string" && Object.prototype.hasOwnProperty.call(BY_KEY, key)
+  );
 }
 
 export function getVerdictByKey(
@@ -229,9 +228,7 @@ export function mapLegacyVerdictLevel(
   return LEGACY_LEVEL_MAP[level as 1 | 2 | 3 | 4];
 }
 
-export function getVerdict(
-  level: number | null | undefined
-): VerdictTier {
+export function getVerdict(level: number | null | undefined): VerdictTier {
   if (!level || level < 1 || level > 6) {
     return VERDICT_CONFIG[3];
   }

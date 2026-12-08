@@ -47,7 +47,7 @@ const sampleTitle: Title = {
   coverGradient: "",
   backdropGradient: "",
   coverImageUrl: null,
-  verdictDistribution: { 1: 1, 2: 2, 3: 10, 4: 50 },
+  verdictDistribution: { 1: 1, 2: 0, 3: 2, 4: 10, 5: 35, 6: 15 },
   totalReviews: 63,
   totalTracking: 1200,
 };

@@ -6,9 +6,7 @@ import { TypeBadge } from "@/components/ui/badge";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { FeedPost } from "@/features/feed/queries";
 import { togglePostLikeAction } from "@/features/feed/actions";
-import {
-  listVerdictsInOrder,
-} from "@/lib/verdict-config";
+import { listVerdictsInOrder } from "@/lib/verdict-config";
 import { PostCardShell } from "./post-card-shell";
 import { LikeButton } from "./like-button";
 import { useToast } from "@/components/ui/toast";

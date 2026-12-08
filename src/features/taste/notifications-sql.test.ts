@@ -652,14 +652,14 @@ describe("Taste Match Notifications Real SQL Tests (PGlite)", () => {
         user_b: userB,
         is_insert: true,
         shared_count: 10,
-        points: 30, // 100% match
+        points: 50, // 100% match
       },
       {
         user_a: viewerId,
         user_b: userB,
         is_insert: true,
         shared_count: 12,
-        points: 36, // 100% match
+        points: 60, // 100% match
       },
     ];
 

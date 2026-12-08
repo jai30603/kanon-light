@@ -11,86 +11,86 @@ import {
 
 describe("Taste Circle Scoring & Confidence Rules", () => {
   it("calculates identical verdicts on 6 varied titles as 100%", () => {
-    const verdictsA = [1, 2, 3, 4, 3, 2];
-    const verdictsB = [1, 2, 3, 4, 3, 2];
+    const verdictsA = [1, 2, 3, 4, 5, 6];
+    const verdictsB = [1, 2, 3, 4, 5, 6];
     const points = verdictsA.reduce(
       (sum, vA, i) => sum + pairPoints(vA, verdictsB[i]),
       0
     );
-    expect(points).toBe(18); // 6 * 3
+    expect(points).toBe(30); // 6 * 5
     expect(matchPercent(points, verdictsA.length)).toBe(100);
   });
 
-  it("calculates mirrored verdicts on 6 titles (4,4,3,1,1,2 vs 1,1,2,4,4,3) as 22%", () => {
+  it("calculates mirrored verdicts on 6 titles (4,4,3,1,1,2 vs 1,1,2,4,4,3) as 53%", () => {
     const verdictsA = [4, 4, 3, 1, 1, 2];
     const verdictsB = [1, 1, 2, 4, 4, 3];
     // pairs:
-    // |4-1|=3 -> 0 pts
-    // |4-1|=3 -> 0 pts
-    // |3-2|=1 -> 2 pts
-    // |1-4|=3 -> 0 pts
-    // |1-4|=3 -> 0 pts
-    // |2-3|=1 -> 2 pts
-    // total = 4 points out of 18 (22.222% -> 22%)
+    // |4-1|=3 -> 2 pts
+    // |4-1|=3 -> 2 pts
+    // |3-2|=1 -> 4 pts
+    // |1-4|=3 -> 2 pts
+    // |1-4|=3 -> 2 pts
+    // |2-3|=1 -> 4 pts
+    // total = 16 points out of 30 (53.333% -> 53%)
     const points = verdictsA.reduce(
       (sum, vA, i) => sum + pairPoints(vA, verdictsB[i]),
       0
     );
-    expect(points).toBe(4);
-    expect(matchPercent(points, verdictsA.length)).toBe(22);
+    expect(points).toBe(16);
+    expect(matchPercent(points, verdictsA.length)).toBe(53);
   });
 
   it("shows percentage at 5 shared titles, but does not show below 5 (returns null)", () => {
     // 5 shared
-    const points5 = 5 * 3;
+    const points5 = 5 * 5;
     expect(matchPercent(points5, 5)).toBe(100);
 
     // 4 shared
-    const points4 = 4 * 3;
+    const points4 = 4 * 5;
     expect(matchPercent(points4, 4)).toBeNull();
   });
 
   it("respects per-type minimum threshold at 2 (null) and 3 (shown)", () => {
     const minTypeShared = 3;
     // 2 shared anime
-    expect(matchPercent(6, 2, minTypeShared)).toBeNull();
+    expect(matchPercent(10, 2, minTypeShared)).toBeNull();
     // 3 shared anime
-    expect(matchPercent(9, 3, minTypeShared)).toBe(100);
+    expect(matchPercent(15, 3, minTypeShared)).toBe(100);
   });
 
-  it("calculates both users all-Masterpiece on 8 titles as 100%", () => {
-    const verdictsA = [4, 4, 4, 4, 4, 4, 4, 4];
-    const verdictsB = [4, 4, 4, 4, 4, 4, 4, 4];
+  it("calculates both users all-Goated on 8 titles as 100%", () => {
+    const verdictsA = [6, 6, 6, 6, 6, 6, 6, 6];
+    const verdictsB = [6, 6, 6, 6, 6, 6, 6, 6];
     const points = verdictsA.reduce(
       (sum, vA, i) => sum + pairPoints(vA, verdictsB[i]),
       0
     );
-    expect(points).toBe(24);
+    expect(points).toBe(40);
     expect(matchPercent(points, 8)).toBe(100);
   });
 
-  it("calculates one all-Masterpiece against one all-Recommended on 8 as 67%", () => {
-    const verdictsA = [4, 4, 4, 4, 4, 4, 4, 4];
-    const verdictsB = [3, 3, 3, 3, 3, 3, 3, 3];
-    // Each pair is |4-3|=1 -> 2 pts. 8 * 2 = 16 pts out of 24 (66.666...% -> 67%)
+  it("calculates one all-Goated against one all-Masterpiece on 8 as 80%", () => {
+    const verdictsA = [6, 6, 6, 6, 6, 6, 6, 6];
+    const verdictsB = [5, 5, 5, 5, 5, 5, 5, 5];
+    // Each pair is |6-5|=1 -> 4 pts. 8 * 4 = 32 pts out of 40 (80%)
     const points = verdictsA.reduce(
       (sum, vA, i) => sum + pairPoints(vA, verdictsB[i]),
       0
     );
-    expect(points).toBe(16);
-    expect(matchPercent(points, 8)).toBe(67);
+    expect(points).toBe(32);
+    expect(matchPercent(points, 8)).toBe(80);
   });
 
-  it("calculates one all-Masterpiece against (4,4,3,2,1,4,3,2) on 8 as 63%", () => {
+  it("calculates one all-Masterpiece against (4,4,3,2,1,4,3,2) on 8 as 78%", () => {
     const verdictsA = [4, 4, 4, 4, 4, 4, 4, 4];
     const verdictsB = [4, 4, 3, 2, 1, 4, 3, 2];
-    // Points: 3 + 3 + 2 + 1 + 0 + 3 + 2 + 1 = 15 pts out of 24 (62.5% -> 63% round half-up)
+    // Points: 5 + 5 + 4 + 3 + 2 + 5 + 4 + 3 = 31 pts out of 40 (77.5% -> 78% round half-up)
     const points = verdictsA.reduce(
       (sum, vA, i) => sum + pairPoints(vA, verdictsB[i]),
       0
     );
-    expect(points).toBe(15);
-    expect(matchPercent(points, 8)).toBe(63);
+    expect(points).toBe(31);
+    expect(matchPercent(points, 8)).toBe(78);
   });
 
   it("verifies confidence boundaries at 9, 10, 24, and 25 shared titles", () => {
@@ -103,12 +103,12 @@ describe("Taste Circle Scoring & Confidence Rules", () => {
     expect(confidenceBand(100)).toBe("very_solid");
   });
 
-  it("verifies rounding half up for 62.5 and 86.67", () => {
-    // 62.5% -> 63% (15 points on 8 titles = 15 / 24 = 62.5%)
-    expect(matchPercent(15, 8)).toBe(63);
+  it("verifies rounding half up for 62.5 and 88", () => {
+    // 62.5% -> 63% (25 points on 8 titles = 25 / 40 = 62.5%)
+    expect(matchPercent(25, 8)).toBe(63);
 
-    // 86.666...% -> 87% (13 points on 5 titles = 13 / 15 = 86.666...%)
-    expect(matchPercent(13, 5)).toBe(87);
+    // 88% (22 points on 5 titles = 22 / 25 = 88%)
+    expect(matchPercent(22, 5)).toBe(88);
   });
 
   describe("Low Variety Tag Rules", () => {
@@ -165,17 +165,17 @@ describe("Taste Circle Scoring & Confidence Rules", () => {
   describe("Ranking Score & Ordering", () => {
     it("ranks 91% on 24 shared above 100% on 5 shared (b = 0.65, k = 5)", () => {
       // User A: 91% on 24 shared
-      // 24 * 3 = 72 max points. 91% of 72 = 65.52 points (66 points = 91.66% -> 92%, 65 points = 90.27% -> 90%)
-      // If points = 65, agreement = 65 / 3 = 21.6667
-      // rankScore = (21.6667 + 5 * 0.65) / (24 + 5) = (21.6667 + 3.25) / 29 = 24.9167 / 29 = 0.8592
-      const pointsA = 65; // ~90.3%
+      // 24 * 5 = 120 max points. 109 / 120 = 90.83%
+      // agreement = 109 / 5 = 21.8
+      // rankScore = (21.8 + 5 * 0.65) / (24 + 5) = 25.05 / 29 = 0.8638
+      const pointsA = 109;
       const sharedA = 24;
       const scoreA = rankScore(pointsA, sharedA, 5, 65);
 
       // User B: 100% on 5 shared
-      // points = 15. agreement = 5.
-      // rankScore = (5 + 5 * 0.65) / (5 + 5) = (5 + 3.25) / 10 = 0.825
-      const pointsB = 15;
+      // points = 25. agreement = 5.
+      // rankScore = (5 + 5 * 0.65) / (5 + 5) = 8.25 / 10 = 0.825
+      const pointsB = 25;
       const sharedB = 5;
       const scoreB = rankScore(pointsB, sharedB, 5, 65);
 

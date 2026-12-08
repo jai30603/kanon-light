@@ -19,8 +19,15 @@ const mockTasteData: TasteCardData = {
     createdAt: "2026-01-01T00:00:00Z",
     memberSinceFormatted: "Jan 2026",
   },
-  verdictCounts: { 1: 1, 2: 2, 3: 5, 4: 4 },
-  verdictPercentages: { skip: 8, decent: 17, recommended: 42, masterpiece: 33 },
+  verdictCounts: { 1: 1, 2: 0, 3: 2, 4: 5, 5: 3, 6: 1 },
+  verdictPercentages: {
+    skip: 8,
+    not_for_me: 0,
+    one_time: 17,
+    solid: 42,
+    masterpiece: 25,
+    goated: 8,
+  },
   totalRatings: 12,
   totalReviews: 4,
   genreStats: {
@@ -47,23 +54,23 @@ const mockTasteData: TasteCardData = {
       type: "manga",
       source: "masterpiece",
       slug: "monster",
-      verdict: 4,
+      verdict: 5,
     },
     {
       id: "t3",
       title: "Cyberpunk: Edgerunners",
       type: "anime",
-      source: "recommended",
+      source: "solid",
       slug: "cyberpunk",
-      verdict: 3,
+      verdict: 4,
     },
     {
       id: "t4",
       title: "Akira",
       type: "anime",
-      source: "masterpiece",
+      source: "goated",
       slug: "akira",
-      verdict: 4,
+      verdict: 6,
     },
   ],
   bestMatchPercent: 88,
@@ -193,7 +200,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
       "Top Picks: Steins;Gate, Monster, Cyberpunk: Edgerunners"
     );
     expect(text).toContain(
-      "Verdicts: Skip 8% • Decent 17% • Rec 42% • Masterpiece 33%"
+      "Verdicts: Goated 8% • Masterpiece 25% • Solid 42% • One Time 17% • Not for Me 0% • Skip 8%"
     );
     expect(text).toContain("Stats: 12 rated • 4 reviews • Joined Jan 2026");
     expect(text).toContain("Taste Circle: 88% best match");

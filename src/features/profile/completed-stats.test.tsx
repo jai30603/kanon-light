@@ -262,7 +262,7 @@ describe("Profile Completed Counts and Honest Labels", () => {
         totalReviews: 25,
         meanScore: 8.7,
       },
-      verdictCounts: { 1: 2, 2: 5, 3: 15, 4: 20 },
+      verdictCounts: { 1: 2, 2: 1, 3: 4, 4: 15, 5: 15, 6: 5 },
       favorites: [],
       libraryItems: [],
       recentReviews: [],

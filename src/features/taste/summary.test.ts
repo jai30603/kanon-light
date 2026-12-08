@@ -30,17 +30,17 @@ describe("Shared Taste Summary Generator (Pure, deterministic)", () => {
     expect(generateSharedTasteSummary(titles)).toBeNull();
   });
 
-  describe("'Both love' genres (both verdicts >= 3, top 2 with >= 2 titles)", () => {
+  describe("'Both love' genres (both verdicts >= 4, top 2 with >= 2 titles)", () => {
     it("generates 'Both love' sentence for 2 qualifying genres", () => {
       const titles: SharedTitleForSummary[] = [
         {
-          viewerVerdict: 4,
-          targetVerdict: 4,
+          viewerVerdict: 5,
+          targetVerdict: 5,
           genres: ["Psychological", "Thriller"],
         },
         {
-          viewerVerdict: 3,
-          targetVerdict: 4,
+          viewerVerdict: 4,
+          targetVerdict: 5,
           genres: ["Psychological", "Thriller"],
         },
       ];
@@ -52,13 +52,13 @@ describe("Shared Taste Summary Generator (Pure, deterministic)", () => {
     it("generates 'Both love' sentence for exactly 1 qualifying genre", () => {
       const titles: SharedTitleForSummary[] = [
         {
-          viewerVerdict: 4,
-          targetVerdict: 3,
+          viewerVerdict: 5,
+          targetVerdict: 4,
           genres: ["Sci-Fi", "Comedy"],
         },
         {
-          viewerVerdict: 4,
-          targetVerdict: 4,
+          viewerVerdict: 5,
+          targetVerdict: 5,
           genres: ["Sci-Fi", "Drama"],
         },
       ];
@@ -164,17 +164,17 @@ describe("Shared Taste Summary Generator (Pure, deterministic)", () => {
           genres: ["Psychological", "Thriller"],
         },
         {
-          viewerVerdict: 3,
-          targetVerdict: 4,
+          viewerVerdict: 4,
+          targetVerdict: 5,
           genres: ["Psychological", "Thriller"],
         },
         {
-          viewerVerdict: 4,
+          viewerVerdict: 5,
           targetVerdict: 1,
           genres: ["Romance"],
         },
         {
-          viewerVerdict: 4,
+          viewerVerdict: 5,
           targetVerdict: 2,
           genres: ["Romance"],
         },

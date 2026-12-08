@@ -103,22 +103,22 @@ describe("Taste Compare Real SQL Live Query Tests (PGlite)", () => {
       viewer_verdict: number;
       target_verdict: number;
     }>) {
-      expect(row.points).toBe(3);
+      expect(row.points).toBe(5);
       expect(row.viewer_verdict).toBe(4);
       expect(row.target_verdict).toBe(4);
     }
   });
 
-  it("calculates 0 points for opposite verdicts (Masterpiece 4 vs Skip 1)", async () => {
+  it("calculates 0 points for opposite verdicts (Goated 6 vs Skip 1)", async () => {
     const titleId = "10000000-0000-0000-0000-000000000010";
     await pglite.query(
       "INSERT INTO titles (id, slug, title, type, is_publishable) VALUES ($1, 'opposite-title', 'Opposite Title', 'manga', true)",
       [titleId]
     );
 
-    // Viewer rates Masterpiece (4), userOpposite rates Skip (1)
+    // Viewer rates Goated (6), userOpposite rates Skip (1)
     await pglite.query(
-      "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 4)",
+      "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 6)",
       [viewerId, titleId]
     );
     await pglite.query(
@@ -136,8 +136,8 @@ describe("Taste Compare Real SQL Live Query Tests (PGlite)", () => {
       viewer_verdict: number;
       target_verdict: number;
     };
-    expect(row.points).toBe(0); // 3 - |4 - 1| = 0
-    expect(row.viewer_verdict).toBe(4);
+    expect(row.points).toBe(0); // 5 - |6 - 1| = 0
+    expect(row.viewer_verdict).toBe(6);
     expect(row.target_verdict).toBe(1);
   });
 
@@ -163,7 +163,7 @@ describe("Taste Compare Real SQL Live Query Tests (PGlite)", () => {
 
     expect(res.rows).toHaveLength(1);
     const row = res.rows[0] as { points: number };
-    expect(row.points).toBe(2); // 3 - |4 - 3| = 2
+    expect(row.points).toBe(4); // 5 - |4 - 3| = 4
   });
 
   it("strictly excludes unpublishable titles in production mode, includes in dev mode", async () => {
