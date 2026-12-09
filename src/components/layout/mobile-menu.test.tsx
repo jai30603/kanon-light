@@ -186,7 +186,7 @@ describe("MobileTabBar (prototype restyle)", () => {
     mockPathname = "/browse";
   });
 
-  it("keeps the tab set and the Kanongram image icon, with 22px icons over 11px labels", () => {
+  it("keeps the tab set, with 22px icons over 11px labels", () => {
     const html = renderToStaticMarkup(<MobileTabBar currentUser={null} />);
     for (const label of [
       "Explore",
@@ -197,12 +197,26 @@ describe("MobileTabBar (prototype restyle)", () => {
     ]) {
       expect(html).toContain(`aria-label="${label}"`);
     }
-    expect(html).toContain("kanongram-icon.png");
     expect(html).toContain("h-[22px] w-[22px]");
     expect(html).toContain("text-[11px]");
     expect(html).toContain("backdrop-blur-[14px]");
     expect(html).toContain("env(safe-area-inset-bottom");
     expect(html).toContain("md:hidden");
+  });
+
+  it("uses the same Rss icon as the desktop nav for Kanongram, not an image", () => {
+    for (const currentUser of [null, user()]) {
+      const html = renderToStaticMarkup(
+        <MobileTabBar currentUser={currentUser} />
+      );
+      const tab = html.match(
+        /<a [^>]*aria-label="Kanongram"[^>]*>.*?<\/a>/
+      )?.[0];
+      expect(tab).toBeDefined();
+      expect(tab).toContain("lucide-rss");
+      expect(tab).not.toContain("<img");
+      expect(html).not.toContain("kanongram-icon.png");
+    }
   });
 
   it("marks only the active tab with aria-current and mint text", () => {

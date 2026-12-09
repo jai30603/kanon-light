@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "@/lib/types";
 import { getMobileTabs } from "@/features/navigation/rules";
@@ -42,23 +41,7 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
                   : "text-text-secondary hover:text-text"
               )}
             >
-              {tab.imageIcon ? (
-                <div className="relative h-[22px] w-[22px] shrink-0">
-                  <Image
-                    src={tab.imageIcon}
-                    alt={tab.label}
-                    width={22}
-                    height={22}
-                    unoptimized
-                    className={cn(
-                      "h-full w-full object-contain transition-opacity",
-                      isActive ? "opacity-100" : "opacity-60"
-                    )}
-                  />
-                </div>
-              ) : (
-                <Icon aria-hidden="true" className="h-[22px] w-[22px]" />
-              )}
+              <Icon aria-hidden="true" className="h-[22px] w-[22px]" />
               <span>{tab.label}</span>
             </Link>
           );

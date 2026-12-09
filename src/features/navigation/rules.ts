@@ -38,7 +38,6 @@ export interface MobileTabItem {
   href: string;
   icon: LucideIcon;
   exact?: boolean;
-  imageIcon?: string;
 }
 
 /**
@@ -167,7 +166,6 @@ export function getMobileTabs(
         label: "Kanongram",
         href: "/kanongram",
         icon: Rss,
-        imageIcon: "/kanongram-icon.png",
       },
       { label: "Library", href: "/library", icon: Bookmark },
       {
@@ -186,7 +184,6 @@ export function getMobileTabs(
       label: "Kanongram",
       href: "/kanongram",
       icon: Rss,
-      imageIcon: "/kanongram-icon.png",
     },
     { label: "Log In", href: "/login", icon: LogIn },
   ];
