@@ -70,87 +70,112 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ## 3. Design Tokens & Styling Rules
 
-**Aesthetic Core**: Rounded modern dashboard UI with deep charcoal-black background, 20px rounded cards, mint primary accent, left sidebar navigation, top bar, main column, and right rail slot. No glow, no neon shadows, matte and flat with subtle elevation drop shadows. Text on mint is near-black `#0D0D0E` and strictly WCAG AA/AAA compliant.
+**Aesthetic Core**: Rounded modern UI on a deep violet-dark background (`#0B0A12`), 20px rounded cards, a single mint accent, a sticky top header with icon navigation, a main column and an optional right rail. No glow and no neon shadows: matte and flat, with neutral drop shadows only on floating elements. Text on mint is near-black `#0B0A12` (dark) / `#0D0D0E` (light), WCAG AAA.
 
-### Brand Identity & Colors (CSS Variables in `src/styles/tokens.css`)
+All values live in `src/styles/tokens.css` and are mapped to Tailwind in the `@theme` block of `src/app/globals.css`. `tokens.css` has three blocks: `:root` (dark defaults), the light block (`.light, [data-theme="light"], html:not(.dark)`) and the dark block (`.dark, [data-theme="dark"]`, the class next-themes sets). Every token must be defined in both themes. Enforced by `src/styles/design-tokens-guard.test.ts`, which also computes text contrast for both themes and rejects coloured (glow) shadows.
 
-- **Mint Accent**: `#2EF2A8` (`--primary`)
-- **Primary Hover**: `#1FD992` (`--primary-hover`)
-- **Brand Primary Foreground**: `#0D0D0E` (`--primary-foreground` — high-contrast near-black text on mint for primary buttons, active pills, and tags, contrast > 13:1)
-- **Accent Soft**: `rgba(46, 242, 168, 0.12)` in Dark, `rgba(46, 242, 168, 0.18)` in Light (`--accent-soft` / `--primary-subtle` — subtle mint tint for hover and selections)
-- **Accent Foreground & Ring**:
-  - Dark Mode: `#2EF2A8` (`--accent-fg`, `--ring` — contrast > 12:1 against dark surfaces)
-  - Light Mode: `#06684A` (`--accent-fg`, `--ring` — deep mint for links, icons, borders, and focus rings, contrast > 6.8:1 against white, WCAG AA compliant)
-- **Brand Red**: `#C54646` (`--brand-red`)
-- **Brand Accent**: Solid matte `#2EF2A8` (zero neon bloom or gradient glows; flat matte aesthetic)
-- **Verdict Tier Colors (FIXED & INDEPENDENT OF ACCENT)**:
-  - Tier 1 Skip: Danger (`#C54646` / `--verdict-skip`, text: dark `#D27171` / light `#A83535`)
-  - Tier 2 Decent: Amber (`#C87A1E` / `--verdict-decent`, text: dark `#CC7D1F` / light `#8A5415`)
-  - Tier 3 Recommended: Cyan (`#2A8C9E` / `--verdict-recommended`, text: dark `#2F9EB2` / light `#1F6876`)
-  - Tier 4 Masterpiece: Purple (`#7B5EC0` / `--verdict-masterpiece`, text: dark `#967FCD` / light `#6948B7`)
-  - **CRITICAL RULE**: The four verdict colors stay strictly fixed and independent. They must NEVER be reused for media types, post pills, avatars, or any other non-verdict meaning. Whenever a verdict color is used as text, use `--verdict-*-text`.
+### Brand Identity & Accent
+
+- **Mint Accent**: `#2EF2A8` (`--primary`, both themes)
+- **Primary Hover**: Dark `#5CF7BE` (lighter mint), Light `#1FD992` (`--primary-hover`)
+- **Primary Foreground**: Dark `#0B0A12`, Light `#0D0D0E` (`--primary-foreground`; > 10.5:1 on `--primary` and `--primary-hover` in both themes)
+- **Accent Soft**: `rgba(46, 242, 168, 0.12)` Dark, `rgba(46, 242, 168, 0.18)` Light (`--accent-soft` / `--primary-subtle`)
+- **Accent Foreground & Ring**: Dark `#2EF2A8`, Light `#06684A` (`--accent-fg`, `--ring`; > 11:1 dark, > 5.9:1 light on every surface)
+- **Violet Accent Family** (secondary accent, never a verdict meaning): `--violet` fill/border Dark `#8A63FF`, Light `#6D48E6`; `--violet-fg` text/icons Dark `#B7A2FF`, Light `#5B3FC4`
+- **Info**: Dark `#6DB9FF`, Light `#1A5D9E` (`--info`)
+- **Brand Red**: `#C54646` (`--brand-red`, fills only; not a text colour on dark)
+- **Six Verdict Tier Colors (FIXED & INDEPENDENT OF ACCENT)**: fills are the same in both themes; text tokens differ per theme.
+
+| Tier        | Fill (`--verdict-*`) | Dark text (`--verdict-*-text`) | Light text |
+| ----------- | -------------------- | ------------------------------ | ---------- |
+| Goated      | `#FFD166`            | `#FFD166`                      | `#8A6000`  |
+| Masterpiece | `#C9B8FF`            | `#C9B8FF`                      | `#5D43B8`  |
+| Solid       | `#86CBFF`            | `#86CBFF`                      | `#165E96`  |
+| One Time    | `#BDC5D3`            | `#BDC5D3`                      | `#485366`  |
+| Not for Me  | `#F5AA74`            | `#F5AA74`                      | `#964B18`  |
+| Skip        | `#F07478`            | `#F07478`                      | `#A8282C`  |
+
+- **CRITICAL RULE**: The six verdict colours stay fixed and independent. They must NEVER be reused for media types, post pills, avatars, the violet accent, or any other non-verdict meaning. Whenever a verdict colour is used as text, use `--verdict-*-text`. Labels come from `src/lib/verdict-config.ts` (Goated, Masterpiece, Solid, One Time, Not for Me, Skip).
 - **Distinct Post Type Badge Colors (Non-Verdict & Collision-Free)**:
-  - Dark Mode:
-    - Review: Mint (`--post-review: #2ef2a8`)
-    - Verdict Share: Royal Blue (`--post-verdict: #3b82f6`)
-    - Collection: Warm Gold (`--post-collection: #eab308` — replaces emerald to prevent mint collision; ΔE = 30.9 from amber, > 25 from all colors)
-    - Badge: Magenta (`--post-badge: #d946ef`)
-    - Text Post: Slate Neutral (`--post-text: #94a3b8`)
-  - Light Mode:
-    - Review: Deep Mint (`--post-review: #06684a`)
-    - Verdict Share: Royal Blue (`--post-verdict: #1d4ed8`)
-    - Collection: Warm Bronze Gold (`--post-collection: #854d0e` — 6.85:1 contrast on white, 6.00:1 on surface-2)
-    - Badge: Deep Fuchsia (`--post-badge: #a21caf`)
-    - Text Post: Slate Gray (`--post-text: #475569` — 7.58:1 on white, 6.64:1 on surface-2)
-- **Semantic Status Tokens (Non-Colliding)**:
-  - Success: Dark `#84CC16` (Yellow-Green Chartreuse, ΔE = 52.4 from mint), Light `#3F6212` (Deep Olive-Green, 7.08:1 on white, 6.20:1 on surface-2, ΔE = 29.6 from deep mint). Reinforced with icon + label.
-  - Danger: Dark `#F87171` / `#C54646`, Light `#B91C1C`.
+  - Dark: Review `#2ef2a8`, Verdict Share `#3b82f6`, Collection `#eab308`, Badge `#d946ef`, Text Post `#94a3b8` (`--post-*`)
+  - Light: Review `#06684a`, Verdict Share `#1d4ed8`, Collection `#854d0e`, Badge `#a21caf`, Text Post `#475569`
+- **Semantic Status Tokens**:
+  - Success: Dark `#84CC16`, Light `#3F6212`. Reinforced with icon + label.
+  - Danger: Dark `#F87171` (one value in `:root`, `.dark` and `.export-theme`; 5.8–7.1:1 on every dark surface), Light `#B91C1C`. `--danger-subtle`: Dark `rgba(248, 113, 113, 0.12)`.
   - Warning: Dark `#F59E0B`, Light `#92400E`.
-- **Media Type Badges**: Anime, manga, manhwa, and novel use neutral token styling (`bg-surface/90 text-text border-border/80 rounded-md font-mono font-bold tracking-wider`) clearly distinct from verdict colors.
+- **Media Type Badges**: Anime, manga, manhwa, and novel use neutral token styling (`bg-surface/90 text-text border-border/80 rounded-md font-mono font-bold tracking-wider`) clearly distinct from verdict colours.
 
-### Dark Mode Tokens (Default)
+### Dark Mode Tokens (Default, violet-dark)
 
-- **Background**: `#0B0B0D` (`--background` / `bg-background` — page background)
-- **Surface**: `#121214` (`--surface` / `bg-surface` — sidebar / surface-1)
-- **Surface-2**: `#17171A` (`--surface-2` / `bg-surface-2` — card surface)
-- **Elevated**: `#1E1E23` (`--elevated` / `bg-elevated` — popovers, dialogs, dropdowns)
-- **Border**: `#26262B` (`--border` / `border-border`)
-- **Text (Primary)**: `#F2F2F3` (`--text` / `text-text` — > 15.9:1 contrast against surface-2)
-- **Text (Secondary)**: `#A1A1A8` (`--text-secondary` / `text-text-secondary` — > 6.9:1 contrast)
-- **Muted**: `#8C8C94` (`--muted` / `text-muted` — > 5.3:1 contrast, WCAG AA compliant)
+| Token               | Value     | Use                                                |
+| ------------------- | --------- | -------------------------------------------------- |
+| `--background-deep` | `#07060D` | Deepest backdrop (Taste HUD, full-screen overlays) |
+| `--background`      | `#0B0A12` | Page background                                    |
+| `--surface`         | `#12101C` | Panels, header, sidebar                            |
+| `--surface-2`       | `#191626` | Cards, inputs, rows                                |
+| `--elevated`        | `#221E33` | Popovers, dialogs, active pills                    |
+| `--border`          | `#2D2842` | Default 1px border                                 |
+| `--border-strong`   | `#3A3456` | Pills, ghost buttons, outlined filters             |
+| `--border-hover`    | `#6B5FA8` | Hover and selected borders                         |
+| `--text`            | `#F2F2F3` | Primary text (14.4–17.6:1)                         |
+| `--text-soft`       | `#DAD8E6` | Pill labels, secondary headings (11.5–14.0:1)      |
+| `--text-secondary`  | `#A9A7B8` | Secondary text (6.8–8.4:1)                         |
+| `--muted`           | `#8C8C94` | Muted text (4.8–5.9:1)                             |
 
 ### Light Mode Tokens
 
-- **Background**: `#F8F8F7`
-- **Surface**: `#FFFFFF`
-- **Surface-2**: `#F0F0EE`
-- **Elevated**: `#FFFFFF`
-- **Border**: `#E2E2DF`
-- **Text (Primary)**: `#0D0D0E` (near-black, > 17:1 contrast against surface-2, > 19:1 against white)
-- **Text (Secondary)**: `#55555C` (> 6.4:1 contrast, WCAG AA)
-- **Muted**: `#6B6B74` (> 4.6:1 contrast, WCAG AA compliant)
-- **Primary on Light**: Button background is `#2EF2A8` with dark `#0D0D0E` text (> 13:1). Foreground text/icons/focus rings on light surfaces use `--accent-fg` / `--ring` (`#06684A`, > 6.8:1). Never use raw mint text on white surfaces.
+| Token               | Value     | Notes       |
+| ------------------- | --------- | ----------- |
+| `--background-deep` | `#ECECEA` |             |
+| `--background`      | `#F8F8F7` |             |
+| `--surface`         | `#FFFFFF` |             |
+| `--surface-2`       | `#F0F0EE` |             |
+| `--elevated`        | `#FFFFFF` |             |
+| `--border`          | `#E2E2DF` |             |
+| `--border-strong`   | `#C9C9C4` |             |
+| `--border-hover`    | `#6B5FA8` |             |
+| `--text`            | `#0D0D0E` | 17.0–19.4:1 |
+| `--text-soft`       | `#2E2C3A` | 12.0–13.7:1 |
+| `--text-secondary`  | `#55555C` | 6.5–7.4:1   |
+| `--muted`           | `#6B6B74` | 4.6–5.3:1   |
 
-### Elevation & Depth Tokens (CSS Variables in `src/styles/tokens.css`)
+- **Primary on Light**: Button background is `#2EF2A8` with `#0D0D0E` text (> 13:1). Text, icons and focus rings on light surfaces use `--accent-fg` / `--ring` (`#06684A`). Never use raw mint text on white surfaces.
 
-- **Dark Mode Shadows** (clean neutral elevation drop shadows without color glow):
+### Elevation & Depth Tokens
+
+- **Dark Mode Shadows** (neutral black only, no colour glow):
   - `--shadow-sm`: `0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03)`
   - `--shadow-md`: `0 4px 16px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05)`
   - `--shadow-lg`: `0 10px 24px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)`
+  - `--shadow-overlay`: `0 24px 60px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06)` (menus, modals, sheets)
 - **Light Mode Shadows**:
   - `--shadow-sm`: `0 1px 3px 0 rgba(13, 13, 14, 0.05), 0 1px 2px -1px rgba(13, 13, 14, 0.03)`
   - `--shadow-md`: `0 4px 12px -2px rgba(13, 13, 14, 0.08), 0 2px 6px -1px rgba(13, 13, 14, 0.04)`
   - `--shadow-lg`: `0 12px 28px -4px rgba(13, 13, 14, 0.1), 0 4px 10px -2px rgba(13, 13, 14, 0.05)`
+  - `--shadow-overlay`: `0 24px 60px -12px rgba(13, 13, 14, 0.18), 0 4px 12px -4px rgba(13, 13, 14, 0.06)`
+- **No mint glow**: the prototype's `0 0 28px rgba(46, 242, 168, .35)` is deliberately not a token.
 
 ### Radii Tokens (Rounded Modern Scale)
 
-- **Cards**: `20px` (`--radius-card`, `rounded-[var(--radius-card)]`)
-- **Panels / Menus / Dialogs**: `12px` (`--radius-panel`, `rounded-xl`)
+- **Cards**: `20px` (`--radius-card`)
+- **Hero panels**: `24px` (`--radius-hero`, `rounded-hero`)
+- **Menus / world menu**: `18px` (`--radius-menu`, `rounded-menu`)
+- **Posters**: `16px` (`--radius-poster`, `rounded-poster`)
+- **Rows / mosaics / list items**: `14px` (`--radius-row`, `rounded-row`)
+- **Panels / Dialogs**: `12px` (`--radius-panel`, `rounded-xl`)
 - **Inputs / Textareas**: `12px` (`--radius-input`, `rounded-xl`)
 - **Chips**: `8px` (`--radius-chip`, `rounded-lg`)
 - **Buttons / Pills**: `9999px` (`--radius-button`, `--radius-pill`, `rounded-full`)
 - **Shadcn Base**: `12px` (`--radius`)
 - **Avatars**: Circular (`rounded-full`)
+
+### Typography Utilities
+
+- **Eyebrow** (`eyebrow` utility in `globals.css`): 12px, weight 600, letter-spacing `0.16em`, uppercase, colour `--accent-fg` (mint in dark, deep mint in light).
+
+### Export Theme
+
+- `.export-theme` pins the violet-dark values (surfaces, borders, text, `--primary-hover`, `--danger`, the violet family and `--info`) with `!important`, so exported share cards look identical in light and dark mode.
 
 ### Mandatory Token & Styling Rules
 
@@ -158,28 +183,29 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 2. **TWO-FONT SYSTEM**: Inter (UI / body / numbers with `tabular-nums`) and Sora (Headings / Wordmark) via `next/font`.
 3. **MOCK DATA HYGIENE**: Mock data lives exclusively in `src/lib/mock`. Components receive data strictly via props; components never import from `src/lib/mock`.
 4. **NO EXTERNAL IMAGES/ASSETS**: All covers and placeholders are rendered via pure CSS/SVG gradients.
-5. **ROUNDED CARDS & TYPE PILLS**: Cards use 20px rounded radius with 1px border. Card left-border stripes are strictly replaced by rounded pill badges per post type (`PostTypeBadge`), maintaining the 5-way semantic distinction without confusing verdict colors.
-6. **ACCESSIBILITY CONTRAST**: Near-black `#0D0D0E` text on mint meets WCAG AAA (> 13:1). All text/surface pairs in both dark and light modes maintain >= 4.5:1 (WCAG AA). Focus rings use `--ring` / `focus-visible:ring-ring`, providing >= 3:1 graphical contrast (WCAG AA) and up to 13:1 (dark) / 6.8:1 (light).
-7. **MATTE RULE**: Ordinary cards, stat cards, icon containers, and button surfaces are completely flat and matte with zero glow or unnecessary shadows. Subtle neutral elevation drop shadows (`--shadow-sm`, `--shadow-md`, `--shadow-lg`) are reserved strictly for floating/elevated components (dialogs, popovers, dropdowns, tooltips, toasts).
-8. **ACCENT-FG & RING CONTRACT**: All focus rings strictly use `--ring` via `focus-visible:ring-ring` (Dark: Mint `#2EF2A8`, Light: Deep Mint `#06684A`), guaranteeing >= 3:1 graphical contrast without invisible light rings on white surfaces. All accent text and icons on neutral surfaces use `text-accent-fg` instead of `text-primary`. `text-primary` is reserved strictly for fills (`bg-primary`, `border-primary`) or text directly rendered on dark near-black contrasting surfaces (`bg-primary-foreground` `#0D0D0E`). Never use `text-primary` for text or icons on neutral or light surfaces. Enforced repo-wide by `src/styles/text-primary-guard.test.ts`.
-9. **VERDICT ACCESSIBILITY CONTRACT**: Verdict fill colors stay fixed (`#C54646`, `#C87A1E`, `#2A8C9E`, `#7B5EC0`). Whenever a verdict color is used as text (e.g. `VerdictBadge`, `VERDICT_CONFIG`, etc.), it strictly uses dedicated theme-safe text tokens (`--verdict-*-text` / `text-verdict-*-text`): Dark (Skip `#D27171`, Decent `#CC7D1F`, Recommended `#2F9EB2`, Masterpiece `#967FCD`), Light (Skip `#A83535`, Decent `#8A5415`, Recommended `#1F6876`, Masterpiece `#6948B7`). These achieve >= 4.5:1 WCAG AA contrast on 15% tinted badge backgrounds and surface pairs in both themes. Fills, dots, borders, and export cards preserve the original tier colors.
-10. **ADMIN & POLISH SYSTEM RETHEME**: All admin pages (`/admin`, `/admin/users`, `/admin/catalog`, `/admin/reports`, `/admin/content`, `/admin/news`), empty states, and dialogs strictly follow the rounded modern design system: 20px rounded cards (`rounded-[var(--radius-card)]`), 12px panels and inputs (`rounded-xl`), 9999px pills and action buttons (`rounded-full`), semantic status pills (`success`, `danger`, `warning` with WCAG AA compliant text), and zero colored left-border stripes.
+5. **ROUNDED CARDS & TYPE PILLS**: Cards use 20px rounded radius with 1px border. Card left-border stripes are strictly replaced by rounded pill badges per post type (`PostTypeBadge`), maintaining the 5-way semantic distinction without confusing verdict colours.
+6. **ACCESSIBILITY CONTRAST**: Text on mint meets WCAG AAA (> 10.5:1). Every text token (`--text`, `--text-soft`, `--text-secondary`, `--muted`, `--accent-fg`, `--danger`, `--info`, `--violet-fg`, `--verdict-*-text`) meets >= 4.5:1 on `--background`, `--surface`, `--surface-2` and `--elevated` in both themes (checked by `design-tokens-guard.test.ts`). Focus rings use `--ring` / `focus-visible:ring-ring`, providing >= 3:1 graphical contrast.
+7. **MATTE RULE**: Ordinary cards, stat cards, icon containers, and button surfaces are flat and matte with zero glow. Neutral drop shadows (`--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--shadow-overlay`) are reserved for floating/elevated components (dialogs, popovers, dropdowns, tooltips, toasts, menus). Shadow tokens may only use neutral colours.
+8. **ACCENT-FG & RING CONTRACT**: All focus rings use `--ring` via `focus-visible:ring-ring` (Dark: Mint `#2EF2A8`, Light: Deep Mint `#06684A`). All accent text and icons on neutral surfaces use `text-accent-fg` instead of `text-primary`. `text-primary` is reserved for fills (`bg-primary`, `border-primary`) or text on near-black contrasting surfaces (`bg-primary-foreground`). Never use `text-primary` for text or icons on neutral or light surfaces. Enforced repo-wide by `src/styles/text-primary-guard.test.ts`.
+9. **VERDICT ACCESSIBILITY CONTRACT**: The six verdict fill colours stay fixed (table above). Whenever a verdict colour is used as text (e.g. `VerdictBadge`, `VERDICT_CONFIG`), it uses the dedicated theme-safe text tokens (`--verdict-*-text` / `text-verdict-*-text`), which meet >= 4.5:1 on every surface in both themes. Fills, dots, borders, and export cards keep the fixed tier colours. Enforced by `src/features/ratings/verdict-isolation.test.ts`.
+10. **ADMIN & POLISH SYSTEM RETHEME**: All admin pages (`/admin`, `/admin/users`, `/admin/catalog`, `/admin/reports`, `/admin/content`, `/admin/news`, `/admin/academy`), empty states, and dialogs follow the rounded modern design system: 20px rounded cards (`rounded-[var(--radius-card)]`), 12px panels and inputs (`rounded-xl`), 9999px pills and action buttons (`rounded-full`), semantic status pills (`success`, `danger`, `warning` with WCAG AA compliant text), and zero coloured left-border stripes.
 
 ### How to Change the Accent Color
 
-To swap the brand accent (e.g. from Mint to another color), edit only the accent token group in `src/styles/tokens.css`:
+To swap the brand accent (e.g. from Mint to another colour), edit only the accent token group in `src/styles/tokens.css`, in `:root`, the light block, the dark block and `.export-theme`:
 
-- `--primary`: The base accent fill color (e.g. `#2EF2A8`)
-- `--primary-hover`: The hover state color (e.g. `#1FD992`)
-- `--primary-foreground`: Text color on accent fill (`#0D0D0E` for bright accents, `#FFFFFF` for dark accents, maintaining >= 4.5:1 WCAG AA)
+- `--primary`: The base accent fill colour (e.g. `#2EF2A8`)
+- `--primary-hover`: The hover state colour (e.g. dark `#5CF7BE`, light `#1FD992`)
+- `--primary-foreground`: Text colour on accent fill (near-black for bright accents, `#FFFFFF` for dark accents, maintaining >= 4.5:1 WCAG AA)
 - `--primary-subtle` & `--accent-soft`: Accent at ~12-18% alpha (e.g. `rgba(46, 242, 168, 0.12)`)
-- `--accent-fg`: Text and icon color for accent elements on neutral surfaces.
+- `--accent-fg`: Text and icon colour for accent elements on neutral surfaces.
   - In dark mode, match `--primary` (e.g. `#2EF2A8`).
   - In light mode, if `--primary` is light (e.g. yellow or mint), set `--accent-fg` to a high-contrast companion shade (e.g. `#06684A` Deep Mint) so text on white passes WCAG AA (> 4.5:1).
-- `--ring`: Focus ring indicator color.
+- `--ring`: Focus ring indicator colour.
   - In dark mode, match `--primary` (e.g. `#2EF2A8`).
   - In light mode, match `--accent-fg` (e.g. `#06684A`) to guarantee sharp focus visibility on light backgrounds.
-- Do NOT edit verdict colors (`--verdict-skip`, `--verdict-decent`, `--verdict-recommended`, `--verdict-masterpiece`), which stay strictly independent.
+- Do NOT edit the six verdict colours (`--verdict-goated`, `--verdict-masterpiece`, `--verdict-solid`, `--verdict-one-time`, `--verdict-not-for-me`, `--verdict-skip`), which stay strictly independent.
+- Run `pnpm test src/styles` afterwards: the guard test recomputes every contrast ratio.
 
 ### Brand Assets & Logo System (`public/brand/`)
 

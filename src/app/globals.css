@@ -23,6 +23,13 @@
   --color-text: var(--text);
   --color-text-secondary: var(--text-secondary);
   --color-muted: var(--muted);
+  --color-text-soft: var(--text-soft);
+  --color-background-deep: var(--background-deep);
+  --color-border-strong: var(--border-strong);
+  --color-border-hover: var(--border-hover);
+  --color-info: var(--info);
+  --color-violet: var(--violet);
+  --color-violet-fg: var(--violet-fg);
 
   --font-sans:
     var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -75,10 +82,26 @@
   --radius-panel: var(--radius-panel);
   --radius-chip: var(--radius-chip);
   --radius-pill: var(--radius-pill);
+  --radius-row: var(--radius-row);
+  --radius-poster: var(--radius-poster);
+  --radius-menu: var(--radius-menu);
+  --radius-hero: var(--radius-hero);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
+  --shadow-overlay: var(--shadow-overlay);
+}
+
+/* Section label: 12px, semibold, wide tracking, uppercase, accent text.
+   Uses --accent-fg so it stays AA in light mode (deep mint) as well as dark. */
+@utility eyebrow {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-fg);
 }
 
 @layer base {
