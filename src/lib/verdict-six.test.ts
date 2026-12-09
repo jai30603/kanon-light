@@ -157,6 +157,7 @@ describe("Six-Verdict System Configuration & Migration", () => {
     const u3 = "00000000-0000-0000-0000-000000000003";
     const u4 = "00000000-0000-0000-0000-000000000004";
     const titleId = "10000000-0000-0000-0000-000000000001";
+    const oldStamp = "2024-01-01T00:00:00.000Z";
 
     await pglite.exec(`
       CREATE TABLE public.profiles (
@@ -173,6 +174,7 @@ describe("Six-Verdict System Configuration & Migration", () => {
         user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
         title_id uuid NOT NULL REFERENCES public.titles(id) ON DELETE CASCADE,
         verdict smallint NOT NULL CHECK (verdict IN (1, 2, 3, 4)),
+        updated_at timestamptz NOT NULL DEFAULT now(),
         UNIQUE (user_id, title_id)
       );
       CREATE TABLE public.reviews (
@@ -180,8 +182,26 @@ describe("Six-Verdict System Configuration & Migration", () => {
         user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
         title_id uuid NOT NULL REFERENCES public.titles(id) ON DELETE CASCADE,
         verdict smallint NOT NULL CHECK (verdict IN (1, 2, 3, 4)),
+        updated_at timestamptz NOT NULL DEFAULT now(),
         UNIQUE (user_id, title_id)
       );
+
+      -- Mirror of the updated_at triggers from 0000/0002
+      CREATE FUNCTION public.handle_updated_at()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        NEW.updated_at = now();
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+      CREATE TRIGGER ratings_updated_at_trigger
+        BEFORE UPDATE ON public.ratings
+        FOR EACH ROW
+        EXECUTE FUNCTION public.handle_updated_at();
+      CREATE TRIGGER reviews_updated_at_trigger
+        BEFORE UPDATE ON public.reviews
+        FOR EACH ROW
+        EXECUTE FUNCTION public.handle_updated_at();
       CREATE TABLE public.titles_verdict_summary (
         title_id uuid PRIMARY KEY REFERENCES public.titles(id) ON DELETE CASCADE,
         v1_count integer NOT NULL DEFAULT 0,
@@ -202,14 +222,14 @@ describe("Six-Verdict System Configuration & Migration", () => {
       INSERT INTO public.profiles (id, username) VALUES
         ('${u1}', 'u1'), ('${u2}', 'u2'), ('${u3}', 'u3'), ('${u4}', 'u4');
       INSERT INTO public.titles (id, slug) VALUES ('${titleId}', 'test-title');
-      INSERT INTO public.ratings (user_id, title_id, verdict) VALUES
-        ('${u1}', '${titleId}', 1),
-        ('${u2}', '${titleId}', 2),
-        ('${u3}', '${titleId}', 3),
-        ('${u4}', '${titleId}', 4);
-      INSERT INTO public.reviews (user_id, title_id, verdict) VALUES
-        ('${u1}', '${titleId}', 1),
-        ('${u4}', '${titleId}', 4);
+      INSERT INTO public.ratings (user_id, title_id, verdict, updated_at) VALUES
+        ('${u1}', '${titleId}', 1, '${oldStamp}'),
+        ('${u2}', '${titleId}', 2, '${oldStamp}'),
+        ('${u3}', '${titleId}', 3, '${oldStamp}'),
+        ('${u4}', '${titleId}', 4, '${oldStamp}');
+      INSERT INTO public.reviews (user_id, title_id, verdict, updated_at) VALUES
+        ('${u1}', '${titleId}', 1, '${oldStamp}'),
+        ('${u4}', '${titleId}', 4, '${oldStamp}');
       INSERT INTO public.titles_verdict_summary (title_id, v1_count, v2_count, v3_count, v4_count, total_count)
       VALUES ('${titleId}', 1, 1, 1, 1, 4);
       INSERT INTO public.taste_pair_cache (user_a, user_b, shared_count, points)
@@ -279,6 +299,140 @@ describe("Six-Verdict System Configuration & Migration", () => {
       "SELECT v1_count, v2_count, v3_count, v4_count, v5_count, v6_count, total_count FROM public.titles_verdict_summary;"
     );
     expect(summaryAfterSecond.rows).toEqual(summaryAfterFirst.rows);
+
+    await pglite.close();
+  });
+
+  it("preserves updated_at on existing ratings and reviews and re-enables both updated_at triggers", async () => {
+    const pglite = new PGlite();
+    const migrationSql = fs.readFileSync(
+      path.join(process.cwd(), "drizzle/0034_six_verdicts.sql"),
+      "utf-8"
+    );
+    expect(migrationSql).toContain(
+      "DISABLE TRIGGER ratings_updated_at_trigger"
+    );
+    expect(migrationSql).toContain(
+      "DISABLE TRIGGER reviews_updated_at_trigger"
+    );
+    expect(migrationSql).not.toMatch(/DISABLE TRIGGER ALL/i);
+
+    const u1 = "00000000-0000-0000-0000-000000000001";
+    const u2 = "00000000-0000-0000-0000-000000000002";
+    const titleId = "10000000-0000-0000-0000-000000000001";
+    const oldStamp = "2024-01-01T00:00:00.000Z";
+
+    await pglite.exec(`
+      CREATE TABLE public.profiles (
+        id uuid PRIMARY KEY,
+        username text NOT NULL,
+        taste_ratings_changed_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE public.titles (
+        id uuid PRIMARY KEY,
+        slug text NOT NULL
+      );
+      CREATE TABLE public.ratings (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+        title_id uuid NOT NULL REFERENCES public.titles(id) ON DELETE CASCADE,
+        verdict smallint NOT NULL CHECK (verdict IN (1, 2, 3, 4)),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (user_id, title_id)
+      );
+      CREATE TABLE public.reviews (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+        title_id uuid NOT NULL REFERENCES public.titles(id) ON DELETE CASCADE,
+        verdict smallint NOT NULL CHECK (verdict IN (1, 2, 3, 4)),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (user_id, title_id)
+      );
+      CREATE TABLE public.titles_verdict_summary (
+        title_id uuid PRIMARY KEY REFERENCES public.titles(id) ON DELETE CASCADE,
+        v1_count integer NOT NULL DEFAULT 0,
+        v2_count integer NOT NULL DEFAULT 0,
+        v3_count integer NOT NULL DEFAULT 0,
+        v4_count integer NOT NULL DEFAULT 0,
+        total_count integer NOT NULL DEFAULT 0,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      CREATE FUNCTION public.handle_updated_at()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        NEW.updated_at = now();
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+      CREATE TRIGGER ratings_updated_at_trigger
+        BEFORE UPDATE ON public.ratings
+        FOR EACH ROW
+        EXECUTE FUNCTION public.handle_updated_at();
+      CREATE TRIGGER reviews_updated_at_trigger
+        BEFORE UPDATE ON public.reviews
+        FOR EACH ROW
+        EXECUTE FUNCTION public.handle_updated_at();
+
+      INSERT INTO public.profiles (id, username) VALUES
+        ('${u1}', 'u1'), ('${u2}', 'u2');
+      INSERT INTO public.titles (id, slug) VALUES ('${titleId}', 'test-title');
+      INSERT INTO public.ratings (user_id, title_id, verdict, updated_at) VALUES
+        ('${u1}', '${titleId}', 1, '${oldStamp}'),
+        ('${u2}', '${titleId}', 4, '${oldStamp}');
+      INSERT INTO public.reviews (user_id, title_id, verdict, updated_at) VALUES
+        ('${u1}', '${titleId}', 3, '${oldStamp}'),
+        ('${u2}', '${titleId}', 4, '${oldStamp}');
+    `);
+
+    await pglite.exec(migrationSql);
+
+    const ratings = await pglite.query<{
+      verdict: number;
+      updated_at: Date;
+    }>("SELECT verdict, updated_at FROM public.ratings ORDER BY user_id ASC;");
+    expect(ratings.rows.map((r) => r.verdict)).toEqual([1, 5]);
+    for (const row of ratings.rows) {
+      expect(new Date(row.updated_at).toISOString()).toBe(oldStamp);
+    }
+
+    const reviews = await pglite.query<{
+      verdict: number;
+      updated_at: Date;
+    }>("SELECT verdict, updated_at FROM public.reviews ORDER BY user_id ASC;");
+    expect(reviews.rows.map((r) => r.verdict)).toEqual([4, 5]);
+    for (const row of reviews.rows) {
+      expect(new Date(row.updated_at).toISOString()).toBe(oldStamp);
+    }
+
+    // Both triggers are enabled again ('O' = enabled in origin mode)
+    const triggers = await pglite.query<{ tgname: string; tgenabled: string }>(
+      `SELECT tgname, tgenabled FROM pg_trigger
+       WHERE tgname IN ('ratings_updated_at_trigger', 'reviews_updated_at_trigger')
+       ORDER BY tgname;`
+    );
+    expect(triggers.rows).toEqual([
+      { tgname: "ratings_updated_at_trigger", tgenabled: "O" },
+      { tgname: "reviews_updated_at_trigger", tgenabled: "O" },
+    ]);
+
+    // And they work again: a normal update after the migration bumps updated_at
+    await pglite.exec(`
+      UPDATE public.ratings SET verdict = 6 WHERE user_id = '${u1}';
+      UPDATE public.reviews SET verdict = 6 WHERE user_id = '${u1}';
+    `);
+    const bumpedRating = await pglite.query<{ updated_at: Date }>(
+      `SELECT updated_at FROM public.ratings WHERE user_id = '${u1}';`
+    );
+    const bumpedReview = await pglite.query<{ updated_at: Date }>(
+      `SELECT updated_at FROM public.reviews WHERE user_id = '${u1}';`
+    );
+    expect(new Date(bumpedRating.rows[0].updated_at).toISOString()).not.toBe(
+      oldStamp
+    );
+    expect(new Date(bumpedReview.rows[0].updated_at).toISOString()).not.toBe(
+      oldStamp
+    );
 
     await pglite.close();
   });
