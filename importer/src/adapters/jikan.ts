@@ -58,6 +58,11 @@ export interface JikanAnimeItem {
     string: string;
   };
   duration: string | null;
+  broadcast?: {
+    day?: string | null;
+    time?: string | null;
+    timezone?: string | null;
+  } | null;
   rating: string | null; // e.g. "PG-13", "R - 17+", "Rx - Hentai"
   score: number | null;
   scored_by: number | null;

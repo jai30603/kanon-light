@@ -58,6 +58,50 @@ export interface NormalizedTitle {
   studios: NormalizedStudio[];
   people: NormalizedPerson[];
   streamingLinks?: NormalizedStreamingLink[];
+  /** Weekly airing slot (anime only). */
+  broadcast?: NormalizedBroadcast | null;
+}
+
+export interface NormalizedBroadcast {
+  dayOfWeek: number; // 0 = Sunday .. 6 = Saturday
+  timeLocal: string | null; // "HH:MM"
+  timezone: string;
+}
+
+const BROADCAST_DAYS: Record<string, number> = {
+  sunday: 0,
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+};
+
+/**
+ * Parses a Jikan broadcast object ({ day: "Saturdays", time: "01:00",
+ * timezone: "Asia/Tokyo" }) into a weekly slot. Returns null for unknown or
+ * irregular schedules.
+ */
+export function parseBroadcast(
+  b?: {
+    day?: string | null;
+    time?: string | null;
+    timezone?: string | null;
+  } | null
+): NormalizedBroadcast | null {
+  if (!b?.day) return null;
+  const key = b.day.trim().toLowerCase().replace(/s$/, "");
+  const dayOfWeek = BROADCAST_DAYS[key];
+  if (dayOfWeek === undefined) return null;
+  const time = b.time?.trim() ?? "";
+  const timeLocal = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time) ? time : null;
+  const tz = b.timezone?.trim() ?? "";
+  const timezone =
+    /^[A-Za-z_]+(\/[A-Za-z_+-]+)*$/.test(tz) && tz.length <= 60
+      ? tz
+      : "Asia/Tokyo";
+  return { dayOfWeek, timeLocal, timezone };
 }
 
 export function extractYoutubeId(
@@ -437,6 +481,7 @@ export function normalizeJikanItem(
     studios,
     people,
     streamingLinks: streamingLinks.length > 0 ? streamingLinks : undefined,
+    broadcast: "broadcast" in item ? parseBroadcast(item.broadcast) : null,
   };
 }
 

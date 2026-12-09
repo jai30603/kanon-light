@@ -139,6 +139,14 @@ export const PLATFORM_FEATURES = [
     defaultOn: false,
   },
   {
+    key: "newAccountLimits",
+    group: "Safety and trust",
+    label: "New-account limits",
+    description:
+      "Accounts younger than 24 hours get lower posting limits in clubs, Arena, episode threads and Vibe.",
+    defaultOn: false,
+  },
+  {
     key: "wordFilter",
     group: "Safety and trust",
     label: "Word filter",

@@ -393,6 +393,35 @@ export async function persistTitle(
       return targetTitleId;
     });
 
+    // 9. Weekly airing slot. Outside the transaction and best effort, so an
+    // import still succeeds before migration 0035 creates title_broadcasts.
+    if (normalized.broadcast) {
+      try {
+        await db
+          .insert(schema.titleBroadcasts)
+          .values({
+            titleId,
+            dayOfWeek: normalized.broadcast.dayOfWeek,
+            timeLocal: normalized.broadcast.timeLocal,
+            timezone: normalized.broadcast.timezone,
+          })
+          .onConflictDoUpdate({
+            target: schema.titleBroadcasts.titleId,
+            set: {
+              dayOfWeek: normalized.broadcast.dayOfWeek,
+              timeLocal: normalized.broadcast.timeLocal,
+              timezone: normalized.broadcast.timezone,
+              updatedAt: new Date(),
+            },
+          });
+      } catch (err) {
+        console.warn(
+          `[persist] broadcast slot skipped for ${normalized.slug}:`,
+          err instanceof Error ? err.message : err
+        );
+      }
+    }
+
     return {
       success: true,
       titleId,

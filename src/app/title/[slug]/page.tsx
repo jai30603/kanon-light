@@ -1,4 +1,6 @@
 import { getPlatformFeatures } from "@/features/platform/config";
+import { getEpisodeStats } from "@/features/season/queries";
+import { EpisodeTracker } from "@/components/season/episode-tracker";
 import { getFollowedVerdicts } from "@/features/discovery/queries";
 import { FollowedVerdictsCard } from "@/components/discovery/followed-verdicts-card";
 import { Metadata } from "next";
@@ -191,6 +193,10 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
   const titleSocialProof = titleSocialProofMap[title.id] || null;
 
   const platformFeatures = await getPlatformFeatures();
+  const episodeStats =
+    platformFeatures.checkins && title.type === "anime"
+      ? await getEpisodeStats(title.id, session?.user.id ?? null)
+      : null;
   const followedVerdicts =
     platformFeatures.titleSocial && session?.user.id
       ? await getFollowedVerdicts(session.user.id, title.id)
@@ -253,6 +259,17 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
         titleSocialProof={titleSocialProof}
         reviewsSocialProof={reviewsSocialProof}
         sidebarTop={<FollowedVerdictsCard verdicts={followedVerdicts} />}
+        mainTop={
+          episodeStats ? (
+            <EpisodeTracker
+              titleId={title.id}
+              slug={title.slug}
+              totalEpisodes={title.episodes ?? null}
+              viewerProgress={userLibrary?.progress ?? null}
+              stats={episodeStats}
+            />
+          ) : undefined
+        }
       />
     </div>
   );
