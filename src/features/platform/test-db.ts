@@ -8,6 +8,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
 
 export const MIGRATION_0035 = fs.readFileSync(
   path.join(process.cwd(), "drizzle/0035_platform_v2.sql"),
@@ -31,6 +33,7 @@ CREATE TABLE titles (
   slug text NOT NULL UNIQUE,
   type text NOT NULL DEFAULT 'anime',
   title text NOT NULL,
+  title_english text,
   year integer,
   season text,
   format text,
@@ -66,7 +69,8 @@ CREATE TABLE follows (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   follower_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   following_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-  status text NOT NULL DEFAULT 'accepted'
+  status text NOT NULL DEFAULT 'accepted',
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE blocks (
   blocker_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -78,6 +82,9 @@ CREATE TABLE collections (
   user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   name text NOT NULL,
   is_public boolean NOT NULL DEFAULT true,
+  directory_unlisted boolean NOT NULL DEFAULT false,
+  admin_hidden_from_directory boolean NOT NULL DEFAULT false,
+  like_count integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE collection_items (
@@ -94,6 +101,23 @@ CREATE TABLE user_suspensions (
   lifted_at timestamptz
 );
 CREATE TABLE posts (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
+CREATE TABLE reviews (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  title_id uuid NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+  verdict smallint,
+  body text NOT NULL,
+  contains_spoilers boolean NOT NULL DEFAULT false,
+  like_count integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE titles_verdict_summary (
+  title_id uuid PRIMARY KEY REFERENCES titles(id) ON DELETE CASCADE,
+  v1_count integer NOT NULL DEFAULT 0, v2_count integer NOT NULL DEFAULT 0,
+  v3_count integer NOT NULL DEFAULT 0, v4_count integer NOT NULL DEFAULT 0,
+  v5_count integer NOT NULL DEFAULT 0, v6_count integer NOT NULL DEFAULT 0,
+  total_count integer NOT NULL DEFAULT 0
+);
 CREATE TABLE notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   recipient_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -154,4 +178,39 @@ export async function insertTitle(
     ]
   );
   return r.rows[0].id;
+}
+
+const dialect = new PgDialect();
+
+/** Runs a drizzle `sql` object on PGlite and returns its rows. */
+export async function runSql<T>(db: PGlite, query: SQL): Promise<T[]> {
+  const q = dialect.sqlToQuery(query);
+  const r = await db.query<T>(q.sql, q.params as unknown[]);
+  return r.rows;
+}
+
+export async function rate(
+  db: PGlite,
+  userId: string,
+  titleId: string,
+  verdict: number,
+  createdAt?: string
+): Promise<void> {
+  await db.query(
+    `INSERT INTO ratings (user_id, title_id, verdict, created_at, updated_at)
+     VALUES ($1, $2, $3, coalesce($4::timestamptz, now()), coalesce($4::timestamptz, now()))`,
+    [userId, titleId, verdict, createdAt ?? null]
+  );
+}
+
+export async function follow(
+  db: PGlite,
+  followerId: string,
+  followingId: string,
+  status = "accepted"
+): Promise<void> {
+  await db.query(
+    `INSERT INTO follows (follower_id, following_id, status) VALUES ($1, $2, $3)`,
+    [followerId, followingId, status]
+  );
 }

@@ -1,3 +1,6 @@
+import { getPlatformFeatures } from "@/features/platform/config";
+import { getFollowedVerdicts } from "@/features/discovery/queries";
+import { FollowedVerdictsCard } from "@/components/discovery/followed-verdicts-card";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -187,6 +190,12 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
 
   const titleSocialProof = titleSocialProofMap[title.id] || null;
 
+  const platformFeatures = await getPlatformFeatures();
+  const followedVerdicts =
+    platformFeatures.titleSocial && session?.user.id
+      ? await getFollowedVerdicts(session.user.id, title.id)
+      : [];
+
   let initialReviews = reviewsResult.items;
   if (targetReviewId && !initialReviews.some((r) => r.id === targetReviewId)) {
     const singleReview = await getSingleTitleReview(targetReviewId, {
@@ -243,6 +252,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
         initialFavoritesCount={initialFavoritesCount}
         titleSocialProof={titleSocialProof}
         reviewsSocialProof={reviewsSocialProof}
+        sidebarTop={<FollowedVerdictsCard verdicts={followedVerdicts} />}
       />
     </div>
   );

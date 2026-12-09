@@ -9,6 +9,10 @@ export const PROTECTED_ROUTES = [
   "/card",
   "/badges",
   "/academy",
+  "/for-you",
+  "/welcome",
+  "/wallet",
+  "/invite",
 ];
 const AUTH_ROUTES = ["/login", "/signup", "/forgot-password"];
 

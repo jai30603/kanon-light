@@ -96,6 +96,10 @@ export interface TitleClientViewProps {
   initialFavoritesCount?: number;
   titleSocialProof?: SocialProofDisplay | null;
   reviewsSocialProof?: Record<string, SocialProofDisplay>;
+  /** Server-rendered platform v2 panels shown above the main column. */
+  mainTop?: React.ReactNode;
+  /** Server-rendered platform v2 panels shown at the top of the sidebar. */
+  sidebarTop?: React.ReactNode;
 }
 
 const subscribeToReducedMotion = (callback: () => void) => {
@@ -126,6 +130,8 @@ export function TitleClientView({
   initialFavoritesCount = 0,
   titleSocialProof = null,
   reviewsSocialProof = {},
+  mainTop,
+  sidebarTop,
 }: TitleClientViewProps) {
   const router = useRouter();
   const [showCollectionDialog, setShowCollectionDialog] = React.useState(false);
@@ -713,6 +719,7 @@ export function TitleClientView({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Column: Synopsis, Verdict Meter, Inline Review Composer, Community Reviews, Related Titles */}
           <div className="space-y-8 lg:col-span-8">
+            {mainTop}
             {/* Synopsis Section */}
             <section className="glass space-y-3 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
               <h2 className="font-heading text-text text-base font-bold">
@@ -958,6 +965,7 @@ export function TitleClientView({
 
           {/* Right Column: Sidebar (Where to Watch/Read, Featured Collections, Production Details) */}
           <aside className="space-y-6 lg:col-span-4">
+            {sidebarTop}
             {/* Where to Watch / Where to Read Module */}
             <div className="glass space-y-3 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
               <div className="flex items-center gap-2">

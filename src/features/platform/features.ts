@@ -58,8 +58,9 @@ export const PLATFORM_FEATURES = [
   {
     key: "profileV2",
     group: "Home and profile",
-    label: "Profile verdict breakdown",
-    description: "Verdict breakdown bar and a Right now status on profiles.",
+    label: "Profile and library upgrades",
+    description:
+      "Verdict breakdown and Right now on profiles; poster view, sorting and progress bars in the library.",
     defaultOn: false,
   },
   {

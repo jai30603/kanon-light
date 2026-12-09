@@ -72,6 +72,8 @@ export interface ProfileClientViewProps {
   collections: CollectionSummary[];
   tasteMatchPercent?: number | null;
   isTasteTwin?: boolean;
+  /** Server-rendered platform v2 row (verdict breakdown, Right now, level). */
+  highlights?: React.ReactNode;
 }
 
 export function ProfileClientView({
@@ -92,6 +94,7 @@ export function ProfileClientView({
   collections,
   tasteMatchPercent = null,
   isTasteTwin = false,
+  highlights,
 }: ProfileClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -600,6 +603,8 @@ export function ProfileClientView({
           )}
         </div>
       </section>
+
+      {!isPrivateRestricted && !isBlockedRestricted && highlights}
 
       {/* Blocked or Private Profile Gate */}
       {isBlockedRestricted ? (

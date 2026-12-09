@@ -44,7 +44,46 @@ import {
   getOrganizationJsonLd,
 } from "@/features/seo/json-ld";
 
+import { getCurrentUser } from "@/lib/auth/get-user";
+import { getPlatformFeatures } from "@/features/platform/config";
+import {
+  getContinueWatching,
+  getForYou,
+  getFreshVerdicts,
+  getFriendsWatching,
+  getOnboardingState,
+} from "@/features/discovery/queries";
+import { PersonalRows } from "@/components/home/personal-rows";
+
 export const revalidate = 0; // Fresh query
+
+/** Signed-in home rows, each behind its platform switch. */
+async function loadPersonalRows() {
+  const [session, features] = await Promise.all([
+    getCurrentUser(),
+    getPlatformFeatures(),
+  ]);
+  const userId = session?.user.id;
+  if (!userId) return null;
+  const [onboarding, continueWatching, forYou, freshVerdicts, friendsWatching] =
+    await Promise.all([
+      features.onboarding ? getOnboardingState(userId) : null,
+      features.homeV2 ? getContinueWatching(userId, 12) : [],
+      features.forYou ? getForYou(userId, 12) : [],
+      features.homeV2 ? getFreshVerdicts(userId, 9) : [],
+      features.homeV2 ? getFriendsWatching(userId, 12) : [],
+    ]);
+  return {
+    showWelcome: Boolean(
+      onboarding && !onboarding.onboarded && onboarding.ratings < 10
+    ),
+    welcomeRatings: onboarding?.ratings ?? 0,
+    continueWatching,
+    forYou,
+    freshVerdicts,
+    friendsWatching,
+  };
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = getSiteUrl();
@@ -116,6 +155,7 @@ export default async function ExplorePage() {
     recentlyAdded,
     trailersState,
     newsState,
+    personal,
   ] = await Promise.all([
     listTrending(undefined, 10),
     listTrending("anime", 10),
@@ -125,6 +165,7 @@ export default async function ExplorePage() {
     listRecent(undefined, 10),
     loadHomeTrailers(),
     loadHomeNews(),
+    loadPersonalRows(),
   ]);
 
   const hasTitles = trending.length > 0 || recentlyAdded.length > 0;
@@ -323,6 +364,8 @@ export default async function ExplorePage() {
               </div>
             </section>
           )}
+
+          {personal && <PersonalRows {...personal} />}
 
           {/* B. Trending Top 5 */}
           {trending.length > 0 && (

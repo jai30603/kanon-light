@@ -12,8 +12,69 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/components/ui/toast";
 import { LibraryStatus } from "@/lib/types";
-import { Plus, Minus, Trash2, BookOpen } from "lucide-react";
+import { Plus, Minus, Trash2, BookOpen, LayoutGrid, Rows3 } from "lucide-react";
+import { usePlatformFeatures } from "@/components/ui/covers-context";
+import { GeneratedCover } from "@/components/ui/generated-cover";
+import { cn } from "@/lib/utils";
 import { TitlePosterFrame } from "@/components/ui/title-card";
+
+export type LibrarySort = "recent" | "title" | "progress";
+
+/** Total episodes or chapters for a library item, if known. */
+export function libraryTotal(item: UserLibraryItem): number | null {
+  const total =
+    item.title.type === "anime" ? item.title.episodes : item.title.chapters;
+  return typeof total === "number" && total > 0 ? total : null;
+}
+
+/** 0..1 completion, or null when the total is unknown. */
+export function libraryCompletion(item: UserLibraryItem): number | null {
+  const total = libraryTotal(item);
+  if (!total) return item.status === "completed" ? 1 : null;
+  return Math.min(1, Math.max(0, (item.rawEntry.progress ?? 0) / total));
+}
+
+export function sortLibrary(
+  list: UserLibraryItem[],
+  sort: LibrarySort
+): UserLibraryItem[] {
+  const copy = [...list];
+  if (sort === "title") {
+    copy.sort((a, b) => a.title.title.localeCompare(b.title.title));
+  } else if (sort === "progress") {
+    copy.sort(
+      (a, b) => (libraryCompletion(b) ?? -1) - (libraryCompletion(a) ?? -1)
+    );
+  } else {
+    copy.sort(
+      (a, b) =>
+        new Date(b.rawEntry.updatedAt).getTime() -
+        new Date(a.rawEntry.updatedAt).getTime()
+    );
+  }
+  return copy;
+}
+
+function ProgressBar({ item }: { item: UserLibraryItem }) {
+  const done = libraryCompletion(item);
+  if (done === null) return null;
+  const pct = Math.round(done * 100);
+  return (
+    <div
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      aria-label={`${item.title.title}: ${pct}% done`}
+      className="bg-surface-2 h-1.5 w-full overflow-hidden rounded-full"
+    >
+      <div
+        className="bg-gradient-brand h-full rounded-full"
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
 
 interface LibraryClientProps {
   initialEntries: UserLibraryItem[];
@@ -26,17 +87,23 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
     React.useState<UserLibraryItem[]>(initialEntries);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [isPending, startTransition] = React.useTransition();
+  const { profileV2: upgrades } = usePlatformFeatures();
+  const [view, setView] = React.useState<"cards" | "posters">("cards");
+  const [sort, setSort] = React.useState<LibrarySort>("recent");
 
   // Status mapping for filter tabs
   const filteredEntries = React.useMemo(() => {
-    if (statusFilter === "all") return entries;
+    let list = entries;
     if (statusFilter === "watching") {
-      return entries.filter(
+      list = entries.filter(
         (i) => i.status === "watching" || i.status === "reading"
       );
+    } else if (statusFilter !== "all") {
+      list = entries.filter((i) => i.status === statusFilter);
     }
-    return entries.filter((i) => i.status === statusFilter);
-  }, [entries, statusFilter]);
+    return upgrades ? sortLibrary(list, sort) : list;
+  }, [entries, statusFilter, sort, upgrades]);
+  const activeView = upgrades ? view : "cards";
 
   const counts = React.useMemo(() => {
     return {
@@ -191,6 +258,51 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
           />
         </div>
 
+        {upgrades && entries.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="text-text-secondary flex items-center gap-2 text-xs font-semibold">
+              Sort
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as LibrarySort)}
+                className="border-border bg-surface-2 text-text focus-visible:ring-ring min-h-10 rounded-full border px-3 text-base focus:outline-none focus-visible:ring-2 sm:text-xs"
+              >
+                <option value="recent">Recently updated</option>
+                <option value="title">Title A–Z</option>
+                <option value="progress">Most progress</option>
+              </select>
+            </label>
+            <div
+              role="group"
+              aria-label="Library view"
+              className="glass flex gap-1 rounded-full border p-1"
+            >
+              {(
+                [
+                  { key: "cards", label: "Cards", icon: Rows3 },
+                  { key: "posters", label: "Posters", icon: LayoutGrid },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={view === opt.key}
+                  onClick={() => setView(opt.key)}
+                  className={cn(
+                    "focus-visible:ring-ring inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2",
+                    view === opt.key
+                      ? "bg-primary text-primary-foreground"
+                      : "text-text-secondary hover:text-text"
+                  )}
+                >
+                  <opt.icon aria-hidden="true" className="h-3.5 w-3.5" />
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Library Grid */}
         {filteredEntries.length === 0 ? (
           <div className="glass text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs shadow-[inset_0_1px_0_var(--glass-highlight)]">
@@ -212,6 +324,49 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
               <p>No items in this section of your library.</p>
             )}
           </div>
+        ) : activeView === "posters" ? (
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {filteredEntries.map((item) => {
+              const total = libraryTotal(item);
+              const unit = item.title.type === "anime" ? "Ep" : "Ch";
+              return (
+                <li key={item.title.id} className="space-y-2">
+                  <Link
+                    href={`/title/${item.title.slug}`}
+                    className="group focus-visible:ring-ring block space-y-2 rounded-[var(--radius-poster)] focus:outline-none focus-visible:ring-2"
+                  >
+                    <div className="relative">
+                      <GeneratedCover
+                        id={item.title.id}
+                        title={item.title.title}
+                        type={item.title.type}
+                        year={item.title.year}
+                        coverUrl={item.title.coverImageUrl}
+                        size="responsive"
+                        showTypeBadge
+                      />
+                      {item.userVerdict && (
+                        <VerdictBadge
+                          verdict={item.userVerdict}
+                          short
+                          size="sm"
+                          className="absolute right-2 bottom-2"
+                        />
+                      )}
+                    </div>
+                    <ProgressBar item={item} />
+                    <p className="text-text group-hover:text-accent-fg line-clamp-2 text-sm font-semibold transition-colors">
+                      {item.title.title}
+                    </p>
+                  </Link>
+                  <p className="text-muted text-xs tabular-nums">
+                    {unit} {item.rawEntry.progress ?? 0}
+                    {total ? ` / ${total}` : ""}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {filteredEntries.map((item) => {
@@ -294,6 +449,8 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
                       </div>
                     </div>
                   </div>
+
+                  {upgrades && <ProgressBar item={item} />}
 
                   {/* Status dropdown & delete action */}
                   <div className="border-border/40 text-muted flex items-center justify-between gap-2 border-t pt-2.5">

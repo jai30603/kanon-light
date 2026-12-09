@@ -19,6 +19,9 @@ import {
 } from "@/features/badges/queries";
 import { evaluateBadgesForUser } from "@/features/badges/evaluate";
 import { ProfileClientView } from "./profile-client";
+import { getPlatformFeatures } from "@/features/platform/config";
+import { getRightNow, getVerdictBreakdown } from "@/features/discovery/queries";
+import { ProfileHighlights } from "@/components/profile/profile-highlights";
 import { Metadata } from "next";
 import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
@@ -207,6 +210,19 @@ export default async function ProfilePage({ params }: PageProps) {
     }
   }
 
+  const platformFeatures = await getPlatformFeatures();
+  const canShowHighlights =
+    platformFeatures.profileV2 &&
+    !isPrivateRestricted &&
+    !isBlockedRestricted &&
+    (!profile.isSuspended || showFullSuspended);
+  const [verdictBreakdown, rightNow] = canShowHighlights
+    ? await Promise.all([
+        getVerdictBreakdown(profile.id),
+        getRightNow(profile.id, 4),
+      ])
+    : [null, null];
+
   return (
     <>
       {isEligibleForStructuredData && siteUrl && (
@@ -237,6 +253,14 @@ export default async function ProfilePage({ params }: PageProps) {
         collections={collections}
         tasteMatchPercent={tasteMatch?.matchPercent ?? null}
         isTasteTwin={tasteMatch?.isTasteTwin ?? false}
+        highlights={
+          canShowHighlights ? (
+            <ProfileHighlights
+              breakdown={verdictBreakdown}
+              rightNow={rightNow}
+            />
+          ) : undefined
+        }
       />
     </>
   );
