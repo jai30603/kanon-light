@@ -1,4 +1,6 @@
 import React from "react";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Header } from "./header";
@@ -183,5 +185,10 @@ describe("Header (two-row layout)", () => {
     for (const cls of classAttrs) {
       expect(cls).not.toMatch(/#[0-9a-f]{3,8}/i);
     }
+  });
+
+  it("keeps the deleted left sidebar module out of the layout folder", () => {
+    const layoutDir = path.join(process.cwd(), "src/components/layout");
+    expect(fs.existsSync(path.join(layoutDir, "sidebar.tsx"))).toBe(false);
   });
 });

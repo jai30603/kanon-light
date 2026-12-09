@@ -48,7 +48,6 @@ describe("CertificateViewClient & Print Shell Guard", () => {
 
   it("all touched layout shell components include print:hidden", () => {
     const shellFiles = [
-      "src/components/layout/sidebar.tsx",
       "src/components/layout/header.tsx",
       "src/components/layout/mobile-tab-bar.tsx",
       "src/components/layout/footer.tsx",
