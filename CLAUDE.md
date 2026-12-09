@@ -6,6 +6,8 @@ Where this file and AGENTS.md disagree, **this file wins**. AGENTS.md still desc
 
 @AGENTS.md
 
+Project context (state, decisions, roadmap, open checks): see docs/PROJECT_CONTEXT.md. Read it at the start of every session. If it contradicts the code, report the contradiction; don't silently follow either.
+
 ---
 
 ## Project
@@ -83,3 +85,5 @@ Also list:
 - every deviation from the task, however small
 
 If a command fails or can't run, say so and paste what it printed. Never summarise or invent output.
+
+Copy command output exactly. Never retype, shorten or rewrite it.
