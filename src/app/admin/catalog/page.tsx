@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { listCatalogTitlesAction } from "@/features/admin/catalog";
 import { CatalogClient } from "./catalog-client";
 import { Metadata } from "next";
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminCatalogPage() {
+  await requireAdminPage();
   const res = await listCatalogTitlesAction({ limit: 50 });
   const titles = res.data?.titles || [];
   const total = res.data?.total || 0;

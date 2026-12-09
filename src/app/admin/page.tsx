@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { getAdminStatsAction } from "@/features/admin/stats";
 import { getAppSetting } from "@/features/admin/settings-query";
 import { CommentsFeatureSwitch } from "./comments-feature-switch";
@@ -42,6 +43,8 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
+  await requireAdminPage();
+
   const [
     statsRes,
     commentsSettingRes,

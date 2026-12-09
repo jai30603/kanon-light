@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { logger } from "@/lib/logger";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
+import { requireAdmin } from "@/features/admin/auth";
 
 export type HistogramBucket = {
   bucket: string;
@@ -45,6 +46,12 @@ export type TasteDiagnosticsResult =
  * Fails soft if migration 0030 is not yet applied.
  */
 export async function getTasteDiagnostics(): Promise<TasteDiagnosticsResult> {
+  // Admin-only: verify here instead of trusting the caller.
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { status: "error", message: auth.error };
+  }
+
   try {
     const configRes = await getCachedTasteCircleConfigSetting();
     const config = configRes.value;

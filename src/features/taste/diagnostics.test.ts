@@ -3,6 +3,11 @@ import { getTasteDiagnostics } from "./diagnostics";
 import { DEFAULT_TASTE_CIRCLE_CONFIG } from "@/lib/validation/settings";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { db } from "@/db";
+import { requireAdmin } from "@/features/admin/auth";
+
+vi.mock("@/features/admin/auth", () => ({
+  requireAdmin: vi.fn(),
+}));
 
 vi.mock("@/features/admin/settings-query", () => ({
   getCachedTasteCircleConfigSetting: vi.fn(),
@@ -17,13 +22,31 @@ vi.mock("@/db", () => ({
 describe("Taste Circle Admin Diagnostics (Privacy-Safe Aggregates)", () => {
   const mockedGetConfig = vi.mocked(getCachedTasteCircleConfigSetting);
   const mockedDb = vi.mocked(db);
+  const mockedRequireAdmin = vi.mocked(requireAdmin);
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedRequireAdmin.mockResolvedValue({
+      ok: true,
+      user: { id: "admin-1" },
+    } as unknown as Awaited<ReturnType<typeof requireAdmin>>);
     mockedGetConfig.mockResolvedValue({
       success: true,
       value: { ...DEFAULT_TASTE_CIRCLE_CONFIG },
     });
+  });
+
+  it("refuses a non-admin caller and runs no database query", async () => {
+    mockedRequireAdmin.mockResolvedValue({
+      ok: false,
+      error: "Unauthorized",
+    } as unknown as Awaited<ReturnType<typeof requireAdmin>>);
+
+    const result = await getTasteDiagnostics();
+
+    expect(result.status).toBe("error");
+    expect(mockedDb.execute).not.toHaveBeenCalled();
+    expect(mockedGetConfig).not.toHaveBeenCalled();
   });
 
   it("returns aggregate statistics with zero user IDs or usernames", async () => {
