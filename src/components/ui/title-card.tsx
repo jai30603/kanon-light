@@ -53,7 +53,7 @@ export function TitlePosterFrame({
   const frame = (
     <div
       className={cn(
-        "border-border group-hover:border-accent-fg/50 relative overflow-hidden rounded-2xl border transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:glow-soft motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
+        "border-border group-hover:border-accent-fg/50 group-hover:glow-soft relative overflow-hidden rounded-2xl border transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lg motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
         className
       )}
     >

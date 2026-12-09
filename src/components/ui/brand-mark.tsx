@@ -100,7 +100,9 @@ export function BrandMark({
         {...props}
       >
         {title && <title>{title}</title>}
-        {variant === "auto" || variant === undefined ? <RingGradient id={gradientId} /> : null}
+        {variant === "auto" || variant === undefined ? (
+          <RingGradient id={gradientId} />
+        ) : null}
         {/* Ring & 3 Rays */}
         <path
           fill={ringFill}
@@ -127,7 +129,9 @@ export function BrandMark({
       {...props}
     >
       {title && <title>{title}</title>}
-      {variant === "auto" || variant === undefined ? <RingGradient id={gradientId} /> : null}
+      {variant === "auto" || variant === undefined ? (
+        <RingGradient id={gradientId} />
+      ) : null}
       {/* Ring & 5 Rays */}
       <path
         fill={ringFill}
