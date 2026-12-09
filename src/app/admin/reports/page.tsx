@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { listReportsAction } from "@/features/admin/reports";
 import { ReportsClient } from "./reports-client";
 import { Metadata } from "next";
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminReportsPage() {
+  await requireAdminPage();
   const res = await listReportsAction({ status: "pending", limit: 50 });
   const reports = res.data?.reports || [];
   const total = res.data?.total || 0;

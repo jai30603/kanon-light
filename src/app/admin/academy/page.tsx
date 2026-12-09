@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { getAdminExamsList } from "@/features/academy/queries";
 import { AcademyClient } from "./academy-client";
 import { Metadata } from "next";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminAcademyPage() {
+  await requireAdminPage();
   const exams = await getAdminExamsList();
 
   return (

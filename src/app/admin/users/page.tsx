@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth/get-user";
+import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { listUsersAction } from "@/features/admin/users";
 import { UsersClient } from "./users-client";
 import { Metadata } from "next";
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminUsersPage() {
-  const session = await getCurrentUser();
+  const session = await requireAdminPage();
   const res = await listUsersAction({ limit: 50 });
   const users = res.data?.users || [];
   const total = res.data?.total || 0;
@@ -30,7 +30,7 @@ export default async function AdminUsersPage() {
       <UsersClient
         initialUsers={users}
         initialTotal={total}
-        currentAdminId={session?.user.id || ""}
+        currentAdminId={session.user.id}
       />
     </div>
   );

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { ContentModerationClient } from "./content-client";
 import { Metadata } from "next";
 
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
     "Direct content deletion tool for reviews, posts, collections, and messages.",
 };
 
-export default function AdminContentPage() {
+export default async function AdminContentPage() {
+  await requireAdminPage();
+
   return (
     <div className="space-y-6">
       <div>

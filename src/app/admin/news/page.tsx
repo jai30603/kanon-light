@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { listPendingNewsAction } from "@/features/admin/news";
 import { AdminNewsClient } from "./news-client";
 import { Metadata } from "next";
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminNewsPage() {
+  await requireAdminPage();
   const res = await listPendingNewsAction();
   const items = res.data || [];
 
