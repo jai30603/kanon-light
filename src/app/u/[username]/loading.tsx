@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ProfileLoading() {
   return (
-    <div className="bg-background w-full flex-1 pb-16">
+    <div className="animate-fade-up w-full flex-1 pb-16">
       <section className="border-border bg-surface/50 border-b px-4 py-8 sm:px-6">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">

@@ -5,7 +5,7 @@ import { BrandMark } from "@/components/ui/brand-mark";
 
 export default function NotFound() {
   return (
-    <div className="bg-background flex flex-1 items-center justify-center px-4 py-20 text-center">
+    <div className="animate-fade-up flex flex-1 items-center justify-center px-4 py-20 text-center">
       <div className="max-w-md space-y-4">
         <div className="bg-accent-soft border-accent-fg/30 mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border shadow-xs">
           <BrandMark size={36} />

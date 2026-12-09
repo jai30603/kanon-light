@@ -151,7 +151,7 @@ export default async function KanongramPage({
   ]);
 
   return (
-    <div className="bg-background w-full flex-1 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="animate-fade-up w-full flex-1 px-4 py-6 sm:px-6 sm:py-8">
       <DevBanner
         show={showDevBanner}
         attribution="Data via Jikan / MyAnimeList (development only)"

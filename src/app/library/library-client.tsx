@@ -155,7 +155,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
   };
 
   return (
-    <div className="bg-background w-full flex-1 px-4 py-8 sm:px-6">
+    <div className="animate-fade-up w-full flex-1 px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">

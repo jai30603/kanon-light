@@ -319,6 +319,14 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Scroll-driven reveals ignore duration, so switch them off outright. */
+  .reveal,
+  .animate-float,
+  .animate-aurora,
+  .animate-gradient-pan {
+    animation: none !important;
+  }
 }
 
 /* Hero mesh: palette aurora over the elevated surface */
@@ -354,4 +362,20 @@
     color: #000000 !important;
     min-height: auto !important;
   }
+}
+
+@keyframes kl-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+/* Gentle hover-free float for decorative posters. Uses `translate` so it
+   composes with rotate-* utilities. */
+@utility animate-float {
+  animation: kl-float 7s ease-in-out infinite;
 }

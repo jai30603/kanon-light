@@ -494,7 +494,7 @@ export function TitleClientView({
   const whereToWatchOrReadTitle = isAnime ? "Where to Watch" : "Where to Read";
 
   return (
-    <div className="bg-background w-full flex-1 pb-12">
+    <div className="animate-fade-up w-full flex-1 pb-12">
       {/* Backdrop & Cinematic Hero Header */}
       <section className="border-border bg-surface relative flex min-h-[460px] w-full flex-col justify-end overflow-hidden border-b md:min-h-[520px] lg:min-h-[580px]">
         {/* Layer 1: Backdrop Media (YouTube loop or Generated Gradient) */}

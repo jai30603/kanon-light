@@ -67,7 +67,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   ]);
 
   return (
-    <div className="bg-background w-full flex-1 px-4 py-8 sm:px-6">
+    <div className="animate-fade-up w-full flex-1 px-4 py-8 sm:px-6">
       <DevBanner
         show={showDevBanner}
         attribution="Data via Jikan / MyAnimeList (development only)"
