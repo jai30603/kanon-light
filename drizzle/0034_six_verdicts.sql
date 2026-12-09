@@ -24,7 +24,7 @@
 --   ALTER TABLE public.reviews ADD CONSTRAINT reviews_verdict_check CHECK (verdict IN (1, 2, 3, 4));
 --   ALTER TABLE public.titles_verdict_summary DROP COLUMN IF EXISTS v5_count, DROP COLUMN IF EXISTS v6_count;
 --   -- Then re-apply handle_verdict_summary_update() from drizzle/0002_phase5_ratings.sql
---   -- and recompute titles_verdict_summary + truncate taste_circle_pair_cache.
+--   -- and recompute titles_verdict_summary + truncate taste_pair_cache.
 --   COMMIT;
 -- ==============================================================================
 
@@ -128,8 +128,8 @@ BEGIN
     WHERE s.title_id = agg.title_id;
 
     -- 6. Invalidate cached Taste Circle pairs (if table exists)
-    IF to_regclass('public.taste_circle_pair_cache') IS NOT NULL THEN
-      DELETE FROM public.taste_circle_pair_cache;
+    IF to_regclass('public.taste_pair_cache') IS NOT NULL THEN
+      DELETE FROM public.taste_pair_cache;
     END IF;
   END IF;
 END $$;

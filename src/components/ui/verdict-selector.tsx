@@ -24,6 +24,41 @@ export interface VerdictSelectorProps {
   className?: string;
 }
 
+export function handleVerdictSelectorKeyDown(
+  event: Pick<React.KeyboardEvent<HTMLButtonElement>, "key" | "preventDefault">,
+  index: number,
+  tiers: ReadonlyArray<{ level: VerdictLevel }>,
+  buttonRefs: ReadonlyArray<{ focus: () => void } | null>,
+  onChange: (level: VerdictLevel) => void,
+  disabled = false
+): number | null {
+  if (disabled || tiers.length === 0) return null;
+  let nextIndex: number | null = null;
+
+  if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+    event.preventDefault();
+    nextIndex = (index + 1) % tiers.length;
+  } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+    event.preventDefault();
+    nextIndex = (index - 1 + tiers.length) % tiers.length;
+  } else if (event.key === "Home") {
+    event.preventDefault();
+    nextIndex = 0;
+  } else if (event.key === "End") {
+    event.preventDefault();
+    nextIndex = tiers.length - 1;
+  } else if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    onChange(tiers[index].level);
+    return index;
+  }
+
+  if (nextIndex !== null) {
+    buttonRefs[nextIndex]?.focus();
+  }
+  return nextIndex;
+}
+
 export function VerdictSelector({
   value,
   onChange,
@@ -40,26 +75,14 @@ export function VerdictSelector({
     event: React.KeyboardEvent<HTMLButtonElement>,
     index: number
   ) => {
-    if (disabled) return;
-    let nextIndex: number | null = null;
-
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      event.preventDefault();
-      nextIndex = (index + 1) % tiers.length;
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      event.preventDefault();
-      nextIndex = (index - 1 + tiers.length) % tiers.length;
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      event.preventDefault();
-      nextIndex = tiers.length - 1;
-    }
-
-    if (nextIndex !== null) {
-      buttonRefs.current[nextIndex]?.focus();
-    }
+    handleVerdictSelectorKeyDown(
+      event,
+      index,
+      tiers,
+      buttonRefs.current,
+      onChange,
+      disabled
+    );
   };
 
   const iconSizeClass =
