@@ -292,4 +292,125 @@ describe("Design tokens guard", () => {
     walk(path.join(rootDir, "src"));
     expect(offenders).toEqual([]);
   });
+
+  describe("verdict chip", () => {
+    const TIERS = [
+      "goated",
+      "masterpiece",
+      "solid",
+      "one-time",
+      "not-for-me",
+      "skip",
+    ];
+
+    function parseRgba(value: string): [number, number, number, number] {
+      const m = value.match(
+        /^rgba\(\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\s*\)$/
+      );
+      if (!m) throw new Error(`Not an rgba() value: ${value}`);
+      return [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+    }
+
+    function toHex([r, g, b]: number[]): string {
+      return (
+        "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")
+      );
+    }
+
+    // Alpha-composite a tint over an opaque surface.
+    function composite(tint: string, surface: string): string {
+      const [r, g, b, a] = parseRgba(tint);
+      const base = hexToRgb(surface);
+      return toHex(
+        [r, g, b].map((c, i) => Math.round(c * a + base[i] * (1 - a)))
+      );
+    }
+
+    const themes = [
+      ["dark", effectiveDark],
+      ["light", effectiveLight],
+    ] as const;
+
+    it("defines chip fill and border tokens in :root, .dark and light, mapped in @theme", () => {
+      for (const tier of TIERS) {
+        for (const part of ["chip-bg", "chip-border"]) {
+          const token = `--verdict-${tier}-${part}`;
+          expect(rootVars[token], `${token} in :root`).toBeDefined();
+          expect(darkVars[token], `${token} in .dark`).toBeDefined();
+          expect(lightVars[token], `${token} in light`).toBeDefined();
+          expect(darkVars[token]).toBe(rootVars[token]);
+          expect(globalsCss).toMatch(
+            new RegExp(
+              `--color-verdict-${tier}-${part}:\\s*var\\(\\s*${token}\\s*\\);`
+            )
+          );
+        }
+      }
+    });
+
+    it("uses a 14-16% tint of the verdict fill and a 35-45% border", () => {
+      for (const [themeName, vars] of themes) {
+        for (const tier of TIERS) {
+          const [r, g, b, fillAlpha] = parseRgba(
+            vars[`--verdict-${tier}-chip-bg`]
+          );
+          expect(toHex([r, g, b]), `${themeName} ${tier} tint colour`).toBe(
+            vars[`--verdict-${tier}`]
+          );
+          expect(fillAlpha).toBeGreaterThanOrEqual(0.14);
+          expect(fillAlpha).toBeLessThanOrEqual(0.16);
+          const [br, bg, bb, borderAlpha] = parseRgba(
+            vars[`--verdict-${tier}-chip-border`]
+          );
+          // The border is the same tier's fill or text colour, never another tier's.
+          expect(
+            [vars[`--verdict-${tier}`], vars[`--verdict-${tier}-text`]],
+            `${themeName} ${tier} border colour`
+          ).toContain(toHex([br, bg, bb]));
+          expect(borderAlpha).toBeGreaterThanOrEqual(0.35);
+          expect(borderAlpha).toBeLessThanOrEqual(0.45);
+        }
+      }
+    });
+
+    for (const [themeName, vars] of themes) {
+      for (const tier of TIERS) {
+        it(`${themeName}: ${tier} chip text meets 4.5:1 on its tint over every surface`, () => {
+          const text = vars[`--verdict-${tier}-text`];
+          for (const surface of SURFACES) {
+            const bg = composite(
+              vars[`--verdict-${tier}-chip-bg`],
+              vars[surface]
+            );
+            const ratio = contrastRatio(text, bg);
+            expect(
+              ratio,
+              `${themeName} ${tier}: ${text} on ${bg} (${surface}) = ${ratio.toFixed(2)}:1`
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        });
+      }
+    }
+  });
+
+  it("defines the prototype type steps with line-heights and maps them in @theme", () => {
+    for (const size of [13, 15, 17, 22, 26, 32, 44]) {
+      for (const [blockName, vars] of [
+        [":root", rootVars],
+        [".dark", darkVars],
+        ["light", lightVars],
+      ] as const) {
+        expect(vars[`--font-size-${size}`], `${blockName}`).toBe(`${size}px`);
+        expect(vars[`--line-height-${size}`], `${blockName}`).toMatch(
+          /^\d+px$/
+        );
+      }
+      const lineHeight = parseInt(rootVars[`--line-height-${size}`], 10);
+      expect(lineHeight).toBeGreaterThanOrEqual(size);
+      expect(globalsCss).toContain(`--text-${size}: var(--font-size-${size});`);
+      expect(globalsCss).toContain(
+        `--text-${size}--line-height: var(--line-height-${size});`
+      );
+    }
+  });
 });

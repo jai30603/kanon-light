@@ -34,6 +34,19 @@
   --verdict-one-time-text: #bdc5d3;
   --verdict-not-for-me-text: #f5aa74;
   --verdict-skip-text: #f07478;
+  /* Verdict chip: 14% tint of the verdict fill + 35-45% border (text uses --verdict-*-text) */
+  --verdict-goated-chip-bg: rgba(255, 209, 102, 0.14);
+  --verdict-goated-chip-border: rgba(255, 209, 102, 0.45);
+  --verdict-masterpiece-chip-bg: rgba(201, 184, 255, 0.14);
+  --verdict-masterpiece-chip-border: rgba(201, 184, 255, 0.45);
+  --verdict-solid-chip-bg: rgba(134, 203, 255, 0.14);
+  --verdict-solid-chip-border: rgba(134, 203, 255, 0.4);
+  --verdict-one-time-chip-bg: rgba(189, 197, 211, 0.14);
+  --verdict-one-time-chip-border: rgba(189, 197, 211, 0.35);
+  --verdict-not-for-me-chip-bg: rgba(245, 170, 116, 0.14);
+  --verdict-not-for-me-chip-border: rgba(245, 170, 116, 0.4);
+  --verdict-skip-chip-bg: rgba(240, 116, 120, 0.14);
+  --verdict-skip-chip-border: rgba(240, 116, 120, 0.4);
 
   /* Palette variables preserved for verdict meters & compatibility */
   --purple: #7b5ec0;
@@ -93,6 +106,21 @@
   --radius-poster: 16px;
   --radius-menu: 18px;
   --radius-hero: 24px;
+  /* Type scale steps Tailwind lacks (prototype sizes), with line-heights */
+  --font-size-13: 13px;
+  --line-height-13: 18px;
+  --font-size-15: 15px;
+  --line-height-15: 22px;
+  --font-size-17: 17px;
+  --line-height-17: 24px;
+  --font-size-22: 22px;
+  --line-height-22: 28px;
+  --font-size-26: 26px;
+  --line-height-26: 32px;
+  --font-size-32: 32px;
+  --line-height-32: 38px;
+  --font-size-44: 44px;
+  --line-height-44: 48px;
   --shadow-overlay:
     0 24px 60px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
 
@@ -151,6 +179,19 @@ html:not(.dark) {
   --verdict-one-time-text: #485366;
   --verdict-not-for-me-text: #964b18;
   --verdict-skip-text: #a8282c;
+  /* Verdict chip: 16% tint of the verdict fill + 40% border in the light text colour */
+  --verdict-goated-chip-bg: rgba(255, 209, 102, 0.16);
+  --verdict-goated-chip-border: rgba(138, 96, 0, 0.4);
+  --verdict-masterpiece-chip-bg: rgba(201, 184, 255, 0.16);
+  --verdict-masterpiece-chip-border: rgba(93, 67, 184, 0.4);
+  --verdict-solid-chip-bg: rgba(134, 203, 255, 0.16);
+  --verdict-solid-chip-border: rgba(22, 94, 150, 0.4);
+  --verdict-one-time-chip-bg: rgba(189, 197, 211, 0.16);
+  --verdict-one-time-chip-border: rgba(72, 83, 102, 0.4);
+  --verdict-not-for-me-chip-bg: rgba(245, 170, 116, 0.16);
+  --verdict-not-for-me-chip-border: rgba(150, 75, 24, 0.4);
+  --verdict-skip-chip-bg: rgba(240, 116, 120, 0.16);
+  --verdict-skip-chip-border: rgba(168, 40, 44, 0.4);
 
   --purple: #7b5ec0;
   --cyan: #2a8c9e;
@@ -209,6 +250,21 @@ html:not(.dark) {
   --radius-poster: 16px;
   --radius-menu: 18px;
   --radius-hero: 24px;
+  /* Type scale steps Tailwind lacks (prototype sizes), with line-heights */
+  --font-size-13: 13px;
+  --line-height-13: 18px;
+  --font-size-15: 15px;
+  --line-height-15: 22px;
+  --font-size-17: 17px;
+  --line-height-17: 24px;
+  --font-size-22: 22px;
+  --line-height-22: 28px;
+  --font-size-26: 26px;
+  --line-height-26: 32px;
+  --font-size-32: 32px;
+  --line-height-32: 38px;
+  --font-size-44: 44px;
+  --line-height-44: 48px;
   --shadow-overlay:
     0 24px 60px -12px rgba(13, 13, 14, 0.18),
     0 4px 12px -4px rgba(13, 13, 14, 0.06);
@@ -260,6 +316,19 @@ html:not(.dark) {
   --verdict-one-time-text: #bdc5d3;
   --verdict-not-for-me-text: #f5aa74;
   --verdict-skip-text: #f07478;
+  /* Verdict chip: 14% tint of the verdict fill + 35-45% border (text uses --verdict-*-text) */
+  --verdict-goated-chip-bg: rgba(255, 209, 102, 0.14);
+  --verdict-goated-chip-border: rgba(255, 209, 102, 0.45);
+  --verdict-masterpiece-chip-bg: rgba(201, 184, 255, 0.14);
+  --verdict-masterpiece-chip-border: rgba(201, 184, 255, 0.45);
+  --verdict-solid-chip-bg: rgba(134, 203, 255, 0.14);
+  --verdict-solid-chip-border: rgba(134, 203, 255, 0.4);
+  --verdict-one-time-chip-bg: rgba(189, 197, 211, 0.14);
+  --verdict-one-time-chip-border: rgba(189, 197, 211, 0.35);
+  --verdict-not-for-me-chip-bg: rgba(245, 170, 116, 0.14);
+  --verdict-not-for-me-chip-border: rgba(245, 170, 116, 0.4);
+  --verdict-skip-chip-bg: rgba(240, 116, 120, 0.14);
+  --verdict-skip-chip-border: rgba(240, 116, 120, 0.4);
 
   --purple: #7b5ec0;
   --cyan: #2a8c9e;
@@ -310,6 +379,21 @@ html:not(.dark) {
   --radius-poster: 16px;
   --radius-menu: 18px;
   --radius-hero: 24px;
+  /* Type scale steps Tailwind lacks (prototype sizes), with line-heights */
+  --font-size-13: 13px;
+  --line-height-13: 18px;
+  --font-size-15: 15px;
+  --line-height-15: 22px;
+  --font-size-17: 17px;
+  --line-height-17: 24px;
+  --font-size-22: 22px;
+  --line-height-22: 28px;
+  --font-size-26: 26px;
+  --line-height-26: 32px;
+  --font-size-32: 32px;
+  --line-height-32: 38px;
+  --font-size-44: 44px;
+  --line-height-44: 48px;
   --shadow-overlay:
     0 24px 60px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
 

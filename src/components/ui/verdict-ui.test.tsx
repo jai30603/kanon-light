@@ -10,7 +10,7 @@ import { VerdictMeter } from "./verdict-meter";
 import { listVerdictsInOrder } from "@/lib/verdict-config";
 
 describe("Six-Verdict Shared UI Components", () => {
-  it("VerdictBadge renders icon + label + accessible name for all 6 tiers and sizes", () => {
+  it("VerdictBadge renders dot + label + accessible name for all 6 tiers and sizes", () => {
     for (const tier of listVerdictsInOrder("best")) {
       const htmlSm = renderToStaticMarkup(
         <VerdictBadge verdict={tier.level} size="sm" />
@@ -21,11 +21,43 @@ describe("Six-Verdict Shared UI Components", () => {
 
       expect(htmlSm).toContain(`aria-label="${tier.label}"`);
       expect(htmlSm).toContain(tier.label);
-      expect(htmlSm).toContain("<svg");
       expect(htmlSm).toContain('aria-hidden="true"');
+      expect(htmlSm).toContain("bg-current");
+      expect(htmlSm).toContain("h-[22px]");
       expect(htmlMd).toContain(tier.label);
       expect(htmlMd).toContain("px-2.5");
+      expect(htmlMd).toContain("h-[26px]");
     }
+  });
+
+  it("VerdictBadge uses the tier's chip tokens: tinted fill, tinted border, verdict text token", () => {
+    const keys: Record<number, string> = {
+      6: "goated",
+      5: "masterpiece",
+      4: "solid",
+      3: "one-time",
+      2: "not-for-me",
+      1: "skip",
+    };
+    for (const tier of listVerdictsInOrder("best")) {
+      const key = keys[tier.level];
+      const html = renderToStaticMarkup(<VerdictBadge verdict={tier.level} />);
+      expect(html).toContain(`bg-verdict-${key}-chip-bg`);
+      expect(html).toContain(`border-verdict-${key}-chip-border`);
+      expect(html).toContain(`text-verdict-${key}-text`);
+      // Chip uses a dot, not the tier icon.
+      expect(html).not.toContain("<svg");
+      expect(html).not.toMatch(/#[0-9a-f]{3,8}/i);
+    }
+  });
+
+  it("VerdictBadge keeps its short label and className props", () => {
+    const html = renderToStaticMarkup(
+      <VerdictBadge verdict={5} short className="extra-class" />
+    );
+    expect(html).toContain(">Peak<");
+    expect(html).toContain('aria-label="Masterpiece"');
+    expect(html).toContain("extra-class");
   });
 
   it("VerdictSelector renders all 6 icon buttons with min-h/min-w 44px size classes, title tooltips, aria-pressed, and selected word", () => {

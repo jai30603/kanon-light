@@ -1,4 +1,6 @@
 import React from "react";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Header } from "./header";
@@ -183,5 +185,28 @@ describe("Header (two-row layout)", () => {
     for (const cls of classAttrs) {
       expect(cls).not.toMatch(/#[0-9a-f]{3,8}/i);
     }
+  });
+
+  it("keeps the deleted left sidebar module out of the layout folder", () => {
+    const layoutDir = path.join(process.cwd(), "src/components/layout");
+    expect(fs.existsSync(path.join(layoutDir, "sidebar.tsx"))).toBe(false);
+  });
+
+  it("puts the mobile menu button in row 1, before the md nav row", () => {
+    for (const currentUser of [null, user()]) {
+      const html = render({ currentUser });
+      const button = html.indexOf('aria-label="Open menu"');
+      expect(button).toBeGreaterThan(-1);
+      expect(button).toBeLessThan(
+        html.indexOf('<nav aria-label="Main Navigation"')
+      );
+    }
+  });
+
+  it("shows the row-1 theme switcher from md up only (below md it is in the drawer)", () => {
+    const html = render({ currentUser: null });
+    expect(html).toMatch(
+      /<div class="hidden md:flex"><button type="button" data-testid="theme-switcher"/
+    );
   });
 });

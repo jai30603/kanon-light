@@ -36,8 +36,8 @@
   --font-sans:
     var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
-  --font-heading: var(--font-heading), var(--font-inter), sans-serif;
-  --font-display: var(--font-heading), var(--font-inter), sans-serif;
+  --font-heading: var(--font-sora), var(--font-inter), sans-serif;
+  --font-display: var(--font-sora), var(--font-inter), sans-serif;
   --font-mono: var(--font-inter), monospace;
 
   --color-foreground: var(--foreground);
@@ -71,6 +71,20 @@
   --color-verdict-one-time-text: var(--verdict-one-time-text);
   --color-verdict-not-for-me-text: var(--verdict-not-for-me-text);
   --color-verdict-skip-text: var(--verdict-skip-text);
+  --color-verdict-goated-chip-bg: var(--verdict-goated-chip-bg);
+  --color-verdict-goated-chip-border: var(--verdict-goated-chip-border);
+  --color-verdict-masterpiece-chip-bg: var(--verdict-masterpiece-chip-bg);
+  --color-verdict-masterpiece-chip-border: var(
+    --verdict-masterpiece-chip-border
+  );
+  --color-verdict-solid-chip-bg: var(--verdict-solid-chip-bg);
+  --color-verdict-solid-chip-border: var(--verdict-solid-chip-border);
+  --color-verdict-one-time-chip-bg: var(--verdict-one-time-chip-bg);
+  --color-verdict-one-time-chip-border: var(--verdict-one-time-chip-border);
+  --color-verdict-not-for-me-chip-bg: var(--verdict-not-for-me-chip-bg);
+  --color-verdict-not-for-me-chip-border: var(--verdict-not-for-me-chip-border);
+  --color-verdict-skip-chip-bg: var(--verdict-skip-chip-bg);
+  --color-verdict-skip-chip-border: var(--verdict-skip-chip-border);
   --color-post-review: var(--post-review);
   --color-post-verdict: var(--post-verdict);
   --color-post-collection: var(--post-collection);
@@ -88,6 +102,21 @@
   --radius-poster: var(--radius-poster);
   --radius-menu: var(--radius-menu);
   --radius-hero: var(--radius-hero);
+
+  --text-13: var(--font-size-13);
+  --text-13--line-height: var(--line-height-13);
+  --text-15: var(--font-size-15);
+  --text-15--line-height: var(--line-height-15);
+  --text-17: var(--font-size-17);
+  --text-17--line-height: var(--line-height-17);
+  --text-22: var(--font-size-22);
+  --text-22--line-height: var(--line-height-22);
+  --text-26: var(--font-size-26);
+  --text-26--line-height: var(--line-height-26);
+  --text-32: var(--font-size-32);
+  --text-32--line-height: var(--line-height-32);
+  --text-44: var(--font-size-44);
+  --text-44--line-height: var(--line-height-44);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);

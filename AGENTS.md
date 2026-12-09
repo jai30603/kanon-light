@@ -111,7 +111,7 @@ All values live in `src/styles/tokens.css` and are mapped to Tailwind in the `@t
 | ------------------- | --------- | -------------------------------------------------- |
 | `--background-deep` | `#07060D` | Deepest backdrop (Taste HUD, full-screen overlays) |
 | `--background`      | `#0B0A12` | Page background                                    |
-| `--surface`         | `#12101C` | Panels, header, sidebar                            |
+| `--surface`         | `#12101C` | Panels, header                                     |
 | `--surface-2`       | `#191626` | Cards, inputs, rows                                |
 | `--elevated`        | `#221E33` | Popovers, dialogs, active pills                    |
 | `--border`          | `#2D2842` | Default 1px border                                 |
@@ -221,8 +221,8 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
   - `src/app/favicon.ico` (multi-res 16, 32, 48), `public/apple-touch-icon.png` (180x180), and `public/og-image.png` (1200x630 dark background).
 - **Component Usage**:
   - `<BrandMark size={...} variant="auto" | "dark" | "light" | "mono" />`: Inline SVG renderer with zero hydration flash using CSS tokens (`var(--accent-fg)` and `var(--text)`).
-  - **The 32px Rule**: For rendered sizes <= 32px (e.g. tablet icon rail, browser favicons, admin headers), `<BrandMark />` automatically switches to the simplified 3-ray geometry (`favicon-mark.svg`) for legibility. Full 6-ray mark is strictly for > 32px.
-  - `<BrandLogo />`: Primary lockup combining `<BrandMark />` with "KANON" wordmark in `font-display` and "LIGHT" in `text-accent-fg`. Used in desktop sidebar, mobile header, auth screens, 404/loading pages, and verdict export cards (`markVariant="dark"` inside `.export-theme`).
+  - **The 32px Rule**: For rendered sizes <= 32px (e.g. the mobile header mark, browser favicons, admin headers), `<BrandMark />` automatically switches to the simplified 3-ray geometry (`favicon-mark.svg`) for legibility. Full 6-ray mark is strictly for > 32px.
+  - `<BrandLogo />`: Primary lockup combining `<BrandMark />` with "KANON" wordmark in `font-display` and "LIGHT" in `text-accent-fg`. Used in the header, auth screens, 404/loading pages, and verdict export cards (`markVariant="dark"` inside `.export-theme`).
   - **Kanongram Squircle Isolation**: The legacy squircle (`/kanongram-logo.png`) is strictly restricted to the Kanongram social section. It is NEVER used as the main app emblem.
 
 ---
@@ -306,7 +306,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
   - Standardized application on `motion` (`motion/react`), removed redundant `framer-motion` dependency.
   - Added dark/light mode shadow depth tokens (`--shadow-sm`, `--shadow-md`, `--shadow-lg`).
   - Built reusable motion primitives (`StaggerList`, `PressableCard`, `TabTransition`, `usePrefersReducedMotion`, `LikeButton`).
-  - Dynamic interactive feel: `layoutId` shared-element sliding indicator for Kanongram sidebar tabs, spring-bounced icons, bouncy like-button pop with particle burst, smooth spoiler blur reveal transition, smooth trailer video expansion, and directional spring entrance on chat messages with strict `prefers-reduced-motion` compliance.
+  - Dynamic interactive feel: `layoutId` shared-element sliding indicator for Kanongram nav strip tabs, spring-bounced icons, bouncy like-button pop with particle burst, smooth spoiler blur reveal transition, smooth trailer video expansion, and directional spring entrance on chat messages with strict `prefers-reduced-motion` compliance.
 - [x] **Phase 13: News Aggregation & Community Dispatches**
   - Two clearly separated sources: Aggregated (RSS via Anime News Network) and Community (user & admin submissions).
   - Standalone batch CLI importer command (`import:news`) with XML parsing and `source_url` deduplication.
@@ -452,7 +452,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 ### 12.1 Kanongram Hub Architecture & Top Section Strip
 
 - **Unified Hub Layout**: Kanongram serves as the centralized social and media discovery hub for Kanon Light.
-- **Desktop Sidebar Navigation**: In the global desktop sidebar, Kanongram is a plain single link to `/kanongram` without an expandable accordion dropdown.
+- **Header Navigation**: In the header's icon nav row, Kanongram is a plain single link to `/kanongram` without an expandable accordion dropdown.
 - **Top Section Strip (`KanongramNavStrip`)**:
   - Sticky at the top of the Kanongram main area across both desktop and mobile viewports.
   - Strict Section Order:
@@ -625,7 +625,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
   - Any other mutating operation or content creation is blocked server-side with code `'suspended'`.
 - **Node-Runtime Route Protection & `/suspended` Flow**:
   - Proxy/middleware sets `x-pathname` header; `RootLayout` inspects `session.profile.isSuspended` and redirects suspended users to `/suspended` (bypassing only `/suspended`, `/login`, `/logout`, `/auth/callback`, `/account-deleted`, and static assets). Zero edge DB hits.
-  - `/suspended` page renders in isolation without app shell chrome (no sidebar, header, or search), displaying active suspension reason, date, optional support contact (`SUPPORT_CONTACT`), and an active "Log out" button.
+  - `/suspended` page renders in isolation without app shell chrome (no header, nav, or search), displaying active suspension reason, date, optional support contact (`SUPPORT_CONTACT`), and an active "Log out" button.
   - Active open tabs receive `{ code: 'suspended' }` via notification polling or action responses, immediately redirecting to `/suspended`. Non-suspended visitors to `/suspended` are redirected to `/`.
 - **Admin Moderation Flow (`/admin/users`)**:
   - Suspending requires a reason (5-500 chars) via `suspendUserSchema`.
@@ -725,7 +725,7 @@ Public directory for discovering community-curated collections of anime, manga, 
   6. Not unlisted by owner (`collections.directory_unlisted = false`).
   7. No bidirectional block relationship between creator and the viewer.
   8. Contains at least one visible rights-gated title (under `!isDevUnpublishedMode()`, only titles with `is_publishable = true` count toward counts and covers).
-- **Navigation & Layout**: Accessible at `/collections`, linked in the desktop sidebar between Browse and Kanongram/Library.
+- **Navigation & Layout**: Accessible at `/collections`, linked in the header nav row between Browse and Kanongram.
 - **Card Presentation**: 20px rounded matte card (`DirectoryCollectionCardComponent`) featuring a dynamic poster collage (up to 4 covers using rights-gated covers), collection name, description (clamped), title count, comment count, creator avatar linking to `/u/{username}`, and integrated `FollowButton` (reusing follow flow with Follow / Requested / Following states; hidden on own collections; routes to login if unauthenticated).
 - **Search, Filter & Sort**: Search by collection name, description, or creator username; filter by media type contained (`anime`, `manga`, `manhwa`, `novel`); keyset cursor pagination with 3 sort orders: Newest (`created_at DESC`), Most titles (`visible_item_count DESC`), and Most discussed (`comment_count DESC`), with 24 items per page and "Load more".
 - **Admin Featured Strip**: Top staff-curated strip showing up to 6 collections ordered by `featured_at DESC`. Automatically hidden when empty or when search/filter/sort is active.
@@ -777,8 +777,8 @@ Server-rendered social proof display surfacing likes and favorites from accounts
 
 - **Core Principle**: Logged-out visitors ("guests") can freely browse public catalog, reviews, collections, trailers, news, and title details. Anything personal, interactive, member-only, or discovery-focused is hidden or prompts authentication.
 - **Navigation & Surfaces**:
-  - Desktop sidebar, mobile tab bar, and header hide personal destinations: Library, Chats, Settings, Notifications, Create/Post buttons, and People/User discovery.
-  - Sidebar footer renders persistent "Log in" and "Sign up" buttons for guests.
+  - The header nav row, mobile tab bar, and header actions hide personal destinations: Library, Chats, Settings, Notifications, Create/Post buttons, and People/User discovery.
+  - The header's first row renders "Log in" and "Sign up" buttons for guests.
   - Mobile bottom navigation displays Home, Browse, Kanongram, Collections, and Trailers (Library hidden for guests).
   - Kanongram top section strip: "Chats" and "People" items are completely hidden from guests on desktop and mobile. Server fallback redirects direct URL attempts (`/kanongram?tab=chats` or `?tab=people`) to `community`.
   - Kanongram right rail: "Suggested People" card is hidden from guests. "Submit News" triggers the auth modal.
@@ -1538,7 +1538,7 @@ This section codifies permanent application security constraints established fol
   - **Certificate Pages (Owner-Only, Printable)**:
     - **Routes**: `/academy/certificates` (owner's certificate list) and `/academy/certificates/[id]` (printable certificate page). Both gated under protected `/academy`, showing the calm unavailable state with ZERO Academy queries when `academy_config.enabled` is false.
     - **Owner-Only Rule**: `getOwnCertificates(userId)` and `getOwnCertificate(userId, certificationId)` return `null` (triggering `notFound()`) identically for unknown IDs and certificates belonging to other users. Validity (`Valid` / `Expired`) is computed at read time via `isCertificationValid` against PostgreSQL `now()`.
-    - **Print Approach**: `@page { size: A4 landscape; margin: 12mm; }` in `src/app/globals.css`; `print:hidden` applied to layout shell components (`sidebar.tsx`, `header.tsx`, `mobile-tab-bar.tsx`, `footer.tsx`) and action buttons. Certificate renders centred with black text on white, crisp borders instead of background fills, and `print:break-inside-avoid`.
+    - **Print Approach**: `@page { size: A4 landscape; margin: 12mm; }` in `src/app/globals.css`; `print:hidden` applied to layout shell components (`header.tsx`, `mobile-tab-bar.tsx`, `footer.tsx`) and action buttons. Certificate renders centred with black text on white, crisp borders instead of background fills, and `print:break-inside-avoid`.
     - **Disclaimer**: `"Issued by Kanon Light Academy for fan knowledge. Not an academic or professional qualification."`
   - **Deferred Items**:
     - Archive and unpublish admin actions.

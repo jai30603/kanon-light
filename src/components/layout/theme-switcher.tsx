@@ -14,7 +14,12 @@ function subscribe() {
   return () => {};
 }
 
-export function ThemeSwitcher() {
+export function ThemeSwitcher({
+  className,
+}: {
+  /** Extra classes for the trigger, e.g. a larger touch target. */
+  className?: string;
+} = {}) {
   const { theme, setTheme } = useTheme();
   const isMounted = React.useSyncExternalStore(
     subscribe,
@@ -24,7 +29,12 @@ export function ThemeSwitcher() {
 
   if (!isMounted) {
     return (
-      <div className="border-border bg-surface-2 h-9 w-9 rounded-full border" />
+      <div
+        className={cn(
+          "border-border bg-surface-2 h-9 w-9 rounded-full border",
+          className
+        )}
+      />
     );
   }
 
@@ -36,7 +46,10 @@ export function ThemeSwitcher() {
         <button
           type="button"
           aria-label="Toggle color theme (Dark / Light)"
-          className="border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-ring flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none"
+          className={cn(
+            "border-border bg-surface-2 text-text-secondary hover:bg-elevated hover:text-text focus-visible:ring-ring flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-all focus-visible:ring-2 focus-visible:outline-none",
+            className
+          )}
         >
           {isDark ? (
             <Moon className="h-4 w-4" />

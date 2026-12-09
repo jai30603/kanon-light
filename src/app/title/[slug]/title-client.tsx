@@ -58,7 +58,6 @@ import {
   Sparkles,
   Send,
   Share2,
-  Play,
 } from "lucide-react";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn, cleanSynopsis, formatCompactCount } from "@/lib/utils";
@@ -75,6 +74,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { PublicFeaturedCollection } from "@/features/collections/queries";
+import { getHeroFacts, getTitleBreadcrumb } from "./hero-facts";
+import {
+  HeroActionPills,
+  HeroFactTiles,
+  TitleBreadcrumb,
+} from "./title-hero-parts";
 
 export interface TitleClientViewProps {
   title: Title;
@@ -539,7 +544,10 @@ export function TitleClientView({
 
             {/* Title Info & Actions */}
             <div className="min-w-0 flex-1 space-y-3.5 text-center md:text-left">
-              {/* Badges & Year Row */}
+              {/* Breadcrumb */}
+              <TitleBreadcrumb items={getTitleBreadcrumb(title)} />
+
+              {/* Type, Year & Format Row */}
               <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
                 <TypeBadge type={title.type} size="default" />
                 {title.year && (
@@ -550,21 +558,6 @@ export function TitleClientView({
                 {title.format && (
                   <span className="text-text-secondary border-border bg-surface-2 rounded-md border px-2 py-0.5 font-mono text-xs">
                     {title.format}
-                  </span>
-                )}
-                {title.status && (
-                  <span className="text-success border-success/30 bg-success/15 rounded-md border px-2 py-0.5 font-mono text-xs capitalize">
-                    {title.status}
-                  </span>
-                )}
-                {title.durationMinutes && (
-                  <span className="text-muted border-border bg-surface-2/70 rounded-md border px-2 py-0.5 font-mono text-xs">
-                    {title.durationMinutes}m
-                  </span>
-                )}
-                {title.episodes && (
-                  <span className="text-muted border-border bg-surface-2/70 rounded-md border px-2 py-0.5 font-mono text-xs">
-                    {title.episodes} eps
                   </span>
                 )}
               </div>
@@ -590,96 +583,67 @@ export function TitleClientView({
                 </div>
               )}
 
-              {/* Action Buttons Row */}
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 md:justify-start">
-                <StatusSelect
-                  status={libraryStatus}
-                  mediaType={title.type}
-                  onChange={handleStatusChange}
-                />
+              {/* Fact Tiles (only facts with data) */}
+              <HeroFactTiles facts={getHeroFacts(title)} />
 
-                {/* Watch Trailer Button (When trailer available) */}
-                {title.trailerYoutubeId && (
-                  <Button
-                    type="button"
-                    variant="default"
-                    size="default"
-                    onClick={() => setShowTrailerModal(true)}
-                    className="min-h-[36px] gap-1.5 font-semibold shadow-xs"
-                  >
-                    <Play className="h-4 w-4 fill-current" />
-                    <span>Watch Trailer</span>
-                  </Button>
-                )}
-
-                {/* Add to Collection Button */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="default"
-                  onClick={() => {
+              {/* Action Pills Row */}
+              <div className="pt-2">
+                <HeroActionPills
+                  hasTrailer={Boolean(title.trailerYoutubeId)}
+                  onWatchTrailer={() => setShowTrailerModal(true)}
+                  onAddToCollection={() => {
                     requireAuth(() => {
                       setShowCollectionDialog(true);
                     });
                   }}
-                  className="min-h-[36px]"
-                >
-                  <FolderHeart className="mr-1.5 h-4 w-4" />
-                  <span>Collection</span>
-                </Button>
-
-                {/* Favorite Toggle Button */}
-                {(() => {
-                  const formattedFavs = formatCompactCount(favoritesCount);
-                  const showFavsCount = favoritesCount > 0;
-                  const fullFavsText = `${favoritesCount.toLocaleString()} ${favoritesCount === 1 ? "favorite" : "favorites"}`;
-                  return (
-                    <Button
-                      type="button"
-                      variant={isFavorite ? "destructive" : "outline"}
-                      size="default"
-                      onClick={handleToggleFavorite}
-                      disabled={isTogglingFavorite}
-                      title={fullFavsText}
-                      aria-label={
-                        isFavorite
-                          ? `Remove from favorites${showFavsCount ? ` (${fullFavsText})` : ""}`
-                          : `Add to favorites${showFavsCount ? ` (${fullFavsText})` : ""}`
-                      }
-                      className={cn(
-                        "min-h-[36px] gap-1.5",
-                        isFavorite && "border-rose bg-rose text-white"
-                      )}
-                    >
-                      <Heart
+                  onShare={() => setShowShareDialog(true)}
+                  leading={
+                    <StatusSelect
+                      status={libraryStatus}
+                      mediaType={title.type}
+                      onChange={handleStatusChange}
+                    />
+                  }
+                  favorite={(() => {
+                    const formattedFavs = formatCompactCount(favoritesCount);
+                    const showFavsCount = favoritesCount > 0;
+                    const fullFavsText = `${favoritesCount.toLocaleString()} ${favoritesCount === 1 ? "favorite" : "favorites"}`;
+                    return (
+                      <Button
+                        type="button"
+                        variant={isFavorite ? "destructive" : "outline"}
+                        size="default"
+                        onClick={handleToggleFavorite}
+                        disabled={isTogglingFavorite}
+                        title={fullFavsText}
+                        aria-label={
+                          isFavorite
+                            ? `Remove from favorites${showFavsCount ? ` (${fullFavsText})` : ""}`
+                            : `Add to favorites${showFavsCount ? ` (${fullFavsText})` : ""}`
+                        }
                         className={cn(
-                          "h-4 w-4",
-                          isFavorite && "fill-current text-white"
+                          "min-h-11 gap-1.5 px-5 font-semibold",
+                          isFavorite && "border-rose bg-rose text-white"
                         )}
-                      />
-                      <span>
-                        {isFavorite ? "Favorited" : "Favorite"}
-                        {showFavsCount && (
-                          <span className="ml-1 font-mono text-xs tabular-nums opacity-90">
-                            ({formattedFavs})
-                          </span>
-                        )}
-                      </span>
-                    </Button>
-                  );
-                })()}
-
-                {/* Share Button */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="default"
-                  onClick={() => setShowShareDialog(true)}
-                  className="min-h-[36px]"
-                >
-                  <Share2 className="mr-1.5 h-4 w-4" />
-                  <span>Share</span>
-                </Button>
+                      >
+                        <Heart
+                          className={cn(
+                            "h-4 w-4",
+                            isFavorite && "fill-current text-white"
+                          )}
+                        />
+                        <span>
+                          {isFavorite ? "Favorited" : "Favorite"}
+                          {showFavsCount && (
+                            <span className="ml-1 font-mono text-xs tabular-nums opacity-90">
+                              ({formattedFavs})
+                            </span>
+                          )}
+                        </span>
+                      </Button>
+                    );
+                  })()}
+                />
               </div>
 
               {/* Title Favorites Social Proof Badge */}
