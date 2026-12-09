@@ -9,12 +9,27 @@ export interface BrandMarkProps extends React.SVGProps<SVGSVGElement> {
   className?: string;
 }
 
+const GRADIENT_ID = "kl-logo-gradient";
+
+/** Palette gradient for the ring. Stops read the palette tokens. */
+function RingGradient() {
+  return (
+    <defs>
+      <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" style={{ stopColor: "var(--logo-a)" }} />
+        <stop offset="100%" style={{ stopColor: "var(--logo-b)" }} />
+      </linearGradient>
+    </defs>
+  );
+}
+
 /**
  * BrandMark renders the official Kanon Light emblem mark.
  * - Below 32px: uses the simplified favicon-mark geometry (thicker ring, 3 rays).
  * - 32px and above: uses the full 5-ray logo mark geometry.
- * - Theme-safe: in "auto" mode, switches colors instantaneously via design tokens
- *   (var(--accent-fg) and var(--text)) with zero hydration flash.
+ * - Theme-safe: in "auto" mode the ring is a gradient of the palette tokens
+ *   (var(--logo-a) → var(--logo-b)) and the stem is var(--text), so the mark
+ *   follows the chosen palette and mode with zero hydration flash.
  * - Scoped .export-theme containers automatically resolve to dark colors.
  */
 export function BrandMark({
@@ -59,9 +74,10 @@ export function BrandMark({
       break;
     case "auto":
     default:
-      // Uses live CSS tokens: dark mode -> #2EF2A8 / #FFFFFF, light mode -> #06684A / #0D0D0E
-      // Inside .export-theme -> #2EF2A8 / #F2F2F3
-      ringFill = "var(--accent-fg)";
+      // Live palette tokens: the ring is a --logo-a → --logo-b gradient, so the
+      // mark follows the theme chosen in Settings → Appearance. Inside
+      // .export-theme both stops are pinned to mint.
+      ringFill = `url(#${GRADIENT_ID})`;
       stemFill = "var(--text)";
       break;
   }
@@ -83,6 +99,7 @@ export function BrandMark({
         {...props}
       >
         {title && <title>{title}</title>}
+        {variant === "auto" || variant === undefined ? <RingGradient /> : null}
         {/* Ring & 3 Rays */}
         <path
           fill={ringFill}
@@ -109,6 +126,7 @@ export function BrandMark({
       {...props}
     >
       {title && <title>{title}</title>}
+      {variant === "auto" || variant === undefined ? <RingGradient /> : null}
       {/* Ring & 5 Rays */}
       <path
         fill={ringFill}

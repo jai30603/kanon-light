@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { AppearanceSettings } from "@/components/theme/palette-picker";
 import {
   updateProfileAction,
   updatePrivacyAction,
@@ -29,6 +30,7 @@ import {
   LogOut,
   AlertTriangle,
   Loader2,
+  Palette,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -468,7 +470,18 @@ export function SettingsClient({
             <Shield className="h-3.5 w-3.5" />
             Privacy
           </TabsTrigger>
+          <TabsTrigger value="appearance" className="gap-2 px-4">
+            <Palette className="h-3.5 w-3.5" />
+            Appearance
+          </TabsTrigger>
         </TabsList>
+
+        {/* APPEARANCE TAB */}
+        <TabsContent value="appearance">
+          <div className="border-border bg-surface rounded-[var(--radius-card)] border p-6">
+            <AppearanceSettings />
+          </div>
+        </TabsContent>
 
         {/* PROFILE TAB */}
         <TabsContent value="profile">

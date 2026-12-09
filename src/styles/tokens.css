@@ -1,10 +1,10 @@
 :root {
   /* Default (Dark mode base — Kanon Light UI Direction) */
-  --background: #0b0a12;
-  --surface: #12101c;
-  --surface-2: #191626;
-  --elevated: #221e33;
-  --border: #2d2842;
+  --background: #07080e;
+  --surface: #0c0f18;
+  --surface-2: #121624;
+  --elevated: #191e2e;
+  --border: #232a3b;
 
   /* Accent (Mint — Single Accent System) */
   --primary: #2ef2a8;
@@ -17,7 +17,7 @@
 
   /* Brand mapping to mint */
   --brand-red: #c54646;
-  --brand-gradient: #2ef2a8;
+  --brand-gradient: linear-gradient(120deg, #2ef2a8 0%, #22d3ee 100%);
 
   /* Fixed Six-Verdict Tier Colors (DO NOT REUSE FOR ANY OTHER MEANING) */
   --verdict-goated: #ffd166;
@@ -95,10 +95,10 @@
     0 10px 24px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
 
   /* Prototype v4 additions (violet-dark) */
-  --background-deep: #07060d;
-  --border-strong: #3a3456;
-  --border-hover: #6b5fa8;
-  --text-soft: #dad8e6;
+  --background-deep: #040509;
+  --border-strong: #313a52;
+  --border-hover: #4f5d85;
+  --text-soft: #d9dee8;
   --info: #6db9ff;
   --violet: #8a63ff;
   --violet-fg: #b7a2ff;
@@ -138,6 +138,23 @@
   --destructive: var(--danger);
   --destructive-foreground: #ffffff;
   --input: var(--border);
+
+  /* Redesign: second and third accents, gradients, glow, aurora and glass */
+  --accent-2: #22d3ee;
+  --accent-3: #8a63ff;
+  --gradient-brand: linear-gradient(120deg, #2ef2a8 0%, #22d3ee 100%);
+  --gradient-brand-text: linear-gradient(120deg, #2ef2a8 0%, #22d3ee 100%);
+  --glow-primary: rgba(46, 242, 168, 0.35);
+  --glow-soft: rgba(46, 242, 168, 0.16);
+  --aurora-1: rgba(46, 242, 168, 0.18);
+  --aurora-2: rgba(34, 211, 238, 0.14);
+  --aurora-3: rgba(138, 99, 255, 0.2);
+  --glass: rgba(18, 22, 36, 0.58);
+  --glass-strong: rgba(12, 15, 24, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --logo-a: #2ef2a8;
+  --logo-b: #22d3ee;
 }
 
 /* ==========================================================================
@@ -162,7 +179,7 @@ html:not(.dark) {
   --ring: #06684a;
 
   --brand-red: #c54646;
-  --brand-gradient: #2ef2a8;
+  --brand-gradient: linear-gradient(120deg, #2ef2a8 0%, #22d3ee 100%);
 
   /* Fixed Six-Verdict Tier Colors (DO NOT REUSE FOR ANY OTHER MEANING) */
   --verdict-goated: #ffd166;
@@ -280,16 +297,33 @@ html:not(.dark) {
   --accent: var(--accent-soft);
   --accent-foreground: var(--text);
   --input: var(--border);
+
+  /* Redesign: second and third accents, gradients, glow, aurora and glass */
+  --accent-2: #0e7490;
+  --accent-3: #6d48e6;
+  --gradient-brand: linear-gradient(120deg, #2ef2a8 0%, #22d3ee 100%);
+  --gradient-brand-text: linear-gradient(120deg, #06684a 0%, #0e7490 100%);
+  --glow-primary: rgba(16, 185, 129, 0.28);
+  --glow-soft: rgba(16, 185, 129, 0.12);
+  --aurora-1: rgba(46, 242, 168, 0.22);
+  --aurora-2: rgba(34, 211, 238, 0.16);
+  --aurora-3: rgba(138, 99, 255, 0.12);
+  --glass: rgba(255, 255, 255, 0.66);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(13, 13, 14, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --logo-a: #06684a;
+  --logo-b: #0e7490;
 }
 
 /* Dark Theme explicit class */
 .dark,
 [data-theme="dark"] {
-  --background: #0b0a12;
-  --surface: #12101c;
-  --surface-2: #191626;
-  --elevated: #221e33;
-  --border: #2d2842;
+  --background: #07080e;
+  --surface: #0c0f18;
+  --surface-2: #121624;
+  --elevated: #191e2e;
+  --border: #232a3b;
 
   --primary: #2ef2a8;
   --primary-hover: #5cf7be;
@@ -300,7 +334,7 @@ html:not(.dark) {
   --ring: #2ef2a8;
 
   --brand-red: #c54646;
-  --brand-gradient: #2ef2a8;
+  --brand-gradient: linear-gradient(120deg, #2ef2a8 0%, #22d3ee 100%);
 
   /* Fixed Six-Verdict Tier Colors */
   --verdict-goated: #ffd166;
@@ -368,10 +402,10 @@ html:not(.dark) {
     0 10px 24px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
 
   /* Prototype v4 additions (violet-dark) */
-  --background-deep: #07060d;
-  --border-strong: #3a3456;
-  --border-hover: #6b5fa8;
-  --text-soft: #dad8e6;
+  --background-deep: #040509;
+  --border-strong: #313a52;
+  --border-hover: #4f5d85;
+  --text-soft: #d9dee8;
   --info: #6db9ff;
   --violet: #8a63ff;
   --violet-fg: #b7a2ff;
@@ -408,6 +442,180 @@ html:not(.dark) {
   --accent: var(--accent-soft);
   --accent-foreground: var(--text);
   --input: var(--border);
+
+  /* Redesign: second and third accents, gradients, glow, aurora and glass */
+  --accent-2: #22d3ee;
+  --accent-3: #8a63ff;
+  --gradient-brand: linear-gradient(120deg, #2ef2a8 0%, #22d3ee 100%);
+  --gradient-brand-text: linear-gradient(120deg, #2ef2a8 0%, #22d3ee 100%);
+  --glow-primary: rgba(46, 242, 168, 0.35);
+  --glow-soft: rgba(46, 242, 168, 0.16);
+  --aurora-1: rgba(46, 242, 168, 0.18);
+  --aurora-2: rgba(34, 211, 238, 0.14);
+  --aurora-3: rgba(138, 99, 255, 0.2);
+  --glass: rgba(18, 22, 36, 0.58);
+  --glass-strong: rgba(12, 15, 24, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --logo-a: #2ef2a8;
+  --logo-b: #22d3ee;
+}
+
+/* ==========================================================================
+   Palettes (Settings → Appearance). Aurora Mint is the default above.
+   html[data-palette] overrides the accent and surface tokens; the light
+   variant also matches html:not(.dark). Verdict colours never change.
+   ========================================================================== */
+html[data-palette="nebula"] {
+  --background-deep: #06040c;
+  --background: #0a0712;
+  --surface: #110c1d;
+  --surface-2: #181127;
+  --elevated: #201733;
+  --border: #2a2040;
+  --border-strong: #3a2d56;
+  --border-hover: #6b5fa8;
+  --text-soft: #e0dbee;
+  --primary: #a78bfa;
+  --primary-hover: #c4b5fd;
+  --primary-foreground: #0b0716;
+  --primary-subtle: rgba(167, 139, 250, 0.14);
+  --accent-soft: rgba(167, 139, 250, 0.14);
+  --accent-fg: #b9a3ff;
+  --ring: #b9a3ff;
+  --accent-2: #f472b6;
+  --accent-3: #6366f1;
+  --brand-gradient: linear-gradient(120deg, #a78bfa 0%, #f472b6 100%);
+  --gradient-brand: linear-gradient(120deg, #a78bfa 0%, #f472b6 100%);
+  --gradient-brand-text: linear-gradient(120deg, #c4b5fd 0%, #f9a8d4 100%);
+  --glow-primary: rgba(139, 92, 246, 0.45);
+  --glow-soft: rgba(139, 92, 246, 0.18);
+  --aurora-1: rgba(124, 58, 237, 0.28);
+  --aurora-2: rgba(219, 39, 119, 0.18);
+  --aurora-3: rgba(99, 102, 241, 0.22);
+  --glass: rgba(24, 17, 39, 0.58);
+  --glass-strong: rgba(17, 12, 29, 0.82);
+  --logo-a: #a78bfa;
+  --logo-b: #f472b6;
+}
+
+html[data-palette="nebula"]:not(.dark) {
+  --background-deep: #eeebf5;
+  --background: #f8f7fb;
+  --surface: #ffffff;
+  --surface-2: #f1eff7;
+  --elevated: #ffffff;
+  --border: #e4e1ee;
+  --border-strong: #cbc6da;
+  --border-hover: #6b5fa8;
+  --text-soft: #2e2c3a;
+  --primary: #a78bfa;
+  --primary-hover: #9775f7;
+  --primary-foreground: #0d0d0e;
+  --primary-subtle: rgba(167, 139, 250, 0.18);
+  --accent-soft: rgba(167, 139, 250, 0.18);
+  --accent-fg: #6d28d9;
+  --ring: #6d28d9;
+  --accent-2: #be185d;
+  --accent-3: #4f46e5;
+  --brand-gradient: linear-gradient(120deg, #a78bfa 0%, #f472b6 100%);
+  --gradient-brand: linear-gradient(120deg, #a78bfa 0%, #f472b6 100%);
+  --gradient-brand-text: linear-gradient(120deg, #6d28d9 0%, #be185d 100%);
+  --glow-primary: rgba(124, 58, 237, 0.28);
+  --glow-soft: rgba(124, 58, 237, 0.12);
+  --aurora-1: rgba(167, 139, 250, 0.24);
+  --aurora-2: rgba(244, 114, 182, 0.16);
+  --aurora-3: rgba(99, 102, 241, 0.12);
+  --glass: rgba(255, 255, 255, 0.66);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --logo-a: #6d28d9;
+  --logo-b: #be185d;
+}
+
+html[data-palette="ember"] {
+  --background-deep: #080605;
+  --background: #0c0908;
+  --surface: #14100e;
+  --surface-2: #1b1613;
+  --elevated: #241d19;
+  --border: #2f2622;
+  --border-strong: #42352f;
+  --border-hover: #8a6a5c;
+  --text-soft: #ece2dc;
+  --primary: #ff7a59;
+  --primary-hover: #ff9a7e;
+  --primary-foreground: #1a0a04;
+  --primary-subtle: rgba(255, 122, 89, 0.14);
+  --accent-soft: rgba(255, 122, 89, 0.14);
+  --accent-fg: #ff8f73;
+  --ring: #ff8f73;
+  --accent-2: #ffb547;
+  --accent-3: #ff3d7f;
+  --brand-gradient: linear-gradient(120deg, #ff6b4a 0%, #ffb547 100%);
+  --gradient-brand: linear-gradient(120deg, #ff6b4a 0%, #ffb547 100%);
+  --gradient-brand-text: linear-gradient(120deg, #ff8f73 0%, #ffc56e 100%);
+  --glow-primary: rgba(255, 122, 89, 0.4);
+  --glow-soft: rgba(255, 122, 89, 0.16);
+  --aurora-1: rgba(255, 107, 74, 0.22);
+  --aurora-2: rgba(255, 181, 71, 0.14);
+  --aurora-3: rgba(255, 61, 127, 0.18);
+  --glass: rgba(27, 22, 19, 0.58);
+  --glass-strong: rgba(20, 16, 14, 0.82);
+  --logo-a: #ff6b4a;
+  --logo-b: #ffb547;
+}
+
+html[data-palette="ember"]:not(.dark) {
+  --background-deep: #f2ede8;
+  --background: #faf8f6;
+  --surface: #ffffff;
+  --surface-2: #f4f0ec;
+  --elevated: #ffffff;
+  --border: #e8e2dc;
+  --border-strong: #d1c7be;
+  --border-hover: #8a6a5c;
+  --text-soft: #3a2e2a;
+  --primary: #ff7a59;
+  --primary-hover: #ff6542;
+  --primary-foreground: #1a0a04;
+  --primary-subtle: rgba(255, 122, 89, 0.18);
+  --accent-soft: rgba(255, 122, 89, 0.18);
+  --accent-fg: #b23a16;
+  --ring: #b23a16;
+  --accent-2: #a15c00;
+  --accent-3: #be123c;
+  --brand-gradient: linear-gradient(120deg, #ff6b4a 0%, #ffb547 100%);
+  --gradient-brand: linear-gradient(120deg, #ff6b4a 0%, #ffb547 100%);
+  --gradient-brand-text: linear-gradient(120deg, #b23a16 0%, #a15c00 100%);
+  --glow-primary: rgba(234, 88, 12, 0.26);
+  --glow-soft: rgba(234, 88, 12, 0.12);
+  --aurora-1: rgba(255, 122, 89, 0.2);
+  --aurora-2: rgba(255, 181, 71, 0.18);
+  --aurora-3: rgba(255, 61, 127, 0.1);
+  --glass: rgba(255, 255, 255, 0.66);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --logo-a: #b23a16;
+  --logo-b: #a15c00;
+}
+
+/* Palette preview swatches for the Appearance picker (fixed per palette) */
+[data-palette-swatch="aurora"] {
+  --swatch-1: #2ef2a8;
+  --swatch-2: #22d3ee;
+  --swatch-3: #8a63ff;
+  --swatch-bg: #07080e;
+}
+[data-palette-swatch="nebula"] {
+  --swatch-1: #a78bfa;
+  --swatch-2: #f472b6;
+  --swatch-3: #6366f1;
+  --swatch-bg: #0a0712;
+}
+[data-palette-swatch="ember"] {
+  --swatch-1: #ff6b4a;
+  --swatch-2: #ffb547;
+  --swatch-3: #ff3d7f;
+  --swatch-bg: #0c0908;
 }
 
 /* ==========================================================================
@@ -443,6 +651,8 @@ html:not(.dark) {
   --danger: #f87171 !important;
   --danger-fill: #c54646 !important;
   --danger-fill-foreground: #ffffff !important;
+  --logo-a: #2ef2a8 !important;
+  --logo-b: #2ef2a8 !important;
 
   --shadow-sm:
     0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03) !important;

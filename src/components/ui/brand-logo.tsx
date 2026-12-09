@@ -67,11 +67,15 @@ export function BrandLogo({
           />
         </div>
 
-        {/* Wordmark Treatment: KANON + LIGHT in solid flat matte */}
+        {/* Wordmark: KANON in text, LIGHT in the palette gradient */}
         <div className="font-heading flex items-baseline select-none">
           <span className={cn("text-text", kanonTextClasses)}>KANON</span>
           <span
-            className={cn("text-accent-fg ml-1 font-black", lightTextClasses)}
+            className={cn(
+              "ml-1 font-black",
+              markVariant === "auto" ? "text-gradient-brand" : "text-accent-fg",
+              lightTextClasses
+            )}
           >
             LIGHT
           </span>

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/popover";
 import { Moon, Sun, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PaletteMenu } from "@/components/theme/palette-picker";
 
 function subscribe() {
   return () => {};
@@ -59,9 +60,14 @@ export function ThemeSwitcher({
         </button>
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-48 space-y-2 p-2">
+      <PopoverContent align="end" className="w-60 space-y-2 p-2">
         <div className="text-muted px-2 pt-1 font-mono text-[10px] font-semibold tracking-wider uppercase">
-          Theme Mode
+          Theme
+        </div>
+        <PaletteMenu />
+        <div className="border-border mx-1 border-t" />
+        <div className="text-muted px-2 pt-1 font-mono text-[10px] font-semibold tracking-wider uppercase">
+          Mode
         </div>
         <div className="space-y-1">
           <button
