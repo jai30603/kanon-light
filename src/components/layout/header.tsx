@@ -32,6 +32,7 @@ import { logoutAction } from "@/features/auth/actions";
 
 import { BrandLogo, BrandMark } from "@/components/ui/brand-logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { MobileMenu } from "@/components/layout/mobile-menu";
 
 export interface HeaderProps {
   currentUser?: SessionUser | UserProfile | null;
@@ -99,8 +100,10 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
               <NotificationBell currentUsername={currentUser.username} />
             )}
 
-            {/* Theme Customizer Switcher */}
-            <ThemeSwitcher />
+            {/* Theme Customizer Switcher (below md it lives in the menu drawer) */}
+            <div className="hidden md:flex">
+              <ThemeSwitcher />
+            </div>
 
             {/* User Avatar Menu or Log in / Sign up buttons */}
             {currentUser ? (
@@ -186,6 +189,12 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
                 </Button>
               </div>
             )}
+
+            {/* Below md: menu button + drawer (nav, account, theme) */}
+            <MobileMenu
+              currentUser={currentUser}
+              academyEnabled={academyEnabled}
+            />
           </div>
         </div>
 
