@@ -1,5 +1,13 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// Teach tailwind-merge the named type steps from the @theme (text-13 ... text-44)
+// so they merge as font sizes, not as text colours.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: { text: ["13", "15", "17", "22", "26", "32", "44"] },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

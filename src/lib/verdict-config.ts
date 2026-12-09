@@ -26,6 +26,8 @@ export interface VerdictTier {
   borderClass: string;
   dotClass: string;
   badgeClass: string;
+  /** VerdictBadge chip: tinted fill, tinted border, theme-safe text. */
+  chipClass: string;
 }
 
 /**
@@ -52,6 +54,8 @@ export const VERDICT_TIERS: readonly VerdictTier[] = [
     dotClass: "bg-verdict-goated",
     badgeClass:
       "bg-verdict-goated/15 text-verdict-goated-text border-verdict-goated/40",
+    chipClass:
+      "bg-verdict-goated-chip-bg border-verdict-goated-chip-border text-verdict-goated-text",
   },
   {
     level: 5,
@@ -71,6 +75,8 @@ export const VERDICT_TIERS: readonly VerdictTier[] = [
     dotClass: "bg-verdict-masterpiece",
     badgeClass:
       "bg-verdict-masterpiece/15 text-verdict-masterpiece-text border-verdict-masterpiece/40",
+    chipClass:
+      "bg-verdict-masterpiece-chip-bg border-verdict-masterpiece-chip-border text-verdict-masterpiece-text",
   },
   {
     level: 4,
@@ -90,6 +96,8 @@ export const VERDICT_TIERS: readonly VerdictTier[] = [
     dotClass: "bg-verdict-solid",
     badgeClass:
       "bg-verdict-solid/15 text-verdict-solid-text border-verdict-solid/40",
+    chipClass:
+      "bg-verdict-solid-chip-bg border-verdict-solid-chip-border text-verdict-solid-text",
   },
   {
     level: 3,
@@ -109,6 +117,8 @@ export const VERDICT_TIERS: readonly VerdictTier[] = [
     dotClass: "bg-verdict-one-time",
     badgeClass:
       "bg-verdict-one-time/15 text-verdict-one-time-text border-verdict-one-time/35",
+    chipClass:
+      "bg-verdict-one-time-chip-bg border-verdict-one-time-chip-border text-verdict-one-time-text",
   },
   {
     level: 2,
@@ -128,6 +138,8 @@ export const VERDICT_TIERS: readonly VerdictTier[] = [
     dotClass: "bg-verdict-not-for-me",
     badgeClass:
       "bg-verdict-not-for-me/15 text-verdict-not-for-me-text border-verdict-not-for-me/40",
+    chipClass:
+      "bg-verdict-not-for-me-chip-bg border-verdict-not-for-me-chip-border text-verdict-not-for-me-text",
   },
   {
     level: 1,
@@ -148,6 +160,8 @@ export const VERDICT_TIERS: readonly VerdictTier[] = [
     dotClass: "bg-verdict-skip",
     badgeClass:
       "bg-verdict-skip/15 text-verdict-skip-text border-verdict-skip/40",
+    chipClass:
+      "bg-verdict-skip-chip-bg border-verdict-skip-chip-border text-verdict-skip-text",
   },
 ] as const;
 

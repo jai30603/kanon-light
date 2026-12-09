@@ -104,7 +104,7 @@ describe("Verdict System Strict Isolation", () => {
     );
 
     expect(verdictBadgeSection).toContain("getVerdict(verdict)");
-    expect(verdictBadgeSection).toContain("cfg.badgeClass");
+    expect(verdictBadgeSection).toContain("cfg.chipClass");
 
     expect(verdictBadgeSection).not.toContain("bg-danger");
     expect(verdictBadgeSection).not.toContain("text-danger");

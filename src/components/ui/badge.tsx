@@ -119,24 +119,26 @@ export function VerdictBadge({
   className?: string;
 }) {
   const cfg = getVerdict(verdict);
-  const Icon = cfg.icon;
   const text = short ? cfg.shortLabel : cfg.label;
 
   return (
     <span
       aria-label={cfg.label}
       className={cn(
-        "inline-flex items-center rounded-full border font-semibold tracking-wide select-none",
+        "inline-flex items-center rounded-full border font-semibold whitespace-nowrap select-none",
         size === "sm"
-          ? "gap-1 px-2 py-0.5 text-[11px]"
-          : "gap-1.5 px-2.5 py-0.5 text-xs",
-        cfg.badgeClass,
+          ? "h-[22px] gap-1.5 px-2 text-[11px]"
+          : "h-[26px] gap-1.5 px-2.5 text-xs",
+        cfg.chipClass,
         className
       )}
     >
-      <Icon
+      <span
         aria-hidden="true"
-        className={cn("shrink-0", size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5")}
+        className={cn(
+          "block shrink-0 rounded-full bg-current",
+          size === "sm" ? "size-1.5" : "size-[7px]"
+        )}
       />
       <span>{text}</span>
     </span>
