@@ -91,9 +91,8 @@ export function LikeButton({
                   }
           }
           transition={{
-            type: "spring",
-            stiffness: 450,
-            damping: 18,
+            duration: 0.36,
+            ease: "easeOut",
           }}
           className="inline-flex"
         >

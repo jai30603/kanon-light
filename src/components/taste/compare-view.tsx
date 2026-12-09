@@ -173,12 +173,12 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
       </div>
 
       {/* Header comparison card */}
-      <div className="bg-surface-2 border-border rounded-[var(--radius-card)] border p-6 sm:p-8">
-        <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
+      <div className="em-hero-mesh border-border/80 rounded-3xl border p-6 sm:p-8">
+        <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-3">
           {/* Viewer profile lockup */}
           <Link
             href={`/u/${viewer.username}`}
-            className="group focus-visible:ring-ring flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2"
+            className="group focus-visible:ring-ring flex min-w-0 items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2"
           >
             <UserAvatar
               avatarColor={viewer.avatarColor}
@@ -186,11 +186,11 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
               username={viewer.username}
               size="lg"
             />
-            <div className="text-left">
-              <p className="text-text group-hover:text-accent-fg text-base font-semibold transition-colors">
+            <div className="min-w-0 text-left">
+              <p className="text-text group-hover:text-accent-fg truncate text-base font-semibold transition-colors">
                 {viewer.displayName || viewer.username}
               </p>
-              <p className="text-muted text-xs">@{viewer.username}</p>
+              <p className="text-muted truncate text-xs">@{viewer.username}</p>
             </div>
           </Link>
 
@@ -237,13 +237,13 @@ export function TasteCompareView({ data }: TasteCompareViewProps) {
           {/* Target profile lockup */}
           <Link
             href={`/u/${target.username}`}
-            className="group focus-visible:ring-ring flex items-center gap-3 rounded-xl focus:outline-none focus-visible:ring-2"
+            className="group focus-visible:ring-ring flex min-w-0 items-center justify-end gap-3 rounded-xl focus:outline-none focus-visible:ring-2"
           >
-            <div className="text-right">
-              <p className="text-text group-hover:text-accent-fg text-base font-semibold transition-colors">
+            <div className="min-w-0 text-right">
+              <p className="text-text group-hover:text-accent-fg truncate text-base font-semibold transition-colors">
                 {target.displayName || target.username}
               </p>
-              <p className="text-muted text-xs">@{target.username}</p>
+              <p className="text-muted truncate text-xs">@{target.username}</p>
             </div>
             <UserAvatar
               avatarColor={target.avatarColor}

@@ -5,7 +5,6 @@ import { ToastProvider } from "@/components/ui/toast";
 import { NotificationsProvider } from "@/features/notifications/notifications-context";
 import { RequireAuthProvider } from "@/components/auth/require-auth-context";
 import { Header } from "@/components/layout/header";
-import { Sidebar } from "@/components/layout/sidebar";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { Footer } from "@/components/layout/footer";
 import { GlobalSearch } from "@/components/layout/global-search";
@@ -157,19 +156,13 @@ export default async function RootLayout({
             <RequireAuthProvider isAuthenticated={!!currentUser}>
               <NotificationsProvider currentUser={currentUser}>
                 <GlobalSearch>
-                  <div className="flex min-h-screen w-full">
-                    {/* Left Sidebar (Desktop full + Tablet icon-only, hidden on mobile) */}
-                    <Sidebar
+                  <div className="flex min-h-screen w-full flex-col">
+                    <Header
                       currentUser={currentUser}
                       academyEnabled={academyEnabled}
                     />
-
-                    {/* Main Column & Content Shell */}
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <Header currentUser={currentUser} />
-                      <main className="flex-1 pb-20 md:pb-6">{children}</main>
-                      <Footer />
-                    </div>
+                    <main className="flex-1 pb-24 md:pb-10">{children}</main>
+                    <Footer />
                   </div>
                   <MobileTabBar currentUser={currentUser} />
                 </GlobalSearch>

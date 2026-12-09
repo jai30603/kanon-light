@@ -227,18 +227,23 @@ export default async function TastePage({ searchParams }: TastePageProps) {
     canShowCircleSwitch && isCircleParam ? "circle" : "list";
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
       {/* Header section */}
-      <header className="border-border/40 space-y-2 border-b pb-5">
+      <header className="em-hero-mesh editorial-grid border-border/80 space-y-3 rounded-3xl border p-6 sm:p-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <Sparkles
-              className="text-accent-fg h-6 w-6 shrink-0"
-              aria-hidden="true"
-            />
-            <h1 className="font-display text-text text-2xl font-bold tracking-tight sm:text-3xl">
-              Taste Circle
-            </h1>
+          <div className="space-y-1">
+            <span className="text-accent-fg text-xs font-bold tracking-widest uppercase">
+              Compatibility Engine
+            </span>
+            <div className="flex items-center gap-2.5">
+              <Sparkles
+                className="text-accent-fg h-6 w-6 shrink-0"
+                aria-hidden="true"
+              />
+              <h1 className="font-heading text-text text-3xl font-black tracking-tight sm:text-4xl">
+                Taste Circle
+              </h1>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {tasteCardEnabled && (

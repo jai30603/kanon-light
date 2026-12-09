@@ -40,15 +40,22 @@ export function TrailersClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [items, setItems] = React.useState<Title[]>(initialItems);
-  const [nextCursor, setNextCursor] = React.useState<string | null>(
-    initialNextCursor
-  );
+  const [loadedMore, setLoadedMore] = React.useState<{
+    type: string;
+    items: Title[];
+    nextCursor: string | null;
+  } | null>(null);
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const [activePlayingId, setActivePlayingId] = React.useState<string | null>(
     null
   );
   const prefersReduced = usePrefersReducedMotion();
+
+  const activeLoaded = loadedMore?.type === currentType ? loadedMore : null;
+  const items = activeLoaded
+    ? [...initialItems, ...activeLoaded.items]
+    : initialItems;
+  const nextCursor = activeLoaded ? activeLoaded.nextCursor : initialNextCursor;
 
   const handleTypeChange = (type: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -78,8 +85,15 @@ export function TrailersClient({
       });
 
       if (res.success && res.data) {
-        setItems((prev) => [...prev, ...res.data!.items]);
-        setNextCursor(res.data.nextCursor);
+        const loaded = res.data;
+        setLoadedMore((prev) => ({
+          type: currentType,
+          items: [
+            ...(prev?.type === currentType ? prev.items : []),
+            ...loaded.items,
+          ],
+          nextCursor: loaded.nextCursor,
+        }));
       }
     } catch (err) {
       logger.error("Failed to load more trailers", err);

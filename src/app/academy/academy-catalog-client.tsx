@@ -35,14 +35,17 @@ export function AcademyCatalogClient({ catalog }: AcademyCatalogClientProps) {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8 sm:px-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <div className="bg-surface-2 border-border/80 text-accent-fg flex h-10 w-10 items-center justify-center rounded-xl border">
-            <GraduationCap className="h-5 w-5" />
+      <div className="em-hero-mesh editorial-grid border-border/80 flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-6 sm:p-8">
+        <div className="flex items-center gap-3.5">
+          <div className="bg-accent-soft border-accent-fg/30 text-accent-fg flex h-12 w-12 items-center justify-center rounded-2xl border">
+            <GraduationCap className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-display text-text text-2xl font-bold tracking-tight">
-              Academy
+            <span className="text-accent-fg text-xs font-bold tracking-widest uppercase">
+              Kanon Light Academy
+            </span>
+            <h1 className="font-heading text-text text-3xl font-black tracking-tight">
+              Certifications &amp; Exams
             </h1>
             <p className="text-text-secondary text-sm">
               Earn verified knowledge certifications through timed, randomised
@@ -53,7 +56,7 @@ export function AcademyCatalogClient({ catalog }: AcademyCatalogClientProps) {
 
         <Link
           href="/academy/certificates"
-          className="border-border bg-surface-2 text-text hover:bg-surface hover:text-accent-fg focus-visible:ring-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+          className="border-border bg-surface/80 text-text hover:bg-surface hover:text-accent-fg focus-visible:ring-ring inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-5 text-xs font-semibold backdrop-blur transition-colors focus:outline-none focus-visible:ring-2"
         >
           <Award className="h-4 w-4" />
           My certificates

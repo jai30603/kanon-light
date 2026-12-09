@@ -167,16 +167,16 @@ export function DirectoryClient({
   return (
     <div className="space-y-8">
       {/* Header and Hero Banner */}
-      <div className="border-border bg-surface-2/40 relative overflow-hidden rounded-[var(--radius-card)] border p-6 sm:p-8">
+      <div className="em-hero-mesh editorial-grid border-border/80 relative overflow-hidden rounded-3xl border p-6 sm:p-8">
         <div className="relative z-10 max-w-2xl space-y-2.5">
           <div className="flex items-center gap-2">
-            <span className="bg-accent-soft text-accent-fg border-accent-fg/30 flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold">
+            <span className="bg-accent-soft text-accent-fg border-accent-fg/30 flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-bold">
               <FolderHeart className="h-3.5 w-3.5" />
               Community Curations
             </span>
           </div>
 
-          <h1 className="font-heading text-text text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="font-heading text-text text-3xl font-black tracking-tight sm:text-4xl">
             Collections Directory
           </h1>
 

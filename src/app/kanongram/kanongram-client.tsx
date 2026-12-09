@@ -40,7 +40,6 @@ import { StaggerList, PressableCard, TabTransition } from "@/components/motion";
 import { cn, formatCompactCount } from "@/lib/utils";
 import { NewsCard } from "@/components/news/news-card";
 import { SubmitNewsDialog } from "@/components/news/submit-news-dialog";
-import { KanongramRightRail } from "@/components/kanongram/kanongram-right-rail";
 import { KanongramNavStrip } from "@/components/kanongram/kanongram-nav-strip";
 import type { SuggestedProfile } from "@/features/follows/queries";
 import type { NewsItemDTO, ListNewsResult } from "@/features/news/queries";
@@ -103,7 +102,6 @@ export function KanongramClient({
   initialConversations = [],
   initialRequests = [],
   initialNewsData,
-  suggestedUsers = [],
   isAdmin = false,
   initialChatId = null,
   initialSubTab = "chats",
@@ -518,9 +516,16 @@ export function KanongramClient({
   };
 
   return (
-    <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
-      {/* 3. MAIN CONTENT AREA */}
-      <main className="min-w-0 flex-1 space-y-6">
+    <div
+      className={cn(
+        "mx-auto w-full space-y-6 px-4 py-4 sm:px-6",
+        activeTab === "chats" || activeTab === "trailers"
+          ? "max-w-6xl"
+          : "max-w-3xl"
+      )}
+    >
+      {/* MAIN CONTENT AREA */}
+      <div className="min-w-0 flex-1 space-y-6">
         {/* TOP SECTION STRIP: Kanongram, Chats, People, News, Trailers */}
         <KanongramNavStrip
           activeTab={activeTab}
@@ -1199,18 +1204,7 @@ export function KanongramClient({
             </div>
           )}
         </TabTransition>
-      </main>
-
-      {/* 4. RIGHT RAIL (Desktop Only, hidden below lg) */}
-      {activeTab !== "chats" && (
-        <KanongramRightRail
-          suggestedUsers={suggestedUsers}
-          newReleases={newReleases}
-          newsItems={initialNewsData?.items}
-          currentUserId={currentUserId}
-          onTabChange={handleTabChange}
-        />
-      )}
+      </div>
 
       {/* Mobile Floating Action Button (FAB, Auth only) */}
       {currentUserId && (

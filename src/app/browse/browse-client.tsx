@@ -121,10 +121,13 @@ export function BrowseClient({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto max-w-[1360px] space-y-6">
       {/* Header */}
-      <div className="space-y-1">
-        <h1 className="font-heading text-text text-2xl font-black sm:text-3xl">
+      <div className="em-hero-mesh editorial-grid border-border/80 space-y-1.5 rounded-3xl border p-6 sm:p-8">
+        <span className="text-accent-fg text-xs font-bold tracking-widest uppercase">
+          Canonical Database
+        </span>
+        <h1 className="font-heading text-text text-3xl font-black tracking-tight sm:text-4xl">
           Browse Catalog
         </h1>
         <p className="text-text-secondary text-xs sm:text-sm">
