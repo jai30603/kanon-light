@@ -191,4 +191,22 @@ describe("Header (two-row layout)", () => {
     const layoutDir = path.join(process.cwd(), "src/components/layout");
     expect(fs.existsSync(path.join(layoutDir, "sidebar.tsx"))).toBe(false);
   });
+
+  it("puts the mobile menu button in row 1, before the md nav row", () => {
+    for (const currentUser of [null, user()]) {
+      const html = render({ currentUser });
+      const button = html.indexOf('aria-label="Open menu"');
+      expect(button).toBeGreaterThan(-1);
+      expect(button).toBeLessThan(
+        html.indexOf('<nav aria-label="Main Navigation"')
+      );
+    }
+  });
+
+  it("shows the row-1 theme switcher from md up only (below md it is in the drawer)", () => {
+    const html = render({ currentUser: null });
+    expect(html).toMatch(
+      /<div class="hidden md:flex"><button type="button" data-testid="theme-switcher"/
+    );
+  });
 });
