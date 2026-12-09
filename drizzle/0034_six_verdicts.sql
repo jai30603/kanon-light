@@ -10,6 +10,14 @@
 --   6 (goated,      weight 5)
 --   2 (not_for_me,  weight 1)
 --
+-- updated_at IS PRESERVED:
+--   The remap UPDATEs would otherwise fire ratings_updated_at_trigger and
+--   reviews_updated_at_trigger (BEFORE UPDATE, set updated_at = now()) and make
+--   every existing rating and review look freshly edited. Only those two
+--   triggers are disabled around the remap UPDATEs and re-enabled right after,
+--   inside the same transaction and idempotency guard. All other triggers on
+--   ratings (verdict summary, taste invalidation) still fire.
+--
 -- HOW TO RUN:
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0034_six_verdicts.sql
 --   (Or execute this entire file inside the Supabase SQL Editor.)
@@ -18,8 +26,13 @@
 --   BEGIN;
 --   ALTER TABLE public.ratings DROP CONSTRAINT IF EXISTS ratings_verdict_check;
 --   ALTER TABLE public.reviews DROP CONSTRAINT IF EXISTS reviews_verdict_check;
+--   -- Preserve updated_at: disable only the two updated_at triggers around the remap.
+--   ALTER TABLE public.ratings DISABLE TRIGGER ratings_updated_at_trigger;
+--   ALTER TABLE public.reviews DISABLE TRIGGER reviews_updated_at_trigger;
 --   UPDATE public.ratings SET verdict = CASE verdict WHEN 6 THEN 4 WHEN 5 THEN 4 WHEN 4 THEN 3 WHEN 3 THEN 2 WHEN 2 THEN 1 ELSE 1 END;
 --   UPDATE public.reviews SET verdict = CASE verdict WHEN 6 THEN 4 WHEN 5 THEN 4 WHEN 4 THEN 3 WHEN 3 THEN 2 WHEN 2 THEN 1 ELSE 1 END;
+--   ALTER TABLE public.ratings ENABLE TRIGGER ratings_updated_at_trigger;
+--   ALTER TABLE public.reviews ENABLE TRIGGER reviews_updated_at_trigger;
 --   ALTER TABLE public.ratings ADD CONSTRAINT ratings_verdict_check CHECK (verdict IN (1, 2, 3, 4));
 --   ALTER TABLE public.reviews ADD CONSTRAINT reviews_verdict_check CHECK (verdict IN (1, 2, 3, 4));
 --   ALTER TABLE public.titles_verdict_summary DROP COLUMN IF EXISTS v5_count, DROP COLUMN IF EXISTS v6_count;
@@ -83,6 +96,10 @@ BEGIN
 
     -- 4. Remap existing 4-tier rows to 6-tier values
     --    (4 masterpiece -> 5, 3 recommended -> 4, 2 decent -> 3, 1 skip -> 1)
+    --    Preserve updated_at: disable only the two updated_at triggers for the remap.
+    ALTER TABLE public.ratings DISABLE TRIGGER ratings_updated_at_trigger;
+    ALTER TABLE public.reviews DISABLE TRIGGER reviews_updated_at_trigger;
+
     UPDATE public.ratings
     SET verdict = CASE verdict
       WHEN 4 THEN 5
@@ -100,6 +117,9 @@ BEGIN
       WHEN 1 THEN 1
       ELSE verdict
     END;
+
+    ALTER TABLE public.ratings ENABLE TRIGGER ratings_updated_at_trigger;
+    ALTER TABLE public.reviews ENABLE TRIGGER reviews_updated_at_trigger;
 
     -- 5. Recompute titles_verdict_summary from remapped ratings
     UPDATE public.titles_verdict_summary s
