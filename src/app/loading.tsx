@@ -3,10 +3,10 @@ import { BrandMark } from "@/components/ui/brand-mark";
 
 export default function Loading() {
   return (
-    <div className="bg-background w-full flex-1 px-4 py-8 sm:px-6">
+    <div className="animate-fade-up w-full flex-1 px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-7xl space-y-10">
         {/* Hero Banner Skeleton */}
-        <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-6 sm:p-10">
+        <div className="glass space-y-4 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:p-10">
           <div className="flex items-center gap-3">
             <BrandMark size={28} className="animate-pulse opacity-80" />
             <div className="flex gap-2">

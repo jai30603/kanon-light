@@ -196,7 +196,7 @@ export function ProfileClientView({
 
   if (isSuspendedRestricted) {
     return (
-      <div className="bg-background flex min-h-[60vh] w-full flex-1 items-center justify-center p-4">
+      <div className="animate-fade-up flex min-h-[60vh] w-full flex-1 items-center justify-center p-4">
         <Card className="border-border bg-surface-2 w-full max-w-lg rounded-[var(--radius-card)] p-8 text-center shadow-md">
           <div className="bg-danger/10 text-danger mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
             <AlertOctagon className="h-8 w-8" />
@@ -216,7 +216,7 @@ export function ProfileClientView({
   }
 
   return (
-    <div className="bg-background w-full flex-1 pb-16">
+    <div className="animate-fade-up w-full flex-1 pb-16">
       {/* Profile Header Banner */}
       <section className="border-border bg-surface/50 border-b px-4 py-8 sm:px-6">
         <div className="mx-auto max-w-7xl">
@@ -683,7 +683,7 @@ export function ProfileClientView({
                   {filteredLibrary.map((item) => (
                     <div
                       key={item.title.id}
-                      className="border-border bg-surface hover:border-border/80 group flex items-start gap-3.5 rounded-[var(--radius-card)] border p-3.5 transition-colors"
+                      className="glass hover:border-border/80 group flex items-start gap-3.5 rounded-[var(--radius-card)] border p-3.5 shadow-[inset_0_1px_0_var(--glass-highlight)] transition-colors"
                     >
                       <Link
                         href={`/title/${item.title.slug}`}
@@ -816,7 +816,7 @@ export function ProfileClientView({
                     <Link
                       key={col.id}
                       href={`/collections/${col.id}`}
-                      className="border-border bg-surface hover:border-border/80 group flex flex-col justify-between rounded-[var(--radius-card)] border p-4 shadow-xs transition-colors"
+                      className="glass hover:border-border/80 group flex flex-col justify-between rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs transition-colors"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">

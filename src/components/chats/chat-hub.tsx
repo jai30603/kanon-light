@@ -466,7 +466,7 @@ export function ChatHub({
 
   if (!currentUserId) {
     return (
-      <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center">
+      <div className="glass flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center shadow-[inset_0_1px_0_var(--glass-highlight)]">
         <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-2xl">
           <MessageSquare className="h-6 w-6" />
         </div>
@@ -485,7 +485,7 @@ export function ChatHub({
   }
 
   return (
-    <div className="border-border bg-surface grid h-[680px] grid-cols-1 overflow-hidden rounded-[var(--radius-card)] border md:grid-cols-[300px_1fr] lg:grid-cols-[340px_1fr]">
+    <div className="glass grid h-[680px] grid-cols-1 overflow-hidden rounded-[var(--radius-card)] border shadow-[inset_0_1px_0_var(--glass-highlight)] md:grid-cols-[300px_1fr] lg:grid-cols-[340px_1fr]">
       {/* 1. LEFT COLUMN: CONVERSATION LIST */}
       <div
         className={cn(

@@ -27,7 +27,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="bg-background min-h-[calc(100vh-4rem)]">
+    <div className="animate-fade-up min-h-[calc(100vh-4rem)]">
       <AdminNav />
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         {children}

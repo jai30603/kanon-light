@@ -94,7 +94,7 @@ export function ExamDetailClient({ detail }: ExamDetailClientProps) {
       </div>
 
       {/* Main Card */}
-      <div className="bg-surface border-border space-y-6 rounded-[var(--radius-card)] border p-6 shadow-xs sm:p-8">
+      <div className="glass space-y-6 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs sm:p-8">
         {/* Header */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">

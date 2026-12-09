@@ -70,7 +70,14 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 
 ## 3. Design Tokens & Styling Rules
 
-**Aesthetic Core**: Rounded modern UI on a deep violet-dark background (`#0B0A12`), 20px rounded cards, a single mint accent, a sticky top header with icon navigation, a main column and an optional right rail. No glow and no neon shadows: matte and flat, with neutral drop shadows only on floating elements. Text on mint is near-black `#0B0A12` (dark) / `#0D0D0E` (light), WCAG AAA.
+**Aesthetic Core (2026 redesign)**: A professional media platform look on deep blue-black surfaces (Aurora default `#07080E`), 20px rounded cards, glass panels (`glass`, `glass-strong`) over a slowly drifting aurora backdrop (`app-aurora`), gradient brand fills (`bg-gradient-brand`, `text-gradient-brand`) and soft accent glow (`glow-soft`, `glow-primary`) on hero, primary and hover states. Motion uses the CSS utilities `animate-fade-up`, `animate-float`, `animate-aurora`, `animate-gradient-pan` and the scroll-driven `reveal`; all of them switch off under `prefers-reduced-motion`. Text on the accent fill is near-black, WCAG AAA.
+
+### Switchable Palettes (Settings → Appearance)
+
+- Three palettes, each with a dark and a light block in `tokens.css`: **Aurora Mint** (default, base `:root` / `.dark` / light blocks), **Nebula Violet** (`html[data-palette="nebula"]`) and **Ember** (`html[data-palette="ember"]`). Light variants use `html[data-palette=...]:not(.dark)`.
+- The choice lives in `localStorage` (`kl-palette`), per browser, not per account. `PALETTE_INIT_SCRIPT` (`src/lib/palette.ts`) runs inline in `<head>` so there is no flash. UI: `AppearanceSettings` (Settings → Appearance tab) and `PaletteMenu` (header theme popover), both in `src/components/theme/palette-picker.tsx`.
+- The logo follows the palette: `BrandMark variant="auto"` fills the ring with a per-instance SVG gradient of `--logo-a` → `--logo-b`, and `BrandLogo` paints "LIGHT" with `text-gradient-brand`. Fixed variants (`dark`, `light`, `mono`) and `.export-theme` stay mint.
+- Palettes never change the six verdict colours, `.export-theme`, or neutral `--shadow-*` tokens. Every palette theme is contrast-checked by `design-tokens-guard.test.ts`.
 
 All values live in `src/styles/tokens.css` and are mapped to Tailwind in the `@theme` block of `src/app/globals.css`. `tokens.css` has three blocks: `:root` (dark defaults), the light block (`.light, [data-theme="light"], html:not(.dark)`) and the dark block (`.dark, [data-theme="dark"]`, the class next-themes sets). Every token must be defined in both themes. Enforced by `src/styles/design-tokens-guard.test.ts`, which also computes text contrast for both themes and rejects coloured (glow) shadows.
 
@@ -153,7 +160,7 @@ All values live in `src/styles/tokens.css` and are mapped to Tailwind in the `@t
   - `--shadow-md`: `0 4px 12px -2px rgba(13, 13, 14, 0.08), 0 2px 6px -1px rgba(13, 13, 14, 0.04)`
   - `--shadow-lg`: `0 12px 28px -4px rgba(13, 13, 14, 0.1), 0 4px 10px -2px rgba(13, 13, 14, 0.05)`
   - `--shadow-overlay`: `0 24px 60px -12px rgba(13, 13, 14, 0.18), 0 4px 12px -4px rgba(13, 13, 14, 0.06)`
-- **No mint glow**: the prototype's `0 0 28px rgba(46, 242, 168, .35)` is deliberately not a token.
+- **Glow lives only in `--glow-*` tokens** (`--glow-primary`, `--glow-soft`), applied through the `glow-*` utilities. `--shadow-*` tokens stay neutral (guard enforced).
 
 ### Radii Tokens (Rounded Modern Scale)
 
@@ -185,7 +192,7 @@ All values live in `src/styles/tokens.css` and are mapped to Tailwind in the `@t
 4. **NO EXTERNAL IMAGES/ASSETS**: All covers and placeholders are rendered via pure CSS/SVG gradients.
 5. **ROUNDED CARDS & TYPE PILLS**: Cards use 20px rounded radius with 1px border. Card left-border stripes are strictly replaced by rounded pill badges per post type (`PostTypeBadge`), maintaining the 5-way semantic distinction without confusing verdict colours.
 6. **ACCESSIBILITY CONTRAST**: Text on mint meets WCAG AAA (> 10.5:1). Every text token (`--text`, `--text-soft`, `--text-secondary`, `--muted`, `--accent-fg`, `--danger`, `--info`, `--violet-fg`, `--verdict-*-text`) meets >= 4.5:1 on `--background`, `--surface`, `--surface-2` and `--elevated` in both themes (checked by `design-tokens-guard.test.ts`). Focus rings use `--ring` / `focus-visible:ring-ring`, providing >= 3:1 graphical contrast.
-7. **MATTE RULE**: Ordinary cards, stat cards, icon containers, and button surfaces are flat and matte with zero glow. Neutral drop shadows (`--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--shadow-overlay`) are reserved for floating/elevated components (dialogs, popovers, dropdowns, tooltips, toasts, menus). Shadow tokens may only use neutral colours.
+7. **GLASS & GLOW RULE** (replaces the old matte rule): Panels may use the `glass` utilities; hero, primary buttons and hover states may use `glow-*`. Coloured glow comes only from `--glow-*` tokens; `--shadow-*` tokens stay neutral and are reserved for floating components (dialogs, popovers, dropdowns, tooltips, toasts, menus). Keep text on glass at >= 4.5:1 (glass tokens are near-opaque for that reason).
 8. **ACCENT-FG & RING CONTRACT**: All focus rings use `--ring` via `focus-visible:ring-ring` (Dark: Mint `#2EF2A8`, Light: Deep Mint `#06684A`). All accent text and icons on neutral surfaces use `text-accent-fg` instead of `text-primary`. `text-primary` is reserved for fills (`bg-primary`, `border-primary`) or text on near-black contrasting surfaces (`bg-primary-foreground`). Never use `text-primary` for text or icons on neutral or light surfaces. Enforced repo-wide by `src/styles/text-primary-guard.test.ts`.
 9. **VERDICT ACCESSIBILITY CONTRACT**: The six verdict fill colours stay fixed (table above). Whenever a verdict colour is used as text (e.g. `VerdictBadge`, `VERDICT_CONFIG`), it uses the dedicated theme-safe text tokens (`--verdict-*-text` / `text-verdict-*-text`), which meet >= 4.5:1 on every surface in both themes. Fills, dots, borders, and export cards keep the fixed tier colours. Enforced by `src/features/ratings/verdict-isolation.test.ts`.
 10. **ADMIN & POLISH SYSTEM RETHEME**: All admin pages (`/admin`, `/admin/users`, `/admin/catalog`, `/admin/reports`, `/admin/content`, `/admin/news`, `/admin/academy`), empty states, and dialogs follow the rounded modern design system: 20px rounded cards (`rounded-[var(--radius-card)]`), 12px panels and inputs (`rounded-xl`), 9999px pills and action buttons (`rounded-full`), semantic status pills (`success`, `danger`, `warning` with WCAG AA compliant text), and zero coloured left-border stripes.

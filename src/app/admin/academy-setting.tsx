@@ -57,7 +57,7 @@ export function AcademySetting({
   };
 
   return (
-    <Card className="border-border bg-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-5 sm:flex-row sm:items-center">
+    <Card className="glass flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:flex-row sm:items-center">
       <div className="flex items-start gap-3.5">
         <div className="bg-accent-soft text-accent-fg mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
           <GraduationCap className="h-5 w-5" />

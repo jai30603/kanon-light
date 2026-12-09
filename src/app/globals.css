@@ -32,6 +32,11 @@
   --color-info: var(--info);
   --color-violet: var(--violet);
   --color-violet-fg: var(--violet-fg);
+  --color-accent-2: var(--accent-2);
+  --color-accent-3: var(--accent-3);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-border: var(--glass-border);
 
   --font-sans:
     var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -124,6 +129,127 @@
   --shadow-overlay: var(--shadow-overlay);
 }
 
+/* ==========================================================================
+   Redesign effects: glass, gradient, glow, aurora and motion.
+   Colours come from palette tokens (Settings → Appearance).
+   ========================================================================== */
+@utility glass {
+  background-color: var(--glass);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+@utility glass-strong {
+  background-color: var(--glass-strong);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+
+@utility bg-gradient-brand {
+  background-image: var(--gradient-brand);
+}
+
+/* Gradient text. Both stops meet 4.5:1 on every surface of their theme. */
+@utility text-gradient-brand {
+  background-image: var(--gradient-brand-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility glow-primary {
+  box-shadow:
+    0 10px 30px -8px var(--glow-primary),
+    inset 0 0 0 1px var(--glass-highlight);
+}
+
+@utility glow-soft {
+  box-shadow: 0 18px 44px -18px var(--glow-primary);
+}
+
+/* Fixed aurora wash behind the whole app */
+@utility app-aurora {
+  background:
+    radial-gradient(900px 520px at 10% -10%, var(--aurora-1), transparent 60%),
+    radial-gradient(760px 480px at 95% 0%, var(--aurora-3), transparent 60%),
+    radial-gradient(900px 640px at 50% 115%, var(--aurora-2), transparent 60%);
+}
+
+@keyframes kl-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kl-aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.06);
+  }
+}
+
+@keyframes kl-gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes kl-shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@utility animate-fade-up {
+  animation: kl-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility animate-aurora {
+  animation: kl-aurora-drift 22s ease-in-out infinite;
+}
+
+@utility animate-gradient-pan {
+  background-size: 200% 200%;
+  animation: kl-gradient-pan 8s ease-in-out infinite;
+}
+
+@utility animate-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--glass-highlight) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: kl-shimmer 1.6s linear infinite;
+}
+
+/* Scroll reveal without JavaScript where the browser supports view timelines */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: kl-fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 22%;
+  }
+}
+
 /* Section label: 12px, semibold, wide tracking, uppercase, accent text.
    Uses --accent-fg so it stays AA in light mode (deep mint) as well as dark. */
 @utility eyebrow {
@@ -193,21 +319,21 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Scroll-driven reveals ignore duration, so switch them off outright. */
+  .reveal,
+  .animate-float,
+  .animate-aurora,
+  .animate-gradient-pan {
+    animation: none !important;
+  }
 }
 
-/* Kanon Light UI Direction editorial hero mesh */
+/* Hero mesh: palette aurora over the elevated surface */
 .em-hero-mesh {
   background:
-    radial-gradient(
-      900px 400px at 85% 10%,
-      rgba(150, 110, 255, 0.28),
-      transparent 60%
-    ),
-    radial-gradient(
-      700px 400px at 0% 100%,
-      var(--primary-subtle),
-      transparent 60%
-    ),
+    radial-gradient(900px 400px at 85% 10%, var(--aurora-3), transparent 60%),
+    radial-gradient(700px 400px at 0% 100%, var(--aurora-1), transparent 60%),
     linear-gradient(120deg, var(--elevated) 0%, var(--background) 100%);
 }
 
@@ -236,4 +362,20 @@
     color: #000000 !important;
     min-height: auto !important;
   }
+}
+
+@keyframes kl-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+/* Gentle hover-free float for decorative posters. Uses `translate` so it
+   composes with rotate-* utilities. */
+@utility animate-float {
+  animation: kl-float 7s ease-in-out infinite;
 }

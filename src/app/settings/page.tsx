@@ -29,7 +29,8 @@ export default async function SettingsPage(props: SettingsPageProps) {
   const initialTab =
     resolvedSearchParams?.tab === "privacy" ||
     resolvedSearchParams?.tab === "account" ||
-    resolvedSearchParams?.tab === "profile"
+    resolvedSearchParams?.tab === "profile" ||
+    resolvedSearchParams?.tab === "appearance"
       ? resolvedSearchParams.tab
       : "profile";
 

@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TitleLoading() {
   return (
-    <div className="bg-background w-full flex-1 pb-12">
+    <div className="animate-fade-up w-full flex-1 pb-12">
       {/* Hero Skeleton */}
       <section className="border-border bg-surface/50 border-b px-4 py-10 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-start gap-6 md:flex-row">

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Sora } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { PALETTE_INIT_SCRIPT } from "@/lib/palette";
 import { ToastProvider } from "@/components/ui/toast";
 import { NotificationsProvider } from "@/features/notifications/notifications-context";
 import { RequireAuthProvider } from "@/components/auth/require-auth-context";
@@ -111,6 +112,9 @@ export default async function RootLayout({
         suppressHydrationWarning
         className={`${inter.variable} ${sora.variable}`}
       >
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: PALETTE_INIT_SCRIPT }} />
+        </head>
         <body className="bg-background text-text flex min-h-screen font-sans antialiased">
           <ThemeProvider
             attribute="class"
@@ -149,6 +153,9 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${sora.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PALETTE_INIT_SCRIPT }} />
+      </head>
       <body className="bg-background text-text flex min-h-screen font-sans antialiased">
         <ThemeProvider
           attribute="class"
@@ -160,7 +167,12 @@ export default async function RootLayout({
             <RequireAuthProvider isAuthenticated={!!currentUser}>
               <NotificationsProvider currentUser={currentUser}>
                 <GlobalSearch>
-                  <div className="flex min-h-screen w-full flex-col">
+                  <div
+                    aria-hidden="true"
+                    data-testid="app-aurora"
+                    className="app-aurora animate-aurora pointer-events-none fixed inset-0 z-0 print:hidden"
+                  />
+                  <div className="relative z-10 flex min-h-screen w-full flex-col">
                     <Header
                       currentUser={currentUser}
                       academyEnabled={academyEnabled}

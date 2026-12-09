@@ -494,7 +494,7 @@ export function TitleClientView({
   const whereToWatchOrReadTitle = isAnime ? "Where to Watch" : "Where to Read";
 
   return (
-    <div className="bg-background w-full flex-1 pb-12">
+    <div className="animate-fade-up w-full flex-1 pb-12">
       {/* Backdrop & Cinematic Hero Header */}
       <section className="border-border bg-surface relative flex min-h-[460px] w-full flex-col justify-end overflow-hidden border-b md:min-h-[520px] lg:min-h-[580px]">
         {/* Layer 1: Backdrop Media (YouTube loop or Generated Gradient) */}
@@ -518,6 +518,12 @@ export function TitleClientView({
           />
         )}
 
+        {/* Layer 1b: palette aurora wash, drifting slowly */}
+        <div
+          aria-hidden="true"
+          className="app-aurora animate-aurora pointer-events-none absolute -inset-[10%]"
+        />
+
         {/* Layer 2: Multi-Stop Scrim Gradient Overlays (Ensures high contrast while keeping video vivid) */}
         <div className="from-background via-background/70 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent" />
         <div className="from-background/85 via-background/40 pointer-events-none absolute inset-0 bg-gradient-to-r to-transparent" />
@@ -526,7 +532,7 @@ export function TitleClientView({
         <div className="relative mx-auto w-full max-w-7xl px-4 pt-20 pb-8 sm:px-6 md:pt-28 md:pb-10">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:gap-8">
             {/* Poster Cover */}
-            <div className="border-border/80 mx-auto w-36 shrink-0 overflow-hidden rounded-2xl border shadow-2xl sm:w-44 md:mx-0 md:w-52">
+            <div className="border-glass-border glow-primary animate-fade-up mx-auto w-36 shrink-0 overflow-hidden rounded-2xl border shadow-2xl sm:w-44 md:mx-0 md:w-52">
               <GeneratedCover
                 id={title.id}
                 title={title.title}
@@ -708,7 +714,7 @@ export function TitleClientView({
           {/* Left Column: Synopsis, Verdict Meter, Inline Review Composer, Community Reviews, Related Titles */}
           <div className="space-y-8 lg:col-span-8">
             {/* Synopsis Section */}
-            <section className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
+            <section className="glass space-y-3 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
               <h2 className="font-heading text-text text-base font-bold">
                 Synopsis & Background
               </h2>
@@ -763,7 +769,7 @@ export function TitleClientView({
             {/* Inline Review Composer (Directly below VerdictMeter) */}
             <section
               id="review-composer"
-              className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-5 shadow-sm"
+              className="glass space-y-4 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]"
             >
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
@@ -953,7 +959,7 @@ export function TitleClientView({
           {/* Right Column: Sidebar (Where to Watch/Read, Featured Collections, Production Details) */}
           <aside className="space-y-6 lg:col-span-4">
             {/* Where to Watch / Where to Read Module */}
-            <div className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
+            <div className="glass space-y-3 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
               <div className="flex items-center gap-2">
                 <ExternalLink className="text-accent-fg h-4 w-4 shrink-0" />
                 <h3 className="font-heading text-text text-sm font-bold">
@@ -1091,7 +1097,7 @@ export function TitleClientView({
 
             {/* Featured in Collections Widget */}
             {featuredInCollections && featuredInCollections.length > 0 && (
-              <div className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
+              <div className="glass space-y-3 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
                 <div className="flex items-center gap-2">
                   <FolderHeart className="text-accent-fg h-4 w-4 shrink-0" />
                   <h3 className="font-heading text-text text-sm font-bold">
@@ -1122,7 +1128,7 @@ export function TitleClientView({
             )}
 
             {/* Production / Publication Info Panel */}
-            <div className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] border p-5">
+            <div className="glass space-y-3 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
               <h3 className="font-heading text-muted text-xs font-semibold tracking-wider uppercase">
                 Production Details
               </h3>

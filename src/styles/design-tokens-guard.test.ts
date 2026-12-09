@@ -49,6 +49,96 @@ const exportVars = parseVars(blockBody(".export-theme {"));
 const effectiveDark = { ...rootVars, ...darkVars };
 const effectiveLight = { ...rootVars, ...lightVars };
 
+/** Palettes (Settings → Appearance). Aurora is the base blocks above. */
+const PALETTES = ["nebula", "ember"] as const;
+const paletteThemes: Array<[string, Record<string, string>]> = [
+  ["aurora dark", effectiveDark],
+  ["aurora light", effectiveLight],
+];
+for (const name of PALETTES) {
+  const dark = parseVars(blockBody(`html[data-palette="${name}"] {`));
+  const light = parseVars(
+    blockBody(`html[data-palette="${name}"]:not(.dark) {`)
+  );
+  paletteThemes.push([`${name} dark`, { ...effectiveDark, ...dark }]);
+  paletteThemes.push([
+    `${name} light`,
+    { ...effectiveLight, ...dark, ...light },
+  ]);
+}
+
+/** Tokens each palette sets in both its dark and light block. */
+const PALETTE_TOKENS = [
+  "--background-deep",
+  "--background",
+  "--surface",
+  "--surface-2",
+  "--elevated",
+  "--border",
+  "--border-strong",
+  "--border-hover",
+  "--text-soft",
+  "--primary",
+  "--primary-hover",
+  "--primary-foreground",
+  "--primary-subtle",
+  "--accent-soft",
+  "--accent-fg",
+  "--ring",
+  "--accent-2",
+  "--accent-3",
+  "--gradient-brand",
+  "--gradient-brand-text",
+  "--glow-primary",
+  "--glow-soft",
+  "--aurora-1",
+  "--aurora-2",
+  "--aurora-3",
+  "--glass",
+  "--glass-strong",
+  "--logo-a",
+  "--logo-b",
+];
+
+/** Redesign tokens every base theme block defines. */
+const REDESIGN_TOKENS = [
+  "--accent-2",
+  "--accent-3",
+  "--gradient-brand",
+  "--gradient-brand-text",
+  "--glow-primary",
+  "--glow-soft",
+  "--aurora-1",
+  "--aurora-2",
+  "--aurora-3",
+  "--glass",
+  "--glass-strong",
+  "--glass-border",
+  "--glass-highlight",
+  "--logo-a",
+  "--logo-b",
+];
+
+/** Export cards keep their fixed violet-dark look whatever the palette. */
+const EXPORT_FIXED: Record<string, string> = {
+  "--background": "#0b0a12",
+  "--surface": "#12101c",
+  "--surface-2": "#191626",
+  "--elevated": "#221e33",
+  "--border": "#2d2842",
+  "--primary-hover": "#5cf7be",
+  "--text-secondary": "#a9a7b8",
+  "--text-soft": "#dad8e6",
+  "--border-strong": "#3a3456",
+  "--border-hover": "#6b5fa8",
+  "--info": "#6db9ff",
+  "--violet": "#8a63ff",
+  "--violet-fg": "#b7a2ff",
+  "--background-deep": "#07060d",
+  "--logo-a": "#2ef2a8",
+  "--logo-b": "#2ef2a8",
+};
+
 const NEW_TOKENS = [
   "--background-deep",
   "--border-strong",
@@ -195,26 +285,9 @@ describe("Design tokens guard", () => {
     }
   });
 
-  it("export theme uses the violet-dark surfaces and text values", () => {
-    for (const token of [
-      "--background",
-      "--surface",
-      "--surface-2",
-      "--elevated",
-      "--border",
-      "--primary-hover",
-      "--text-secondary",
-      "--text-soft",
-      "--border-strong",
-      "--border-hover",
-      "--info",
-      "--violet",
-      "--violet-fg",
-      "--background-deep",
-    ]) {
-      expect(exportVars[token], `export-theme ${token}`).toBe(
-        effectiveDark[token]
-      );
+  it("export theme keeps its fixed violet-dark values whatever the palette", () => {
+    for (const [token, value] of Object.entries(EXPORT_FIXED)) {
+      expect(exportVars[token], `export-theme ${token}`).toBe(value);
     }
   });
 
@@ -291,6 +364,91 @@ describe("Design tokens guard", () => {
     };
     walk(path.join(rootDir, "src"));
     expect(offenders).toEqual([]);
+  });
+
+  describe("palettes", () => {
+    it("defines the redesign tokens in :root, .dark and light, mapped in @theme where they are colours", () => {
+      for (const token of REDESIGN_TOKENS) {
+        expect(rootVars[token], `:root ${token}`).toBeDefined();
+        expect(darkVars[token], `.dark ${token}`).toBeDefined();
+        expect(lightVars[token], `light ${token}`).toBeDefined();
+      }
+      for (const token of [
+        "--accent-2",
+        "--accent-3",
+        "--glass",
+        "--glass-strong",
+        "--glass-border",
+      ]) {
+        expect(globalsCss).toMatch(
+          new RegExp(`--color-${token.slice(2)}:\\s*var\\(${token}\\)`)
+        );
+      }
+    });
+
+    it("every palette sets the same tokens in its dark and light block", () => {
+      for (const name of PALETTES) {
+        const dark = parseVars(blockBody(`html[data-palette="${name}"] {`));
+        const light = parseVars(
+          blockBody(`html[data-palette="${name}"]:not(.dark) {`)
+        );
+        for (const token of PALETTE_TOKENS) {
+          expect(dark[token], `${name} dark ${token}`).toBeDefined();
+          expect(light[token], `${name} light ${token}`).toBeDefined();
+        }
+      }
+    });
+
+    it("palettes never change the six verdict colours", () => {
+      for (const name of PALETTES) {
+        for (const sel of [
+          `html[data-palette="${name}"] {`,
+          `html[data-palette="${name}"]:not(.dark) {`,
+        ]) {
+          const vars = parseVars(blockBody(sel));
+          for (const token of Object.keys(vars)) {
+            expect(token, `${sel} ${token}`).not.toMatch(/^--verdict-/);
+          }
+        }
+      }
+    });
+
+    it("coloured glow lives only in --glow-* tokens, never in --shadow-*", () => {
+      for (const [name, vars] of paletteThemes) {
+        for (const [token, value] of Object.entries(vars)) {
+          if (token.startsWith("--shadow")) {
+            expect(value, `${name} ${token}`).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+          }
+        }
+        expect(vars["--glow-primary"], `${name} --glow-primary`).toMatch(
+          /^rgba\(/
+        );
+      }
+    });
+
+    for (const [themeName, vars] of paletteThemes) {
+      it(`${themeName}: text tokens meet 4.5:1 on every surface`, () => {
+        for (const token of TEXT_TOKENS) {
+          for (const surface of SURFACES) {
+            const ratio = contrastRatio(vars[token], vars[surface]);
+            expect(
+              ratio,
+              `${themeName}: ${token} ${vars[token]} on ${surface} ${vars[surface]} = ${ratio.toFixed(2)}:1`
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      });
+
+      it(`${themeName}: text on primary fills meets 4.5:1`, () => {
+        for (const fill of ["--primary", "--primary-hover"]) {
+          const ratio = contrastRatio(vars["--primary-foreground"], vars[fill]);
+          expect(
+            ratio,
+            `${themeName}: --primary-foreground on ${fill} = ${ratio.toFixed(2)}:1`
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
   });
 
   describe("verdict chip", () => {

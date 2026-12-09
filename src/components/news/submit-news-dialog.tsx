@@ -116,7 +116,7 @@ export function SubmitNewsDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="border-border bg-surface overflow-hidden rounded-[var(--radius-card)] p-0 shadow-xl sm:max-w-md">
+      <DialogContent className="glass overflow-hidden rounded-[var(--radius-card)] p-0 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xl sm:max-w-md">
         {/* Header */}
         <DialogHeader className="border-border/60 border-b p-5 pb-4">
           <div className="flex items-center gap-2">

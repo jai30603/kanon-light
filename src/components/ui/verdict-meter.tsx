@@ -44,7 +44,7 @@ export function VerdictMeter({
     return (
       <div
         className={cn(
-          "border-border bg-surface flex flex-col space-y-4 rounded-[var(--radius-card)] border p-5 select-none",
+          "glass flex flex-col space-y-4 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)] select-none",
           className
         )}
       >
@@ -106,7 +106,7 @@ export function VerdictMeter({
   return (
     <div
       className={cn(
-        "border-border bg-surface flex flex-col space-y-4 rounded-[var(--radius-card)] border p-5 select-none",
+        "glass flex flex-col space-y-4 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)] select-none",
         className
       )}
     >

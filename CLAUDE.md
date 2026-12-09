@@ -15,7 +15,7 @@ Project context (state, decisions, roadmap, open checks): see docs/PROJECT_CONTE
 Kanon Light is a social platform for anime, manga, manhwa and novel fans.
 
 - **Stack:** Next.js 16 App Router, React 19, TypeScript (strict), Tailwind v4, shadcn/Radix, Supabase (Postgres, Auth, RLS), Drizzle, pnpm, Vitest, PGlite.
-- **Look:** dark-first, violet-dark surfaces with mint accent `#2EF2A8`. Use design tokens only (`src/styles/tokens.css`). No hardcoded colours in components.
+- **Look:** dark-first media-platform look: glass panels, aurora backdrop, gradient accents and soft glow. Three switchable palettes (Aurora Mint default `#2EF2A8`, Nebula Violet, Ember) in Settings → Appearance. Use design tokens only (`src/styles/tokens.css`). No hardcoded colours in components.
 
 ## Repo map
 

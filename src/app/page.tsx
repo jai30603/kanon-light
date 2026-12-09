@@ -136,7 +136,7 @@ export default async function ExplorePage() {
     newsState.failed;
 
   return (
-    <div className="bg-background w-full flex-1">
+    <div className="animate-fade-up w-full flex-1">
       {siteUrl && (
         <>
           <JsonLd data={getWebSiteJsonLd(siteUrl)} />
@@ -165,7 +165,7 @@ export default async function ExplorePage() {
         <div className="mx-auto max-w-[1360px] space-y-12 px-4 pt-3 pb-14 sm:px-6 lg:px-8">
           {/* A. Featured Spotlight Stage */}
           {heroTitle && (
-            <section className="em-hero-mesh editorial-grid border-border/80 relative overflow-hidden rounded-[28px] border">
+            <section className="em-hero-mesh editorial-grid border-glass-border glow-soft relative overflow-hidden rounded-[28px] border">
               <svg
                 className="pointer-events-none absolute top-0 right-0 h-full w-full opacity-60 lg:w-3/5"
                 viewBox="0 0 600 420"
@@ -212,7 +212,7 @@ export default async function ExplorePage() {
                 <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12">
                   <div className="space-y-4 md:col-span-8">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold tracking-wide uppercase">
+                      <span className="bg-gradient-brand animate-gradient-pan text-primary-foreground glow-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold tracking-wide uppercase">
                         <Flame className="h-3.5 w-3.5" />
                         Featured Spotlight
                       </span>
@@ -220,7 +220,7 @@ export default async function ExplorePage() {
                       <RatingBadge score={heroTitle.score} />
                     </div>
 
-                    <h1 className="font-heading text-text text-3xl leading-[1.05] font-black tracking-tight sm:text-5xl lg:text-6xl">
+                    <h1 className="font-heading text-text animate-fade-up text-3xl leading-[1.05] font-black tracking-tight [animation-delay:80ms] sm:text-5xl lg:text-6xl">
                       {heroTitle.title}
                     </h1>
                     <p className="text-text-secondary line-clamp-3 max-w-xl text-sm leading-relaxed sm:text-base">
@@ -243,7 +243,7 @@ export default async function ExplorePage() {
                   <div className="hidden justify-center md:col-span-4 md:flex">
                     <div className="relative flex h-[340px] w-full max-w-[300px] items-center justify-center">
                       {trending[1] && (
-                        <div className="pointer-events-none absolute top-7 left-0 w-[165px] -rotate-8 opacity-75">
+                        <div className="animate-float pointer-events-none absolute top-7 left-0 w-[165px] -rotate-8 opacity-75 [animation-delay:-2s]">
                           <GeneratedCover
                             id={trending[1].id}
                             title={trending[1].title}
@@ -259,7 +259,7 @@ export default async function ExplorePage() {
                         </div>
                       )}
                       {trending[2] && (
-                        <div className="pointer-events-none absolute top-6 right-0 w-[165px] rotate-7 opacity-75">
+                        <div className="animate-float pointer-events-none absolute top-6 right-0 w-[165px] rotate-7 opacity-75 [animation-delay:-4s]">
                           <GeneratedCover
                             id={trending[2].id}
                             title={trending[2].title}
@@ -274,7 +274,7 @@ export default async function ExplorePage() {
                           />
                         </div>
                       )}
-                      <div className="relative z-10 w-[205px] shadow-2xl">
+                      <div className="animate-float relative z-10 w-[205px] shadow-2xl">
                         <TitleCard title={heroTitle} />
                       </div>
                     </div>
@@ -289,10 +289,10 @@ export default async function ExplorePage() {
                         key={item.id}
                         href={`/title/${item.slug}`}
                         className={cn(
-                          "flex min-h-11 items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 transition-colors",
+                          "flex min-h-11 items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 transition-all duration-200",
                           idx === 0
                             ? "border-accent-fg/45 bg-accent-soft"
-                            : "border-border/70 bg-surface/60 hover:border-text-secondary/40"
+                            : "border-glass-border bg-glass hover:border-border-hover hover:-translate-y-0.5"
                         )}
                       >
                         <div className="min-w-0">
@@ -328,7 +328,7 @@ export default async function ExplorePage() {
           {trending.length > 0 && (
             <section
               aria-labelledby="trending-top-5-heading"
-              className="space-y-4"
+              className="reveal space-y-4"
             >
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -354,7 +354,7 @@ export default async function ExplorePage() {
                 {/* #01 Leader Card */}
                 <Link
                   href={`/title/${trending[0].slug}`}
-                  className="halftone-bg border-accent-fg/30 bg-surface hover:border-accent-fg/60 group relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-3xl border p-6 transition-colors lg:col-span-5"
+                  className="halftone-bg border-accent-fg/30 bg-surface hover:border-accent-fg/60 hover:glow-soft group relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-3xl border p-6 transition-all duration-300 hover:-translate-y-0.5 lg:col-span-5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="bg-background/80 text-accent-fg rounded-full px-3 py-1 font-mono text-xs font-black">
