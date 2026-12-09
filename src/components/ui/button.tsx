@@ -14,9 +14,9 @@ const buttonVariants = cva(
         primary:
           "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover border border-primary/20 active:scale-[0.98]",
         destructive:
-          "bg-danger text-white hover:bg-danger/90 border border-danger/40 active:scale-[0.98]",
+          "bg-danger-fill text-white hover:bg-danger-fill/90 border border-danger/40 active:scale-[0.98]",
         danger:
-          "bg-danger text-white hover:bg-danger/90 border border-danger/40 active:scale-[0.98]",
+          "bg-danger-fill text-white hover:bg-danger-fill/90 border border-danger/40 active:scale-[0.98]",
         outline:
           "border border-border bg-surface text-text hover:bg-surface-2 hover:border-text-secondary/40 active:scale-[0.98]",
         secondary:

@@ -478,7 +478,7 @@ export function UsersClient({
                 suspendReason.trim().length < 5 ||
                 suspendReason.trim().length > 500
               }
-              className="bg-danger hover:bg-danger/90 rounded-full text-xs text-white"
+              className="bg-danger-fill hover:bg-danger-fill/90 rounded-full text-xs text-white"
             >
               {isSubmitting ? (
                 <>
