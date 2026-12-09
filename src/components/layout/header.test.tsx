@@ -45,7 +45,7 @@ function render(props: React.ComponentProps<typeof Header>) {
   return renderToStaticMarkup(<Header {...props} />);
 }
 
-/** The second-row nav markup only. */
+/** The page-icon nav markup only. */
 function navRow(html: string): string {
   const start = html.indexOf('<nav aria-label="Main Navigation"');
   expect(start, "main nav row missing").toBeGreaterThan(-1);
@@ -58,34 +58,33 @@ function navLabels(html: string): string[] {
   );
 }
 
-describe("Header (two-row layout)", () => {
+describe("Header (single-row layout)", () => {
   beforeEach(() => {
     mockPathname = "/";
   });
 
-  it("renders row 1 with a plain home brand link, the search trigger with ⌘K, and no world switcher", () => {
+  it("renders one row: home brand link, then the page icons, then search with ⌘K, and no world switcher", () => {
     const html = render({ currentUser: null });
     expect(html).toContain('aria-label="Kanon Light Home"');
     expect(html).toContain('aria-label="Open search dialog"');
     expect(html).toContain("⌘K");
     expect(html).not.toMatch(/KanonNight|Switch world|world-/);
-    // Row 1 comes before row 2.
-    expect(html.indexOf('aria-label="Open search dialog"')).toBeLessThan(
-      html.indexOf('<nav aria-label="Main Navigation"')
-    );
+    const nav = html.indexOf('<nav aria-label="Main Navigation"');
+    expect(html.indexOf('aria-label="Kanon Light Home"')).toBeLessThan(nav);
+    expect(nav).toBeLessThan(html.indexOf('aria-label="Open search dialog"'));
   });
 
-  it("puts the nav in a second row with a faint top border, hidden below md", () => {
+  it("has no second header row: the page icons sit in the top row, hidden below md", () => {
     const html = render({ currentUser: null });
-    const rowStart = html.lastIndexOf(
-      "<div",
-      html.indexOf('<nav aria-label="Main Navigation"')
-    );
-    const rowTag = html.slice(rowStart, html.indexOf(">", rowStart));
-    expect(rowTag).toContain("border-t");
-    expect(rowTag).toContain("border-border-strong/45");
-    expect(rowTag).toContain("hidden");
-    expect(rowTag).toContain("md:block");
+    const navStart = html.indexOf('<nav aria-label="Main Navigation"');
+    const navTag = html.slice(navStart, html.indexOf(">", navStart));
+    expect(navTag).toContain("hidden");
+    expect(navTag).toContain("md:flex");
+    expect(navTag).toContain("flex-1");
+    expect(html).not.toContain("border-border-strong/45");
+    // The header holds exactly one row container.
+    const header = html.slice(0, html.indexOf("</header>"));
+    expect(header.match(/max-w-\[1240px\]/g)).toHaveLength(1);
   });
 
   it("guest: shows public nav items, Log in and Sign up, and no bell or account menu", () => {
@@ -192,14 +191,14 @@ describe("Header (two-row layout)", () => {
     expect(fs.existsSync(path.join(layoutDir, "sidebar.tsx"))).toBe(false);
   });
 
-  it("puts the mobile menu button in row 1, before the md nav row", () => {
+  it("puts the mobile menu button in the same row, after the page icons", () => {
     for (const currentUser of [null, user()]) {
       const html = render({ currentUser });
       const button = html.indexOf('aria-label="Open menu"');
-      expect(button).toBeGreaterThan(-1);
-      expect(button).toBeLessThan(
+      expect(button).toBeGreaterThan(
         html.indexOf('<nav aria-label="Main Navigation"')
       );
+      expect(button).toBeLessThan(html.indexOf("</header>"));
     }
   });
 
