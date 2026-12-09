@@ -9,13 +9,11 @@ export interface BrandMarkProps extends React.SVGProps<SVGSVGElement> {
   className?: string;
 }
 
-const GRADIENT_ID = "kl-logo-gradient";
-
 /** Palette gradient for the ring. Stops read the palette tokens. */
-function RingGradient() {
+function RingGradient({ id }: { id: string }) {
   return (
     <defs>
-      <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="1" y2="1">
+      <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" style={{ stopColor: "var(--logo-a)" }} />
         <stop offset="100%" style={{ stopColor: "var(--logo-b)" }} />
       </linearGradient>
@@ -56,6 +54,9 @@ export function BrandMark({
         : false;
 
   // Determine color assignments based on variant
+  // Unique per instance: a hidden copy (e.g. the mobile header mark) must not
+  // own the gradient that a visible copy points at.
+  const gradientId = `kl-logo-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   let ringFill: string;
   let stemFill: string;
 
@@ -77,7 +78,7 @@ export function BrandMark({
       // Live palette tokens: the ring is a --logo-a → --logo-b gradient, so the
       // mark follows the theme chosen in Settings → Appearance. Inside
       // .export-theme both stops are pinned to mint.
-      ringFill = `url(#${GRADIENT_ID})`;
+      ringFill = `url(#${gradientId})`;
       stemFill = "var(--text)";
       break;
   }
@@ -99,7 +100,7 @@ export function BrandMark({
         {...props}
       >
         {title && <title>{title}</title>}
-        {variant === "auto" || variant === undefined ? <RingGradient /> : null}
+        {variant === "auto" || variant === undefined ? <RingGradient id={gradientId} /> : null}
         {/* Ring & 3 Rays */}
         <path
           fill={ringFill}
@@ -126,7 +127,7 @@ export function BrandMark({
       {...props}
     >
       {title && <title>{title}</title>}
-      {variant === "auto" || variant === undefined ? <RingGradient /> : null}
+      {variant === "auto" || variant === undefined ? <RingGradient id={gradientId} /> : null}
       {/* Ring & 5 Rays */}
       <path
         fill={ringFill}

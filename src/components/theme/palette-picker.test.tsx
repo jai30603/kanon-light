@@ -63,7 +63,7 @@ describe("logo follows the palette", () => {
   it("auto mark fills the ring with the --logo-a → --logo-b gradient", () => {
     for (const size of [24, 48]) {
       const html = renderToStaticMarkup(<BrandMark size={size} />);
-      expect(html).toContain('fill="url(#kl-logo-gradient)"');
+      expect(html).toMatch(/fill="url\(#kl-logo-[^"]+\)"/);
       expect(html).toContain("stop-color:var(--logo-a)");
       expect(html).toContain("stop-color:var(--logo-b)");
     }
@@ -71,7 +71,7 @@ describe("logo follows the palette", () => {
 
   it("fixed variants (export cards) keep their fixed colours and no gradient", () => {
     const html = renderToStaticMarkup(<BrandMark size={48} variant="dark" />);
-    expect(html).not.toContain("kl-logo-gradient");
+    expect(html).not.toContain("kl-logo-");
   });
 
   it("wordmark LIGHT uses the palette gradient text in auto mode only", () => {

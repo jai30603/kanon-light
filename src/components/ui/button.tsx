@@ -10,15 +10,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover border border-primary/20 active:scale-[0.98]",
+          "bg-gradient-brand animate-gradient-pan text-primary-foreground font-semibold border border-primary/20 hover:glow-primary hover:-translate-y-px active:translate-y-0 active:scale-[0.98]",
         primary:
-          "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover border border-primary/20 active:scale-[0.98]",
+          "bg-gradient-brand animate-gradient-pan text-primary-foreground font-semibold border border-primary/20 hover:glow-primary hover:-translate-y-px active:translate-y-0 active:scale-[0.98]",
         destructive:
           "bg-danger-fill text-white hover:bg-danger-fill/90 border border-danger/40 active:scale-[0.98]",
         danger:
           "bg-danger-fill text-white hover:bg-danger-fill/90 border border-danger/40 active:scale-[0.98]",
         outline:
-          "border border-border bg-surface text-text hover:bg-surface-2 hover:border-text-secondary/40 active:scale-[0.98]",
+          "border border-glass-border bg-glass text-text backdrop-blur-md hover:bg-surface-2 hover:border-border-hover active:scale-[0.98]",
         secondary:
           "bg-surface-2 text-text hover:bg-elevated border border-border/80 active:scale-[0.98]",
         ghost: "text-text-secondary hover:bg-surface-2 hover:text-text",
