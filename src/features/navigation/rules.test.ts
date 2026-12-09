@@ -4,6 +4,7 @@ import {
   getKanongramSubLinks,
   getMobileTabs,
   isKanongramTabAllowed,
+  isNavLinkActive,
 } from "./rules";
 
 describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
@@ -134,6 +135,69 @@ describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
       expect(isKanongramTabAllowed("chats", true)).toBe(true);
       expect(isKanongramTabAllowed("people", true)).toBe(true);
       expect(isKanongramTabAllowed("community", true)).toBe(true);
+    });
+  });
+
+  describe("Header nav active state (isNavLinkActive)", () => {
+    it("matches an exact link only on its own path", () => {
+      const home = { href: "/", exact: true };
+      expect(isNavLinkActive("/", home)).toBe(true);
+      expect(isNavLinkActive("/browse", home)).toBe(false);
+    });
+
+    it("matches a section link on its path and nested paths", () => {
+      const taste = { href: "/taste" };
+      expect(isNavLinkActive("/taste", taste)).toBe(true);
+      expect(isNavLinkActive("/taste/compare/lin", taste)).toBe(true);
+    });
+
+    it("does not match a path that only shares a prefix", () => {
+      expect(isNavLinkActive("/tasteful", { href: "/taste" })).toBe(false);
+      expect(isNavLinkActive("/admins", { href: "/admin" })).toBe(false);
+    });
+
+    it("is false when there is no pathname", () => {
+      expect(isNavLinkActive(null, { href: "/browse" })).toBe(false);
+      expect(isNavLinkActive(undefined, { href: "/", exact: true })).toBe(
+        false
+      );
+    });
+  });
+
+  describe("Header nav gating (one item per role and flag)", () => {
+    it("keeps the exact item order for guest, signed-in, academy and admin", () => {
+      const labels = (auth: boolean, admin: boolean, academy: boolean) =>
+        getSidebarNavLinks(auth, admin, academy).map((l) => l.label);
+      expect(labels(false, false, false)).toEqual([
+        "Overview",
+        "Browse",
+        "Collections",
+        "Kanongram",
+      ]);
+      expect(labels(false, true, true)).toEqual([
+        "Overview",
+        "Browse",
+        "Collections",
+        "Kanongram",
+      ]);
+      expect(labels(true, false, false)).toEqual([
+        "Overview",
+        "Browse",
+        "Collections",
+        "Kanongram",
+        "Library",
+        "Taste Circle",
+      ]);
+      expect(labels(true, true, true)).toEqual([
+        "Overview",
+        "Browse",
+        "Collections",
+        "Kanongram",
+        "Library",
+        "Taste Circle",
+        "Academy",
+        "Admin",
+      ]);
     });
   });
 });

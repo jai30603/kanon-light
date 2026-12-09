@@ -78,6 +78,21 @@ export function getSidebarNavLinks(
 }
 
 /**
+ * Whether a header nav link is the current page.
+ * Exact links match only their own path; others also match nested paths
+ * ("/taste/compare/x" is Taste Circle), but not paths that merely share a
+ * prefix ("/tasteful" is not "/taste").
+ */
+export function isNavLinkActive(
+  pathname: string | null | undefined,
+  link: Pick<NavLinkItem, "href" | "exact">
+): boolean {
+  if (!pathname) return false;
+  if (link.exact) return pathname === link.href;
+  return pathname === link.href || pathname.startsWith(`${link.href}/`);
+}
+
+/**
  * Returns Kanongram top-section strip links.
  * Order: Kanongram, Chats, People, News, Trailers
  * - Authenticated: Kanongram, Chats, People, News, Trailers
