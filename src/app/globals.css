@@ -20,6 +20,8 @@
   --color-rose: var(--rose);
   --color-success: var(--success);
   --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-fill-foreground: var(--danger-fill-foreground);
   --color-text: var(--text);
   --color-text-secondary: var(--text-secondary);
   --color-muted: var(--muted);

@@ -332,7 +332,7 @@ export function ProfileClientView({
                         className={cn(
                           "gap-1.5 text-xs",
                           isBlocked
-                            ? "bg-danger hover:bg-danger/90 text-white"
+                            ? "bg-danger-fill hover:bg-danger-fill/90 text-white"
                             : "text-muted hover:text-danger hover:bg-danger/10"
                         )}
                         title={isBlocked ? "Unblock user" : "Block user"}

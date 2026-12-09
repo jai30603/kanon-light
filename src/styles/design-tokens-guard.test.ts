@@ -242,4 +242,54 @@ describe("Design tokens guard", () => {
       }
     }
   });
+
+  it("white text on --danger-fill meets 4.5:1 in both themes", () => {
+    for (const [themeName, vars] of [
+      ["dark", effectiveDark],
+      ["light", effectiveLight],
+    ] as const) {
+      const fill = vars["--danger-fill"];
+      const fg = vars["--danger-fill-foreground"];
+      expect(fill, `${themeName} --danger-fill`).toBeDefined();
+      expect(fg, `${themeName} --danger-fill-foreground`).toBe("#ffffff");
+      const ratio = contrastRatio(fg, fill);
+      expect(
+        ratio,
+        `${themeName}: white on --danger-fill ${fill} = ${ratio.toFixed(2)}:1`
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(exportVars["--danger-fill"]).toBe(effectiveDark["--danger-fill"]);
+    expect(globalsCss).toContain("--color-danger-fill: var(--danger-fill);");
+  });
+
+  it("no file under src/ puts text-white on a solid bg-danger (use bg-danger-fill)", () => {
+    // A class string with bg-danger or bg-danger/NN (any variant prefix, but not
+    // bg-danger-subtle or bg-danger-fill) together with text-white.
+    const solidDanger = /(?:^|[\s"'`:])bg-danger(?:\/\d+)?(?=[\s"'`]|$)/;
+    const stringLiteral = /"[^"\n]*"|'[^'\n]*'|`[^`]*`/g;
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (
+          /\.(tsx?|jsx?)$/.test(entry.name) &&
+          !/\.test\./.test(entry.name)
+        ) {
+          const content = fs.readFileSync(full, "utf-8");
+          for (const lit of content.match(stringLiteral) ?? []) {
+            if (
+              solidDanger.test(lit) &&
+              /(?:^|[\s"'`:])text-white(?=[\s"'`]|$)/.test(lit)
+            ) {
+              offenders.push(`${path.relative(rootDir, full)}: ${lit.trim()}`);
+            }
+          }
+        }
+      }
+    };
+    walk(path.join(rootDir, "src"));
+    expect(offenders).toEqual([]);
+  });
 });

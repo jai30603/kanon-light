@@ -266,7 +266,7 @@ export function ContentModerationClient() {
             variant="primary"
             size="sm"
             disabled={isDeleting || !targetId.trim()}
-            className="bg-danger hover:bg-danger/90 w-full rounded-full text-xs font-semibold text-white"
+            className="bg-danger-fill hover:bg-danger-fill/90 w-full rounded-full text-xs font-semibold text-white"
           >
             {isDeleting ? (
               <>

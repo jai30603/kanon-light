@@ -47,6 +47,8 @@
   /* #f87171 meets >= 5.8:1 on every dark surface; #c54646 was only 3.3-4.1:1. */
   --danger: #f87171;
   --danger-subtle: rgba(248, 113, 113, 0.12);
+  --danger-fill: #c54646;
+  --danger-fill-foreground: #ffffff;
   --warning: #f59e0b;
   --warning-subtle: rgba(245, 158, 11, 0.15);
 
@@ -160,6 +162,8 @@ html:not(.dark) {
   --success-subtle: rgba(63, 98, 18, 0.1);
   --danger: #b91c1c;
   --danger-subtle: rgba(185, 28, 28, 0.08);
+  --danger-fill: #b91c1c;
+  --danger-fill-foreground: #ffffff;
   --warning: #92400e;
   --warning-subtle: rgba(146, 64, 14, 0.08);
 
@@ -266,6 +270,8 @@ html:not(.dark) {
   --success-subtle: rgba(132, 204, 22, 0.15);
   --danger: #f87171;
   --danger-subtle: rgba(248, 113, 113, 0.12);
+  --danger-fill: #c54646;
+  --danger-fill-foreground: #ffffff;
 
   --post-review: #2ef2a8;
   --post-verdict: #3b82f6;
@@ -351,6 +357,8 @@ html:not(.dark) {
   --violet: #8a63ff !important;
   --violet-fg: #b7a2ff !important;
   --danger: #f87171 !important;
+  --danger-fill: #c54646 !important;
+  --danger-fill-foreground: #ffffff !important;
 
   --shadow-sm:
     0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03) !important;

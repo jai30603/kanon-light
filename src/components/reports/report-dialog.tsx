@@ -151,7 +151,7 @@ export function ReportDialog({
               variant="primary"
               size="sm"
               disabled={isSubmitting || !reason.trim()}
-              className="bg-danger hover:bg-danger/90 rounded-full text-xs font-semibold text-white"
+              className="bg-danger-fill hover:bg-danger-fill/90 rounded-full text-xs font-semibold text-white"
             >
               {isSubmitting ? (
                 <>
