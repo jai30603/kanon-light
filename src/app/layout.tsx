@@ -25,7 +25,7 @@ const inter = Inter({
 });
 
 const sora = Sora({
-  variable: "--font-heading",
+  variable: "--font-sora",
   subsets: ["latin"],
   display: "swap",
   weight: ["600", "700", "800"],
@@ -106,10 +106,12 @@ export default async function RootLayout({
   // Suspended view: no app navigation
   if (session?.profile.isSuspended || pathname === "/suspended") {
     return (
-      <html lang="en" suppressHydrationWarning>
-        <body
-          className={`${inter.variable} ${sora.variable} bg-background text-text flex min-h-screen font-sans antialiased`}
-        >
+      <html
+        lang="en"
+        suppressHydrationWarning
+        className={`${inter.variable} ${sora.variable}`}
+      >
+        <body className="bg-background text-text flex min-h-screen font-sans antialiased">
           <ThemeProvider
             attribute="class"
             defaultTheme="dark"
@@ -142,10 +144,12 @@ export default async function RootLayout({
     : null;
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${inter.variable} ${sora.variable} bg-background text-text flex min-h-screen font-sans antialiased`}
-      >
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${inter.variable} ${sora.variable}`}
+    >
+      <body className="bg-background text-text flex min-h-screen font-sans antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
