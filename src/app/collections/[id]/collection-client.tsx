@@ -352,7 +352,7 @@ export function CollectionClient({
   return (
     <div className="space-y-6">
       {/* Collection Header Panel */}
-      <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-6">
+      <div className="glass space-y-4 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)]">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
@@ -605,7 +605,7 @@ export function CollectionClient({
             {items.map((item, idx) => (
               <div
                 key={item.id}
-                className="border-border bg-surface hover:border-border/80 group relative flex items-center justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-xs transition-colors"
+                className="glass hover:border-border/80 group relative flex items-center justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs transition-colors"
               >
                 <Link
                   href={`/title/${item.title.slug}`}

@@ -214,12 +214,12 @@ export function ReportsClient({
       {/* Reports Queue */}
       <div className="space-y-3">
         {isLoading ? (
-          <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border py-12 text-center">
+          <div className="glass text-muted rounded-[var(--radius-card)] border py-12 text-center shadow-[inset_0_1px_0_var(--glass-highlight)]">
             <Loader2 className="mx-auto h-5 w-5 animate-spin" />
             <span className="mt-2 block text-xs">Loading reports queue...</span>
           </div>
         ) : reports.length === 0 ? (
-          <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border py-12 text-center">
+          <div className="glass text-muted rounded-[var(--radius-card)] border py-12 text-center shadow-[inset_0_1px_0_var(--glass-highlight)]">
             <CheckCircle className="text-success mx-auto h-6 w-6" />
             <h3 className="text-text mt-2 text-sm font-semibold">
               No reports in queue

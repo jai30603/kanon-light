@@ -164,7 +164,7 @@ export function BadgesClientView({
       )}
 
       {/* Featured Shelf */}
-      <section className="bg-surface border-border rounded-[var(--radius-card)] border p-5 shadow-xs">
+      <section className="glass rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs">
         <div className="flex items-center justify-between pb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="text-accent-fg h-4 w-4" />
@@ -268,7 +268,7 @@ export function BadgesClientView({
         </div>
 
         {earnedBadges.length === 0 ? (
-          <div className="border-border bg-surface rounded-[var(--radius-card)] border p-8 text-center">
+          <div className="glass rounded-[var(--radius-card)] border p-8 text-center shadow-[inset_0_1px_0_var(--glass-highlight)]">
             <p className="text-text-secondary text-sm">
               You haven&apos;t earned any badges yet. Rate titles, write
               reviews, and build public collections to unlock your first

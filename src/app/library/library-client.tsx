@@ -193,7 +193,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
 
         {/* Library Grid */}
         {filteredEntries.length === 0 ? (
-          <div className="border-border bg-surface text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs">
+          <div className="glass text-muted rounded-[var(--radius-card)] border border-dashed p-12 text-center text-xs shadow-[inset_0_1px_0_var(--glass-highlight)]">
             {entries.length === 0 ? (
               <div className="space-y-3">
                 <BookOpen className="text-muted mx-auto h-8 w-8 opacity-60" />
@@ -221,7 +221,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
               return (
                 <div
                   key={item.title.id}
-                  className="border-border bg-surface hover:border-border/80 group flex flex-col justify-between space-y-3.5 rounded-[var(--radius-card)] border p-4 transition-all"
+                  className="glass hover:border-border/80 group flex flex-col justify-between space-y-3.5 rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)] transition-all"
                 >
                   <div className="flex items-start gap-3">
                     <TitlePosterFrame

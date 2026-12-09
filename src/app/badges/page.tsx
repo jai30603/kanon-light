@@ -36,7 +36,7 @@ export default async function BadgesPage() {
   if (!configRes.success || !configRes.value.enabled) {
     return (
       <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-16 sm:px-6">
-        <div className="bg-surface border-border mx-auto max-w-md space-y-4 rounded-[var(--radius-card)] border p-10 text-center shadow-xs">
+        <div className="glass mx-auto max-w-md space-y-4 rounded-[var(--radius-card)] border p-10 text-center shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs">
           <div className="bg-surface-2 border-border/80 text-muted mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border">
             <Award className="h-6 w-6" />
           </div>

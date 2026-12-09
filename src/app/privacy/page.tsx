@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div className="border-border bg-surface space-y-5 rounded-[var(--radius-card)] border p-6 sm:p-8">
+      <div className="glass space-y-5 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:p-8">
         <div>
           <span className="text-accent-fg text-xs font-bold tracking-widest uppercase">
             Legal

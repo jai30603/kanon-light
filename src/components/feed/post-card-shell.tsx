@@ -130,7 +130,7 @@ export function PostCardShell({
   return (
     <Card
       className={cn(
-        "border-border bg-surface hover:border-border/80 rounded-[var(--radius-card)] shadow-xs transition-all",
+        "glass hover:border-border-hover hover:glow-soft rounded-[var(--radius-card)] shadow-[inset_0_1px_0_var(--glass-highlight)] transition-all duration-300",
         postTypeStripeMap[postType],
         className
       )}

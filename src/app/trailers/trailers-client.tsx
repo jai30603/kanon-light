@@ -106,7 +106,7 @@ export function TrailersClient({
     <div className="space-y-6 sm:space-y-8">
       {/* Header Hub (only shown if not embedded) */}
       {!isEmbedded && (
-        <div className="border-border bg-surface rounded-[var(--radius-card)] border p-5 shadow-xs sm:p-6">
+        <div className="glass rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <div className="bg-accent-soft border-border text-accent-fg flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border shadow-xs">
@@ -165,7 +165,7 @@ export function TrailersClient({
                   elevation="sm"
                   className="h-full"
                 >
-                  <div className="border-border bg-surface hover:border-border/80 relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all">
+                  <div className="glass hover:border-border/80 relative flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs transition-all">
                     {/* Visual Area */}
                     <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
                       <AnimatePresence mode="wait" initial={false}>
@@ -315,7 +315,7 @@ export function TrailersClient({
       {/* 2. "ALL TRAILERS" SECTION */}
       <div className="space-y-4">
         {/* Section Header & Type Filter Bar */}
-        <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 sm:flex-row sm:items-center">
+        <div className="glass flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <h3 className="font-heading text-text text-sm font-bold">
               All Trailers
@@ -415,7 +415,7 @@ export function TrailersClient({
                   elevation="sm"
                   className="h-full"
                 >
-                  <div className="border-border bg-surface hover:border-border/80 flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-xs transition-all">
+                  <div className="glass hover:border-border/80 flex h-full flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs transition-all">
                     {/* Visual Area: Video player when playing, or GeneratedCover with play button */}
                     <div className="bg-surface-2 relative aspect-video w-full overflow-hidden">
                       <AnimatePresence mode="wait" initial={false}>

@@ -319,7 +319,7 @@ export function CatalogClient({
       </div>
 
       {/* Titles Table */}
-      <div className="border-border bg-surface overflow-x-auto rounded-[var(--radius-card)] border">
+      <div className="glass overflow-x-auto rounded-[var(--radius-card)] border shadow-[inset_0_1px_0_var(--glass-highlight)]">
         <table className="w-full text-left text-xs">
           <thead className="border-border bg-surface-2/60 text-muted border-b font-mono text-[11px] uppercase">
             <tr>
@@ -458,7 +458,7 @@ export function CatalogClient({
         open={Boolean(editingTitle)}
         onOpenChange={(open) => !open && setEditingTitle(null)}
       >
-        <DialogContent className="border-border bg-surface max-h-[90vh] max-w-lg overflow-y-auto rounded-[var(--radius-card)] border p-6 shadow-xl">
+        <DialogContent className="glass max-h-[90vh] max-w-lg overflow-y-auto rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xl">
           <DialogHeader className="space-y-1">
             <div className="flex items-center gap-2">
               <Film className="text-accent-fg h-5 w-5" />

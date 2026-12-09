@@ -65,7 +65,7 @@ export function GuestFeedPreviewSetting({
   const hasChanged = parseInt(inputVal, 10) !== count;
 
   return (
-    <Card className="border-border bg-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-5 sm:flex-row sm:items-center">
+    <Card className="glass flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:flex-row sm:items-center">
       <div className="flex items-start gap-3.5">
         <div className="bg-surface-2 border-border/80 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
           <Eye className="text-accent-fg h-5 w-5" />

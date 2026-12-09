@@ -49,7 +49,7 @@ export function NewsCard({
   return (
     <Card
       className={cn(
-        "border-border bg-surface hover:border-border/80 rounded-[var(--radius-card)] transition-colors",
+        "glass hover:border-border/80 rounded-[var(--radius-card)] shadow-[inset_0_1px_0_var(--glass-highlight)] transition-colors",
         className
       )}
     >

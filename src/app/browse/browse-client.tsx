@@ -137,7 +137,7 @@ export function BrowseClient({
       </div>
 
       {/* Filter Toolbar */}
-      <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-5">
+      <div className="glass space-y-4 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
         {/* Search Input Bar in Browse Toolbar */}
         <form
           onSubmit={handleSearchSubmit}

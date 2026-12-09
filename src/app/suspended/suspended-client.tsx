@@ -62,7 +62,7 @@ export function SuspendedClientView({
         <BrandLogo size="lg" />
       </div>
 
-      <Card className="border-border bg-surface w-full max-w-lg rounded-[var(--radius-card)] p-6 shadow-md sm:p-8">
+      <Card className="glass w-full max-w-lg rounded-[var(--radius-card)] p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-md sm:p-8">
         <div className="flex flex-col items-center text-center">
           <div className="bg-danger/10 text-danger mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
             <ShieldAlert className="h-8 w-8" />

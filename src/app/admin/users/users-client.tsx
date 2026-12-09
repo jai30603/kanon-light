@@ -239,7 +239,7 @@ export function UsersClient({
       </div>
 
       {/* Table */}
-      <div className="border-border bg-surface overflow-x-auto rounded-[var(--radius-card)] border">
+      <div className="glass overflow-x-auto rounded-[var(--radius-card)] border shadow-[inset_0_1px_0_var(--glass-highlight)]">
         <table className="w-full text-left text-xs">
           <thead className="border-border bg-surface-2/60 text-muted border-b font-mono text-[11px] uppercase">
             <tr>
@@ -418,7 +418,7 @@ export function UsersClient({
         open={Boolean(suspendTarget)}
         onOpenChange={(open) => !open && setSuspendTarget(null)}
       >
-        <DialogContent className="border-border bg-surface max-w-md rounded-[var(--radius-card)] border p-6 shadow-xl">
+        <DialogContent className="glass max-w-md rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xl">
           <DialogHeader className="space-y-2">
             <DialogTitle className="font-heading text-text text-base font-bold">
               Suspend Account: @{suspendTarget?.username}
@@ -498,7 +498,7 @@ export function UsersClient({
         open={Boolean(historyTarget)}
         onOpenChange={(open) => !open && setHistoryTarget(null)}
       >
-        <DialogContent className="border-border bg-surface max-w-lg rounded-[var(--radius-card)] border p-6 shadow-xl">
+        <DialogContent className="glass max-w-lg rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xl">
           <DialogHeader className="space-y-1">
             <DialogTitle className="font-heading text-text text-base font-bold">
               Suspension History: @{historyTarget?.username}

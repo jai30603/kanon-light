@@ -541,7 +541,7 @@ export function KanongramClient({
           {activeTab === "community" && (
             <div className="space-y-6">
               {/* Feed Filter & Create Header Bar */}
-              <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 sm:flex-row sm:items-center">
+              <div className="glass flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:flex-row sm:items-center">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-text-secondary font-mono text-xs font-medium">
                     Timeline Activity
@@ -672,7 +672,7 @@ export function KanongramClient({
                     </div>
                   </Card>
                 ) : (
-                  <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center">
+                  <div className="glass flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed p-12 text-center shadow-[inset_0_1px_0_var(--glass-highlight)]">
                     <div className="bg-surface-2 text-muted mb-3 flex h-12 w-12 items-center justify-center rounded-2xl">
                       <MessageSquare className="h-6 w-6" />
                     </div>
@@ -881,7 +881,7 @@ export function KanongramClient({
           {activeTab === "news" && (
             <div className="space-y-6">
               {/* Header Bar with Sub-tabs and Submit News CTA */}
-              <div className="border-border bg-surface flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 sm:flex-row sm:items-center">
+              <div className="glass flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:flex-row sm:items-center">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <Newspaper className="text-accent-fg h-4 w-4" />
@@ -982,7 +982,7 @@ export function KanongramClient({
 
               {/* News Items List */}
               {isLoadingPending && newsFilter === "pending" ? (
-                <div className="border-border bg-surface flex flex-col items-center justify-center rounded-[var(--radius-card)] border p-12 text-center">
+                <div className="glass flex flex-col items-center justify-center rounded-[var(--radius-card)] border p-12 text-center shadow-[inset_0_1px_0_var(--glass-highlight)]">
                   <Loader2 className="text-accent-fg mb-3 h-8 w-8 animate-spin" />
                   <h4 className="text-text text-sm font-semibold">
                     Loading Review Queue...
@@ -992,7 +992,7 @@ export function KanongramClient({
                   </p>
                 </div>
               ) : displayedNews.length === 0 ? (
-                <div className="border-border bg-surface rounded-[var(--radius-card)] border p-12 text-center">
+                <div className="glass rounded-[var(--radius-card)] border p-12 text-center shadow-[inset_0_1px_0_var(--glass-highlight)]">
                   <Newspaper className="text-muted mx-auto mb-3 h-8 w-8" />
                   <h4 className="text-text text-sm font-semibold">
                     {newsFilter === "pending"

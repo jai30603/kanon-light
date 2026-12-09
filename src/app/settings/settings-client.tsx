@@ -478,14 +478,14 @@ export function SettingsClient({
 
         {/* APPEARANCE TAB */}
         <TabsContent value="appearance">
-          <div className="border-border bg-surface rounded-[var(--radius-card)] border p-6">
+          <div className="glass rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)]">
             <AppearanceSettings />
           </div>
         </TabsContent>
 
         {/* PROFILE TAB */}
         <TabsContent value="profile">
-          <div className="border-border bg-surface space-y-6 rounded-[var(--radius-card)] border p-6">
+          <div className="glass space-y-6 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)]">
             <div className="flex items-start gap-4">
               <UserAvatar
                 name={displayName || user.username}
@@ -608,7 +608,7 @@ export function SettingsClient({
         {/* ACCOUNT TAB */}
         <TabsContent value="account" className="space-y-6">
           {/* Email Change */}
-          <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-6">
+          <div className="glass space-y-4 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)]">
             <h2 className="text-text text-sm font-semibold">Email Address</h2>
             <p className="text-text-secondary text-xs">
               Current email:{" "}
@@ -642,7 +642,7 @@ export function SettingsClient({
           </div>
 
           {/* Password Change */}
-          <div className="border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-6">
+          <div className="glass space-y-4 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)]">
             <h2 className="text-text text-sm font-semibold">Change Password</h2>
             <form
               onSubmit={handleChangePassword}
@@ -704,7 +704,7 @@ export function SettingsClient({
           </div>
 
           {/* Global Logout */}
-          <div className="border-border bg-surface flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-6 sm:flex-row sm:items-center">
+          <div className="glass flex flex-col justify-between gap-4 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:flex-row sm:items-center">
             <div>
               <h2 className="text-text text-sm font-semibold">
                 Active Sessions
@@ -790,7 +790,7 @@ export function SettingsClient({
 
         {/* PRIVACY TAB */}
         <TabsContent value="privacy">
-          <div className="border-border bg-surface space-y-6 rounded-[var(--radius-card)] border p-6">
+          <div className="glass space-y-6 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)]">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <h2 className="text-text text-sm font-semibold">

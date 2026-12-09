@@ -135,7 +135,7 @@ export function ReviewCard({
     <div
       id={`review-${review.id}`}
       className={cn(
-        "border-border bg-surface space-y-3.5 rounded-[var(--radius-card)] border p-4 transition-colors sm:p-5",
+        "glass space-y-3.5 rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)] transition-colors sm:p-5",
         className
       )}
     >

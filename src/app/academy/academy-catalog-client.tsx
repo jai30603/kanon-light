@@ -65,7 +65,7 @@ export function AcademyCatalogClient({ catalog }: AcademyCatalogClientProps) {
 
       {/* Catalog List */}
       {exams.length === 0 ? (
-        <div className="bg-surface border-border rounded-[var(--radius-card)] border p-12 text-center shadow-xs">
+        <div className="glass rounded-[var(--radius-card)] border p-12 text-center shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs">
           <GraduationCap className="text-muted mx-auto h-10 w-10" />
           <h2 className="font-display text-text mt-3 text-lg font-bold">
             No exams currently published
@@ -90,7 +90,7 @@ function ExamCatalogCard({ exam }: { exam: PublishedExamListItem }) {
   const presentation = getExamStatusPresentation(userStatus);
 
   return (
-    <div className="bg-surface border-border hover:border-border/80 flex flex-col justify-between rounded-[var(--radius-card)] border p-5 shadow-xs transition-colors">
+    <div className="glass hover:border-border/80 flex flex-col justify-between rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs transition-colors">
       <div className="space-y-3">
         {/* Tier + Title */}
         <div className="flex items-start justify-between gap-3">

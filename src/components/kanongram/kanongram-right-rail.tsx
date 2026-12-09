@@ -44,7 +44,7 @@ export function KanongramRightRail({
     <aside className="hidden w-80 shrink-0 space-y-6 self-start lg:sticky lg:top-20 lg:block">
       {/* 1. SUGGESTED PEOPLE SECTION */}
       {hasSuggested && (
-        <div className="border-border bg-surface rounded-[var(--radius-card)] border p-4 shadow-xs">
+        <div className="glass rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs">
           <div className="border-border/60 mb-3 flex items-center justify-between border-b pb-2.5">
             <div className="flex items-center gap-2">
               <Users className="text-accent-fg h-4 w-4" />
@@ -127,7 +127,7 @@ export function KanongramRightRail({
 
       {/* 2. LATEST TRAILERS SECTION */}
       {hasTrailers && (
-        <div className="border-border bg-surface rounded-[var(--radius-card)] border p-4 shadow-xs">
+        <div className="glass rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs">
           <div className="border-border/60 mb-3 flex items-center justify-between border-b pb-2.5">
             <div className="flex items-center gap-2">
               <Tv className="text-accent-fg h-4 w-4" />
@@ -197,7 +197,7 @@ export function KanongramRightRail({
 
       {/* 3. LATEST NEWS SECTION */}
       {hasNews && (
-        <div className="border-border bg-surface rounded-[var(--radius-card)] border p-4 shadow-xs">
+        <div className="glass rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs">
           <div className="border-border/60 mb-3 flex items-center justify-between border-b pb-2.5">
             <div className="flex items-center gap-2">
               <Newspaper className="text-accent-fg h-4 w-4" />

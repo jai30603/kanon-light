@@ -66,7 +66,7 @@ export function KanongramNavStrip({
         aria-label="Kanongram sections"
         className="bg-background/95 sticky top-0 z-20 -mx-1 px-1 pt-1 pb-3 backdrop-blur-md sm:mx-0 sm:px-0"
       >
-        <div className="border-border bg-surface flex items-center justify-between gap-1 rounded-[var(--radius-card)] border p-1.5 shadow-xs sm:justify-start sm:gap-1.5">
+        <div className="glass flex items-center justify-between gap-1 rounded-[var(--radius-card)] border p-1.5 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs sm:justify-start sm:gap-1.5">
           {visibleItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.tab;

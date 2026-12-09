@@ -31,7 +31,7 @@ function SkeletonFeedPost({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "border-border bg-surface space-y-4 rounded-[var(--radius-card)] border p-5",
+        "glass space-y-4 rounded-[var(--radius-card)] border p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]",
         className
       )}
     >

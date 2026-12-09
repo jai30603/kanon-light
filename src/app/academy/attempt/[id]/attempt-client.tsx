@@ -255,7 +255,7 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6">
       {/* Top Bar: Progress and Countdown Display */}
-      <div className="bg-surface border-border flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border p-4 shadow-xs">
+      <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs">
         <div className="space-y-0.5">
           <span className="text-text-secondary text-xs font-semibold">
             {data.versionTitle}
@@ -307,7 +307,7 @@ export function AttemptClient({ initialData }: AttemptClientProps) {
       </div>
 
       {/* Current Question Card */}
-      <div className="bg-surface border-border space-y-6 rounded-[var(--radius-card)] border p-6 shadow-xs sm:p-8">
+      <div className="glass space-y-6 rounded-[var(--radius-card)] border p-6 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs sm:p-8">
         {/* Prompt */}
         <div className="space-y-2">
           <span className="text-muted text-xs font-semibold tracking-wider uppercase">
@@ -632,7 +632,7 @@ function ResultView({ data }: { data: ResultScreenData }) {
 function ExpiredView({ data }: { data: ExpiredScreenData }) {
   return (
     <div className="mx-auto w-full max-w-md space-y-6 px-4 py-16 text-center">
-      <div className="bg-surface border-border space-y-4 rounded-[var(--radius-card)] border p-8 shadow-xs">
+      <div className="glass space-y-4 rounded-[var(--radius-card)] border p-8 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 text-red-500">
           <AlertTriangle className="h-6 w-6" />
         </div>

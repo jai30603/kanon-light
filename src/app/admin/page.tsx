@@ -163,7 +163,7 @@ export default async function AdminDashboardPage() {
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Users Card */}
-        <Card className="border-border bg-surface rounded-[var(--radius-card)] border p-4">
+        <Card className="glass rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)]">
           <div className="flex items-center justify-between">
             <span className="text-muted text-xs font-medium tracking-wider uppercase">
               Users
@@ -186,7 +186,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* Catalog Card */}
-        <Card className="border-border bg-surface rounded-[var(--radius-card)] border p-4">
+        <Card className="glass rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)]">
           <div className="flex items-center justify-between">
             <span className="text-muted text-xs font-medium tracking-wider uppercase">
               Catalog Titles
@@ -211,7 +211,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* Reports Card */}
-        <Card className="border-border bg-surface rounded-[var(--radius-card)] border p-4">
+        <Card className="glass rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)]">
           <div className="flex items-center justify-between">
             <span className="text-muted text-xs font-medium tracking-wider uppercase">
               Pending Reports
@@ -236,7 +236,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* News Submissions Card */}
-        <Card className="border-border bg-surface rounded-[var(--radius-card)] border p-4">
+        <Card className="glass rounded-[var(--radius-card)] border p-4 shadow-[inset_0_1px_0_var(--glass-highlight)]">
           <div className="flex items-center justify-between">
             <span className="text-muted text-xs font-medium tracking-wider uppercase">
               Pending News
@@ -263,7 +263,7 @@ export default async function AdminDashboardPage() {
 
       {/* Quick Launch & Guidance */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] p-5">
+        <Card className="glass space-y-3 rounded-[var(--radius-card)] p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
           <h2 className="font-heading text-text flex items-center gap-2 text-sm font-bold tracking-wider uppercase">
             <ShieldAlert className="text-accent-fg h-4 w-4" />
             Moderation Protocol
@@ -302,7 +302,7 @@ export default async function AdminDashboardPage() {
           </ul>
         </Card>
 
-        <Card className="border-border bg-surface space-y-3 rounded-[var(--radius-card)] p-5">
+        <Card className="glass space-y-3 rounded-[var(--radius-card)] p-5 shadow-[inset_0_1px_0_var(--glass-highlight)]">
           <h2 className="font-heading text-text flex items-center gap-2 text-sm font-bold tracking-wider uppercase">
             <Lock className="text-cyan h-4 w-4" />
             Catalog Readiness & Locking
