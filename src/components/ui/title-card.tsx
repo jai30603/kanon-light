@@ -53,7 +53,7 @@ export function TitlePosterFrame({
   const frame = (
     <div
       className={cn(
-        "border-border group-hover:border-accent-fg/50 relative overflow-hidden rounded-2xl border transition-all duration-200 group-hover:shadow-lg motion-reduce:transition-none",
+        "border-border group-hover:border-accent-fg/50 relative overflow-hidden rounded-2xl border transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:glow-soft motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
         className
       )}
     >
@@ -68,7 +68,11 @@ export function TitlePosterFrame({
         showTypeBadge={showTypeBadge}
         showDetails={showDetails}
         size={size}
-        className="rounded-none border-0"
+        className="rounded-none border-0 transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+      />
+      <div
+        aria-hidden="true"
+        className="from-background/70 pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
       />
 
       {showRating && score && (
