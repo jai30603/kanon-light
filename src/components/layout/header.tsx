@@ -21,7 +21,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getSidebarNavLinks } from "@/features/navigation/rules";
+import {
+  getSidebarNavLinks,
+  isNavLinkActive,
+} from "@/features/navigation/rules";
 import { cn } from "@/lib/utils";
 import { Search, User, Bookmark, Settings, LogOut } from "lucide-react";
 import { SessionUser, UserProfile } from "@/lib/types";
@@ -57,8 +60,9 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
   return (
     <TooltipProvider delayDuration={150}>
       <header className="border-border bg-background/95 sticky top-0 z-40 w-full border-b backdrop-blur-md print:hidden">
-        <div className="mx-auto flex min-h-[68px] max-w-[1360px] items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          {/* Left: Brand Logo */}
+        {/* Row 1: brand, search, bell, theme, account */}
+        <div className="mx-auto flex min-h-[68px] max-w-[1240px] items-center justify-between gap-3 px-4 py-2 sm:px-6 md:min-h-16 md:gap-4 lg:px-8">
+          {/* Brand: plain link home (no world switcher) */}
           <div className="flex shrink-0 items-center">
             <Link
               href="/"
@@ -72,72 +76,20 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
             </div>
           </div>
 
-          {/* Center: Kanon Light UI Direction Nav (Active pill shows label, inactive pills show icon + tooltip) */}
-          <nav
-            className="hidden items-center gap-1 md:flex"
-            aria-label="Main Navigation"
-          >
-            {navLinks.map((link) => {
-              const Icon = link.icon;
-              const isActive = link.exact
-                ? pathname === link.href
-                : pathname.startsWith(link.href);
-
-              return (
-                <Tooltip key={link.href}>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href={link.href}
-                      title={link.label}
-                      aria-label={link.label}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "focus-visible:ring-ring flex h-10 items-center justify-center gap-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2",
-                        isActive
-                          ? "bg-elevated text-text px-4"
-                          : "text-text-secondary hover:bg-surface-2 hover:text-text w-10 px-0 lg:w-auto lg:px-3"
-                      )}
-                    >
-                      {isActive ? (
-                        <>
-                          <Icon
-                            className="text-accent-fg h-4 w-4 shrink-0 lg:hidden"
-                            strokeWidth={2}
-                          />
-                          <span>{link.label}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
-                          <span className="hidden lg:inline">{link.label}</span>
-                        </>
-                      )}
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent
-                    side="bottom"
-                    sideOffset={8}
-                    className="lg:hidden"
-                  >
-                    {link.label}
-                  </TooltipContent>
-                </Tooltip>
-              );
-            })}
-          </nav>
-
           {/* Right: Search, Notification, Theme Switcher, Avatar / Auth Buttons */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Global Search Trigger */}
+            {/* Global Search Trigger (opens the ⌘K GlobalSearch dialog) */}
             <button
               type="button"
               onClick={openSearch}
               aria-label="Open search dialog"
-              className="border-border bg-surface-2/90 text-muted hover:border-text-secondary/40 hover:text-text focus-visible:ring-ring flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border px-0 text-xs transition-all focus-visible:ring-2 focus-visible:outline-none sm:min-h-9 sm:min-w-0 sm:px-3.5 sm:py-1.5"
+              className="border-border bg-surface-2/90 text-muted hover:border-text-secondary/40 md:hover:border-border-hover hover:text-text focus-visible:ring-ring flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border px-0 text-xs transition-all focus-visible:ring-2 focus-visible:outline-none sm:min-h-9 sm:min-w-0 sm:px-3.5 sm:py-1.5 md:h-10 md:min-w-[220px] md:justify-start"
             >
-              <Search className="text-muted h-3.5 w-3.5" />
-              <span className="hidden text-[11px] lg:inline">Search...</span>
-              <kbd className="border-border bg-surface text-muted hidden items-center rounded-md border px-1.5 py-0.5 font-mono text-[9px] xl:inline-flex">
+              <Search className="text-muted h-3.5 w-3.5 shrink-0 md:h-4 md:w-4" />
+              <span className="hidden flex-1 text-left text-[13px] md:inline">
+                Search anime, manga, manhwa, novels
+              </span>
+              <kbd className="border-border bg-surface text-muted hidden items-center rounded-md border px-1.5 py-0.5 font-mono text-[10px] md:inline-flex">
                 ⌘K
               </kbd>
             </button>
@@ -235,6 +187,58 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Row 2: icon-only nav (md and up). Labels are tooltips; the active item shows its label. */}
+        <div className="border-border-strong/45 bg-surface/60 hidden border-t md:block">
+          <nav
+            aria-label="Main Navigation"
+            className="mx-auto flex max-w-[1240px] items-center gap-1.5 overflow-x-auto px-4 py-1.5 sm:px-6 lg:px-8"
+          >
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const isActive = isNavLinkActive(pathname, link);
+
+              return (
+                <Tooltip key={link.href}>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href={link.href}
+                      aria-label={link.label}
+                      aria-current={isActive ? "page" : undefined}
+                      data-active={isActive ? "true" : undefined}
+                      className={cn(
+                        "focus-visible:outline-ring flex h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
+                        isActive
+                          ? "bg-primary/10 text-accent-fg ring-accent-fg/35 gap-2 px-3.5 ring-1 ring-inset"
+                          : "text-text-secondary hover:bg-surface-2 hover:text-text px-0"
+                      )}
+                    >
+                      {isActive ? (
+                        <>
+                          <Icon
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0"
+                            strokeWidth={2}
+                          />
+                          <span>{link.label}</span>
+                        </>
+                      ) : (
+                        <Icon
+                          aria-hidden="true"
+                          className="h-5 w-5 shrink-0"
+                          strokeWidth={2}
+                        />
+                      )}
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={8}>
+                    {link.label}
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
+          </nav>
         </div>
       </header>
     </TooltipProvider>
