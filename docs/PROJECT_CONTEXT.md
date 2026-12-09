@@ -38,14 +38,15 @@ Claude Code (cloud session) is now the builder; Claude chat plans, writes tasks 
 
 The repo is `github.com/jai30603/kanon-light`, default branch `master` (there is no `main`). On a clean install every check passes: 111 test files, 1,173 tests, lint, format, tsc and build.
 
-- **Stack:** Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4, shadcn/Radix, Supabase (Postgres, Auth, RLS), Drizzle, pnpm, Vitest, PGlite (migrations loaded in SQL tests), Prettier with `prettier-plugin-tailwindcss`, ESLint.
-- **Layout:** `src/app/` routes · `src/features/<domain>/` queries, actions, schemas, tests · `src/components/` shared UI · `src/lib/` auth, rate limit, `verdict-config.ts`, mock data · `src/db/` Drizzle schema · `src/styles/tokens.css` design tokens · `drizzle/` hand-written SQL `0000`–`0034` · `importer/` batch catalog and news importer · `scripts/` benchmarks.
-- **Rules files:** `CLAUDE.md` (standing rules, wins on conflict) imports `AGENTS.md` (detailed architecture, tokens, feature specs, security). `AGENTS.md` is stale in places: old 4-tier verdicts, many feature switches default ON, broken section numbering (14/15/16).
+- **Stack:** Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4, shadcn/Radix, Supabase (Postgres, Auth, RLS), Drizzle, pnpm, Vitest, PGlite (one test, `src/lib/verdict-six.test.ts`, loads 0034 directly; other SQL tests use hand-built mirror tables), Prettier with `prettier-plugin-tailwindcss`, ESLint.
+- **Layout:** `src/app/` routes · `src/features/<domain>/` queries, actions, schemas, tests · `src/components/` shared UI · `src/lib/` auth, rate limit, `verdict-config.ts`, mock data · `src/db/` Drizzle schema · `src/styles/tokens.css` design tokens · `drizzle/` hand-written SQL `0000`–`0034` (plus `0000a_phase2_patch.sql`) · `importer/` batch catalog and news importer · `scripts/` benchmarks.
+- **Rules files:** `CLAUDE.md` (standing rules, wins on conflict) imports `AGENTS.md` (detailed architecture, tokens, feature specs, security). `AGENTS.md` is stale in places: old 4-tier verdicts, many feature switches default ON, section 14 heading says (0000–0033) without 0034; section 5 phase list skips Phase 9.
 - **Admin:** DB-backed, via `profiles.role`.
 - **Migrations:** applied manually in the Supabase SQL editor; there is no migration tracking table. Whether 0000–0033 are all applied in the live database is unconfirmed.
 
 | Commit    | What                                                                                                     |
 | --------- | -------------------------------------------------------------------------------------------------------- |
+| `2a8d55e` | docs: add project context and link it from CLAUDE.md (branch `claude/fervent-fermi-j36eqi`)              |
 | `35ee79b` | docs(claude): rewrite CLAUDE.md standing rules (branch `claude/fervent-fermi-j36eqi`, PR not yet merged) |
 | `f741f1d` | feat(ui): Phase 0 foundation, Home redesign, legal pages (`master` head)                                 |
 | `92f7a88` | test(verdicts): PGlite remap/idempotency tests, keyboard tests, 0034 table-name fix (Prompt 32b)         |
@@ -76,7 +77,7 @@ Taste Circle pair score per shared title is `5 - |a - b|`. UI: `VerdictBadge` ch
 
 **Checks before applying (open):**
 
-1. Cache table name: the SQL clears `taste_pair_cache`, but migration 0030 is named `taste_circle_pair_cache`. A wrong name is skipped silently by the `to_regclass` guard, leaving stale scores.
+1. Cache table name: the table is `public.taste_pair_cache` (created in `0030_taste_circle_pair_cache.sql`), the same name 0034 clears. Likely resolved, confirm in 0034 checks.
 2. Triggers: the remap `UPDATE`s fire every trigger on `ratings` and `reviews`. If any bumps `updated_at`, writes feed events or sends notifications, all old ratings look freshly edited.
 3. Function parity: 0034 replaces the summary trigger function wholesale; any behaviour a later migration added would be lost.
 4. Other verdict columns, functions, views or CHECKs outside these three tables are unchecked.
@@ -97,7 +98,7 @@ The build produces the routes below; every feature that is not core needs an adm
 | Academy                 | `/academy`, `/academy/[slug]`, `/academy/attempt/[id]`, `/academy/certificates`, `/academy/certificates/[id]`                 |
 | Auth and account        | `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/settings`, `/account-deleted`, `/suspended`   |
 | Admin                   | `/admin`, `/admin/academy`, `/admin/catalog`, `/admin/content`, `/admin/news`, `/admin/reports`, `/admin/users`               |
-| Legal and SEO           | `/privacy`, `/terms`, `/robots.txt`, `/sitemap/[id]`, `/icon.svg`                                                             |
+| Legal and SEO           | `/privacy`, `/terms`, `/robots.txt`, `/sitemap/[__metadata_id__]`, `/icon.svg`                                                |
 
 Not built yet: Cardverse, KanonNight/Canonverse, credits and takedown page, data-sources page, non-commercial notice page, poster rights gate.
 
@@ -109,7 +110,7 @@ The look is dark-first, violet-dark surfaces with a mint accent `#2EF2A8`, desig
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Design canvas (Claude Design artifact)   | Boards for core pages plus Academy (catalog, exam detail, interactive exam with pass at 4/5, certificates) and Cardverse (hub with daily draw, card view with flip and versions, store, trade, battle, checkout, market, match)                                                   | [Design canvas](https://claude.ai/artifact/4G6nd5z7af9MUirQ4jSs7j) |
 | Owner's prototype v4 ("UI - kanonlight") | Vanilla JS app: `js/app.js`, `js/pages/*.js`, `js/components.js`, `js/data.js`, `js/icons.js`, `styles/kanon.css`, `styles/fonts.css`; hash routes such as `#/home`, `#/library`, `#/title/<slug>`, `#/cardverse/...`; includes KanonNight, Studio, Contribute, Media, Playground | Zip held by owner; to be unzipped into `reference/` in the repo    |
-| Logo set                                 | `logo-mark`, `logo-mark-light`, `logo-mark-mono`, `favicon-mark`, `app-icon` SVGs                                                                                                                                                                                                 | Owner's files                                                      |
+| Logo set                                 | `logo-mark`, `logo-mark-light`, `logo-mark-mono`, `favicon-mark`, `app-icon` SVGs                                                                                                                                                                                                 | In the repo at `public/brand/`                                     |
 
 **Prototype changes already made by Claude (v1–v4 zips):** Academy answer-position fix (correct answer was always option 1); icon-only header nav with labels as tooltips; Home "Continue" row; Library list/grid toggle (`.vtoggle`) with progress bars; title page quick facts; mobile bottom nav; a world switcher menu (`#world-btn` / `#world-menu`) replacing the old toggle; general polish.
 
@@ -168,7 +169,7 @@ The next task is a read-only check of the 0034 risks; nothing else starts until 
 2. **Fix 0034 if needed**, then owner backs up, runs the preflight, applies.
 3. **Prompt 32c:** browser check of the title page verdict bar, title cards, library and review cards after the migration; owner pastes screenshots.
 4. **Prompt 33, poster rights gate:** typographic poster default, cover gate enforced in `GeneratedCover`, per-title `rights_status`, admin switch default OFF, resolve `AGENTS.md` sections 14/15/16.
-5. **Housekeeping:** `AGENTS.md` numbering and stale 4-tier text, switches that default ON, `console.*` sweep (about 36 files), add "copy output, never retype" to `CLAUDE.md`.
+5. **Housekeeping:** `AGENTS.md` numbering and stale 4-tier text, switches that default ON, `console.*` sweep (13 files in `src/`, 8 excluding tests; 22–23 including `importer/` and `scripts/`), add "copy output, never retype" to `CLAUDE.md`.
 6. **Prompt 31, tokens** against the prototype.
 7. **Shell and core pages** matched to the prototype in `reference/`.
 8. **Catalog data policy in code:** sources, AI-drafted synopsis flag and label, credits/takedown, data-sources and non-commercial pages.
