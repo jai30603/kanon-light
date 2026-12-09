@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // UI prototype kept for reference only; never linted or imported.
+    "reference/**",
   ]),
 ]);
 
