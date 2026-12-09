@@ -8,7 +8,7 @@
 
   /* Accent (Mint — Single Accent System) */
   --primary: #2ef2a8;
-  --primary-hover: #1fd992;
+  --primary-hover: #5cf7be;
   --primary-foreground: #0b0a12;
   --primary-subtle: rgba(46, 242, 168, 0.12);
   --accent-soft: rgba(46, 242, 168, 0.12);
@@ -44,8 +44,9 @@
   /* Semantic status & soft pill tokens (WCAG AA >= 4.5:1 compliant) */
   --success: #84cc16;
   --success-subtle: rgba(132, 204, 22, 0.15);
+  /* #f87171 meets >= 5.8:1 on every dark surface; #c54646 was only 3.3-4.1:1. */
   --danger: #f87171;
-  --danger-subtle: rgba(239, 68, 68, 0.12);
+  --danger-subtle: rgba(248, 113, 113, 0.12);
   --warning: #f59e0b;
   --warning-subtle: rgba(245, 158, 11, 0.15);
 
@@ -58,7 +59,7 @@
 
   /* Typography (WCAG AA & AAA compliant across all dark surfaces) */
   --text: #f2f2f3;
-  --text-secondary: #a1a1a8;
+  --text-secondary: #a9a7b8;
   --muted: #8c8c94;
 
   /* Radii Scale (Rounded Cards, Panels, and Pills) */
@@ -77,6 +78,21 @@
     0 4px 16px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
   --shadow-lg:
     0 10px 24px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* Prototype v4 additions (violet-dark) */
+  --background-deep: #07060d;
+  --border-strong: #3a3456;
+  --border-hover: #6b5fa8;
+  --text-soft: #dad8e6;
+  --info: #6db9ff;
+  --violet: #8a63ff;
+  --violet-fg: #b7a2ff;
+  --radius-row: 14px;
+  --radius-poster: 16px;
+  --radius-menu: 18px;
+  --radius-hero: 24px;
+  --shadow-overlay:
+    0 24px 60px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
 
   /* shadcn UI compatibility mappings */
   --foreground: var(--text);
@@ -177,6 +193,22 @@ html:not(.dark) {
     0 12px 28px -4px rgba(13, 13, 14, 0.1),
     0 4px 10px -2px rgba(13, 13, 14, 0.05);
 
+  /* Prototype v4 additions (light counterparts) */
+  --background-deep: #ececea;
+  --border-strong: #c9c9c4;
+  --border-hover: #6b5fa8;
+  --text-soft: #2e2c3a;
+  --info: #1a5d9e;
+  --violet: #6d48e6;
+  --violet-fg: #5b3fc4;
+  --radius-row: 14px;
+  --radius-poster: 16px;
+  --radius-menu: 18px;
+  --radius-hero: 24px;
+  --shadow-overlay:
+    0 24px 60px -12px rgba(13, 13, 14, 0.18),
+    0 4px 12px -4px rgba(13, 13, 14, 0.06);
+
   --foreground: var(--text);
   --card: var(--surface);
   --card-foreground: var(--text);
@@ -200,7 +232,7 @@ html:not(.dark) {
   --border: #2d2842;
 
   --primary: #2ef2a8;
-  --primary-hover: #1fd992;
+  --primary-hover: #5cf7be;
   --primary-foreground: #0b0a12;
   --primary-subtle: rgba(46, 242, 168, 0.12);
   --accent-soft: rgba(46, 242, 168, 0.12);
@@ -232,8 +264,8 @@ html:not(.dark) {
 
   --success: #84cc16;
   --success-subtle: rgba(132, 204, 22, 0.15);
-  --danger: #c54646;
-  --danger-subtle: rgba(197, 70, 70, 0.15);
+  --danger: #f87171;
+  --danger-subtle: rgba(248, 113, 113, 0.12);
 
   --post-review: #2ef2a8;
   --post-verdict: #3b82f6;
@@ -242,7 +274,7 @@ html:not(.dark) {
   --post-text: #94a3b8;
 
   --text: #f2f2f3;
-  --text-secondary: #a1a1a8;
+  --text-secondary: #a9a7b8;
   --muted: #8c8c94;
 
   --radius-card: 20px;
@@ -259,6 +291,21 @@ html:not(.dark) {
     0 4px 16px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
   --shadow-lg:
     0 10px 24px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* Prototype v4 additions (violet-dark) */
+  --background-deep: #07060d;
+  --border-strong: #3a3456;
+  --border-hover: #6b5fa8;
+  --text-soft: #dad8e6;
+  --info: #6db9ff;
+  --violet: #8a63ff;
+  --violet-fg: #b7a2ff;
+  --radius-row: 14px;
+  --radius-poster: 16px;
+  --radius-menu: 18px;
+  --radius-hero: 24px;
+  --shadow-overlay:
+    0 24px 60px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
 
   --foreground: var(--text);
   --card: var(--surface-2);
@@ -279,23 +326,31 @@ html:not(.dark) {
    of active light or dark application theme.
    ========================================================================== */
 .export-theme {
-  --background: #0b0b0d !important;
-  --surface: #121214 !important;
-  --surface-2: #17171a !important;
-  --elevated: #1e1e23 !important;
-  --border: #26262b !important;
+  --background: #0b0a12 !important;
+  --surface: #12101c !important;
+  --surface-2: #191626 !important;
+  --elevated: #221e33 !important;
+  --border: #2d2842 !important;
 
   --primary: #2ef2a8 !important;
-  --primary-hover: #1fd992 !important;
-  --primary-foreground: #0d0d0e !important;
+  --primary-hover: #5cf7be !important;
+  --primary-foreground: #0b0a12 !important;
   --primary-subtle: rgba(46, 242, 168, 0.12) !important;
   --accent-soft: rgba(46, 242, 168, 0.12) !important;
   --accent-fg: #2ef2a8 !important;
   --ring: #2ef2a8 !important;
 
   --text: #f2f2f3 !important;
-  --text-secondary: #a1a1a8 !important;
+  --text-secondary: #a9a7b8 !important;
   --muted: #8c8c94 !important;
+  --text-soft: #dad8e6 !important;
+  --background-deep: #07060d !important;
+  --border-strong: #3a3456 !important;
+  --border-hover: #6b5fa8 !important;
+  --info: #6db9ff !important;
+  --violet: #8a63ff !important;
+  --violet-fg: #b7a2ff !important;
+  --danger: #f87171 !important;
 
   --shadow-sm:
     0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03) !important;
@@ -305,7 +360,7 @@ html:not(.dark) {
     0 10px 24px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
 
   color: #f2f2f3 !important;
-  background-color: #0b0b0d !important;
+  background-color: #0b0a12 !important;
 }
 
 .export-theme .export-accent,
