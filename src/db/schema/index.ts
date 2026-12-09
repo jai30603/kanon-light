@@ -13,3 +13,4 @@ export * from "./comments";
 export * from "./taste";
 export * from "./badges";
 export * from "./academy";
+export * from "./platform";

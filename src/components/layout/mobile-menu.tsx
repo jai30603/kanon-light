@@ -7,9 +7,11 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { LogIn, LogOut, Menu, Settings, User, UserPlus, X } from "lucide-react";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import {
+  getAccountMenuLinks,
   getSidebarNavLinks,
   isNavLinkActive,
 } from "@/features/navigation/rules";
+import { usePlatformFeatures } from "@/components/ui/covers-context";
 import { logoutAction } from "@/features/auth/actions";
 import { cn } from "@/lib/utils";
 import type { SessionUser, UserProfile } from "@/lib/types";
@@ -58,7 +60,14 @@ export function MobileMenuPanel({
 }: MobileMenuPanelProps) {
   const isAuthenticated = Boolean(currentUser);
   const isAdmin = currentUser?.role === "admin";
-  const navLinks = getSidebarNavLinks(isAuthenticated, isAdmin, academyEnabled);
+  const features = usePlatformFeatures();
+  const navLinks = getSidebarNavLinks(
+    isAuthenticated,
+    isAdmin,
+    academyEnabled,
+    features
+  );
+  const accountLinks = getAccountMenuLinks(features);
 
   return (
     <div className="flex flex-col gap-[18px]">
@@ -102,6 +111,20 @@ export function MobileMenuPanel({
               <User aria-hidden="true" className="h-[18px] w-[18px]" />
               <span>Profile</span>
             </Link>
+            {accountLinks.map((link) => {
+              const Icon = link.icon;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={onNavigate}
+                  className={drawerLink}
+                >
+                  <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
             <Link href="/settings" onClick={onNavigate} className={drawerLink}>
               <Settings aria-hidden="true" className="h-[18px] w-[18px]" />
               <span>Settings</span>

@@ -87,6 +87,8 @@ export const APP_SETTING_KEYS = [
   "taste_card_config",
   "badges_config",
   "academy_config",
+  "platform_features",
+  "word_filter",
 ] as const;
 
 export type AppSettingKeyName = (typeof APP_SETTING_KEYS)[number];

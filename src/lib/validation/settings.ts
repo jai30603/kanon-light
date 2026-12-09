@@ -1,3 +1,4 @@
+import { platformFeaturesSchema } from "@/features/platform/features";
 import { z } from "zod";
 import { BADGE_KEYS, type BadgeKey } from "@/features/badges/definitions";
 
@@ -88,6 +89,13 @@ export const appSettingSchemas = {
   }),
   academy_config: z.object({
     enabled: z.boolean().default(false),
+  }),
+  platform_features: platformFeaturesSchema,
+  word_filter: z.object({
+    words: z
+      .array(z.string().trim().toLowerCase().min(2).max(40))
+      .max(500)
+      .default([]),
   }),
 } as const;
 

@@ -22,9 +22,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  getAccountMenuLinks,
   getSidebarNavLinks,
   isNavLinkActive,
 } from "@/features/navigation/rules";
+import { usePlatformFeatures } from "@/components/ui/covers-context";
 import { cn } from "@/lib/utils";
 import { Search, User, Bookmark, Settings, LogOut } from "lucide-react";
 import { SessionUser, UserProfile } from "@/lib/types";
@@ -47,7 +49,14 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
 
   const isAdmin = currentUser?.role === "admin";
   const isAuthenticated = Boolean(currentUser);
-  const navLinks = getSidebarNavLinks(isAuthenticated, isAdmin, academyEnabled);
+  const features = usePlatformFeatures();
+  const navLinks = getSidebarNavLinks(
+    isAuthenticated,
+    isAdmin,
+    academyEnabled,
+    features
+  );
+  const accountLinks = getAccountMenuLinks(features);
 
   async function handleLogout() {
     setIsLoggingOut(true);
@@ -199,6 +208,20 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
                       <span>Personal Library</span>
                     </Link>
                   </DropdownMenuItem>
+                  {accountLinks.map((link) => {
+                    const Icon = link.icon;
+                    return (
+                      <DropdownMenuItem key={link.href} asChild>
+                        <Link
+                          href={link.href}
+                          className="flex cursor-pointer items-center gap-2"
+                        >
+                          <Icon className="text-muted h-3.5 w-3.5" />
+                          <span>{link.label}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    );
+                  })}
                   <DropdownMenuItem asChild>
                     <Link
                       href="/settings"

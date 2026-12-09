@@ -12,6 +12,7 @@ import {
 import { eq, sql, desc, or, ilike } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
+import { writeAuditLog } from "@/features/platform/audit";
 
 export interface ActionResponse<T = unknown> {
   success: boolean;
@@ -258,5 +259,46 @@ export async function adminSetPublishableAction(
   } catch (err) {
     logger.error("adminSetPublishableAction error", err);
     return { success: false, error: "Failed to update publishable state." };
+  }
+}
+
+/**
+ * Publishes every unpublished catalog title in one statement (the owner's
+ * "real covers for now" decision). Requires the exact confirmation phrase so a
+ * stray click cannot do it. Writes one moderation audit entry.
+ */
+export async function adminPublishAllTitlesAction(
+  confirmation: string
+): Promise<ActionResponse<{ published: number }>> {
+  const auth = await requireAdmin();
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+
+  if (confirmation !== "PUBLISH ALL") {
+    return { success: false, error: "Type PUBLISH ALL to confirm." };
+  }
+
+  try {
+    const rows = await db
+      .update(schema.titles)
+      .set({ isPublishable: true, updatedAt: new Date() })
+      .where(eq(schema.titles.isPublishable, false))
+      .returning({ id: schema.titles.id });
+
+    await writeAuditLog({
+      adminId: auth.user.user.id,
+      action: "publish_catalog",
+      targetType: "catalog",
+      targetId: "all",
+      details: { published: rows.length },
+    });
+
+    revalidatePath("/", "layout");
+
+    return { success: true, data: { published: rows.length } };
+  } catch (err) {
+    logger.error("adminPublishAllTitlesAction error", err);
+    return { success: false, error: "Failed to publish the catalog." };
   }
 }

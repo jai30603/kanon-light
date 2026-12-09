@@ -27,6 +27,7 @@ export const notificationTypeEnum = [
   "message",
   "collection_like",
   "taste_matches",
+  "club_reply",
 ] as const;
 
 export type NotificationType = (typeof notificationTypeEnum)[number];

@@ -13,6 +13,11 @@ import {
   User,
   LogIn,
   GraduationCap,
+  CalendarDays,
+  BarChart3,
+  Coins,
+  ListOrdered,
+  Gift,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,27 +45,46 @@ export interface MobileTabItem {
   exact?: boolean;
 }
 
+/** Platform switches that add header links. All optional, all default off. */
+export interface NavFeatureFlags {
+  seasonHub?: boolean;
+  charts?: boolean;
+  economy?: boolean;
+  tierLists?: boolean;
+  invites?: boolean;
+}
+
 /**
  * Returns top-level desktop sidebar links according to authentication and role.
  * - Authenticated users see Overview, Browse, Collections, Kanongram, Library, (Admin if admin)
  * - Guests see Overview, Browse, Collections, Kanongram (Library and Admin are hidden)
+ * Season and Charts appear after Browse when their platform switches are on.
  * Kanongram is a plain single nav link (no dropdown accordion).
  */
 export function getSidebarNavLinks(
   isAuthenticated: boolean,
   isAdmin = false,
-  academyEnabled = false
+  academyEnabled = false,
+  features: NavFeatureFlags = {}
 ): NavLinkItem[] {
   const links: NavLinkItem[] = [
     { label: "Overview", href: "/", icon: Compass, exact: true },
     { label: "Browse", href: "/browse", icon: Grid },
+  ];
+  if (features.seasonHub) {
+    links.push({ label: "Season", href: "/season", icon: CalendarDays });
+  }
+  if (features.charts) {
+    links.push({ label: "Charts", href: "/charts", icon: BarChart3 });
+  }
+  links.push(
     { label: "Collections", href: "/collections", icon: FolderHeart },
     {
       label: "Kanongram",
       href: "/kanongram",
       icon: Rss,
-    },
-  ];
+    }
+  );
 
   if (isAuthenticated) {
     links.push({ label: "Library", href: "/library", icon: Bookmark });
@@ -73,6 +97,26 @@ export function getSidebarNavLinks(
     }
   }
 
+  return links;
+}
+
+/**
+ * Extra account links (avatar menu and mobile drawer) for signed-in users.
+ * Each appears only when its platform switch is on.
+ */
+export function getAccountMenuLinks(
+  features: NavFeatureFlags = {}
+): NavLinkItem[] {
+  const links: NavLinkItem[] = [];
+  if (features.economy) {
+    links.push({ label: "Wallet & shop", href: "/wallet", icon: Coins });
+  }
+  if (features.tierLists) {
+    links.push({ label: "Tier lists", href: "/tiers", icon: ListOrdered });
+  }
+  if (features.invites) {
+    links.push({ label: "Invite friends", href: "/invite", icon: Gift });
+  }
   return links;
 }
 

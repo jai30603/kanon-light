@@ -1,6 +1,7 @@
 import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { listCatalogTitlesAction } from "@/features/admin/catalog";
 import { CatalogClient } from "./catalog-client";
+import { PublishAllCard } from "./publish-all-card";
 import { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export default async function AdminCatalogPage() {
           import-protection locks.
         </p>
       </div>
+
+      <PublishAllCard />
 
       <CatalogClient
         initialTitles={titles}

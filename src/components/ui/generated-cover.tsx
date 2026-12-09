@@ -4,6 +4,7 @@ import * as React from "react";
 import { MediaType } from "@/lib/types";
 import { TypeBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useRealCoversEnabled } from "@/components/ui/covers-context";
 
 export type CoverSize = "xs" | "sm" | "md" | "lg" | "responsive";
 export type CoverAspectRatio = "poster" | "square" | "wide";
@@ -249,7 +250,8 @@ export function GeneratedCover({
   className,
 }: GeneratedCoverProps) {
   const [hasImageError, setHasImageError] = React.useState(initialImageError);
-  const showRealPoster = Boolean(coverUrl && !hasImageError);
+  const coversOn = useRealCoversEnabled();
+  const showRealPoster = Boolean(coversOn && coverUrl && !hasImageError);
 
   // Compute deterministic seed from ID or Title
   const seed = hashString(id || title);

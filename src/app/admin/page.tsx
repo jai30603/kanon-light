@@ -11,6 +11,8 @@ import { TasteCircleSetting } from "./taste-circle-setting";
 import { TasteCardSetting } from "./taste-card-setting";
 import { BadgesSetting } from "./badges-setting";
 import { AcademySetting } from "./academy-setting";
+import { PlatformFeaturesSetting } from "./platform-features-setting";
+import { getPlatformFeatures } from "@/features/platform/config";
 import { GuestFeedPreviewSetting } from "./guest-feed-preview-setting";
 import { FeedOrderingSettings } from "./feed-ordering-settings";
 import {
@@ -60,6 +62,7 @@ export default async function AdminDashboardPage() {
     prioritizeFollowingRes,
     unseenWindowDaysRes,
     tasteDiagnosticsRes,
+    platformFeatures,
   ] = await Promise.all([
     getAdminStatsAction(),
     getAppSetting<{ enabled: boolean }>("comments_enabled", {
@@ -96,6 +99,7 @@ export default async function AdminDashboardPage() {
     }),
     getAppSetting<number | { days: number }>("feed_unseen_window_days", 3),
     getTasteDiagnostics(),
+    getPlatformFeatures(),
   ]);
 
   const stats = statsRes.data || {
@@ -136,6 +140,8 @@ export default async function AdminDashboardPage() {
           Platform health metrics, moderation queues, and catalog control.
         </p>
       </div>
+
+      <PlatformFeaturesSetting initialFeatures={platformFeatures} />
 
       {/* Global Feature Switches */}
       <div className="space-y-4">

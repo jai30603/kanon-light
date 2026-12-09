@@ -12,6 +12,7 @@ import {
   BADGES_CONFIG_CACHE_TAG,
   ACADEMY_CONFIG_CACHE_TAG,
 } from "@/features/admin/settings-query";
+import { PLATFORM_FEATURES_CACHE_TAG } from "@/features/platform/config";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
 import { logger } from "@/lib/logger";
@@ -78,6 +79,16 @@ export async function updateAppSettingAction(
         revalidatePath("/sitemap.xml");
       } catch (cacheErr) {
         logger.warn("Failed to revalidate permalink pages cache tag", cacheErr);
+      }
+    }
+
+    if (key === "platform_features") {
+      try {
+        revalidateTag(PLATFORM_FEATURES_CACHE_TAG, "max");
+        // Navigation, home rows and covers all read these switches.
+        revalidatePath("/", "layout");
+      } catch (cacheErr) {
+        logger.warn("Failed to revalidate platform features cache", cacheErr);
       }
     }
 

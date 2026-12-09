@@ -1,0 +1,200 @@
+/**
+ * Platform v2 feature switches. One app_settings row (`platform_features`)
+ * holds every switch. Pure module: safe to import from client and server.
+ *
+ * Every switch defaults OFF (standing rule), except `realCovers`, which the
+ * owner asked to be on.
+ */
+import { z } from "zod";
+
+export const PLATFORM_FEATURES = [
+  {
+    key: "realCovers",
+    group: "Catalog",
+    label: "Real cover posters",
+    description:
+      "Show catalog cover images. Off shows the generated typographic posters everywhere.",
+    defaultOn: true,
+  },
+  {
+    key: "onboarding",
+    group: "Discovery",
+    label: "Welcome taste quiz",
+    description:
+      "New members rate popular titles on /welcome and get a Taste Circle and recommendations straight away.",
+    defaultOn: false,
+  },
+  {
+    key: "forYou",
+    group: "Discovery",
+    label: "For You recommendations",
+    description:
+      "Recommendations from your Taste Circle matches and favourite genres. Plain database queries, no AI.",
+    defaultOn: false,
+  },
+  {
+    key: "charts",
+    group: "Discovery",
+    label: "Kanon Charts",
+    description: "Weekly and all-time charts built from community verdicts.",
+    defaultOn: false,
+  },
+  {
+    key: "titleSocial",
+    group: "Discovery",
+    label: "Title page extras",
+    description:
+      "How people you follow rated it, More like this, and In collections on title pages.",
+    defaultOn: false,
+  },
+  {
+    key: "homeV2",
+    group: "Home and profile",
+    label: "Personal home rows",
+    description:
+      "Continue watching, Fresh verdicts and Friends watching now on the home page.",
+    defaultOn: false,
+  },
+  {
+    key: "profileV2",
+    group: "Home and profile",
+    label: "Profile verdict breakdown",
+    description: "Verdict breakdown bar and a Right now status on profiles.",
+    defaultOn: false,
+  },
+  {
+    key: "seasonHub",
+    group: "Season",
+    label: "Season hub and airing calendar",
+    description: "This season's titles and a weekly airing calendar.",
+    defaultOn: false,
+  },
+  {
+    key: "checkins",
+    group: "Season",
+    label: "Episode check-ins and threads",
+    description:
+      "Mark episodes as watched and talk about each episode in a spoiler-safe thread.",
+    defaultOn: false,
+  },
+  {
+    key: "arena",
+    group: "Kanongram",
+    label: "Arena",
+    description: "Versus polls: two titles or a text question, one vote each.",
+    defaultOn: false,
+  },
+  {
+    key: "vibe",
+    group: "Kanongram",
+    label: "Vibe",
+    description:
+      "A 'watching right now' status that expires on its own. Area is optional text only.",
+    defaultOn: false,
+  },
+  {
+    key: "clubs",
+    group: "Kanongram",
+    label: "Clubs",
+    description: "Public fan clubs with rules, moderators, posts and replies.",
+    defaultOn: false,
+  },
+  {
+    key: "tierLists",
+    group: "Create and share",
+    label: "Tier lists",
+    description: "Build, publish and share tier lists of titles.",
+    defaultOn: false,
+  },
+  {
+    key: "invites",
+    group: "Create and share",
+    label: "Taste invites",
+    description:
+      "'Compare your taste with me' links that open a comparison after signup.",
+    defaultOn: false,
+  },
+  {
+    key: "spoilerShield",
+    group: "Safety and trust",
+    label: "Spoiler shield",
+    description:
+      "Members can hide spoiler reviews and threads for titles they have not finished.",
+    defaultOn: false,
+  },
+  {
+    key: "trustedCritics",
+    group: "Safety and trust",
+    label: "Trusted critics",
+    description:
+      "An admin-granted Trusted critic label on profiles and reviews.",
+    defaultOn: false,
+  },
+  {
+    key: "appeals",
+    group: "Safety and trust",
+    label: "Suspension appeals",
+    description: "Suspended members can send one appeal per suspension.",
+    defaultOn: false,
+  },
+  {
+    key: "wordFilter",
+    group: "Safety and trust",
+    label: "Word filter",
+    description:
+      "Block posts, replies and comments that contain words from the admin list.",
+    defaultOn: false,
+  },
+  {
+    key: "economy",
+    group: "Economy",
+    label: "EXP, Aura and Coins",
+    description:
+      "Levels from EXP, Aura from community appreciation, and Coins for cosmetic items. Never pay-to-win.",
+    defaultOn: false,
+  },
+  {
+    key: "pwa",
+    group: "App",
+    label: "Installable app",
+    description:
+      "Let phones install Kanon Light from the browser, with an offline page.",
+    defaultOn: false,
+  },
+] as const;
+
+export type PlatformFeatureKey = (typeof PLATFORM_FEATURES)[number]["key"];
+export type PlatformFeatures = Record<PlatformFeatureKey, boolean>;
+
+export const DEFAULT_PLATFORM_FEATURES: PlatformFeatures = Object.fromEntries(
+  PLATFORM_FEATURES.map((f) => [f.key, f.defaultOn])
+) as PlatformFeatures;
+
+/** All switches off: what readers fall back to when the setting cannot be read. */
+export const FAIL_CLOSED_PLATFORM_FEATURES: PlatformFeatures = {
+  ...(Object.fromEntries(
+    PLATFORM_FEATURES.map((f) => [f.key, false])
+  ) as PlatformFeatures),
+  // Covers are presentation only; keep the owner's choice when the DB is down.
+  realCovers: true,
+};
+
+const shape = Object.fromEntries(
+  PLATFORM_FEATURES.map((f) => [f.key, z.boolean().default(f.defaultOn)])
+) as Record<PlatformFeatureKey, z.ZodDefault<z.ZodBoolean>>;
+
+/** Unknown keys are dropped; missing keys take their defaults. */
+export const platformFeaturesSchema = z.object(shape).strip();
+
+export function normalizePlatformFeatures(raw: unknown): PlatformFeatures {
+  const parsed = platformFeaturesSchema.safeParse(raw ?? {});
+  return parsed.success
+    ? (parsed.data as PlatformFeatures)
+    : { ...DEFAULT_PLATFORM_FEATURES };
+}
+
+export function allPlatformFeatures(on: boolean): PlatformFeatures {
+  return Object.fromEntries(
+    PLATFORM_FEATURES.map((f) => [f.key, on])
+  ) as PlatformFeatures;
+}

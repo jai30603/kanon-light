@@ -16,6 +16,8 @@ import { isSuspensionPathAllowlisted } from "@/lib/auth/active-user";
 import { getCachedAcademyConfigSetting } from "@/features/admin/settings-query";
 import { SessionUser } from "@/lib/types";
 import { getSiteUrl } from "@/features/seo/rules";
+import { getPlatformFeatures } from "@/features/platform/config";
+import { PlatformFeaturesProvider } from "@/components/ui/covers-context";
 import "./globals.css";
 
 const inter = Inter({
@@ -92,7 +94,10 @@ export default async function RootLayout({
   const pathname = headerList.get("x-pathname") || "";
 
   const session = await getCurrentUser();
-  const academyConfig = await getCachedAcademyConfigSetting();
+  const [academyConfig, platformFeatures] = await Promise.all([
+    getCachedAcademyConfigSetting(),
+    getPlatformFeatures(),
+  ]);
   const academyEnabled = academyConfig.success
     ? academyConfig.value.enabled
     : false;
@@ -164,26 +169,28 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <ToastProvider>
-            <RequireAuthProvider isAuthenticated={!!currentUser}>
-              <NotificationsProvider currentUser={currentUser}>
-                <GlobalSearch>
-                  <div
-                    aria-hidden="true"
-                    data-testid="app-aurora"
-                    className="app-aurora animate-aurora pointer-events-none fixed inset-0 z-0 print:hidden"
-                  />
-                  <div className="relative z-10 flex min-h-screen w-full flex-col">
-                    <Header
-                      currentUser={currentUser}
-                      academyEnabled={academyEnabled}
+            <PlatformFeaturesProvider features={platformFeatures}>
+              <RequireAuthProvider isAuthenticated={!!currentUser}>
+                <NotificationsProvider currentUser={currentUser}>
+                  <GlobalSearch>
+                    <div
+                      aria-hidden="true"
+                      data-testid="app-aurora"
+                      className="app-aurora animate-aurora pointer-events-none fixed inset-0 z-0 print:hidden"
                     />
-                    <main className="flex-1 pb-24 md:pb-10">{children}</main>
-                    <Footer />
-                  </div>
-                  <MobileTabBar currentUser={currentUser} />
-                </GlobalSearch>
-              </NotificationsProvider>
-            </RequireAuthProvider>
+                    <div className="relative z-10 flex min-h-screen w-full flex-col">
+                      <Header
+                        currentUser={currentUser}
+                        academyEnabled={academyEnabled}
+                      />
+                      <main className="flex-1 pb-24 md:pb-10">{children}</main>
+                      <Footer />
+                    </div>
+                    <MobileTabBar currentUser={currentUser} />
+                  </GlobalSearch>
+                </NotificationsProvider>
+              </RequireAuthProvider>
+            </PlatformFeaturesProvider>
           </ToastProvider>
         </ThemeProvider>
       </body>
