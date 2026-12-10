@@ -1,3 +1,4 @@
+import { displayTitleSql } from "@/features/catalog/display-title";
 import "server-only";
 
 import { db } from "@/db";
@@ -720,7 +721,7 @@ export async function getUnratedTitlesForViewer(
       .select({
         id: schema.titles.id,
         slug: schema.titles.slug,
-        title: schema.titles.title,
+        title: displayTitleSql(),
         type: schema.titles.type,
         year: schema.titles.year,
         format: schema.titles.format,

@@ -174,6 +174,9 @@ export function PersonalRows({
                       type={v.title.type}
                       coverUrl={v.title.coverUrl}
                       size="responsive"
+                      aspectRatio="poster"
+                      showTypeBadge={false}
+                      showDetails={false}
                     />
                   </Link>
                   <div className="min-w-0 flex-1 space-y-1">

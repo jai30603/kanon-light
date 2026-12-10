@@ -1,3 +1,4 @@
+import { displayTitleSql } from "@/features/catalog/display-title";
 import "server-only";
 
 import { db } from "@/db";
@@ -606,7 +607,7 @@ async function hydrateRawFeedPosts(
         commentsDisabled: schema.reviews.commentsDisabled,
         commentsAdminLocked: schema.reviews.commentsAdminLocked,
         titleSlug: schema.titles.slug,
-        titleName: schema.titles.title,
+        titleName: displayTitleSql(),
         titleType: schema.titles.type,
         titleYear: schema.titles.year,
         titleCoverUrl: schema.titles.coverSourceUrl,
@@ -666,7 +667,7 @@ async function hydrateRawFeedPosts(
           collectionId: schema.collectionItems.collectionId,
           titleId: schema.collectionItems.titleId,
           slug: schema.titles.slug,
-          title: schema.titles.title,
+          title: displayTitleSql(),
           type: schema.titles.type,
           year: schema.titles.year,
           coverUrl: schema.titles.coverSourceUrl,
@@ -725,7 +726,7 @@ async function hydrateRawFeedPosts(
       .select({
         id: schema.titles.id,
         slug: schema.titles.slug,
-        title: schema.titles.title,
+        title: displayTitleSql(),
         type: schema.titles.type,
         year: schema.titles.year,
         coverUrl: schema.titles.coverSourceUrl,
@@ -1028,7 +1029,7 @@ export async function getPostsByIds(
         containsSpoilers: schema.reviews.containsSpoilers,
         likeCount: schema.reviews.likeCount,
         titleSlug: schema.titles.slug,
-        titleName: schema.titles.title,
+        titleName: displayTitleSql(),
         titleType: schema.titles.type,
         titleYear: schema.titles.year,
         titleCoverUrl: schema.titles.coverSourceUrl,
@@ -1086,7 +1087,7 @@ export async function getPostsByIds(
             .select({
               titleId: schema.collectionItems.titleId,
               slug: schema.titles.slug,
-              title: schema.titles.title,
+              title: displayTitleSql(),
               type: schema.titles.type,
               year: schema.titles.year,
               coverUrl: schema.titles.coverSourceUrl,
@@ -1128,7 +1129,7 @@ export async function getPostsByIds(
       .select({
         id: schema.titles.id,
         slug: schema.titles.slug,
-        title: schema.titles.title,
+        title: displayTitleSql(),
         type: schema.titles.type,
         year: schema.titles.year,
         coverUrl: schema.titles.coverSourceUrl,
@@ -1372,7 +1373,7 @@ export async function getPostByIdForPermalink(
       .select({
         id: schema.titles.id,
         slug: schema.titles.slug,
-        title: schema.titles.title,
+        title: displayTitleSql(),
         titleEnglish: schema.titles.titleEnglish,
         isPublishable: schema.titles.isPublishable,
       })

@@ -53,6 +53,7 @@ export function VerdictSharePostCard({
             title={verdictShare.titleName}
             type={verdictShare.titleType}
             year={verdictShare.titleYear}
+            coverUrl={verdictShare.titleCoverUrl}
             size="xs"
             aspectRatio="poster"
             showTypeBadge={false}
@@ -184,12 +185,14 @@ export function VerdictSharePostCard({
             href={`/title/${verdictShare.titleSlug}`}
             className="group border-border/80 relative block aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg border shadow-xs transition-transform duration-200 hover:scale-[1.03] sm:w-16"
           >
-            {/* STRICT RULE: Always render GeneratedCover without coverUrl */}
+            {/* Feed card, not an export card: real covers follow the
+                realCovers switch like every other feed card. */}
             <GeneratedCover
               id={verdictShare.titleId}
               title={verdictShare.titleName}
               type={verdictShare.titleType}
               year={verdictShare.titleYear}
+              coverUrl={verdictShare.titleCoverUrl}
               size="sm"
               aspectRatio="poster"
               showTypeBadge={false}

@@ -1,3 +1,4 @@
+import { displayTitleSql } from "@/features/catalog/display-title";
 import "server-only";
 
 import { db } from "@/db";
@@ -200,7 +201,7 @@ export async function getNotifications(options: {
       actorDisplayName: schema.profiles.displayName,
       actorAvatarColor: schema.profiles.avatarColor,
       titleSlug: schema.titles.slug,
-      titleName: schema.titles.title,
+      titleName: displayTitleSql(),
       titleType: schema.titles.type,
       commentCollectionId: schema.comments.collectionId,
       commentReviewId: schema.comments.reviewId,

@@ -1,3 +1,4 @@
+import { displayTitleSql } from "@/features/catalog/display-title";
 import "server-only";
 
 import { db } from "@/db";
@@ -229,7 +230,7 @@ export async function getCollectionDetail(
       position: schema.collectionItems.position,
       addedAt: schema.collectionItems.addedAt,
       titleSlug: schema.titles.slug,
-      titleName: schema.titles.title,
+      titleName: displayTitleSql(),
       titleType: schema.titles.type,
       titleYear: schema.titles.year,
       titleCoverUrl: schema.titles.coverSourceUrl,
@@ -721,7 +722,7 @@ export async function getCollectionsDirectory(
         collectionId: schema.collectionItems.collectionId,
         titleId: schema.collectionItems.titleId,
         slug: schema.titles.slug,
-        title: schema.titles.title,
+        title: displayTitleSql(),
         type: schema.titles.type,
         year: schema.titles.year,
         coverUrl: schema.titles.coverSourceUrl,

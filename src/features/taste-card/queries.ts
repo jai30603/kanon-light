@@ -1,3 +1,4 @@
+import { displayTitleSql } from "@/features/catalog/display-title";
 import "server-only";
 
 import { db } from "@/db";
@@ -262,7 +263,7 @@ export async function getTasteCardData(
           .select({
             id: schema.titles.id,
             slug: schema.titles.slug,
-            title: schema.titles.title,
+            title: displayTitleSql(),
             titleEnglish: schema.titles.titleEnglish,
             type: schema.titles.type,
             createdAt: schema.titleFavorites.createdAt,
@@ -290,7 +291,7 @@ export async function getTasteCardData(
         .select({
           id: schema.titles.id,
           slug: schema.titles.slug,
-          title: schema.titles.title,
+          title: displayTitleSql(),
           titleEnglish: schema.titles.titleEnglish,
           type: schema.titles.type,
           updatedAt: schema.ratings.updatedAt,
@@ -310,7 +311,7 @@ export async function getTasteCardData(
         .select({
           id: schema.titles.id,
           slug: schema.titles.slug,
-          title: schema.titles.title,
+          title: displayTitleSql(),
           titleEnglish: schema.titles.titleEnglish,
           type: schema.titles.type,
           updatedAt: schema.ratings.updatedAt,
