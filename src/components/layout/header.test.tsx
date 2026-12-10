@@ -89,12 +89,7 @@ describe("Header (single-row layout)", () => {
 
   it("guest: shows public nav items, Log in and Sign up, and no bell or account menu", () => {
     const html = render({ currentUser: null });
-    expect(navLabels(html)).toEqual([
-      "Overview",
-      "Browse",
-      "Collections",
-      "Kanongram",
-    ]);
+    expect(navLabels(html)).toEqual(["Explore", "Kanongram", "Collections"]);
     expect(html).toContain('href="/login"');
     expect(html).toContain('href="/signup"');
     expect(html).not.toContain('data-testid="notification-bell"');
@@ -102,14 +97,12 @@ describe("Header (single-row layout)", () => {
     expect(html).toContain('data-testid="theme-switcher"');
   });
 
-  it("signed-in user: adds Library and Taste Circle, bell and account menu, no Admin", () => {
+  it("signed-in user: adds Taste Circle, bell and account menu; Library and Admin are not top items", () => {
     const html = render({ currentUser: user() });
     expect(navLabels(html)).toEqual([
-      "Overview",
-      "Browse",
-      "Collections",
+      "Explore",
       "Kanongram",
-      "Library",
+      "Collections",
       "Taste Circle",
     ]);
     expect(html).toContain('data-testid="notification-bell"');
@@ -117,18 +110,36 @@ describe("Header (single-row layout)", () => {
     expect(html).not.toContain('href="/signup"');
   });
 
-  it("admin with Academy on: shows Academy and Admin", () => {
+  it("admin with Academy on: Academy and Admin stay out of the top bar (avatar menu only)", () => {
     const html = render({ currentUser: user("admin"), academyEnabled: true });
     expect(navLabels(html)).toEqual([
-      "Overview",
-      "Browse",
-      "Collections",
+      "Explore",
       "Kanongram",
-      "Library",
+      "Collections",
       "Taste Circle",
-      "Academy",
-      "Admin",
     ]);
+  });
+
+  it("puts a Browse menu button at the end of the top bar, active on browse pages", () => {
+    mockPathname = "/browse";
+    const nav = navRow(render({ currentUser: null }));
+    const button = nav.match(/<button [^>]*aria-label="Browse"[^>]*>/)?.[0];
+    expect(button).toBeDefined();
+    expect(button).toContain('aria-haspopup="dialog"');
+    expect(button).toContain('data-active="true"');
+    expect(nav.lastIndexOf('aria-label="Browse"')).toBeGreaterThan(
+      nav.lastIndexOf('aria-label="Collections"')
+    );
+  });
+
+  it("marks Collections active on /library and /tiers", () => {
+    for (const p of ["/library", "/tiers/abc"]) {
+      mockPathname = p;
+      const nav = navRow(render({ currentUser: user() }));
+      const active = nav.match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
+      expect(active).toHaveLength(1);
+      expect(active[0]).toContain('aria-label="Collections"');
+    }
   });
 
   it("never shows Cardverse, KanonNight, Awards, Fan Playground, Media and News, or Mobile verified", () => {
@@ -149,7 +160,7 @@ describe("Header (single-row layout)", () => {
     mockPathname = "/browse";
     const nav = navRow(render({ currentUser: user() }));
     const links = [...nav.matchAll(/<a [^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(4);
     for (const link of links) {
       // Radix TooltipTrigger marks its child with data-state.
       expect(link).toMatch(/data-state="(closed|delayed-open|instant-open)"/);

@@ -13,7 +13,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { isSuspensionPathAllowlisted } from "@/lib/auth/active-user";
-import { getCachedAcademyConfigSetting } from "@/features/admin/settings-query";
+import {
+  getCachedAcademyConfigSetting,
+  getCachedBadgesConfigSetting,
+} from "@/features/admin/settings-query";
 import { SessionUser } from "@/lib/types";
 import { getSiteUrl } from "@/features/seo/rules";
 import { getPlatformFeatures } from "@/features/platform/config";
@@ -95,12 +98,16 @@ export default async function RootLayout({
   const pathname = headerList.get("x-pathname") || "";
 
   const session = await getCurrentUser();
-  const [academyConfig, platformFeatures] = await Promise.all([
+  const [academyConfig, badgesConfig, platformFeatures] = await Promise.all([
     getCachedAcademyConfigSetting(),
+    getCachedBadgesConfigSetting(),
     getPlatformFeatures(),
   ]);
   const academyEnabled = academyConfig.success
     ? academyConfig.value.enabled
+    : false;
+  const badgesEnabled = badgesConfig.success
+    ? badgesConfig.value.enabled
     : false;
 
   // Page enforcement: suspended users are redirected to /suspended (except allowlisted paths)
@@ -184,6 +191,7 @@ export default async function RootLayout({
                       <Header
                         currentUser={currentUser}
                         academyEnabled={academyEnabled}
+                        badgesEnabled={badgesEnabled}
                       />
                       <main className="flex-1 pb-24 md:pb-10">{children}</main>
                       <Footer />

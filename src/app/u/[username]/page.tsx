@@ -37,8 +37,11 @@ import { JsonLd, getProfilePageJsonLd } from "@/features/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
+import { parseProfileTab } from "@/features/profile/profile-tab";
+
 interface PageProps {
   params: Promise<{ username: string }>;
+  searchParams?: Promise<{ tab?: string | string[] }>;
 }
 
 export async function generateMetadata({
@@ -96,8 +99,9 @@ export async function generateMetadata({
     siteUrl,
   });
 }
-export default async function ProfilePage({ params }: PageProps) {
+export default async function ProfilePage({ params, searchParams }: PageProps) {
   const { username: rawUsername } = await params;
+  const initialTab = parseProfileTab((await searchParams)?.tab);
   const cleanUsername = decodeURIComponent(rawUsername).toLowerCase().trim();
 
   const session = await getCurrentUser();
@@ -260,6 +264,7 @@ export default async function ProfilePage({ params }: PageProps) {
         initialIsPending={followRelationship.isPending}
         initialIsBlockedByMe={isBlockedByMe}
         initialIsBlockedByThem={isBlockedByThem}
+        initialTab={initialTab}
         followersList={followersList}
         followingList={followingList}
         pendingRequests={pendingRequests}

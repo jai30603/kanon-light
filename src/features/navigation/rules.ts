@@ -18,6 +18,12 @@ import {
   Coins,
   ListOrdered,
   Gift,
+  Wand2,
+  BookOpen,
+  BookText,
+  Smartphone,
+  IdCard,
+  Award,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,6 +33,8 @@ export interface NavLinkItem {
   icon: LucideIcon;
   exact?: boolean;
   isKanongramGroup?: boolean;
+  /** Other sections that count as this link being active (e.g. /library under Collections). */
+  alsoActiveOn?: string[];
 }
 
 export interface KanongramSectionItem {
@@ -43,79 +51,158 @@ export interface MobileTabItem {
   href: string;
   icon: LucideIcon;
   exact?: boolean;
+  /** Opens the Browse menu sheet instead of navigating. */
+  opensBrowseMenu?: boolean;
+  alsoActiveOn?: string[];
 }
 
-/** Platform switches that add header links. All optional, all default off. */
+/** Platform switches that add navigation links. All optional, all default off. */
 export interface NavFeatureFlags {
   seasonHub?: boolean;
   charts?: boolean;
+  forYou?: boolean;
   economy?: boolean;
   tierLists?: boolean;
   invites?: boolean;
 }
 
+/** Settings outside the platform switches that add avatar-menu links. */
+export interface AccountMenuOptions {
+  isAdmin?: boolean;
+  academyEnabled?: boolean;
+  badgesEnabled?: boolean;
+}
+
 /**
- * Returns top-level desktop sidebar links according to authentication and role.
- * - Authenticated users see Overview, Browse, Collections, Kanongram, Library, (Admin if admin)
- * - Guests see Overview, Browse, Collections, Kanongram (Library and Admin are hidden)
- * Season and Charts appear after Browse when their platform switches are on.
- * Kanongram is a plain single nav link (no dropdown accordion).
+ * Top-level header links (docs/NAVIGATION_MAP.md, section 2):
+ * Explore, Season (seasonHub on), Kanongram, Collections, Taste Circle (signed in).
+ * Browse, Library, Academy and Admin live in the Browse and avatar menus.
  */
 export function getSidebarNavLinks(
   isAuthenticated: boolean,
-  isAdmin = false,
-  academyEnabled = false,
   features: NavFeatureFlags = {}
 ): NavLinkItem[] {
   const links: NavLinkItem[] = [
-    { label: "Overview", href: "/", icon: Compass, exact: true },
-    { label: "Browse", href: "/browse", icon: Grid },
+    { label: "Explore", href: "/", icon: Compass, exact: true },
   ];
   if (features.seasonHub) {
     links.push({ label: "Season", href: "/season", icon: CalendarDays });
+  }
+  links.push(
+    { label: "Kanongram", href: "/kanongram", icon: Rss },
+    {
+      label: "Collections",
+      href: "/collections",
+      icon: FolderHeart,
+      alsoActiveOn: ["/library", "/tiers"],
+    }
+  );
+  if (isAuthenticated) {
+    links.push({ label: "Taste Circle", href: "/taste", icon: Sparkles });
+  }
+  return links;
+}
+
+/**
+ * Browse menu tiles (docs/NAVIGATION_MAP.md, section 3), in display order.
+ * For You needs a signed-in user and its switch; Charts needs its switch.
+ */
+export function getBrowseMenuLinks(
+  isAuthenticated: boolean,
+  features: NavFeatureFlags = {}
+): NavLinkItem[] {
+  const links: NavLinkItem[] = [];
+  if (features.forYou && isAuthenticated) {
+    links.push({ label: "For You", href: "/for-you", icon: Wand2 });
   }
   if (features.charts) {
     links.push({ label: "Charts", href: "/charts", icon: BarChart3 });
   }
   links.push(
-    { label: "Collections", href: "/collections", icon: FolderHeart },
-    {
-      label: "Kanongram",
-      href: "/kanongram",
-      icon: Rss,
-    }
+    { label: "All titles", href: "/browse", icon: Grid, exact: true },
+    { label: "Anime", href: "/browse?type=anime", icon: Tv },
+    { label: "Manga", href: "/browse?type=manga", icon: BookOpen },
+    { label: "Manhwa", href: "/browse?type=manhwa", icon: Smartphone },
+    { label: "Novels", href: "/browse?type=novel", icon: BookText }
   );
-
-  if (isAuthenticated) {
-    links.push({ label: "Library", href: "/library", icon: Bookmark });
-    links.push({ label: "Taste Circle", href: "/taste", icon: Sparkles });
-    if (academyEnabled) {
-      links.push({ label: "Academy", href: "/academy", icon: GraduationCap });
-    }
-    if (isAdmin) {
-      links.push({ label: "Admin", href: "/admin", icon: ShieldCheck });
-    }
-  }
-
   return links;
 }
 
+/** Paths the Browse menu covers, for its active state. */
+export const BROWSE_MENU_PATHS = ["/browse", "/charts", "/for-you"];
+
 /**
- * Extra account links (avatar menu and mobile drawer) for signed-in users.
- * Each appears only when its platform switch is on.
+ * Collections hub sections (docs/NAVIGATION_MAP.md, section 5):
+ * Discover, Library and My collections (signed in), Tier lists (switch).
  */
-export function getAccountMenuLinks(
+export function getCollectionsHubLinks(
+  username: string | null | undefined,
   features: NavFeatureFlags = {}
 ): NavLinkItem[] {
-  const links: NavLinkItem[] = [];
-  if (features.economy) {
-    links.push({ label: "Wallet & shop", href: "/wallet", icon: Coins });
+  const links: NavLinkItem[] = [
+    { label: "Discover", href: "/collections", icon: Compass },
+  ];
+  if (username) {
+    links.push(
+      { label: "Library", href: "/library", icon: Bookmark },
+      {
+        label: "My collections",
+        href: `/u/${username}?tab=collections`,
+        icon: FolderHeart,
+      }
+    );
   }
   if (features.tierLists) {
     links.push({ label: "Tier lists", href: "/tiers", icon: ListOrdered });
   }
+  return links;
+}
+
+/**
+ * Avatar menu and mobile drawer links between Profile and Settings
+ * (docs/NAVIGATION_MAP.md, section 6). Each switch-gated link appears only
+ * when its switch is on; Admin only for admins.
+ */
+export function getAccountMenuLinks(
+  features: NavFeatureFlags = {},
+  options: AccountMenuOptions = {}
+): NavLinkItem[] {
+  const links: NavLinkItem[] = [
+    { label: "Library", href: "/library", icon: Bookmark },
+    { label: "Taste Card", href: "/card", icon: IdCard },
+  ];
+  if (options.badgesEnabled) {
+    links.push({ label: "Badges", href: "/badges", icon: Award });
+  }
+  if (options.academyEnabled) {
+    links.push({ label: "Academy", href: "/academy", icon: GraduationCap });
+  }
+  if (features.economy) {
+    links.push({ label: "Wallet & shop", href: "/wallet", icon: Coins });
+  }
   if (features.invites) {
     links.push({ label: "Invite friends", href: "/invite", icon: Gift });
+  }
+  if (options.isAdmin) {
+    links.push({ label: "Admin", href: "/admin", icon: ShieldCheck });
+  }
+  return links;
+}
+
+/**
+ * Mobile drawer section links (docs/NAVIGATION_MAP.md, section 7):
+ * Season (switch) and Taste Circle (signed in), above the account links.
+ */
+export function getMobileDrawerLinks(
+  isAuthenticated: boolean,
+  features: NavFeatureFlags = {}
+): NavLinkItem[] {
+  const links: NavLinkItem[] = [];
+  if (features.seasonHub) {
+    links.push({ label: "Season", href: "/season", icon: CalendarDays });
+  }
+  if (isAuthenticated) {
+    links.push({ label: "Taste Circle", href: "/taste", icon: Sparkles });
   }
   return links;
 }
@@ -128,11 +215,14 @@ export function getAccountMenuLinks(
  */
 export function isNavLinkActive(
   pathname: string | null | undefined,
-  link: Pick<NavLinkItem, "href" | "exact">
+  link: Pick<NavLinkItem, "href" | "exact" | "alsoActiveOn">
 ): boolean {
   if (!pathname) return false;
-  if (link.exact) return pathname === link.href;
-  return pathname === link.href || pathname.startsWith(`${link.href}/`);
+  const matches = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+  const base = link.href.split("?")[0];
+  if (link.exact) return pathname === base;
+  return matches(base) || (link.alsoActiveOn ?? []).some(matches);
 }
 
 /**
@@ -194,43 +284,35 @@ export function getKanongramSectionLinks(
 export const getKanongramSubLinks = getKanongramSectionLinks;
 
 /**
- * Returns bottom mobile tabs.
- * - Authenticated: Explore (/), Browse (/browse), Kanongram (/kanongram), Library (/library), Profile (/u/[username])
- * - Guests: Explore (/), Browse (/browse), Collections (/collections), Kanongram (/kanongram), Log In (/login)
+ * Bottom mobile tabs (docs/NAVIGATION_MAP.md, section 7).
+ * - Signed in: Explore, Browse (menu sheet), Kanongram, Collections, Profile
+ * - Guests: Explore, Browse (menu sheet), Kanongram, Collections, Log In
  */
 export function getMobileTabs(
   isAuthenticated: boolean,
   username?: string | null
 ): MobileTabItem[] {
-  if (isAuthenticated) {
-    return [
-      { label: "Explore", href: "/", icon: Compass, exact: true },
-      { label: "Browse", href: "/browse", icon: Grid },
-      {
-        label: "Kanongram",
-        href: "/kanongram",
-        icon: Rss,
-      },
-      { label: "Library", href: "/library", icon: Bookmark },
-      {
-        label: "Profile",
-        href: username ? `/u/${username}` : "/login",
-        icon: User,
-      },
-    ];
-  }
-
-  return [
+  const tabs: MobileTabItem[] = [
     { label: "Explore", href: "/", icon: Compass, exact: true },
-    { label: "Browse", href: "/browse", icon: Grid },
-    { label: "Collections", href: "/collections", icon: FolderHeart },
+    { label: "Browse", href: "/browse", icon: Grid, opensBrowseMenu: true },
+    { label: "Kanongram", href: "/kanongram", icon: Rss },
     {
-      label: "Kanongram",
-      href: "/kanongram",
-      icon: Rss,
+      label: "Collections",
+      href: "/collections",
+      icon: FolderHeart,
+      alsoActiveOn: ["/library", "/tiers"],
     },
-    { label: "Log In", href: "/login", icon: LogIn },
   ];
+  tabs.push(
+    isAuthenticated
+      ? {
+          label: "Profile",
+          href: username ? `/u/${username}` : "/login",
+          icon: User,
+        }
+      : { label: "Log In", href: "/login", icon: LogIn }
+  );
+  return tabs;
 }
 
 /**

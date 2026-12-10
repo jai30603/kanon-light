@@ -34,6 +34,7 @@ import {
 import { toggleTitleFavoriteAction } from "@/features/catalog/actions";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
 import { safeExternalHref } from "@/lib/urls";
+import { usePlatformFeatures } from "@/components/ui/covers-context";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
 import type { VerdictSummary } from "@/features/ratings/queries";
 import {
@@ -140,6 +141,7 @@ export function TitleClientView({
   reviewsNotice,
 }: TitleClientViewProps) {
   const router = useRouter();
+  const platformFeatures = usePlatformFeatures();
   const [showCollectionDialog, setShowCollectionDialog] = React.useState(false);
   const [showShareDialog, setShowShareDialog] = React.useState(false);
   const [showTrailerModal, setShowTrailerModal] = React.useState(false);
@@ -490,6 +492,14 @@ export function TitleClientView({
   };
 
   const isAnime = title.type === "anime";
+  // Studio names link to /studio/[slug] when the Studio pages switch is on.
+  const studioLinks = platformFeatures.studioPages
+    ? (title.studioLinks ?? [])
+    : [];
+  const linkedStudioNames = new Set(studioLinks.map((s) => s.name));
+  const otherCredits = (title.studiosOrAuthors ?? []).filter(
+    (name) => !linkedStudioNames.has(name)
+  );
   const creditsLabel = isAnime ? "Studio" : "Author / Artist";
   const CreditsIcon = isAnime ? Building : UserCheck;
 
@@ -1172,9 +1182,31 @@ export function TitleClientView({
                         <CreditsIcon className="h-3.5 w-3.5" />
                         {creditsLabel}
                       </span>
-                      <span className="text-text max-w-[170px] truncate text-right font-medium">
-                        {title.studiosOrAuthors.join(", ")}
-                      </span>
+                      {studioLinks.length > 0 ? (
+                        <span className="text-text flex max-w-[200px] flex-wrap justify-end gap-x-1 text-right font-medium">
+                          {studioLinks.map((s, i) => (
+                            <React.Fragment key={s.slug}>
+                              <Link
+                                href={`/studio/${s.slug}`}
+                                className="text-accent-fg focus-visible:ring-ring rounded hover:underline focus:outline-none focus-visible:ring-2"
+                              >
+                                {s.name}
+                              </Link>
+                              {(i < studioLinks.length - 1 ||
+                                otherCredits.length > 0) && (
+                                <span aria-hidden="true">,</span>
+                              )}
+                            </React.Fragment>
+                          ))}
+                          {otherCredits.length > 0 && (
+                            <span>{otherCredits.join(", ")}</span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-text max-w-[170px] truncate text-right font-medium">
+                          {title.studiosOrAuthors.join(", ")}
+                        </span>
+                      )}
                     </div>
                   )}
 

@@ -5,16 +5,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { SessionUser } from "@/lib/types";
-import { getMobileTabs } from "@/features/navigation/rules";
+import { getMobileTabs, isNavLinkActive } from "@/features/navigation/rules";
+import {
+  BrowseMenuSheet,
+  isBrowseMenuActive,
+} from "@/components/layout/browse-menu";
 
 export interface MobileTabBarProps {
   currentUser?: SessionUser | null;
 }
 
+const tabClass =
+  "focus-visible:ring-ring flex min-h-12 min-w-14 flex-1 cursor-pointer flex-col items-center justify-center gap-[3px] rounded-xl px-1.5 py-1 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-2";
+
 export function MobileTabBar({ currentUser }: MobileTabBarProps) {
   const pathname = usePathname();
-
-  const tabs = getMobileTabs(Boolean(currentUser), currentUser?.username);
+  const isAuthenticated = Boolean(currentUser);
+  const tabs = getMobileTabs(isAuthenticated, currentUser?.username);
 
   return (
     <nav
@@ -24,9 +31,40 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
       <div className="flex items-center justify-around px-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = tab.exact
-            ? pathname === tab.href
-            : pathname.startsWith(tab.href);
+          const isActive = tab.opensBrowseMenu
+            ? isBrowseMenuActive(pathname)
+            : isNavLinkActive(pathname, tab);
+          const className = cn(
+            tabClass,
+            isActive
+              ? "text-accent-fg bg-primary/10"
+              : "text-text-secondary hover:text-text"
+          );
+          const content = (
+            <>
+              <Icon aria-hidden="true" className="h-[22px] w-[22px]" />
+              <span>{tab.label}</span>
+            </>
+          );
+
+          if (tab.opensBrowseMenu) {
+            return (
+              <BrowseMenuSheet
+                key={tab.label}
+                isAuthenticated={isAuthenticated}
+                trigger={
+                  <button
+                    type="button"
+                    aria-label={tab.label}
+                    aria-haspopup="dialog"
+                    className={className}
+                  >
+                    {content}
+                  </button>
+                }
+              />
+            );
+          }
 
           return (
             <Link
@@ -34,15 +72,9 @@ export function MobileTabBar({ currentUser }: MobileTabBarProps) {
               href={tab.href}
               aria-label={tab.label}
               aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "focus-visible:ring-ring flex min-h-12 min-w-14 flex-1 flex-col items-center justify-center gap-[3px] rounded-xl px-1.5 py-1 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-2",
-                isActive
-                  ? "text-accent-fg bg-primary/10"
-                  : "text-text-secondary hover:text-text"
-              )}
+              className={className}
             >
-              <Icon aria-hidden="true" className="h-[22px] w-[22px]" />
-              <span>{tab.label}</span>
+              {content}
             </Link>
           );
         })}

@@ -194,6 +194,7 @@ These are waiting on Jai, roughly in order:
 - [ ] Confirm the database connection works again.
 - [x] Apply `drizzle/0035_platform_v2.sql` (already applied, confirmed Dec 10, 2026).
 - [ ] Turn on Platform v2 switches one at a time in Admin.
+- [ ] Try Studio pages: turn on `studioPages` in Admin → Platform features, then follow a Studio link on a title page.
 - [ ] Review `docs/ECONOMY.md` before turning on the `economy` switch; coin name and mobile verification are still open.
 
 ## Links

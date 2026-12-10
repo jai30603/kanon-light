@@ -8,7 +8,7 @@ import { LogIn, LogOut, Menu, Settings, User, UserPlus, X } from "lucide-react";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import {
   getAccountMenuLinks,
-  getSidebarNavLinks,
+  getMobileDrawerLinks,
   isNavLinkActive,
 } from "@/features/navigation/rules";
 import { usePlatformFeatures } from "@/components/ui/covers-context";
@@ -43,6 +43,7 @@ const drawerLink =
 export interface MobileMenuPanelProps {
   currentUser?: SessionUser | UserProfile | null;
   academyEnabled?: boolean;
+  badgesEnabled?: boolean;
   pathname: string;
   isLoggingOut?: boolean;
   onNavigate?: () => void;
@@ -53,6 +54,7 @@ export interface MobileMenuPanelProps {
 export function MobileMenuPanel({
   currentUser,
   academyEnabled = false,
+  badgesEnabled = false,
   pathname,
   isLoggingOut = false,
   onNavigate,
@@ -61,45 +63,51 @@ export function MobileMenuPanel({
   const isAuthenticated = Boolean(currentUser);
   const isAdmin = currentUser?.role === "admin";
   const features = usePlatformFeatures();
-  const navLinks = getSidebarNavLinks(
-    isAuthenticated,
+  // The bottom bar has Explore, Browse, Kanongram and Collections; the drawer
+  // adds Season and Taste Circle (docs/NAVIGATION_MAP.md, section 7).
+  const navLinks = getMobileDrawerLinks(isAuthenticated, features);
+  const accountLinks = getAccountMenuLinks(features, {
     isAdmin,
     academyEnabled,
-    features
-  );
-  const accountLinks = getAccountMenuLinks(features);
+    badgesEnabled,
+  });
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <nav aria-label="Menu navigation">
-        <ul className="flex flex-col gap-0.5">
-          {navLinks.map((link) => {
-            const Icon = link.icon;
-            const isActive = isNavLinkActive(pathname, link);
-            return (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={onNavigate}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    drawerLink,
-                    isActive &&
-                      "bg-primary/10 text-accent-fg hover:bg-primary/10 hover:text-accent-fg"
-                  )}
-                >
-                  <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
-                  <span>{link.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {navLinks.length > 0 && (
+        <nav aria-label="Menu navigation">
+          <ul className="flex flex-col gap-0.5">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const isActive = isNavLinkActive(pathname, link);
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    onClick={onNavigate}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      drawerLink,
+                      isActive &&
+                        "bg-primary/10 text-accent-fg hover:bg-primary/10 hover:text-accent-fg"
+                    )}
+                  >
+                    <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
+                    <span>{link.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
 
       <section
         aria-label="Account"
-        className="border-border flex flex-col gap-0.5 border-t pt-4"
+        className={cn(
+          "flex flex-col gap-0.5",
+          navLinks.length > 0 && "border-border border-t pt-4"
+        )}
       >
         {currentUser ? (
           <>
@@ -170,6 +178,7 @@ export function MobileMenuPanel({
 export interface MobileMenuProps {
   currentUser?: SessionUser | UserProfile | null;
   academyEnabled?: boolean;
+  badgesEnabled?: boolean;
 }
 
 /**
@@ -179,6 +188,7 @@ export interface MobileMenuProps {
 export function MobileMenu({
   currentUser,
   academyEnabled = false,
+  badgesEnabled = false,
 }: MobileMenuProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -250,6 +260,7 @@ export function MobileMenu({
           <MobileMenuPanel
             currentUser={currentUser}
             academyEnabled={academyEnabled}
+            badgesEnabled={badgesEnabled}
             pathname={pathname}
             isLoggingOut={isLoggingOut}
             onNavigate={close}

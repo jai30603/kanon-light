@@ -5,6 +5,7 @@ import { getCollectionsDirectory } from "@/features/collections/queries";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import { DirectoryClient } from "@/components/collections/directory-client";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CollectionsHubNav } from "@/components/collections/collections-hub-nav";
 import { FolderHeart, AlertTriangle } from "lucide-react";
 import type { MediaType } from "@/lib/types";
 import type { DirectorySort } from "@/features/collections/rules";
@@ -118,6 +119,10 @@ export default async function CollectionsDirectoryPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <CollectionsHubNav
+        username={session?.profile?.username ?? null}
+        className="mb-6"
+      />
       <DirectoryClient
         key={`${q || ""}-${mediaType || "all"}-${sort}`}
         initialCollections={directoryRes.collections}

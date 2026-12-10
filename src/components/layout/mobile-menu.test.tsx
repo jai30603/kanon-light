@@ -10,7 +10,7 @@ import {
   type MobileMenuState,
 } from "./mobile-menu";
 import { MobileTabBar } from "./mobile-tab-bar";
-import { getSidebarNavLinks } from "@/features/navigation/rules";
+import { getMobileDrawerLinks } from "@/features/navigation/rules";
 import type { SessionUser } from "@/lib/types";
 
 let mockPathname = "/";
@@ -63,12 +63,11 @@ describe("MobileMenu drawer", () => {
   });
 
   describe("gating (same rules as the header nav)", () => {
-    it("guest: public nav items, Log in and Sign up, no account links", () => {
+    it("guest: no section links (all on the bottom bar), Log in and Sign up, no account links", () => {
       const html = panel({ currentUser: null, academyEnabled: true });
-      expect(navLabels(html)).toEqual(
-        getSidebarNavLinks(false, false, true).map((l) => l.label)
-      );
-      expect(navLabels(html)).not.toContain("Library");
+      expect(html).not.toContain('aria-label="Menu navigation"');
+      expect(getMobileDrawerLinks(false)).toEqual([]);
+      expect(html).not.toContain('href="/library"');
       expect(navLabels(html)).not.toContain("Admin");
       expect(html).toContain('href="/login"');
       expect(html).toContain('href="/signup"');
@@ -78,12 +77,11 @@ describe("MobileMenu drawer", () => {
 
     it("signed in: member nav items, profile, settings and log out", () => {
       const html = panel({ currentUser: user(), academyEnabled: false });
-      expect(navLabels(html)).toEqual(
-        getSidebarNavLinks(true, false, false).map((l) => l.label)
-      );
-      expect(navLabels(html)).toContain("Library");
-      expect(navLabels(html)).not.toContain("Academy");
-      expect(navLabels(html)).not.toContain("Admin");
+      expect(navLabels(html)).toEqual(["Taste Circle"]);
+      expect(html).toContain('href="/library"');
+      expect(html).toContain('href="/card"');
+      expect(html).not.toContain('href="/academy"');
+      expect(html).not.toContain('href="/admin"');
       expect(html).toContain('href="/u/jail"');
       expect(html).toContain('href="/settings"');
       expect(html).toContain("Log out");
@@ -91,13 +89,15 @@ describe("MobileMenu drawer", () => {
       expect(html).not.toContain('href="/signup"');
     });
 
-    it("admin with Academy on: adds Admin and Academy", () => {
-      const html = panel({ currentUser: user("admin"), academyEnabled: true });
-      expect(navLabels(html)).toEqual(
-        getSidebarNavLinks(true, true, true).map((l) => l.label)
-      );
-      expect(navLabels(html)).toContain("Admin");
-      expect(navLabels(html)).toContain("Academy");
+    it("admin with Academy and Badges on: adds Academy, Badges and Admin to the account links", () => {
+      const html = panel({
+        currentUser: user("admin"),
+        academyEnabled: true,
+        badgesEnabled: true,
+      });
+      expect(html).toContain('href="/academy"');
+      expect(html).toContain('href="/badges"');
+      expect(html).toContain('href="/admin"');
     });
 
     it("includes the theme switcher and nothing from the do-not-build list", () => {
@@ -186,6 +186,20 @@ describe("MobileTabBar (prototype restyle)", () => {
     mockPathname = "/browse";
   });
 
+  it("signed in: Explore, Browse, Kanongram, Collections, Profile (Library moves to the drawer)", () => {
+    const html = renderToStaticMarkup(<MobileTabBar currentUser={user()} />);
+    const labels = [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
+    expect(labels).toEqual([
+      "Mobile Navigation",
+      "Explore",
+      "Browse",
+      "Kanongram",
+      "Collections",
+      "Profile",
+    ]);
+    expect(html).not.toContain('href="/library"');
+  });
+
   it("keeps the tab set, with 22px icons over 11px labels", () => {
     const html = renderToStaticMarkup(<MobileTabBar currentUser={null} />);
     for (const label of [
@@ -219,11 +233,21 @@ describe("MobileTabBar (prototype restyle)", () => {
     }
   });
 
-  it("marks only the active tab with aria-current and mint text", () => {
+  it("Browse is a button that opens the Browse sheet, mint while on a browse page", () => {
+    const html = renderToStaticMarkup(<MobileTabBar currentUser={user()} />);
+    const browse = html.match(/<button [^>]*aria-label="Browse"[^>]*>/)?.[0];
+    expect(browse).toBeDefined();
+    expect(browse).toContain('aria-haspopup="dialog"');
+    expect(browse).toContain("text-accent-fg");
+    expect(html).not.toMatch(/<a [^>]*aria-current="page"/);
+  });
+
+  it("marks only the active link tab with aria-current, Collections also on /library", () => {
+    mockPathname = "/library";
     const html = renderToStaticMarkup(<MobileTabBar currentUser={user()} />);
     const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>/g)];
     expect(current).toHaveLength(1);
-    expect(current[0][0]).toContain('aria-label="Browse"');
+    expect(current[0][0]).toContain('aria-label="Collections"');
     expect(current[0][0]).toContain("text-accent-fg");
   });
 });

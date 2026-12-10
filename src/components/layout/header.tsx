@@ -28,20 +28,26 @@ import {
 } from "@/features/navigation/rules";
 import { usePlatformFeatures } from "@/components/ui/covers-context";
 import { cn } from "@/lib/utils";
-import { Search, User, Bookmark, Settings, LogOut } from "lucide-react";
+import { Search, User, Settings, LogOut } from "lucide-react";
 import { SessionUser, UserProfile } from "@/lib/types";
 import { logoutAction } from "@/features/auth/actions";
 
 import { BrandLogo, BrandMark } from "@/components/ui/brand-logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { MobileMenu } from "@/components/layout/mobile-menu";
+import { BrowseMenu } from "@/components/layout/browse-menu";
 
 export interface HeaderProps {
   currentUser?: SessionUser | UserProfile | null;
   academyEnabled?: boolean;
+  badgesEnabled?: boolean;
 }
 
-export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
+export function Header({
+  currentUser,
+  academyEnabled = false,
+  badgesEnabled = false,
+}: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { openSearch } = useGlobalSearch();
@@ -50,13 +56,12 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
   const isAdmin = currentUser?.role === "admin";
   const isAuthenticated = Boolean(currentUser);
   const features = usePlatformFeatures();
-  const navLinks = getSidebarNavLinks(
-    isAuthenticated,
+  const navLinks = getSidebarNavLinks(isAuthenticated, features);
+  const accountLinks = getAccountMenuLinks(features, {
     isAdmin,
     academyEnabled,
-    features
-  );
-  const accountLinks = getAccountMenuLinks(features);
+    badgesEnabled,
+  });
 
   async function handleLogout() {
     setIsLoggingOut(true);
@@ -134,6 +139,7 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
                 </Tooltip>
               );
             })}
+            <BrowseMenu isAuthenticated={isAuthenticated} />
           </nav>
 
           {/* Right: Search, Notification, Theme Switcher, Avatar / Auth Buttons */}
@@ -196,16 +202,7 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
                       className="flex cursor-pointer items-center gap-2"
                     >
                       <User className="text-muted h-3.5 w-3.5" />
-                      <span>Public Profile</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href="/library"
-                      className="flex cursor-pointer items-center gap-2"
-                    >
-                      <Bookmark className="text-muted h-3.5 w-3.5" />
-                      <span>Personal Library</span>
+                      <span>Profile</span>
                     </Link>
                   </DropdownMenuItem>
                   {accountLinks.map((link) => {
@@ -267,6 +264,7 @@ export function Header({ currentUser, academyEnabled = false }: HeaderProps) {
             <MobileMenu
               currentUser={currentUser}
               academyEnabled={academyEnabled}
+              badgesEnabled={badgesEnabled}
             />
           </div>
         </div>

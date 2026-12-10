@@ -111,6 +111,7 @@ export function formatMediaFormat(
 export interface TitleRelations {
   genres: string[];
   studios: string[];
+  studioLinks?: Array<{ slug: string; name: string }>;
   authors: string[];
   altNames: string[];
   externalIds: Array<{ provider: string; externalId: string }>;
@@ -157,6 +158,10 @@ export function mapRowToTitle(
     episodesOrChapters: formatEpisodesOrChapters(row),
     studiosOrAuthors,
     studios: studios.length > 0 ? studios : undefined,
+    studioLinks:
+      relations.studioLinks && relations.studioLinks.length > 0
+        ? relations.studioLinks
+        : undefined,
     authors: authors.length > 0 ? authors : undefined,
     score: 8.5,
     rank: row.sourcePopularityRank ?? 999,
@@ -208,6 +213,7 @@ async function fetchTitleRelations(
     result.set(id, {
       genres: [],
       studios: [],
+      studioLinks: [],
       authors: [],
       altNames: [],
       externalIds: [],
@@ -245,6 +251,7 @@ async function fetchTitleRelations(
       .select({
         titleId: schema.titleStudios.titleId,
         studioName: schema.studios.name,
+        studioSlug: schema.studios.slug,
       })
       .from(schema.titleStudios)
       .innerJoin(
@@ -297,7 +304,9 @@ async function fetchTitleRelations(
     result.get(r.titleId)?.genres.push(r.genreName);
   }
   for (const r of studioRows) {
-    result.get(r.titleId)?.studios.push(r.studioName);
+    const rel = result.get(r.titleId);
+    rel?.studios.push(r.studioName);
+    rel?.studioLinks?.push({ slug: r.studioSlug, name: r.studioName });
   }
   for (const r of peopleRows) {
     result.get(r.titleId)?.authors.push(r.personName);

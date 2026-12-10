@@ -1,5 +1,6 @@
 "use client";
 
+import { CollectionsHubNav } from "@/components/collections/collections-hub-nav";
 import * as React from "react";
 import Link from "next/link";
 import type { UserLibraryItem } from "@/features/library/queries";
@@ -81,7 +82,10 @@ interface LibraryClientProps {
   username: string;
 }
 
-export function LibraryClient({ initialEntries }: LibraryClientProps) {
+export function LibraryClient({
+  initialEntries,
+  username,
+}: LibraryClientProps) {
   const { toast } = useToast();
   const [entries, setEntries] =
     React.useState<UserLibraryItem[]>(initialEntries);
@@ -224,6 +228,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
   return (
     <div className="animate-fade-up w-full flex-1 px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-7xl space-y-6">
+        <CollectionsHubNav username={username} />
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>

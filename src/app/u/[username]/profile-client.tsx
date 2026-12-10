@@ -1,5 +1,6 @@
 "use client";
 
+import type { ProfileTab } from "@/features/profile/profile-tab";
 import * as React from "react";
 import { TrustedCriticBadge } from "@/components/platform/trusted-critic-badge";
 import { LevelChip } from "@/components/economy/level-chip";
@@ -85,6 +86,8 @@ export interface ProfileClientViewProps {
     frameClassName: string | null;
     bannerClassName: string | null;
   } | null;
+  /** Tab to open first, from ?tab= (library, reviews or collections). */
+  initialTab?: ProfileTab;
 }
 
 export function ProfileClientView({
@@ -108,6 +111,7 @@ export function ProfileClientView({
   highlights,
   isTrustedCritic = false,
   economy = null,
+  initialTab = "library",
 }: ProfileClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -677,7 +681,7 @@ export function ProfileClientView({
       ) : (
         /* Main Tabs Section */
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-          <Tabs defaultValue="library" className="space-y-6">
+          <Tabs defaultValue={initialTab} className="space-y-6">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
               <TabsList className="h-10 max-w-full justify-start overflow-x-auto">
                 <TabsTrigger value="library" className="gap-2 px-4">

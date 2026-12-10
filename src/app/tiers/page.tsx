@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { getPlatformFeatures } from "@/features/platform/config";
 import { getTierLists, type TierListSummary } from "@/features/tiers/queries";
 import { PageHeader } from "@/components/platform/page-header";
+import { CollectionsHubNav } from "@/components/collections/collections-hub-nav";
 import { FeatureOff } from "@/components/platform/feature-off";
 import { SectionHeading } from "@/components/platform/section-heading";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -84,6 +85,7 @@ export default async function TiersPage() {
 
   return (
     <div className="animate-fade-up mx-auto max-w-[1240px] space-y-8 px-4 pt-4 pb-16 sm:px-6 lg:px-8">
+      <CollectionsHubNav username={session?.profile?.username ?? null} />
       <PageHeader
         icon={LayoutList}
         eyebrow="Create and share"

@@ -8,56 +8,26 @@ import {
 } from "./rules";
 
 describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
-  describe("Desktop Sidebar Navigation", () => {
-    it("hides Library, Taste Circle and Admin for guests", () => {
-      const links = getSidebarNavLinks(false, false, false);
-      const labels = links.map((l) => l.label);
-
-      expect(labels).toContain("Overview");
-      expect(labels).toContain("Browse");
-      expect(labels).toContain("Collections");
-      expect(labels).toContain("Kanongram");
-      expect(labels).not.toContain("Library");
-      expect(labels).not.toContain("Taste Circle");
-      expect(labels).not.toContain("Academy");
-      expect(labels).not.toContain("Admin");
+  describe("Top bar", () => {
+    it("guests: Explore, Kanongram, Collections only", () => {
+      expect(getSidebarNavLinks(false).map((l) => l.label)).toEqual([
+        "Explore",
+        "Kanongram",
+        "Collections",
+      ]);
     });
 
-    it("hides Academy for guests even if academyEnabled is true", () => {
-      const links = getSidebarNavLinks(false, false, true);
-      const labels = links.map((l) => l.label);
-      expect(labels).not.toContain("Academy");
-    });
-
-    it("hides Academy for authenticated users when academyEnabled is false", () => {
-      const links = getSidebarNavLinks(true, false, false);
-      const labels = links.map((l) => l.label);
-      expect(labels).toContain("Library");
-      expect(labels).toContain("Taste Circle");
-      expect(labels).not.toContain("Academy");
-    });
-
-    it("shows Academy for authenticated users when academyEnabled is true", () => {
-      const links = getSidebarNavLinks(true, false, true);
-      const labels = links.map((l) => l.label);
-      expect(labels).toContain("Library");
-      expect(labels).toContain("Taste Circle");
-      expect(labels).toContain("Academy");
-      expect(labels).not.toContain("Admin");
-    });
-
-    it("shows Library and Taste Circle for authenticated users and Admin only for admins", () => {
-      const userLinks = getSidebarNavLinks(true, false);
-      const userLabels = userLinks.map((l) => l.label);
-      expect(userLabels).toContain("Library");
-      expect(userLabels).toContain("Taste Circle");
-      expect(userLabels).not.toContain("Admin");
-
-      const adminLinks = getSidebarNavLinks(true, true);
-      const adminLabels = adminLinks.map((l) => l.label);
-      expect(adminLabels).toContain("Library");
-      expect(adminLabels).toContain("Taste Circle");
-      expect(adminLabels).toContain("Admin");
+    it("signed in: adds Taste Circle; Library, Academy and Admin are never top items", () => {
+      const labels = getSidebarNavLinks(true).map((l) => l.label);
+      expect(labels).toEqual([
+        "Explore",
+        "Kanongram",
+        "Collections",
+        "Taste Circle",
+      ]);
+      for (const hidden of ["Library", "Academy", "Admin", "Browse"]) {
+        expect(labels).not.toContain(hidden);
+      }
     });
   });
 
@@ -86,33 +56,30 @@ describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
   });
 
   describe("Mobile Tab Bar", () => {
-    it("hides Library and shows Collections + Log In for guests", () => {
-      const tabs = getMobileTabs(false);
-      const labels = tabs.map((t) => t.label);
-
+    it("guests: Explore, Browse, Kanongram, Collections, Log In", () => {
+      const labels = getMobileTabs(false).map((t) => t.label);
       expect(labels).toEqual([
         "Explore",
         "Browse",
-        "Collections",
         "Kanongram",
+        "Collections",
         "Log In",
       ]);
-      expect(labels).not.toContain("Library");
-      expect(labels).not.toContain("Profile");
     });
 
-    it("shows Library and Profile for authenticated users", () => {
+    it("signed in: Collections replaces Library, Profile links to the user", () => {
       const tabs = getMobileTabs(true, "alex");
-      const labels = tabs.map((t) => t.label);
-
-      expect(labels).toEqual([
+      expect(tabs.map((t) => t.label)).toEqual([
         "Explore",
         "Browse",
         "Kanongram",
-        "Library",
+        "Collections",
         "Profile",
       ]);
       expect(tabs.find((t) => t.label === "Profile")?.href).toBe("/u/alex");
+      expect(tabs.find((t) => t.label === "Browse")?.opensBrowseMenu).toBe(
+        true
+      );
     });
   });
 
@@ -164,40 +131,21 @@ describe("Navigation Visibility Rules (Guest vs Authenticated)", () => {
     });
   });
 
-  describe("Header nav gating (one item per role and flag)", () => {
-    it("keeps the exact item order for guest, signed-in, academy and admin", () => {
-      const labels = (auth: boolean, admin: boolean, academy: boolean) =>
-        getSidebarNavLinks(auth, admin, academy).map((l) => l.label);
-      expect(labels(false, false, false)).toEqual([
-        "Overview",
-        "Browse",
-        "Collections",
-        "Kanongram",
-      ]);
-      expect(labels(false, true, true)).toEqual([
-        "Overview",
-        "Browse",
-        "Collections",
-        "Kanongram",
-      ]);
-      expect(labels(true, false, false)).toEqual([
-        "Overview",
-        "Browse",
-        "Collections",
-        "Kanongram",
-        "Library",
-        "Taste Circle",
-      ]);
-      expect(labels(true, true, true)).toEqual([
-        "Overview",
-        "Browse",
-        "Collections",
-        "Kanongram",
-        "Library",
-        "Taste Circle",
-        "Academy",
-        "Admin",
-      ]);
+  describe("Header nav active state for grouped sections", () => {
+    it("Collections is active on /library and /tiers, not on look-alike paths", () => {
+      const collections = getSidebarNavLinks(true).find(
+        (l) => l.label === "Collections"
+      )!;
+      expect(isNavLinkActive("/collections/abc", collections)).toBe(true);
+      expect(isNavLinkActive("/library", collections)).toBe(true);
+      expect(isNavLinkActive("/tiers/new", collections)).toBe(true);
+      expect(isNavLinkActive("/libraryx", collections)).toBe(false);
+    });
+
+    it("ignores the query string when matching a link", () => {
+      expect(isNavLinkActive("/browse", { href: "/browse?type=anime" })).toBe(
+        true
+      );
     });
   });
 });

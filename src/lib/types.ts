@@ -28,6 +28,8 @@ export interface Title {
   episodesOrChapters: string; // e.g., "28 eps" or "200 ch"
   studiosOrAuthors: string[];
   studios?: string[];
+  /** Studios with slugs, for links to /studio/[slug]. */
+  studioLinks?: { slug: string; name: string }[];
   authors?: string[];
   score: number; // e.g., 9.38
   rank: number;

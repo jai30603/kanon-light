@@ -17,6 +17,14 @@ export const PLATFORM_FEATURES = [
     defaultOn: true,
   },
   {
+    key: "studioPages",
+    group: "Catalog",
+    label: "Studio pages",
+    description:
+      "A page per studio or production house listing its titles, linked from title pages.",
+    defaultOn: false,
+  },
+  {
     key: "onboarding",
     group: "Discovery",
     label: "Welcome taste quiz",
