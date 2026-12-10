@@ -141,31 +141,6 @@ export default async function AdminDashboardPage() {
         </p>
       </div>
 
-      <PlatformFeaturesSetting initialFeatures={platformFeatures} />
-
-      {/* Global Feature Switches */}
-      <div className="space-y-4">
-        <CommentsFeatureSwitch initialEnabled={commentsEnabled} />
-        <CollectionsDirectoryFeatureSwitch
-          initialEnabled={collectionsDirEnabled}
-        />
-        <SocialProofFeatureSwitch initialEnabled={socialProofEnabled} />
-        <SeoIndexingSetting initialEnabled={seoIndexingEnabled} />
-        <PermalinkPagesSetting initialEnabled={permalinkPagesEnabled} />
-        <TasteCircleSetting
-          initialConfig={tasteCircleConfigRes.value}
-          initialDiagnostics={tasteDiagnosticsRes}
-        />
-        <TasteCardSetting initialConfig={tasteCardConfigRes.value} />
-        <BadgesSetting initialConfig={badgesConfigRes.value} />
-        <AcademySetting initialConfig={academyConfigRes.value} />
-        <FeedOrderingSettings
-          initialPrioritizeFollowing={prioritizeFollowing}
-          initialUnseenWindowDays={unseenWindowDays}
-        />
-        <GuestFeedPreviewSetting initialCount={guestFeedPreviewCount} />
-      </div>
-
       {/* Metrics Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Users Card */}
@@ -337,6 +312,39 @@ export default async function AdminDashboardPage() {
             </li>
           </ul>
         </Card>
+      </div>
+
+      {/* Settings: platform switches first, then older feature settings */}
+      <div className="space-y-2 pt-2">
+        <h2 className="font-heading text-text text-lg font-bold">Settings</h2>
+        <p className="text-muted text-xs sm:text-sm">
+          Feature switches and tuning. New features start switched off.
+        </p>
+      </div>
+
+      <PlatformFeaturesSetting initialFeatures={platformFeatures} />
+
+      {/* Global Feature Switches */}
+      <div className="space-y-4">
+        <CommentsFeatureSwitch initialEnabled={commentsEnabled} />
+        <CollectionsDirectoryFeatureSwitch
+          initialEnabled={collectionsDirEnabled}
+        />
+        <SocialProofFeatureSwitch initialEnabled={socialProofEnabled} />
+        <SeoIndexingSetting initialEnabled={seoIndexingEnabled} />
+        <PermalinkPagesSetting initialEnabled={permalinkPagesEnabled} />
+        <TasteCircleSetting
+          initialConfig={tasteCircleConfigRes.value}
+          initialDiagnostics={tasteDiagnosticsRes}
+        />
+        <TasteCardSetting initialConfig={tasteCardConfigRes.value} />
+        <BadgesSetting initialConfig={badgesConfigRes.value} />
+        <AcademySetting initialConfig={academyConfigRes.value} />
+        <FeedOrderingSettings
+          initialPrioritizeFollowing={prioritizeFollowing}
+          initialUnseenWindowDays={unseenWindowDays}
+        />
+        <GuestFeedPreviewSetting initialCount={guestFeedPreviewCount} />
       </div>
     </div>
   );

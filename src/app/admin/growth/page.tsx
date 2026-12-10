@@ -7,6 +7,10 @@ import {
   type GrowthRow,
 } from "@/features/admin/growth-sql";
 import { logger } from "@/lib/logger";
+import Link from "next/link";
+import { listMostViewedTitles } from "@/features/catalog/queries";
+import { TRENDING_WINDOW_DAYS } from "@/features/catalog/views-sql";
+import { isPlatformFeatureOn } from "@/features/platform/config";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +23,7 @@ async function loadGrowth(): Promise<GrowthRow | null> {
     const [row] = await queryRows<GrowthRow>(buildGrowthQuery());
     return row ?? null;
   } catch (err) {
-    logger.warn("loadGrowth failed (migration 0035 applied?)", { err });
+    logger.warn("loadGrowth failed", { err });
     return null;
   }
 }
@@ -39,7 +43,11 @@ function Stat({ label, value }: { label: string; value: number }) {
 
 export default async function AdminGrowthPage() {
   await requireAdminPage();
-  const row = await loadGrowth();
+  const [row, viewTrendingOn] = await Promise.all([
+    loadGrowth(),
+    isPlatformFeatureOn("viewTrending"),
+  ]);
+  const mostViewed = viewTrendingOn ? await listMostViewedTitles(10) : [];
 
   if (!row) {
     return (
@@ -48,7 +56,7 @@ export default async function AdminGrowthPage() {
           Growth
         </h1>
         <p className="text-muted text-sm">
-          Stats couldn&apos;t load. Apply migration 0035 and try again.
+          Stats couldn&apos;t load right now. Try again in a minute.
         </p>
       </div>
     );
@@ -126,6 +134,45 @@ export default async function AdminGrowthPage() {
           <Stat label="Tier lists" value={n(row.tier_lists_7d)} />
         </div>
       </section>
+
+      {viewTrendingOn && (
+        <section aria-labelledby="views-heading" className="space-y-3">
+          <h2 id="views-heading" className="font-heading text-text font-bold">
+            Most viewed titles, last {TRENDING_WINDOW_DAYS} days
+          </h2>
+          {mostViewed.length === 0 ? (
+            <p className="text-muted text-sm">
+              No title views recorded yet. Views count once per browser per
+              title per day.
+            </p>
+          ) : (
+            <ol className="border-border bg-surface divide-border/60 divide-y rounded-[var(--radius-card)] border">
+              {mostViewed.map(({ title, views }, i) => (
+                <li
+                  key={title.id}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm"
+                >
+                  <span className="text-muted w-6 text-right tabular-nums">
+                    {i + 1}
+                  </span>
+                  <Link
+                    href={`/title/${title.slug}`}
+                    className="text-text hover:text-accent-fg min-w-0 flex-1 truncate font-semibold"
+                  >
+                    {title.title}
+                  </Link>
+                  <span className="text-muted shrink-0 text-xs capitalize">
+                    {title.type}
+                  </span>
+                  <span className="text-text w-16 shrink-0 text-right tabular-nums">
+                    {views.toLocaleString("en-US")}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -685,6 +685,29 @@ async function listTrendingRow(options: CatalogRowOptions): Promise<Title[]> {
 }
 
 /**
+ * Admin Growth: the most viewed titles over the Trending window, with their
+ * view counts. Views only, no fill. Fails soft to an empty list.
+ */
+export async function listMostViewedTitles(
+  limit = 10
+): Promise<Array<{ title: Title; views: number }>> {
+  try {
+    const rows = await queryRows<{ title_id: string; views: number }>(
+      buildTrendingIdsQuery({
+        limit,
+        isDevMode: isDevUnpublishedMode(),
+      })
+    );
+    const titles = await listTitlesByIdsInOrder(rows.map((r) => r.title_id));
+    const views = new Map(rows.map((r) => [r.title_id, Number(r.views)]));
+    return titles.map((title) => ({ title, views: views.get(title.id) ?? 0 }));
+  } catch (err) {
+    logger.warn("catalog", "Most viewed titles unavailable", err);
+    return [];
+  }
+}
+
+/**
  * List recently added / updated titles
  */
 export async function listRecent(

@@ -81,9 +81,8 @@ export function PlatformFeaturesSetting({
               Platform features
             </h2>
             <p className="text-muted text-xs">
-              {onCount} of {PLATFORM_FEATURES.length} on. Migration
-              0035_platform_v2.sql must be applied before turning on anything
-              except covers.
+              {onCount} of {PLATFORM_FEATURES.length} on. Each switch saves as
+              soon as you flip it.
             </p>
           </div>
         </div>
