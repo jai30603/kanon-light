@@ -98,9 +98,14 @@ CREATE TABLE user_suspensions (
   user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   reason text NOT NULL,
   suspended_at timestamptz NOT NULL DEFAULT now(),
-  lifted_at timestamptz
+  lifted_at timestamptz,
+  lifted_by uuid
 );
-CREATE TABLE posts (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
+CREATE TABLE posts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES profiles(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE reviews (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,

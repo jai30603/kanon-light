@@ -7,7 +7,8 @@ export type SuspensionAllowlistedAction =
   | "delete_comment"
   | "delete_collection"
   | "delete_account"
-  | "read_suspended";
+  | "read_suspended"
+  | "appeal_suspension";
 
 /**
  * Explicit allowlist of operations a suspended user is permitted to perform.
@@ -21,6 +22,7 @@ export const SUSPENSION_ALLOWLISTED_ACTIONS = [
   "delete_collection",
   "delete_account",
   "read_suspended",
+  "appeal_suspension",
 ] as const;
 
 export interface RequireActiveUserOptions {

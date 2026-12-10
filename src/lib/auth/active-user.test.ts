@@ -94,6 +94,7 @@ describe("Active User Guard & Suspension Rules", () => {
         "delete_collection",
         "delete_account",
         "read_suspended",
+        "appeal_suspension",
       ]);
     });
 

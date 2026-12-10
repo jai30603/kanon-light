@@ -13,6 +13,7 @@ import {
   ACADEMY_CONFIG_CACHE_TAG,
 } from "@/features/admin/settings-query";
 import { PLATFORM_FEATURES_CACHE_TAG } from "@/features/platform/config";
+import { writeAuditLog } from "@/features/platform/audit";
 
 import { updateAppSettingSchema } from "@/lib/validation/settings";
 import { logger } from "@/lib/logger";
@@ -57,6 +58,17 @@ export async function updateAppSettingAction(
           updatedAt: new Date(),
         },
       });
+
+    await writeAuditLog({
+      adminId: session.user.id,
+      action: "update_setting",
+      targetType: "app_setting",
+      targetId: key,
+      details:
+        key === "word_filter"
+          ? { words: (value as { words?: unknown[] })?.words?.length ?? 0 }
+          : {},
+    });
 
     revalidatePath("/admin");
 

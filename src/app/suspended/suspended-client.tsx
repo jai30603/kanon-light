@@ -14,6 +14,8 @@ export interface SuspendedClientViewProps {
   reason: string;
   suspendedAt: Date | string;
   supportContact?: string;
+  /** Appeal form, when appeals are switched on. */
+  appeal?: React.ReactNode;
 }
 
 export function SuspendedClientView({
@@ -21,6 +23,7 @@ export function SuspendedClientView({
   reason,
   suspendedAt,
   supportContact = "",
+  appeal = null,
 }: SuspendedClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -102,6 +105,8 @@ export function SuspendedClientView({
               <span className="text-text font-semibold">{supportContact}</span>.
             </p>
           ) : null}
+
+          {appeal ? <div className="mt-6 w-full">{appeal}</div> : null}
 
           <div className="mt-8 flex w-full flex-col gap-3">
             <Button

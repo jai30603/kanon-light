@@ -370,6 +370,12 @@ export const CLIENT_ACTION_GATING_ALLOWLIST: Record<string, string> = {
     "Admin surface protected by requireAdmin route layout",
   "src/app/admin/platform-features-setting.tsx":
     "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/safety/word-filter-editor.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/app/admin/safety/appeals-client.tsx":
+    "Admin surface protected by requireAdmin route layout",
+  "src/components/safety/appeal-form.tsx":
+    "Rendered only on /suspended for a signed-in suspended member; submitAppealAction re-checks the session",
   "src/components/tiers/tier-admin-delete.tsx":
     "Rendered only for admins; deleteTierListAction re-checks isAdmin",
   "src/components/vibe/vibe-card.tsx":

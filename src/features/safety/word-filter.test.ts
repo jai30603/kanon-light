@@ -3,7 +3,9 @@ import {
   findBlockedWord,
   isNewAccount,
   limitFor,
+  MAX_FILTER_WORDS,
   normalizeForFilter,
+  parseWordList,
 } from "./word-filter";
 
 describe("word filter", () => {
@@ -31,5 +33,21 @@ describe("new account limits", () => {
     expect(limitFor(30, true)).toBe(10);
     expect(limitFor(2, true)).toBe(1);
     expect(limitFor(30, false)).toBe(30);
+  });
+});
+
+describe("parseWordList", () => {
+  it("splits lines and commas, cleans, dedupes and sorts", () => {
+    expect(parseWordList("Spoil, spoil\n  bad   word \nx\n\nzed")).toEqual([
+      "bad word",
+      "spoil",
+      "zed",
+    ]);
+  });
+
+  it("drops entries over 40 characters and caps the list", () => {
+    expect(parseWordList("a".repeat(41))).toEqual([]);
+    const many = Array.from({ length: 600 }, (_, i) => `w${i}`).join("\n");
+    expect(parseWordList(many)).toHaveLength(MAX_FILTER_WORDS);
   });
 });

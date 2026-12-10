@@ -62,3 +62,20 @@ export function isNewAccount(
 export function limitFor(base: number, isNew: boolean): number {
   return isNew ? Math.max(1, Math.floor(base / 3)) : base;
 }
+
+/** Max words the admin list may hold (matches the settings schema). */
+export const MAX_FILTER_WORDS = 500;
+
+/**
+ * Turns the admin textarea (one word or phrase per line, or comma
+ * separated) into a clean list: trimmed, lowercased, 2-40 characters,
+ * de-duplicated, sorted, at most MAX_FILTER_WORDS.
+ */
+export function parseWordList(text: string): string[] {
+  const seen = new Set<string>();
+  for (const raw of text.split(/[\n,]+/)) {
+    const w = raw.trim().toLowerCase().replace(/\s+/g, " ");
+    if (w.length >= 2 && w.length <= 40) seen.add(w);
+  }
+  return [...seen].sort().slice(0, MAX_FILTER_WORDS);
+}

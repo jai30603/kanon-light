@@ -18,6 +18,7 @@ import { SessionUser } from "@/lib/types";
 import { getSiteUrl } from "@/features/seo/rules";
 import { getPlatformFeatures } from "@/features/platform/config";
 import { PlatformFeaturesProvider } from "@/components/ui/covers-context";
+import { PwaRegister } from "@/components/platform/pwa-register";
 import "./globals.css";
 
 const inter = Inter({
@@ -170,6 +171,7 @@ export default async function RootLayout({
         >
           <ToastProvider>
             <PlatformFeaturesProvider features={platformFeatures}>
+              <PwaRegister />
               <RequireAuthProvider isAuthenticated={!!currentUser}>
                 <NotificationsProvider currentUser={currentUser}>
                   <GlobalSearch>

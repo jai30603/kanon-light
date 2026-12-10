@@ -19,6 +19,12 @@ export function Footer() {
             </span>
             <div className="flex items-center gap-4">
               <Link
+                href="/guidelines"
+                className="hover:text-accent-fg transition-colors focus:outline-none"
+              >
+                Guidelines
+              </Link>
+              <Link
                 href="/privacy"
                 className="hover:text-accent-fg transition-colors focus:outline-none"
               >

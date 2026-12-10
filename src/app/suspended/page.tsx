@@ -4,6 +4,9 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, isNull, desc, and } from "drizzle-orm";
 import { SuspendedClientView } from "./suspended-client";
+import { isPlatformFeatureOn } from "@/features/platform/config";
+import { getOwnAppealState } from "@/features/safety/queries";
+import { AppealForm } from "@/components/safety/appeal-form";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -55,8 +58,18 @@ export default async function SuspendedPage() {
     logger.error("Failed to fetch active user suspension", err);
   }
 
+  const appealsOn = await isPlatformFeatureOn("appeals");
+  const appealState = appealsOn
+    ? await getOwnAppealState(session.user.id)
+    : null;
+
   return (
     <SuspendedClientView
+      appeal={
+        appealState ? (
+          <AppealForm existingStatus={appealState.appealStatus} />
+        ) : null
+      }
       username={session.profile.username}
       reason={
         activeReason ||

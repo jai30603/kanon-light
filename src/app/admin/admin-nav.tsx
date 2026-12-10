@@ -11,6 +11,8 @@ import {
   Trash2,
   Newspaper,
   GraduationCap,
+  ShieldCheck,
+  TrendingUp,
 } from "lucide-react";
 
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -22,6 +24,8 @@ const NAV_ITEMS = [
   { href: "/admin/reports", label: "Reports", icon: AlertTriangle },
   { href: "/admin/content", label: "Content", icon: Trash2 },
   { href: "/admin/news", label: "News", icon: Newspaper },
+  { href: "/admin/safety", label: "Safety", icon: ShieldCheck },
+  { href: "/admin/growth", label: "Growth", icon: TrendingUp },
   { href: "/admin/academy", label: "Academy", icon: GraduationCap },
 ];
 
