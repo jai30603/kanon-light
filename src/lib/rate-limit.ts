@@ -27,6 +27,10 @@ export async function checkRateLimit({
 }: RateLimitOptions): Promise<RateLimitResult> {
   const now = new Date();
   const expiresAt = new Date(now.getTime() + windowMs);
+  // Raw sql fragments get ISO strings: drizzle's postgres-js driver turns off
+  // date serialisation, so a Date object there fails at query time.
+  const nowIso = now.toISOString();
+  const expiresIso = expiresAt.toISOString();
 
   try {
     // If DATABASE_URL is not set:
@@ -59,9 +63,9 @@ export async function checkRateLimit({
       .onConflictDoUpdate({
         target: rateLimits.key,
         set: {
-          count: sql`CASE WHEN ${rateLimits.expiresAt} <= ${now} THEN 1 ELSE ${rateLimits.count} + 1 END`,
+          count: sql`CASE WHEN ${rateLimits.expiresAt} <= ${nowIso}::timestamptz THEN 1 ELSE ${rateLimits.count} + 1 END`,
           lastRequest: now,
-          expiresAt: sql`CASE WHEN ${rateLimits.expiresAt} <= ${now} THEN ${expiresAt} ELSE ${rateLimits.expiresAt} END`,
+          expiresAt: sql`CASE WHEN ${rateLimits.expiresAt} <= ${nowIso}::timestamptz THEN ${expiresIso}::timestamptz ELSE ${rateLimits.expiresAt} END`,
         },
       })
       .returning({

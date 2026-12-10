@@ -787,7 +787,7 @@ export async function listTitlesWithTrailers(
   if (cursor) {
     const cursorDate = new Date(cursor.val);
     conditions.push(
-      sql`(${schema.titles.updatedAt}, ${schema.titles.id}) < (${cursorDate}, ${cursor.id})`
+      sql`(${schema.titles.updatedAt}, ${schema.titles.id}) < (${cursorDate.toISOString()}::timestamptz, ${cursor.id}::uuid)`
     );
   }
 
