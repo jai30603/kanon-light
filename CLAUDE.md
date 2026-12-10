@@ -63,7 +63,7 @@ If a task touches one of them, or any other open question, stop and ask.
 ### Git
 
 - Use Conventional Commits (`feat(scope): ...`, `fix(...)`, `test(...)`, `docs(...)`, `chore(...)`).
-- **Never push `main`, or `master` (the repo's default branch on GitHub).** Push only the working branch the task names (for example `claude/fervent-fermi-j36eqi`), and only when the task says to push.
+- **Push finished work straight to `master`** (the repo's default branch on GitHub), after the checks pass: merge `origin/master` in first, then `git push origin HEAD:master`. Never force-push.
 - Don't commit until the task allows it.
 - Leave no scratch files in the repo. Use a temp or scratchpad directory outside it.
 
