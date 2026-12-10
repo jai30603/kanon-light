@@ -88,19 +88,22 @@ Taste Circle pair score per shared title is `5 - |a - b|`. UI: `VerdictBadge` ch
 
 The build produces the routes below; every feature that is not core needs an admin switch defaulting OFF, and several existing switches in `AGENTS.md` still default ON.
 
-| Area                    | Routes                                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Home, browse, search    | `/`, `/browse`, `/api/catalog/browse`, `/api/search`, `/api/search/users`                                                     |
-| Titles and reviews      | `/title/[slug]`, `/review/[id]`, `/trailers`                                                                                  |
-| Library and collections | `/library`, `/collections`, `/collections/[id]`                                                                               |
-| Profiles and Taste      | `/u/[username]`, `/u/[username]/card` (+ OG image), `/card`, `/taste`, `/taste/compare/[username]`, `/taste/group`, `/badges` |
-| Social                  | `/feed`, `/kanongram`, `/post/[id]`                                                                                           |
-| Academy                 | `/academy`, `/academy/[slug]`, `/academy/attempt/[id]`, `/academy/certificates`, `/academy/certificates/[id]`                 |
-| Auth and account        | `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/settings`, `/account-deleted`, `/suspended`   |
-| Admin                   | `/admin`, `/admin/academy`, `/admin/catalog`, `/admin/content`, `/admin/news`, `/admin/reports`, `/admin/users`               |
-| Legal and SEO           | `/privacy`, `/terms`, `/robots.txt`, `/sitemap/[__metadata_id__]`, `/icon.svg`                                                |
+| Area                    | Routes                                                                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Home, browse, search    | `/`, `/browse`, `/api/catalog/browse`, `/api/search`, `/api/search/users`                                                                                                                                                                  |
+| Titles and reviews      | `/title/[slug]`, `/review/[id]`, `/trailers`                                                                                                                                                                                               |
+| Library and collections | `/library`, `/collections`, `/collections/[id]`                                                                                                                                                                                            |
+| Profiles and Taste      | `/u/[username]`, `/u/[username]/card` (+ OG image), `/card`, `/taste`, `/taste/compare/[username]`, `/taste/group`, `/badges`                                                                                                              |
+| Social                  | `/feed`, `/kanongram`, `/post/[id]`                                                                                                                                                                                                        |
+| Academy                 | `/academy`, `/academy/[slug]`, `/academy/attempt/[id]`, `/academy/certificates`, `/academy/certificates/[id]`                                                                                                                              |
+| Auth and account        | `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/settings`, `/account-deleted`, `/suspended`                                                                                                                |
+| Admin                   | `/admin`, `/admin/academy`, `/admin/catalog`, `/admin/content`, `/admin/news`, `/admin/reports`, `/admin/users`, `/admin/safety`, `/admin/growth`                                                                                          |
+| Platform v2 (switches)  | `/welcome`, `/for-you`, `/charts`, `/season`, `/title/[slug]/episode/[episode]`, `/kanongram/arena`, `/kanongram/vibe`, `/kanongram/clubs` (+ club and post pages), `/tiers` (+ new, view, edit), `/invite`, `/join/[username]`, `/wallet` |
+| Legal and SEO           | `/privacy`, `/terms`, `/guidelines`, `/robots.txt`, `/sitemap/[__metadata_id__]`, `/icon.svg`, `/manifest.webmanifest`, `/offline`                                                                                                         |
 
 Not built yet: Cardverse, KanonNight/Canonverse, credits and takedown page, data-sources page, non-commercial notice page, poster rights gate.
+
+**Platform v2** (branch `claude/fervent-fermi-j36eqi`, commits `7b98e9c`…`fbd3979`): 21 switches in `app_settings.platform_features`, all OFF by default except `realCovers`; one migration, `0035_platform_v2.sql`, not yet applied. Covers discovery (welcome quiz, For You, charts, title extras), home and profile rows, season hub and episode check-ins, Kanongram Arena, Vibe and Clubs, tier lists, invites, spoiler shield, trusted critics, the economy, appeals, word filter, new-account limits, audit log, growth stats, guidelines, PWA and error boundaries. Details in `AGENTS.md` section 36. Out of scope by owner decision: mobile verification, Academy changes, Cardverse, Canonverse, Kanon Studio; Wrapped deferred.
 
 ## Design: tokens, prototype, design canvas
 
@@ -150,14 +153,14 @@ Cardverse is a collectible card section of Kanon Light's own original anime char
 
 These are the owner's to make; a builder that hits one must stop and ask, never choose.
 
-| Topic                                 | Open question                                                                                                  |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Economy: gold coins, EXP, aura points | Purpose of each, how each is earned and spent, and whether any spendable currency can be earned only by paying |
-| Coin name                             | "KP" in the prototype versus "coins" on the design boards                                                      |
-| Mobile verification                   | Provider and cost                                                                                              |
-| Real-money Cardverse                  | Whether it ever happens; needs legal and payments review first                                                 |
-| Real covers                           | Recommended off by default with typographic posters; final call pending                                        |
-| 0034 mapping                          | Recommended → Solid and decent → One Time assumed; owner to confirm before applying                            |
+| Topic                                 | Open question                                                                                                                                                                |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Economy: gold coins, EXP, aura points | **Proposed and built behind the `economy` switch (off)**, at the owner's request: see `docs/ECONOMY.md`. Owner to review the numbers before turning it on. No paid currency. |
+| Coin name                             | "KP" in the prototype versus "coins" on the design boards                                                                                                                    |
+| Mobile verification                   | Provider and cost                                                                                                                                                            |
+| Real-money Cardverse                  | Whether it ever happens; needs legal and payments review first                                                                                                               |
+| Real covers                           | Owner said "use real covers for now": the `realCovers` switch defaults ON. Licensing is deferred, not settled.                                                               |
+| 0034 mapping                          | Recommended → Solid and decent → One Time assumed; owner to confirm before applying                                                                                          |
 
 Settled: the six verdict names (Goated, Masterpiece, Solid, One Time, Not for Me, Skip).
 
@@ -190,7 +193,8 @@ These are waiting on Jai, roughly in order:
 - [ ] Confirm the 0034 mapping (recommended → Solid, decent → One Time).
 - [ ] Back up `ratings`, `reviews` and `titles_verdict_summary` into a `backup_0034` schema before applying 0034.
 - [ ] Confirm the database connection works again.
-- [ ] Decide the economy, coin name and mobile verification when ready.
+- [ ] Apply `drizzle/0035_platform_v2.sql` in the Supabase SQL editor (after 0034), then turn on Platform v2 switches one at a time in Admin.
+- [ ] Review `docs/ECONOMY.md` before turning on the `economy` switch; coin name and mobile verification are still open.
 
 ## Links
 

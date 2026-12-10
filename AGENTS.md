@@ -22,7 +22,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - [12.1 Kanongram Hub Architecture & Top Section Strip](#121-kanongram-hub-architecture--top-section-strip)
     - [12.2 Canonical Trailers Surface & "New Releases" Tracking (`trailer_first_seen_at`)](#122-canonical-trailers-surface--new-releases-tracking-trailer_first_seen_at)
 13. [Content Security Policy (CSP) & Security Boundaries](#13-content-security-policy-csp--security-boundaries)
-14. [Database Migrations (0000–0033)](#14-database-migrations-00000033)
+14. [Database Migrations (0000–0035)](#14-database-migrations-00000035)
 15. [NOT-BUILDING-YET List (Strict Prohibition)](#15-not-building-yet-list-strict-prohibition)
 16. ["Where to Watch / Where to Read" & Streaming Links Architecture](#16-where-to-watch--where-to-read--streaming-links-architecture)
 17. [Verdict Share & Social Export Architecture](#17-verdict-share--social-export-architecture)
@@ -44,6 +44,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
 33. [Security Fixes After the External Review](#33-security-fixes-after-the-external-review)
 34. [Badges V1 Architecture](#34-badges-v1-architecture)
 35. [Academy (pilot) architecture](#35-academy-pilot-architecture)
+36. [Platform v2 (switches, social, season, economy, safety)](#36-platform-v2-switches-social-season-economy-safety)
 
 ---
 
@@ -505,7 +506,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ---
 
-## 14. Database Migrations (0000–0033)
+## 14. Database Migrations (0000–0035)
 
 - Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0033_academy.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
@@ -513,6 +514,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **APPLIED MIGRATIONS ARE NEVER EDITED**: Once applied to any live database, a migration file is immutable. Any fixes, column alterations, or constraint updates strictly go into a new incremented numbered file (e.g. `0023_suspended_by_set_null.sql`).
 - **MIGRATION PREREQUISITE (0032)**: `drizzle/0032_user_badges.sql` must be executed manually in Supabase before deploying any frontend surfaces or queries that read `user_badges`.
 - **MIGRATION PREREQUISITE (0033)**: `drizzle/0033_academy.sql` must be executed manually in Supabase before deploying any frontend surfaces or queries that read academy tables.
+- **MIGRATION PREREQUISITE (0035)**: `drizzle/0035_platform_v2.sql` must be applied before turning on any Platform v2 switch (section 36). Every v2 query fails soft (empty or `null`) while it is missing.
 
 ---
 
@@ -629,6 +631,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
     - `delete_collection` (`deleteCollectionAction`)
     - `delete_account` (`deleteAccountAction`)
     - `read_suspended` (`/suspended`)
+    - `appeal_suspension` (`submitAppealAction`, one appeal per suspension, Platform v2 `appeals` switch)
   - Any other mutating operation or content creation is blocked server-side with code `'suspended'`.
 - **Node-Runtime Route Protection & `/suspended` Flow**:
   - Proxy/middleware sets `x-pathname` header; `RootLayout` inspects `session.profile.isSuspended` and redirects suspended users to `/suspended` (bypassing only `/suspended`, `/login`, `/logout`, `/auth/callback`, `/account-deleted`, and static assets). Zero edge DB hits.
@@ -1562,3 +1565,50 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+---
+
+## 36. Platform v2 (switches, social, season, economy, safety)
+
+Built on branch `claude/fervent-fermi-j36eqi` after the owner asked for the full improvement plan. Mobile verification, Academy changes, Cardverse, Canonverse and Kanon Studio are out of scope; Wrapped stays deferred.
+
+### Switches (`app_settings.platform_features`)
+
+- One row holds every switch; validated by `platformFeaturesSchema` (`src/features/platform/features.ts`), edited in Admin → Platform features, cached under `PLATFORM_FEATURES_CACHE_TAG`.
+- Server: `getPlatformFeatures()` / `isPlatformFeatureOn(key)` (`src/features/platform/config.ts`). Client: `usePlatformFeatures()` (`src/components/ui/covers-context.tsx`).
+- **Every switch defaults OFF except `realCovers`** (the owner asked for real posters for now). Keys: `realCovers`, `onboarding`, `forYou`, `charts`, `titleSocial`, `homeV2`, `profileV2`, `seasonHub`, `checkins`, `arena`, `vibe`, `clubs`, `tierLists`, `invites`, `spoilerShield`, `trustedCritics`, `appeals`, `newAccountLimits`, `wordFilter`, `economy`, `pwa`.
+- A switched-off page renders `FeatureOff` and runs no feature queries. Every server action re-checks its switch and returns `code: "disabled"`.
+
+### Migration 0035 (`drizzle/0035_platform_v2.sql`)
+
+Side tables so older code keeps working: `profile_extras`, `title_broadcasts`, `episode_checkins`, `episode_comments`, `arena_polls/options/votes`, `vibes`, `clubs`, `club_members`, `club_posts`, `club_replies`, `tier_lists`, `economy_ledger`, `economy_balances`, `user_inventory`, `suspension_appeals`, `moderation_audit_log`, plus `notifications.club_post_id` and the `club_reply` type. RLS is on with zero client policies. `club_post_id` is read and written with raw SQL only.
+
+### Action pattern
+
+`requireActiveUser` → switch check → zod → `checkUserText` (word filter) → `checkRateLimit` with `postingLimit(userId, base)` (a third for accounts under 24 h when `newAccountLimits` is on) → `assertWritableTitle` where a title is involved → transaction for multi-step writes → `awardBestEffort` (economy) → `revalidatePath`. Results use `PlatformActionResponse`. Admin overrides check `isAdmin` and call `writeAuditLog`. SQL builders live in pure `sql.ts` modules tested on PGlite (`src/features/platform/test-db.ts`, which applies the real 0035 on top of mirror tables). Visibility helpers: `profileVisibleTo`, `notBlockedWith` (`src/features/platform/visibility.ts`).
+
+### Features and routes
+
+| Area             | Routes                                                                                                                    | Notes                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Discovery        | `/welcome`, `/for-you`, `/charts`                                                                                         | Quiz, recommendations from Taste Circle and genres (no AI), weekly and all-time charts                         |
+| Season           | `/season` (hub and calendar view), `/title/[slug]/episode/[episode]`                                                      | Hub, airing calendar from `title_broadcasts`, check-ins and spoiler-safe episode threads                       |
+| Kanongram spaces | `/kanongram/arena`, `/kanongram/vibe`, `/kanongram/clubs`, `/kanongram/clubs/[slug]`, `/kanongram/clubs/[slug]/post/[id]` | Versus polls (counts hidden until you vote or it ends), 6-hour mood status, clubs with roles, pins and replies |
+| Sharing          | `/tiers`, `/tiers/new`, `/tiers/[id]`, `/tiers/[id]/edit`, `/invite`, `/join/[username]`                                  | Tier lists with a typographic PNG export (no covers); invite links (`/join`, because `/invite/*` is protected) |
+| Economy          | `/wallet`                                                                                                                 | See `docs/ECONOMY.md`                                                                                          |
+| Safety           | `/guidelines`, `/admin/safety`, `/admin/growth`, `/offline`                                                               | Appeals queue, word filter editor, audit log, counts-only growth stats                                         |
+
+Also: spoiler shield (hides spoiler reviews on title pages for members who turn it on), trusted critic labels (admin-granted, audited), personal home rows, profile highlights and library poster view.
+
+### Economy (summary; full design in `docs/ECONOMY.md`)
+
+- EXP (level = `floor(sqrt(exp/25)) + 1`), aura (+1 per liker per day), coins (earned only, spent only on cosmetics: avatar rings and profile banners).
+- Ledger rows are deduplicated by `(user_id, currency, reason, ref_key)`; daily caps and the suspended check run inside the award statement. Purchases are one atomic statement.
+- No leaderboards, streaks, purchases with money, trading, or boosts to reach or ranking.
+
+### Safety
+
+- Appeals: one per suspension, pending-only decisions (`buildResolveAppealQuery`); lifting closes the suspension and clears `profiles.is_suspended` in the same statement.
+- Every `updateAppSettingAction` call and every v2 admin override writes `moderation_audit_log`.
+- Error boundaries (`error.tsx` at root, Kanongram, title, profile, admin, plus `global-error.tsx`) show a digest, never the error message. In Next 16 the prop is `retry`, not `reset`.
+- PWA: `src/app/manifest.ts` is always served. `public/sw.js` is registered only when `pwa` is on, and unregistered when it is off. It caches the offline page and hashed `/_next/static` assets only, never user data.
