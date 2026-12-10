@@ -4,7 +4,9 @@ import {
   FolderPlus,
   Flame,
   PenLine,
+  Shapes,
   Sparkles,
+  Tv,
   Star,
   UserPlus,
   Zap,
@@ -30,10 +32,25 @@ export interface HomeSidebarProps {
   } | null;
   topPublishing: Title[];
   news: NewsItemDTO[];
+  /** Genres with title counts, most titles first. */
+  genres?: { slug: string; name: string; count: number }[];
+  /** Streaming services shown as rows on the page. */
+  platforms?: { name: string; total: number }[];
+}
+
+/** Same id the "Watch on ..." row uses, so the sidebar can jump to it. */
+export function platformAnchor(name: string): string {
+  return `watch-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
 /** Right column: welcome, Taste Circle, quick actions, ranked list, headlines. */
-export function HomeSidebar({ viewer, topPublishing, news }: HomeSidebarProps) {
+export function HomeSidebar({
+  viewer,
+  topPublishing,
+  news,
+  genres = [],
+  platforms = [],
+}: HomeSidebarProps) {
   return (
     <aside aria-label="Your Kanon Light" className="space-y-4">
       {viewer ? <WelcomeCard viewer={viewer} /> : <GuestCard />}
@@ -177,6 +194,61 @@ export function HomeSidebar({ viewer, topPublishing, news }: HomeSidebarProps) {
                 </li>
               );
             })}
+          </ul>
+        </section>
+      )}
+      {platforms.length > 0 && (
+        <section aria-labelledby="where-to-watch-heading" className={panel}>
+          <h2
+            id="where-to-watch-heading"
+            className="font-heading text-text mb-3 flex items-center gap-2 text-sm font-bold"
+          >
+            <Tv aria-hidden="true" className="text-accent-fg h-4 w-4" />
+            Where to watch
+          </h2>
+          <ul className="space-y-1">
+            {platforms.map((p) => (
+              <li key={p.name}>
+                <a
+                  href={`#${platformAnchor(p.name)}-heading`}
+                  className="group hover:bg-surface-2/70 focus-visible:ring-ring flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-xs transition-colors focus:outline-none focus-visible:ring-2"
+                >
+                  <span className="text-text group-hover:text-accent-fg font-semibold transition-colors">
+                    {p.name}
+                  </span>
+                  <span className="text-muted tabular-nums">
+                    {p.total.toLocaleString("en-US")} titles
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {genres.length > 0 && (
+        <section aria-labelledby="genres-heading" className={panel}>
+          <h2
+            id="genres-heading"
+            className="font-heading text-text mb-3 flex items-center gap-2 text-sm font-bold"
+          >
+            <Shapes aria-hidden="true" className="text-accent-fg h-4 w-4" />
+            Browse by genre
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {genres.map((g) => (
+              <li key={g.slug}>
+                <Link
+                  href={`/browse?genre=${encodeURIComponent(g.slug)}`}
+                  className="border-border bg-surface-2/70 text-text-soft hover:border-border-hover hover:text-accent-fg focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2"
+                >
+                  {g.name}
+                  <span className="text-muted tabular-nums">
+                    {g.count.toLocaleString("en-US")}
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       )}

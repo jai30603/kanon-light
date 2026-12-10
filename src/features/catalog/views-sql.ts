@@ -78,23 +78,45 @@ export interface TrendingIdsOptions extends CatalogFilterOptions {
   days?: number;
 }
 
+/** A favourite or rating says more than a page view, so it counts more. */
+export const TRENDING_WEIGHTS = { view: 1, favorite: 5, rating: 3 } as const;
+
 /**
- * Title ids with the most views in the window, most viewed first.
- * Ties go to the better source popularity rank, then id.
+ * Trending score per title over the window: page views + favourites added +
+ * ratings given or changed, weighted by TRENDING_WEIGHTS. Favourites and
+ * ratings from suspended members are left out. Ties go to the better source
+ * popularity rank, then id. Returns the parts and the score.
  */
 export function buildTrendingIdsQuery(o: TrendingIdsOptions): SQL {
   const days = Math.max(1, Math.floor(o.days ?? TRENDING_WINDOW_DAYS));
-  const conds = [
-    sql`v.day > (now() AT TIME ZONE 'utc')::date - ${days}::int`,
-    ...catalogFilterConds(o),
-  ];
+  const since = sql`now() - make_interval(days => ${days}::int)`;
+  const w = TRENDING_WEIGHTS;
   return sql`
-    SELECT v.title_id, sum(v.views)::int AS views
-    FROM title_views_daily v
-    JOIN titles t ON t.id = v.title_id
-    WHERE ${sql.join(conds, sql` AND `)}
-    GROUP BY v.title_id, t.source_popularity_rank
-    ORDER BY sum(v.views) DESC, NULLIF(t.source_popularity_rank, 0) ASC NULLS LAST, v.title_id ASC
+    WITH signals AS (
+      SELECT v.title_id, v.views AS views, 0 AS favorites, 0 AS ratings
+      FROM title_views_daily v
+      WHERE v.day > (now() AT TIME ZONE 'utc')::date - ${days}::int
+      UNION ALL
+      SELECT f.title_id, 0, 1, 0
+      FROM title_favorites f
+      JOIN profiles p ON p.id = f.user_id AND p.is_suspended = false
+      WHERE f.created_at > ${since}
+      UNION ALL
+      SELECT r.title_id, 0, 0, 1
+      FROM ratings r
+      JOIN profiles p ON p.id = r.user_id AND p.is_suspended = false
+      WHERE r.updated_at > ${since}
+    )
+    SELECT s.title_id,
+      sum(s.views)::int AS views,
+      sum(s.favorites)::int AS favorites,
+      sum(s.ratings)::int AS ratings,
+      (${w.view} * sum(s.views) + ${w.favorite} * sum(s.favorites) + ${w.rating} * sum(s.ratings))::int AS score
+    FROM signals s
+    JOIN titles t ON t.id = s.title_id
+    WHERE ${sql.join(catalogFilterConds(o), sql` AND `)}
+    GROUP BY s.title_id, t.source_popularity_rank
+    ORDER BY score DESC, NULLIF(t.source_popularity_rank, 0) ASC NULLS LAST, s.title_id ASC
     LIMIT ${clampLimit(o.limit)}`;
 }
 

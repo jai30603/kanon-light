@@ -40,6 +40,12 @@ beforeEach(async () => {
       external_id text NOT NULL,
       domain text NOT NULL DEFAULT 'screen'
     );
+    CREATE TABLE IF NOT EXISTS title_favorites (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      title_id uuid NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+      user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
   `);
   await db.exec(MIGRATION_0037);
 });
@@ -126,6 +132,46 @@ describe("buildTrendingIdsQuery", () => {
       buildTrendingIdsQuery({ types: ["anime"], limit: 10, isDevMode: false })
     );
     expect(anime.map((r) => r.title_id)).toEqual([ranked, unranked]);
+  });
+
+  it("weights favourites and ratings above views and ignores suspended members", async () => {
+    const a = await insertProfile(db, "ta");
+    const banned = await insertProfile(db, "tbanned", { is_suspended: true });
+    const viewed = await insertTitle(db, "only-viewed", { popularity: 1 });
+    const faved = await insertTitle(db, "faved", { popularity: 50 });
+    const rated = await insertTitle(db, "rated", { popularity: 60 });
+    const oldFav = await insertTitle(db, "old-fav", { popularity: 2 });
+    const bannedFav = await insertTitle(db, "banned-fav", { popularity: 3 });
+    await viewsOn(viewed, 0, 4);
+    await db.query(
+      `INSERT INTO title_favorites (title_id, user_id) VALUES ($1, $2)`,
+      [faved, a]
+    );
+    await db.query(
+      `INSERT INTO ratings (user_id, title_id, verdict) VALUES ($1, $2, 5)`,
+      [a, rated]
+    );
+    await db.query(
+      `INSERT INTO title_favorites (title_id, user_id, created_at) VALUES ($1, $2, now() - interval '9 days')`,
+      [oldFav, a]
+    );
+    await db.query(
+      `INSERT INTO title_favorites (title_id, user_id) VALUES ($1, $2)`,
+      [bannedFav, banned]
+    );
+
+    const rows = await runSql<{
+      title_id: string;
+      views: number;
+      favorites: number;
+      ratings: number;
+      score: number;
+    }>(db, buildTrendingIdsQuery({ limit: 10, isDevMode: false }));
+    expect(rows.map((r) => [r.title_id, r.score])).toEqual([
+      [faved, 5],
+      [viewed, 4],
+      [rated, 3],
+    ]);
   });
 
   it("leaves out music videos, PVs and CMs but keeps titles with no format", async () => {

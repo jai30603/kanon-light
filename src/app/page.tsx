@@ -3,15 +3,19 @@ import type { Metadata } from "next";
 import {
   BookOpen,
   Bookmark,
+  Layers,
   CalendarRange,
   Film,
   Radio,
   Sparkles,
   TrendingUp,
+  Tv,
 } from "lucide-react";
 import {
   listCatalogRow,
   listMostInterestedRow,
+  listStreamingRows,
+  getGenres,
   listNewReleaseTrailers,
   listTitlesWithTrailers,
   isDevUnpublishedMode,
@@ -24,7 +28,7 @@ import { DevBanner } from "@/components/layout/dev-banner";
 import { HomeSpotlight } from "@/components/home/home-spotlight";
 import { HomeShelf, type HomeShelfTab } from "@/components/home/home-shelf";
 import { ComingSoonGrid, NewsCards } from "@/components/home/home-sections";
-import { HomeSidebar } from "@/components/home/home-sidebar";
+import { HomeSidebar, platformAnchor } from "@/components/home/home-sidebar";
 import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
   getSiteUrl,
@@ -138,6 +142,34 @@ const TYPE_TABS: { value: MediaType | "all"; label: string }[] = [
   { value: "novel", label: "Novels" },
 ];
 
+/** One popular row per media type, further down the page. */
+const TYPE_SECTIONS: {
+  type: MediaType;
+  heading: string;
+  description: string;
+}[] = [
+  {
+    type: "anime",
+    heading: "Popular anime",
+    description: "The anime most people are watching.",
+  },
+  {
+    type: "manga",
+    heading: "Popular manga",
+    description: "The manga most people are reading.",
+  },
+  {
+    type: "manhwa",
+    heading: "Popular manhwa",
+    description: "Korean comics and webtoons readers love.",
+  },
+  {
+    type: "novel",
+    heading: "Popular novels",
+    description: "Light novels and web novels worth a read.",
+  },
+];
+
 function browseHref(type: MediaType | "all", sort: string): string {
   return type === "all"
     ? `/browse?sort=${sort}`
@@ -182,6 +214,9 @@ export default async function ExplorePage() {
   const trendingSort = viewTrending ? "trending" : "popular";
 
   const [
+    streamingRows,
+    typeRows,
+    genres,
     mostInterested,
     seasonal,
     airing,
@@ -194,6 +229,19 @@ export default async function ExplorePage() {
     personal,
     viewer,
   ] = await Promise.all([
+    // Every service with at least 6 titles gets a row (up to 8).
+    listStreamingRows(8, 12),
+    Promise.all(
+      TYPE_SECTIONS.map(async (t) => ({
+        ...t,
+        items: await listCatalogRow({
+          type: t.type,
+          sort: "popular",
+          limit: 12,
+        }),
+      }))
+    ),
+    getGenres().catch(() => []),
     listMostInterestedRow(12),
     // Spotlight: popular anime airing now that started this year or last,
     // so long runners (One Piece since 1999) don't headline "this season".
@@ -211,7 +259,14 @@ export default async function ExplorePage() {
       limit: 12,
     }),
     loadTypeTabs(
-      (type) => listCatalogRow({ type, sort: trendingSort, limit: 12 }),
+      // Trending is about titles people can watch or read now: never upcoming.
+      (type) =>
+        listCatalogRow({
+          type,
+          sort: trendingSort,
+          excludeStatuses: ["upcoming"],
+          limit: 12,
+        }),
       "popularity"
     ),
     loadTypeTabs(
@@ -287,7 +342,7 @@ export default async function ExplorePage() {
               heading="Trending now"
               description={
                 viewTrending
-                  ? "Most viewed on Kanon Light this week."
+                  ? "Most viewed, favourited and rated on Kanon Light this week."
                   : "The most popular titles right now."
               }
               tabs={trendingTabs}
@@ -348,7 +403,45 @@ export default async function ExplorePage() {
               tabs={newReleaseTabs}
             />
 
+            {streamingRows.map((row) => (
+              <HomeShelf
+                key={row.platform}
+                id={platformAnchor(row.platform)}
+                icon={<Tv />}
+                heading={`Watch on ${row.platform}`}
+                description={`${row.total.toLocaleString("en-US")} titles on ${row.platform}, most popular first.`}
+                tabs={[
+                  {
+                    value: "all",
+                    label: "All",
+                    items: row.items,
+                    href: "/browse?type=anime&sort=popularity",
+                  },
+                ]}
+              />
+            ))}
+
             <NewsCards items={newsState.items} />
+
+            {typeRows
+              .filter((row) => row.items.length >= 4)
+              .map((row) => (
+                <HomeShelf
+                  key={row.type}
+                  id={`popular-${row.type}`}
+                  icon={<Layers />}
+                  heading={row.heading}
+                  description={row.description}
+                  tabs={[
+                    {
+                      value: row.type,
+                      label: row.heading,
+                      items: row.items,
+                      href: browseHref(row.type, "popularity"),
+                    },
+                  ]}
+                />
+              ))}
 
             {trailersState.items.length > 0 && (
               <HomeShelf
@@ -376,6 +469,11 @@ export default async function ExplorePage() {
               viewer={viewer}
               topPublishing={topPublishing}
               news={newsState.items as NewsItemDTO[]}
+              genres={genres.slice(0, 14)}
+              platforms={streamingRows.map((r) => ({
+                name: r.platform,
+                total: r.total,
+              }))}
             />
             <p className="text-muted mt-4 flex items-center gap-1.5 px-1 text-[11px]">
               <Sparkles aria-hidden="true" className="h-3 w-3" />

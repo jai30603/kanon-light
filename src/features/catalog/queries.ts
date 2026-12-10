@@ -19,6 +19,10 @@ import {
   PROMO_FORMATS,
   buildTrendingIdsQuery,
 } from "@/features/catalog/views-sql";
+import {
+  buildPlatformTitleIdsQuery,
+  buildTopPlatformsQuery,
+} from "@/features/catalog/home-sql";
 import { queryRows } from "@/features/platform/run";
 import { communityScore, type VerdictLevel } from "@/lib/verdict-config";
 import { logger } from "@/lib/logger";
@@ -704,6 +708,8 @@ export async function listMostInterestedRow(
   try {
     const rows = await queryRows<{ title_id: string; interested: number }>(
       buildMostInterestedIdsQuery({
+        // Upcoming titles only: interest is about what hasn't come out yet.
+        statuses: ["upcoming"],
         limit,
         excludeFormats: PROMO_FORMATS,
         isDevMode: isDevUnpublishedMode(),
@@ -730,6 +736,49 @@ export async function listMostInterestedRow(
   return { items, counts };
 }
 
+export interface StreamingRow {
+  platform: string;
+  /** Visible titles on this service in the catalog. */
+  total: number;
+  items: Title[];
+}
+
+/**
+ * Home "Watch on ..." rows: the services with the most visible titles (at
+ * least 6), each with its most popular titles. Data-driven, so a service
+ * appears as soon as imports give it enough titles. Fails soft to [].
+ */
+export async function listStreamingRows(
+  platforms = 3,
+  perRow = 12
+): Promise<StreamingRow[]> {
+  try {
+    const isDevMode = isDevUnpublishedMode();
+    const top = await queryRows<{ platform_name: string; titles: number }>(
+      buildTopPlatformsQuery({ limit: platforms, minTitles: 6, isDevMode })
+    );
+    return await Promise.all(
+      top.map(async (p) => {
+        const ids = await queryRows<{ title_id: string }>(
+          buildPlatformTitleIdsQuery({
+            platform: p.platform_name,
+            limit: perRow,
+            isDevMode,
+          })
+        );
+        return {
+          platform: p.platform_name,
+          total: Number(p.titles),
+          items: await listTitlesByIdsInOrder(ids.map((r) => r.title_id)),
+        };
+      })
+    );
+  } catch (err) {
+    logger.warn("catalog", "Streaming rows unavailable", err);
+    return [];
+  }
+}
+
 /**
  * Admin Growth: the most viewed titles over the Trending window, with their
  * view counts. Views only, no fill. Fails soft to an empty list.
@@ -744,8 +793,12 @@ export async function listMostViewedTitles(
         isDevMode: isDevUnpublishedMode(),
       })
     );
-    const titles = await listTitlesByIdsInOrder(rows.map((r) => r.title_id));
-    const views = new Map(rows.map((r) => [r.title_id, Number(r.views)]));
+    // The trending query also scores favourites and ratings; keep viewed ones.
+    const viewedRows = rows.filter((r) => Number(r.views) > 0);
+    const titles = await listTitlesByIdsInOrder(
+      viewedRows.map((r) => r.title_id)
+    );
+    const views = new Map(viewedRows.map((r) => [r.title_id, Number(r.views)]));
     return titles.map((title) => ({ title, views: views.get(title.id) ?? 0 }));
   } catch (err) {
     logger.warn("catalog", "Most viewed titles unavailable", err);
