@@ -303,6 +303,126 @@ describe("Six-Verdict System Configuration & Migration", () => {
     await pglite.close();
   });
 
+  it("recounts every summary row: zeroes stale rows for unrated titles and creates missing rows", async () => {
+    const pglite = new PGlite();
+    const migrationSql = fs.readFileSync(
+      path.join(process.cwd(), "drizzle/0034_six_verdicts.sql"),
+      "utf-8"
+    );
+
+    const u1 = "00000000-0000-0000-0000-000000000001";
+    const u2 = "00000000-0000-0000-0000-000000000002";
+    const rated = "10000000-0000-0000-0000-000000000001";
+    const unrated = "10000000-0000-0000-0000-000000000002";
+    const missing = "10000000-0000-0000-0000-000000000003";
+
+    await pglite.exec(`
+      CREATE TABLE public.profiles (id uuid PRIMARY KEY);
+      CREATE TABLE public.titles (id uuid PRIMARY KEY);
+      CREATE TABLE public.ratings (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL REFERENCES public.profiles(id),
+        title_id uuid NOT NULL REFERENCES public.titles(id),
+        verdict smallint NOT NULL CHECK (verdict IN (1, 2, 3, 4)),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (user_id, title_id)
+      );
+      CREATE TABLE public.reviews (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id uuid NOT NULL,
+        title_id uuid NOT NULL,
+        verdict smallint NOT NULL CHECK (verdict IN (1, 2, 3, 4)),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE FUNCTION public.handle_updated_at()
+      RETURNS TRIGGER AS $$
+      BEGIN
+        NEW.updated_at = now();
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+      CREATE TRIGGER ratings_updated_at_trigger
+        BEFORE UPDATE ON public.ratings
+        FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+      CREATE TRIGGER reviews_updated_at_trigger
+        BEFORE UPDATE ON public.reviews
+        FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+      CREATE TABLE public.titles_verdict_summary (
+        title_id uuid PRIMARY KEY REFERENCES public.titles(id),
+        v1_count integer NOT NULL DEFAULT 0,
+        v2_count integer NOT NULL DEFAULT 0,
+        v3_count integer NOT NULL DEFAULT 0,
+        v4_count integer NOT NULL DEFAULT 0,
+        total_count integer NOT NULL DEFAULT 0,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      INSERT INTO public.profiles (id) VALUES ('${u1}'), ('${u2}');
+      INSERT INTO public.titles (id) VALUES ('${rated}'), ('${unrated}'), ('${missing}');
+      INSERT INTO public.ratings (user_id, title_id, verdict) VALUES
+        ('${u1}', '${rated}', 4),
+        ('${u2}', '${rated}', 2),
+        ('${u1}', '${missing}', 3);
+      -- Drifted rows: wrong counts for a rated title, a stale old-scale
+      -- Masterpiece count for a title with no ratings, and no row at all
+      -- for the third title.
+      INSERT INTO public.titles_verdict_summary (title_id, v1_count, v2_count, v3_count, v4_count, total_count)
+      VALUES ('${rated}', 9, 9, 9, 9, 36), ('${unrated}', 0, 0, 0, 1, 1);
+    `);
+
+    await pglite.exec(migrationSql);
+
+    const summary = await pglite.query<{
+      title_id: string;
+      v1_count: number;
+      v2_count: number;
+      v3_count: number;
+      v4_count: number;
+      v5_count: number;
+      v6_count: number;
+      total_count: number;
+    }>(
+      "SELECT title_id, v1_count, v2_count, v3_count, v4_count, v5_count, v6_count, total_count FROM public.titles_verdict_summary ORDER BY title_id;"
+    );
+    expect(summary.rows).toEqual([
+      // 4 -> 5 (Peak), 2 -> 3 (Decent)
+      {
+        title_id: rated,
+        v1_count: 0,
+        v2_count: 0,
+        v3_count: 1,
+        v4_count: 0,
+        v5_count: 1,
+        v6_count: 0,
+        total_count: 2,
+      },
+      // Stale v4 (old Masterpiece) must not survive as a new-scale Solid
+      {
+        title_id: unrated,
+        v1_count: 0,
+        v2_count: 0,
+        v3_count: 0,
+        v4_count: 0,
+        v5_count: 0,
+        v6_count: 0,
+        total_count: 0,
+      },
+      // Missing row is created: 3 -> 4 (Solid)
+      {
+        title_id: missing,
+        v1_count: 0,
+        v2_count: 0,
+        v3_count: 0,
+        v4_count: 1,
+        v5_count: 0,
+        v6_count: 0,
+        total_count: 1,
+      },
+    ]);
+
+    await pglite.close();
+  });
+
   it("preserves updated_at on existing ratings and reviews and re-enables both updated_at triggers", async () => {
     const pglite = new PGlite();
     const migrationSql = fs.readFileSync(
