@@ -679,7 +679,7 @@ export function ProfileClientView({
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
           <Tabs defaultValue="library" className="space-y-6">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-              <TabsList className="h-10">
+              <TabsList className="h-10 max-w-full justify-start overflow-x-auto">
                 <TabsTrigger value="library" className="gap-2 px-4">
                   <Bookmark className="h-3.5 w-3.5" />
                   <span>Library ({profile.libraryItems.length})</span>
@@ -695,7 +695,7 @@ export function ProfileClientView({
               </TabsList>
 
               {/* Verdict Filter (Only relevant for library & reviews) */}
-              <div className="flex items-center gap-2">
+              <div className="flex max-w-full min-w-0 items-center gap-2">
                 <span className="text-muted hidden text-xs md:inline">
                   Filter:
                 </span>
