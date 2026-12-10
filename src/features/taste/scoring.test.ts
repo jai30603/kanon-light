@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  isAgreement,
   pairPoints,
   matchPercent,
   confidenceBand,
@@ -239,5 +240,24 @@ describe("Taste Circle Scoring & Confidence Rules", () => {
         "usr-d",
       ]);
     });
+  });
+});
+
+describe("isAgreement", () => {
+  it("agrees within one tier and differs from two tiers apart", () => {
+    expect(isAgreement(5, 5)).toBe(true);
+    expect(isAgreement(5, 4)).toBe(true);
+    expect(isAgreement(3, 5)).toBe(false); // Decent vs Peak
+    expect(isAgreement(1, 6)).toBe(false);
+  });
+
+  it("splits every pair into exactly one list", () => {
+    for (let a = 1; a <= 6; a++) {
+      for (let b = 1; b <= 6; b++) {
+        const agree = isAgreement(a, b);
+        const differ = Math.abs(a - b) >= 2;
+        expect(agree).toBe(!differ);
+      }
+    }
   });
 });

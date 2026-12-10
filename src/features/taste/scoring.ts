@@ -22,12 +22,19 @@ export const DEFAULT_RANKING_K = 5;
 
 /**
  * Calculates agreement points between two users' verdicts on a single shared title.
- * Points range from 0 to 3:
- * - 0: maximum disagreement (|a - b| = 3, e.g. Skip vs Peak)
- * - 1: strong disagreement (|a - b| = 2)
- * - 2: mild agreement (|a - b| = 1)
- * - 3: exact agreement (|a - b| = 0)
+ * Six verdict tiers (1..6), so points range from 0 to 5:
+ * - 5: exact agreement (|a - b| = 0)
+ * - 4: one tier apart (still "agree" on the compare page)
+ * - 0: maximum disagreement (|a - b| = 5, Skip vs GOAT)
  */
+/**
+ * Compare page split: verdicts within one tier "agree", two or more tiers
+ * apart "differ". Every shared title lands in exactly one list.
+ */
+export function isAgreement(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1;
+}
+
 export function pairPoints(a: number, b: number): number {
   return 5 - Math.abs(a - b);
 }

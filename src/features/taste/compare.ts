@@ -5,7 +5,12 @@ import * as schema from "@/db/schema";
 import { and, eq, or, sql, inArray, type SQL } from "drizzle-orm";
 import { isDevUnpublishedMode } from "@/features/catalog/queries";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
-import { matchPercent, confidenceBand, type ConfidenceBand } from "./scoring";
+import {
+  matchPercent,
+  confidenceBand,
+  isAgreement,
+  type ConfidenceBand,
+} from "./scoring";
 import { generateSharedTasteSummary } from "./summary";
 import { isTasteTwin } from "./twin";
 import type { MediaType } from "@/lib/types";
@@ -511,16 +516,17 @@ export async function getTasteCompareData(
   const agreeLimit = clampLimit(options.agreeLimit, 10, 50);
   const differLimit = clampLimit(options.differLimit, 10, 50);
 
-  // Filter agreed & differed titles
+  // Agree: within one tier. Differ: two or more tiers apart. The two lists
+  // split the shared titles, so no title appears in both.
   const allAgreed = canViewPerTitleVerdicts
     ? mappedTitles
-        .filter((r) => r.points >= 2)
+        .filter((r) => isAgreement(r.viewerVerdict, r.targetVerdict))
         .sort((a, b) => b.points - a.points || (b.year ?? 0) - (a.year ?? 0))
     : [];
 
   const allDiffered = canViewPerTitleVerdicts
     ? mappedTitles
-        .filter((r) => r.viewerVerdict !== r.targetVerdict)
+        .filter((r) => !isAgreement(r.viewerVerdict, r.targetVerdict))
         .sort((a, b) => a.points - b.points || (b.year ?? 0) - (a.year ?? 0))
     : [];
 

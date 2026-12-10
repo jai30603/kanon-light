@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   generateSharedTasteSummary,
   buildTasteShareText,
+  percentArticle,
   type SharedTitleForSummary,
 } from "./summary";
 
@@ -248,7 +249,7 @@ describe("Shared Taste Summary Generator (Pure, deterministic)", () => {
       });
 
       expect(text).toBe(
-        "I'm an 91% taste match with @jai (15 shared titles). You both love sci-fi."
+        "I'm a 91% taste match with @jai (15 shared titles). You both love sci-fi."
       );
     });
 
@@ -301,5 +302,25 @@ describe("Shared Taste Summary Generator (Pure, deterministic)", () => {
       expect(DEFAULT_TASTE_CIRCLE_CONFIG.summaryEnabled).toBe(true);
       expect(DEFAULT_TASTE_CIRCLE_CONFIG.shareEnabled).toBe(true);
     });
+  });
+});
+
+describe("percentArticle", () => {
+  it("uses an only before numbers that start with a vowel sound", () => {
+    for (const n of [8, 11, 18, 80, 85, 89])
+      expect(percentArticle(n)).toBe("an");
+    for (const n of [1, 7, 10, 12, 19, 71, 79, 90, 91, 100]) {
+      expect(percentArticle(n)).toBe("a");
+    }
+  });
+
+  it("writes 1 shared title in the singular", () => {
+    expect(
+      buildTasteShareText({
+        matchPercent: 71,
+        targetUsername: "jai",
+        sharedCount: 1,
+      })
+    ).toBe("I'm a 71% taste match with @jai (1 shared title).");
   });
 });

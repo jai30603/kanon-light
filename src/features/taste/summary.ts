@@ -154,9 +154,15 @@ export function generateSharedTasteSummary(
   return null;
 }
 
+/** "a" or "an" before a spoken percentage (0..100): "an 8%", "a 71%". */
+export function percentArticle(n: number): "a" | "an" {
+  return n === 8 || n === 11 || n === 18 || (n >= 80 && n <= 89) ? "an" : "a";
+}
+
 /**
  * Builds the canonical prefilled text for sharing a Taste Circle compare result to Kanongram.
- * Format: "I'm an {N}% taste match with @{username} ({shared} shared titles)."
+ * Format: "I'm a {N}% taste match with @{username} ({shared} shared titles)."
+ * ("an" before 8, 11, 18 and 80-89, which start with a vowel sound.)
  * plus the summary's first sentence if present.
  * NEVER includes title names or per-title verdicts.
  */
@@ -166,7 +172,9 @@ export function buildTasteShareText(params: {
   sharedCount: number;
   summary?: string | null;
 }): string {
-  const base = `I'm an ${params.matchPercent}% taste match with @${params.targetUsername} (${params.sharedCount} shared titles).`;
+  const article = percentArticle(params.matchPercent);
+  const titles = params.sharedCount === 1 ? "shared title" : "shared titles";
+  const base = `I'm ${article} ${params.matchPercent}% taste match with @${params.targetUsername} (${params.sharedCount} ${titles}).`;
 
   if (!params.summary) {
     return base;
