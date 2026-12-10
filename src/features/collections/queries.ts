@@ -734,7 +734,8 @@ export async function getCollectionsDirectory(
       .where(
         and(
           inArray(schema.collectionItems.collectionId, allColIds),
-          publishCheckSql
+          // This query joins titles without the "t" alias publishCheckSql uses.
+          showDevUnpublished ? sql`true` : eq(schema.titles.isPublishable, true)
         )
       )
       .orderBy(
