@@ -34,6 +34,18 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/** Spoken names for the avatar colour tokens. */
+const AVATAR_COLOR_NAMES: Record<string, string> = {
+  "text-primary": "Mint",
+  "text-cyan": "Cyan",
+  "text-amber": "Amber",
+  "text-rose": "Rose",
+  "text-emerald": "Emerald",
+  "text-blue": "Blue",
+  "text-indigo": "Indigo",
+  "text-fuchsia": "Fuchsia",
+};
+
 export interface SettingsClientProps {
   user: SessionUser;
   email: string;
@@ -501,8 +513,7 @@ export function SettingsClient({
                   Avatar Preview
                 </h2>
                 <p className="text-text-secondary text-xs">
-                  Your avatar color is deterministic and renders across the
-                  platform
+                  Pick the colour your avatar uses everywhere on Kanon Light.
                 </p>
               </div>
             </div>
@@ -519,12 +530,14 @@ export function SettingsClient({
                       key={token}
                       type="button"
                       onClick={() => setAvatarColor(token)}
-                      aria-label={`Select ${token}`}
+                      aria-label={`${AVATAR_COLOR_NAMES[token] ?? "Colour"} avatar colour`}
+                      aria-pressed={avatarColor === token}
                       className={cn(
                         "border-border flex h-8 w-8 items-center justify-center rounded-full border transition-transform",
                         avatarColor === token
-                          ? "ring-primary ring-offset-background scale-110 ring-2 ring-offset-2"
-                          : "hover:scale-105"
+                          ? "ring-ring ring-offset-background scale-110 ring-2 ring-offset-2"
+                          : "hover:scale-105",
+                        "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none"
                       )}
                     >
                       <span
@@ -596,7 +609,7 @@ export function SettingsClient({
                 <Button type="submit" disabled={profilePending} size="sm">
                   {profilePending ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" />
                       Saving changes...
                     </>
                   ) : (
@@ -628,6 +641,7 @@ export function SettingsClient({
                 <Input
                   id="newEmail"
                   type="email"
+                  autoComplete="email"
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
@@ -661,6 +675,7 @@ export function SettingsClient({
                 <Input
                   id="currentPassword"
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
@@ -676,6 +691,8 @@ export function SettingsClient({
                 <Input
                   id="newPassword"
                   type="password"
+                  autoComplete="new-password"
+                  minLength={8}
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -691,6 +708,8 @@ export function SettingsClient({
                 <Input
                   id="confirmNewPassword"
                   type="password"
+                  autoComplete="new-password"
+                  minLength={8}
                   required
                   value={confirmNewPassword}
                   onChange={(e) => setConfirmNewPassword(e.target.value)}
@@ -767,6 +786,7 @@ export function SettingsClient({
                 <Input
                   id="deletePassword"
                   type="password"
+                  autoComplete="current-password"
                   value={deletePassword}
                   onChange={(e) => setDeletePassword(e.target.value)}
                   placeholder="••••••••"
@@ -800,9 +820,9 @@ export function SettingsClient({
                   Private Profile
                 </h2>
                 <p className="text-text-secondary max-w-md text-xs">
-                  When enabled, only you can see your library, stats, and
-                  verdicts. Other users visiting your profile will see a private
-                  profile placeholder.
+                  When on, only you and followers you approve can see your
+                  library, stats and verdicts. New followers must send a
+                  request, and everyone else sees a private profile notice.
                 </p>
               </div>
               <label className="relative inline-flex cursor-pointer items-center select-none">

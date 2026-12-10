@@ -19,11 +19,13 @@ interface SettingsPageProps {
 }
 
 export default async function SettingsPage(props: SettingsPageProps) {
-  const [session, resolvedSearchParams, tasteConfigRes] = await Promise.all([
-    getCurrentUser(),
-    props.searchParams,
-    getCachedTasteCircleConfigSetting().catch(() => null),
-  ]);
+  const [session, resolvedSearchParams, tasteConfigRes, features] =
+    await Promise.all([
+      getCurrentUser(),
+      props.searchParams,
+      getCachedTasteCircleConfigSetting().catch(() => null),
+      getPlatformFeatures(),
+    ]);
 
   if (!session) {
     redirect("/login?next=/settings");
@@ -53,7 +55,6 @@ export default async function SettingsPage(props: SettingsPageProps) {
     role: session.profile.role,
   };
 
-  const features = await getPlatformFeatures();
   const extras = features.spoilerShield
     ? await getProfileExtras(session.profile.id)
     : null;
