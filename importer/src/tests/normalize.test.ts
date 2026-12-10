@@ -3,6 +3,7 @@ import {
   normalizeAnime,
   normalizeManga,
   generateSlug,
+  positiveRank,
   normalizeTitleString,
   type JikanAnimeItem,
   type JikanMangaItem,
@@ -266,5 +267,16 @@ describe("Normalization & Adult Content Filtering", () => {
     expect(logSpy.mock.calls[2][0]).toContain("Doujinshi");
 
     logSpy.mockRestore();
+  });
+});
+
+describe("positiveRank", () => {
+  it("treats a missing or zero source rank as unranked", () => {
+    expect(positiveRank(0)).toBeNull();
+    expect(positiveRank(-3)).toBeNull();
+    expect(positiveRank(null)).toBeNull();
+    expect(positiveRank(undefined)).toBeNull();
+    expect(positiveRank(Number.NaN)).toBeNull();
+    expect(positiveRank(42)).toBe(42);
   });
 });

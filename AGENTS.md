@@ -22,7 +22,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - [12.1 Kanongram Hub Architecture & Top Section Strip](#121-kanongram-hub-architecture--top-section-strip)
     - [12.2 Canonical Trailers Surface & "New Releases" Tracking (`trailer_first_seen_at`)](#122-canonical-trailers-surface--new-releases-tracking-trailer_first_seen_at)
 13. [Content Security Policy (CSP) & Security Boundaries](#13-content-security-policy-csp--security-boundaries)
-14. [Database Migrations (0000–0036)](#14-database-migrations-00000036)
+14. [Database Migrations (0000–0037)](#14-database-migrations-00000037)
 15. [NOT-BUILDING-YET List (Strict Prohibition)](#15-not-building-yet-list-strict-prohibition)
 16. ["Where to Watch / Where to Read" & Streaming Links Architecture](#16-where-to-watch--where-to-read--streaming-links-architecture)
 17. [Verdict Share & Social Export Architecture](#17-verdict-share--social-export-architecture)
@@ -506,7 +506,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ---
 
-## 14. Database Migrations (0000–0036)
+## 14. Database Migrations (0000–0037)
 
 - Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0033_academy.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
@@ -517,6 +517,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **MIGRATION PREREQUISITE (0035)**: `drizzle/0035_platform_v2.sql` must be applied before turning on any Platform v2 switch (section 36). Every v2 query fails soft (empty or `null`) while it is missing. Applied to the live database (confirmed Dec 10, 2026).
 - **MIGRATION 0034 (applied, immutable)**: `drizzle/0034_six_verdicts.sql` moved verdicts to 1..6 and is applied to the live database. Do not edit it.
 - **MIGRATION 0036 (optional)**: `drizzle/0036_verdict_summary_recount.sql` recounts `titles_verdict_summary` from `ratings` (fixes rows the original 0034 step 5 skipped). It needs 0034, is safe to re-run, and was a no-op on the live database. `scripts/check-0034-0036.sql` is a read-only check of migration state and summary drift.
+- **MIGRATION 0037 (not yet applied)**: `drizzle/0037_title_views.sql` adds `title_views_daily` (per-title daily view counts, RLS on, no client grants), an index on `external_ids(title_id)`, and turns stored `source_popularity_rank = 0` (the source's "not ranked yet") into `NULL`. Until it is applied, Trending falls back to popularity and view pings are ignored. Safe to re-run.
 
 ---
 
@@ -1578,7 +1579,7 @@ Built on branch `claude/fervent-fermi-j36eqi` after the owner asked for the full
 
 - One row holds every switch; validated by `platformFeaturesSchema` (`src/features/platform/features.ts`), edited in Admin → Platform features, cached under `PLATFORM_FEATURES_CACHE_TAG`.
 - Server: `getPlatformFeatures()` / `isPlatformFeatureOn(key)` (`src/features/platform/config.ts`). Client: `usePlatformFeatures()` (`src/components/ui/covers-context.tsx`).
-- **Every switch defaults OFF except `realCovers`** (the owner asked for real posters for now). Keys: `realCovers`, `studioPages`, `unifiedSearch`, `collectionProgress`, `diary`, `profileVerdicts`, `onboarding`, `forYou`, `charts`, `titleSocial`, `homeV2`, `profileV2`, `seasonHub`, `checkins`, `arena`, `vibe`, `clubs`, `tierLists`, `invites`, `spoilerShield`, `trustedCritics`, `appeals`, `newAccountLimits`, `wordFilter`, `economy`, `pwa`.
+- **Every switch defaults OFF except `realCovers`** (the owner asked for real posters for now). Keys: `realCovers`, `studioPages`, `unifiedSearch`, `collectionProgress`, `diary`, `profileVerdicts`, `onboarding`, `forYou`, `charts`, `titleSocial`, `homeV2`, `profileV2`, `seasonHub`, `checkins`, `arena`, `vibe`, `clubs`, `tierLists`, `invites`, `spoilerShield`, `trustedCritics`, `appeals`, `newAccountLimits`, `wordFilter`, `economy`, `pwa`, `viewTrending`.
 - A switched-off page renders `FeatureOff` and runs no feature queries. Every server action re-checks its switch and returns `code: "disabled"`.
 
 ### Migration 0035 (`drizzle/0035_platform_v2.sql`, applied)
@@ -1617,3 +1618,10 @@ Also: spoiler shield (hides spoiler reviews on title pages for members who turn 
 - Every `updateAppSettingAction` call and every v2 admin override writes `moderation_audit_log`.
 - Error boundaries (`error.tsx` at root, Kanongram, title, profile, admin, plus `global-error.tsx`) show a digest, never the error message. In Next 16 the prop is `retry`, not `reset`.
 - PWA: `src/app/manifest.ts` is always served. `public/sw.js` is registered only when `pwa` is on, and unregistered when it is off. It caches the offline page and hashed `/_next/static` assets only, never user data.
+
+### Home page and live catalog rows
+
+- The home page (`src/app/page.tsx`, `revalidate = 0`) is rebuilt from the live catalog on every request through `listCatalogRow` (`src/features/catalog/queries.ts`): spotlight (popular airing anime), Trending (type tabs), Airing now (shown from 4 titles), Just announced (`sort: "announced"`: upcoming titles, newest source entry first, i.e. highest numeric `external_ids.external_id`), New releases (not upcoming, year up to this year, latest year and season first), news, trailers and a sidebar.
+- **Trending from views** (`viewTrending` switch, default OFF): title pages render `TitleViewBeacon`, which posts `{ titleId }` to `POST /api/views` once per browser per title per UTC day (`localStorage` key `kl-viewed:<id>`). The route checks the switch, a same-origin `Origin`, zod, and `checkRateLimit` (120/hour per IP), then upserts `title_views_daily` (`buildRecordTitleViewQuery`, publishable titles only). It always answers 204 and fails soft. No user id or IP is stored. Trending = most views over the last 7 days (`buildTrendingIdsQuery`), filled with popular titles. SQL builders: `src/features/catalog/views-sql.ts`, tested on PGlite with the real 0037.
+- Source rank 0 means "unranked": the importer stores `NULL` (`positiveRank`), and catalog rows sort `NULLIF(rank, 0)`.
+- **Importer refresh**: `import:small --refresh` re-imports the newest titles (default 200 per type) on its own checkpoint (`_newest_refresh`), so new announcements and status changes (upcoming → airing → finished) arrive without moving a running newest-first backfill.

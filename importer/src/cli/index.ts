@@ -98,10 +98,19 @@ async function runSample(dryRun: boolean, source?: ImportSourceType) {
 async function runSmall(flags: Record<string, string | boolean>) {
   const db = getImporterDb();
   // --limit all removes the cap; --order newest walks newest titles first.
+  // --refresh: a short newest-first pass (default 200 per type) with its own
+  // checkpoint, for new announcements and status changes after the backfill.
+  const refresh = Boolean(flags.refresh);
   const limit =
-    flags.limit === "all" ? undefined : flags.limit ? Number(flags.limit) : 300;
-  const order = flags.order === "newest" ? "newest" : "popular";
-  const resume = Boolean(flags.resume);
+    flags.limit === "all"
+      ? undefined
+      : flags.limit
+        ? Number(flags.limit)
+        : refresh
+          ? 200
+          : 300;
+  const order = refresh || flags.order === "newest" ? "newest" : "popular";
+  const resume = refresh ? false : Boolean(flags.resume);
   const dryRun = Boolean(flags.dryRun);
   const targetType = flags.type as ImportType | undefined;
   const novelSubtype = flags.subtype as "lightnovel" | "novel" | undefined;
@@ -118,6 +127,7 @@ async function runSmall(flags: Record<string, string | boolean>) {
       source,
       novelSubtype,
       order,
+      refresh,
     });
   } else {
     await runPipeline(db, {
@@ -127,6 +137,7 @@ async function runSmall(flags: Record<string, string | boolean>) {
       dryRun,
       source,
       order,
+      refresh,
     });
     await runPipeline(db, {
       type: "manga",
@@ -135,6 +146,7 @@ async function runSmall(flags: Record<string, string | boolean>) {
       dryRun,
       source,
       order,
+      refresh,
     });
     await runPipeline(db, {
       type: "manhwa",
@@ -143,6 +155,7 @@ async function runSmall(flags: Record<string, string | boolean>) {
       dryRun,
       source,
       order,
+      refresh,
     });
     await runPipeline(db, {
       type: "novel",
@@ -152,6 +165,7 @@ async function runSmall(flags: Record<string, string | boolean>) {
       source,
       novelSubtype,
       order,
+      refresh,
     });
   }
 
@@ -429,6 +443,8 @@ Options:
   --limit <number>    Limit maximum titles to import ("all" for no limit)
   --order newest      Import newest titles first (Tenrai only)
   --resume            Resume from last saved checkpoint
+  --refresh           Re-import the newest titles (default 200 per type) on a
+                      separate checkpoint, without moving a running backfill
   --type <type>       Limit to 'anime', 'manga', 'manhwa', or 'novel'
         `);
         break;

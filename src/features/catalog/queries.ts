@@ -13,6 +13,11 @@ import {
 } from "drizzle-orm";
 import type { Title, MediaType } from "@/lib/types";
 import { EXCLUDED_GENRE_SLUGS } from "@/features/taste-card/genre-identity";
+import {
+  buildAnnouncedIdsQuery,
+  buildTrendingIdsQuery,
+} from "@/features/catalog/views-sql";
+import { queryRows } from "@/features/platform/run";
 import { communityScore, type VerdictLevel } from "@/lib/verdict-config";
 import { logger } from "@/lib/logger";
 
@@ -470,7 +475,7 @@ export async function listTrending(
     .from(schema.titles)
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(
-      asc(schema.titles.sourcePopularityRank),
+      sql`${rankedOrNull} ASC NULLS LAST`,
       desc(schema.titles.year),
       desc(schema.titles.createdAt)
     )
@@ -484,7 +489,14 @@ export async function listTrending(
   return rows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
 }
 
-export type CatalogRowSort = "popular" | "newest" | "anticipated";
+/**
+ * Source popularity rank with 0 read as unranked: the source reports 0 for
+ * entries it has not ranked yet, which would otherwise sort ahead of #1.
+ */
+const rankedOrNull = sql`NULLIF(${schema.titles.sourcePopularityRank}, 0)`;
+
+export type CatalogRowSort =
+  "popular" | "newest" | "anticipated" | "announced" | "trending";
 
 export interface CatalogRowOptions {
   type?: MediaType;
@@ -501,13 +513,21 @@ export interface CatalogRowOptions {
 }
 
 /**
- * Home and hub rows. "popular" = source popularity rank; "newest" = latest
- * year and season first; "anticipated" = upcoming titles by popularity.
+ * Home and hub rows, recomputed on every request from the live catalog:
+ * - "popular": source popularity rank.
+ * - "newest": latest year and season first, then popularity.
+ * - "anticipated": by popularity, earliest year first (for upcoming titles).
+ * - "announced": newest source entry first, so a title the source just
+ *   added (a new announcement) leads the row.
+ * - "trending": most Kanon Light page views in the last 7 days, filled up
+ *   with popular titles when too few titles have views.
  * Unranked titles always sort last.
  */
 export async function listCatalogRow(
   options: CatalogRowOptions
 ): Promise<Title[]> {
+  if (options.sort === "trending") return listTrendingRow(options);
+  if (options.sort === "announced") return listAnnouncedRow(options);
   const conditions = [];
   const publishCond = getPublishableCondition();
   if (publishCond) conditions.push(publishCond);
@@ -533,7 +553,7 @@ export async function listCatalogRow(
   const seasonOrder = sql`CASE ${schema.titles.season}
     WHEN 'fall' THEN 4 WHEN 'summer' THEN 3 WHEN 'spring' THEN 2
     WHEN 'winter' THEN 1 ELSE 0 END`;
-  const rankLast = sql`${schema.titles.sourcePopularityRank} ASC NULLS LAST`;
+  const rankLast = sql`${rankedOrNull} ASC NULLS LAST`;
 
   const orderBy =
     options.sort === "newest"
@@ -563,6 +583,78 @@ export async function listCatalogRow(
     logger.error("listCatalogRow failed", err);
     return [];
   }
+}
+
+/** Titles by id, in the order given. Missing ids are skipped. */
+async function listTitlesByIdsInOrder(ids: string[]): Promise<Title[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select()
+    .from(schema.titles)
+    .where(inArray(schema.titles.id, ids));
+  const relationsMap = await fetchTitleRelations(rows.map((r) => r.id));
+  const byId = new Map(
+    rows.map((r) => [r.id, mapRowToTitle(r, relationsMap.get(r.id))])
+  );
+  return ids.flatMap((id) => {
+    const t = byId.get(id);
+    return t ? [t] : [];
+  });
+}
+
+/** "Just announced": newest source entries first (see buildAnnouncedIdsQuery). */
+async function listAnnouncedRow(options: CatalogRowOptions): Promise<Title[]> {
+  try {
+    const rows = await queryRows<{ title_id: string }>(
+      buildAnnouncedIdsQuery({
+        types: options.type ? [options.type] : options.types,
+        statuses: options.statuses,
+        excludeStatuses: options.excludeStatuses,
+        limit: options.limit ?? 12,
+        isDevMode: isDevUnpublishedMode(),
+      })
+    );
+    return await listTitlesByIdsInOrder(rows.map((r) => r.title_id));
+  } catch (err) {
+    logger.error("listAnnouncedRow failed", err);
+    return [];
+  }
+}
+
+/**
+ * Trending: most viewed on Kanon Light in the last 7 days, then popular
+ * titles to fill the row. Falls back to popularity alone when the views
+ * table is missing (migration 0037 not applied) or the query fails.
+ */
+async function listTrendingRow(options: CatalogRowOptions): Promise<Title[]> {
+  const limit = Math.min(Math.max(1, options.limit ?? 12), 48);
+  let viewed: Title[] = [];
+  try {
+    const rows = await queryRows<{ title_id: string }>(
+      buildTrendingIdsQuery({
+        types: options.type ? [options.type] : options.types,
+        statuses: options.statuses,
+        excludeStatuses: options.excludeStatuses,
+        limit,
+        isDevMode: isDevUnpublishedMode(),
+      })
+    );
+    viewed = await listTitlesByIdsInOrder(rows.map((r) => r.title_id));
+  } catch (err) {
+    logger.warn(
+      "catalog",
+      "Trending by views unavailable, using popularity",
+      err
+    );
+  }
+  if (viewed.length >= limit) return viewed.slice(0, limit);
+  const fill = await listCatalogRow({
+    ...options,
+    sort: "popular",
+    limit: Math.min(limit + viewed.length, 48),
+  });
+  const seen = new Set(viewed.map((t) => t.id));
+  return [...viewed, ...fill.filter((t) => !seen.has(t.id))].slice(0, limit);
 }
 
 /**
@@ -711,7 +803,7 @@ export async function browseTitles(
   let orderByClause;
   if (sort === "popularity") {
     orderByClause = [
-      asc(schema.titles.sourcePopularityRank),
+      sql`${rankedOrNull} ASC NULLS LAST`,
       asc(schema.titles.id),
     ];
   } else if (sort === "latest") {

@@ -48,6 +48,14 @@ export const PLATFORM_FEATURES = [
     defaultOn: false,
   },
   {
+    key: "viewTrending",
+    group: "Discovery",
+    label: "Trending from site views",
+    description:
+      "Count title page views (once per browser per title per day, no personal data) and rank the home Trending shelf by the last 7 days. Off ranks by catalog popularity. Needs migration 0037.",
+    defaultOn: false,
+  },
+  {
     key: "unifiedSearch",
     group: "Discovery",
     label: "Search tabs",

@@ -5,6 +5,7 @@ import {
 import { applySpoilerShield } from "@/features/platform/spoiler-shield";
 import { SpoilerShieldNotice } from "@/components/platform/spoiler-shield-notice";
 import { getPlatformFeatures } from "@/features/platform/config";
+import { TitleViewBeacon } from "@/components/catalog/title-view-beacon";
 import { getEpisodeStats } from "@/features/season/queries";
 import { EpisodeTracker } from "@/components/season/episode-tracker";
 import { getFollowedVerdicts } from "@/features/discovery/queries";
@@ -248,6 +249,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
 
   return (
     <div className="flex flex-1 flex-col">
+      {platformFeatures.viewTrending && <TitleViewBeacon titleId={title.id} />}
       {isEligibleForStructuredData && siteUrl && (
         <JsonLd
           data={getBreadcrumbListJsonLd([

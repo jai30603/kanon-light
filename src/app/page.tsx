@@ -178,6 +178,9 @@ export default async function ExplorePage() {
   const siteUrl = getSiteUrl();
   // Leave out far-future "releases" that are really announcements.
   const thisYear = new Date().getUTCFullYear();
+  // Trending follows Kanon Light page views while the switch is on.
+  const { viewTrending } = await getPlatformFeatures();
+  const trendingSort = viewTrending ? "trending" : "popular";
 
   const [
     airing,
@@ -197,7 +200,7 @@ export default async function ExplorePage() {
       limit: 12,
     }),
     loadTypeTabs(
-      (type) => listCatalogRow({ type, sort: "popular", limit: 12 }),
+      (type) => listCatalogRow({ type, sort: trendingSort, limit: 12 }),
       "popularity"
     ),
     loadTypeTabs(
@@ -211,7 +214,7 @@ export default async function ExplorePage() {
         }),
       "latest"
     ),
-    listCatalogRow({ statuses: ["upcoming"], sort: "anticipated", limit: 5 }),
+    listCatalogRow({ statuses: ["upcoming"], sort: "announced", limit: 5 }),
     listCatalogRow({
       types: ["manga", "manhwa", "novel"],
       statuses: ["ongoing"],
@@ -269,7 +272,11 @@ export default async function ExplorePage() {
               id="trending"
               icon={<TrendingUp />}
               heading="Trending now"
-              description="The most popular titles on Kanon Light."
+              description={
+                viewTrending
+                  ? "Most viewed on Kanon Light this week."
+                  : "The most popular titles right now."
+              }
               tabs={trendingTabs}
               ranked
             />
@@ -297,7 +304,7 @@ export default async function ExplorePage() {
               id="new-releases"
               icon={<CalendarRange />}
               heading="New releases"
-              description="The latest titles that are already out."
+              description="Titles that have started releasing, newest first."
               tabs={newReleaseTabs}
             />
 

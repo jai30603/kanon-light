@@ -83,6 +83,17 @@ const BROADCAST_DAYS: Record<string, number> = {
  * timezone: "Asia/Tokyo" }) into a weekly slot. Returns null for unknown or
  * irregular schedules.
  */
+/**
+ * The source reports 0 (or nothing) for entries it has not ranked yet, such
+ * as brand-new announcements. Store those as unranked, not as rank 0, which
+ * would sort ahead of the real #1.
+ */
+export function positiveRank(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : null;
+}
+
 export function parseBroadcast(
   b?: {
     day?: string | null;
@@ -475,7 +486,8 @@ export function normalizeJikanItem(
     synopsisSource: source,
     coverSourceUrl,
     trailerYoutubeId: "trailer" in item ? extractYoutubeId(item.trailer) : null,
-    sourcePopularityRank: item.popularity ?? item.rank ?? null,
+    sourcePopularityRank:
+      positiveRank(item.popularity) ?? positiveRank(item.rank),
     altNames,
     genres,
     studios,

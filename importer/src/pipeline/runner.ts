@@ -21,6 +21,7 @@ import {
   saveCheckpoint,
   type CheckpointData,
 } from "./checkpoint";
+import { operationSuffix } from "./operation";
 
 export type ImportType = "anime" | "manga" | "manhwa" | "novel";
 
@@ -33,6 +34,11 @@ export interface RunnerOptions {
   novelSubtype?: "lightnovel" | "novel" | "both";
   /** "newest" walks titles newest first (Tenrai only); checkpoints are kept apart. */
   order?: ImportOrder;
+  /**
+   * A short newest-first pass that picks up new announcements and status
+   * changes. Uses its own checkpoint name and never resumes.
+   */
+  refresh?: boolean;
 }
 
 export interface RunnerStats {
@@ -53,7 +59,7 @@ export async function runPipeline(
 ): Promise<RunnerStats> {
   const startTime = Date.now();
   const sourceId = options.source || getImportSource();
-  const orderSuffix = options.order === "newest" ? "_newest" : "";
+  const orderSuffix = operationSuffix(options);
   const operation = `import_${options.type}${orderSuffix}`;
 
   console.log(`\n========================================`);

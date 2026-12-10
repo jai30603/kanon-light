@@ -1,0 +1,155 @@
+import fs from "node:fs";
+import path from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { PGlite } from "@electric-sql/pglite";
+import {
+  createPlatformDb,
+  insertTitle,
+  runSql,
+} from "@/features/platform/test-db";
+import {
+  buildAnnouncedIdsQuery,
+  buildRecordTitleViewQuery,
+  buildTrendingIdsQuery,
+} from "./views-sql";
+
+const MIGRATION_0037 = fs.readFileSync(
+  path.join(process.cwd(), "drizzle/0037_title_views.sql"),
+  "utf-8"
+);
+
+let db: PGlite;
+
+beforeEach(async () => {
+  db = await createPlatformDb();
+  // Supabase's client roles, which the migration revokes access from.
+  await db.exec(`
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; END IF;
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated; END IF;
+    END $$;
+    -- Real titles column the shared mirror table leaves out.
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+    CREATE TABLE external_ids (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      title_id uuid NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+      provider text NOT NULL,
+      external_id text NOT NULL,
+      domain text NOT NULL DEFAULT 'screen'
+    );
+  `);
+  await db.exec(MIGRATION_0037);
+});
+
+async function view(titleId: string, isDevMode = false) {
+  return runSql<{ views: number }>(
+    db,
+    buildRecordTitleViewQuery({ titleId, isDevMode })
+  );
+}
+
+async function viewsOn(titleId: string, daysAgo: number, views: number) {
+  await db.query(
+    `INSERT INTO title_views_daily (title_id, day, views)
+     VALUES ($1, (now() AT TIME ZONE 'utc')::date - $2::int, $3)`,
+    [titleId, daysAgo, views]
+  );
+}
+
+describe("migration 0037", () => {
+  it("turns stored rank 0 into unranked and is safe to re-run", async () => {
+    const zero = await insertTitle(db, "zero-rank", { popularity: 0 });
+    const ranked = await insertTitle(db, "ranked", { popularity: 7 });
+    await db.exec(MIGRATION_0037);
+    const r = await db.query<{ id: string; rank: number | null }>(
+      `SELECT id, source_popularity_rank AS rank FROM titles WHERE id IN ($1, $2)`,
+      [zero, ranked]
+    );
+    const byId = Object.fromEntries(r.rows.map((x) => [x.id, x.rank]));
+    expect(byId[zero]).toBeNull();
+    expect(byId[ranked]).toBe(7);
+  });
+});
+
+describe("buildRecordTitleViewQuery", () => {
+  it("adds one view per call to today's row", async () => {
+    const t = await insertTitle(db, "viewed");
+    expect((await view(t))[0].views).toBe(1);
+    expect((await view(t))[0].views).toBe(2);
+    const rows = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM title_views_daily WHERE title_id = $1`,
+      [t]
+    );
+    expect(rows.rows[0].n).toBe(1);
+  });
+
+  it("writes nothing for unpublishable or unknown titles outside dev mode", async () => {
+    const hidden = await insertTitle(db, "hidden", { is_publishable: false });
+    expect(await view(hidden)).toEqual([]);
+    expect(await view("00000000-0000-0000-0000-000000000000")).toEqual([]);
+    expect((await view(hidden, true))[0].views).toBe(1);
+  });
+});
+
+describe("buildTrendingIdsQuery", () => {
+  it("ranks by views in the last 7 days and ignores older views", async () => {
+    const hot = await insertTitle(db, "hot", { popularity: 50 });
+    const old = await insertTitle(db, "old-hit", { popularity: 1 });
+    const warm = await insertTitle(db, "warm", { popularity: 20 });
+    await viewsOn(hot, 0, 5);
+    await viewsOn(hot, 6, 4);
+    await viewsOn(warm, 1, 3);
+    await viewsOn(old, 7, 100);
+
+    const rows = await runSql<{ title_id: string; views: number }>(
+      db,
+      buildTrendingIdsQuery({ limit: 10, isDevMode: false })
+    );
+    expect(rows.map((r) => r.title_id)).toEqual([hot, warm]);
+    expect(rows[0].views).toBe(9);
+  });
+
+  it("breaks ties by popularity, treats rank 0 as unranked, and filters", async () => {
+    const unranked = await insertTitle(db, "unranked", { popularity: 0 });
+    const ranked = await insertTitle(db, "ranked-tie", { popularity: 3 });
+    const manga = await insertTitle(db, "a-manga", { type: "manga" });
+    const hidden = await insertTitle(db, "hidden-hit", {
+      is_publishable: false,
+    });
+    for (const t of [unranked, ranked, manga, hidden]) await viewsOn(t, 0, 2);
+
+    const anime = await runSql<{ title_id: string }>(
+      db,
+      buildTrendingIdsQuery({ types: ["anime"], limit: 10, isDevMode: false })
+    );
+    expect(anime.map((r) => r.title_id)).toEqual([ranked, unranked]);
+  });
+});
+
+describe("buildAnnouncedIdsQuery", () => {
+  it("puts the newest source entry first and titles without one last", async () => {
+    const older = await insertTitle(db, "older-announce", {
+      status: "upcoming",
+    });
+    const newer = await insertTitle(db, "newer-announce", {
+      status: "upcoming",
+    });
+    const noId = await insertTitle(db, "no-source-id", { status: "upcoming" });
+    await insertTitle(db, "already-out", { status: "ongoing" });
+    await db.query(
+      `INSERT INTO external_ids (title_id, provider, external_id) VALUES
+       ($1, 'tenrai', '900'), ($2, 'tenrai', '61000'), ($3, 'tenrai', 'abc')`,
+      [older, newer, noId]
+    );
+
+    const rows = await runSql<{ title_id: string }>(
+      db,
+      buildAnnouncedIdsQuery({
+        statuses: ["upcoming"],
+        limit: 10,
+        isDevMode: false,
+      })
+    );
+    expect(rows.map((r) => r.title_id)).toEqual([newer, older, noId]);
+  });
+});

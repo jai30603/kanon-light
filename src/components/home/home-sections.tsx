@@ -60,8 +60,8 @@ export function ComingSoonGrid({ items }: { items: Title[] }) {
       <HomeSectionHeader
         id="coming-soon-heading"
         icon={CalendarClock}
-        heading="Coming soon"
-        description="Announced titles, most anticipated first."
+        heading="Just announced"
+        description="Newly announced titles, newest first."
         href="/season"
       />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
