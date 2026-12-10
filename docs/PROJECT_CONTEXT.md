@@ -192,7 +192,7 @@ These are waiting on Jai, roughly in order:
 - [x] Run `scripts/check-0034-0036.sql` in Supabase (Dec 10, 2026: all OK; 0034 and 0035 applied).
 - [ ] Optional: apply `drizzle/0036_verdict_summary_recount.sql` (no-op on the live database).
 - [x] Apply `drizzle/0037_title_views.sql` (applied Dec 10, 2026).
-- [ ] Turn on **Trending from site views** in Admin → Platform features.
+- [x] Turn on **Trending from site views** in Admin → Platform features (on since Dec 10, 2026).
 - [ ] Confirm the database connection works again.
 - [x] Apply `drizzle/0035_platform_v2.sql` (already applied, confirmed Dec 10, 2026).
 - [ ] Turn on Platform v2 switches one at a time in Admin.
