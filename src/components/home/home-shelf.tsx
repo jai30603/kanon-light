@@ -14,6 +14,8 @@ export interface HomeShelfTab {
   items: Title[];
   /** "View all" target for this tab. */
   href: string;
+  /** Optional accent line per title id, e.g. "4 interested". */
+  captions?: Record<string, string>;
 }
 
 export interface HomeShelfProps {
@@ -116,7 +118,11 @@ export function HomeShelf({
                 key={title.id}
                 className="w-[7.5rem] shrink-0 snap-start sm:w-32"
               >
-                <ShelfPoster title={title} rank={ranked ? i + 1 : undefined} />
+                <ShelfPoster
+                  title={title}
+                  rank={ranked ? i + 1 : undefined}
+                  caption={tab.captions?.[title.id]}
+                />
               </li>
             ))}
           </ul>
@@ -126,7 +132,15 @@ export function HomeShelf({
   );
 }
 
-function ShelfPoster({ title, rank }: { title: Title; rank?: number }) {
+function ShelfPoster({
+  title,
+  rank,
+  caption,
+}: {
+  title: Title;
+  rank?: number;
+  caption?: string;
+}) {
   const meta = [title.format?.replace(/\s*\(.*\)$/, ""), title.year]
     .filter(Boolean)
     .join(" · ");
@@ -157,6 +171,11 @@ function ShelfPoster({ title, rank }: { title: Title; rank?: number }) {
         {title.title}
       </p>
       <p className="text-muted mt-0.5 truncate text-[11px]">{meta}</p>
+      {caption && (
+        <p className="text-accent-fg mt-0.5 truncate text-[11px] font-semibold">
+          {caption}
+        </p>
+      )}
       <div className="mt-0.5 min-h-[1lh] text-[11px]">
         <TitleStatusLabel status={title.status} type={title.type} />
       </div>

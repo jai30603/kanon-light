@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import {
   BookOpen,
+  Bookmark,
   CalendarRange,
   Film,
   Radio,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   listCatalogRow,
+  listMostInterestedRow,
   listNewReleaseTrailers,
   listTitlesWithTrailers,
   isDevUnpublishedMode,
@@ -41,7 +43,6 @@ import { getCurrentUser } from "@/lib/auth/get-user";
 import { getPlatformFeatures } from "@/features/platform/config";
 import { awardDailyVisit } from "@/features/economy/hooks";
 import {
-  getContinueWatching,
   getForYou,
   getFreshVerdicts,
   getFriendsWatching,
@@ -63,10 +64,9 @@ async function loadPersonalRows() {
   if (features.economy && !session.profile?.isSuspended) {
     await awardDailyVisit(userId);
   }
-  const [onboarding, continueWatching, forYou, freshVerdicts, friendsWatching] =
+  const [onboarding, forYou, freshVerdicts, friendsWatching] =
     await Promise.all([
       features.onboarding ? getOnboardingState(userId) : null,
-      features.homeV2 ? getContinueWatching(userId, 12) : [],
       features.forYou ? getForYou(userId, 12) : [],
       features.homeV2 ? getFreshVerdicts(userId, 9) : [],
       features.homeV2 ? getFriendsWatching(userId, 12) : [],
@@ -76,7 +76,6 @@ async function loadPersonalRows() {
       onboarding && !onboarding.onboarded && onboarding.ratings < 10
     ),
     welcomeRatings: onboarding?.ratings ?? 0,
-    continueWatching,
     forYou,
     freshVerdicts,
     friendsWatching,
@@ -183,6 +182,8 @@ export default async function ExplorePage() {
   const trendingSort = viewTrending ? "trending" : "popular";
 
   const [
+    mostInterested,
+    seasonal,
     airing,
     trendingTabs,
     newReleaseTabs,
@@ -193,6 +194,16 @@ export default async function ExplorePage() {
     personal,
     viewer,
   ] = await Promise.all([
+    listMostInterestedRow(12),
+    // Spotlight: popular anime airing now that started this year or last,
+    // so long runners (One Piece since 1999) don't headline "this season".
+    listCatalogRow({
+      type: "anime",
+      statuses: ["ongoing"],
+      minYear: thisYear - 1,
+      sort: "popular",
+      limit: 5,
+    }),
     listCatalogRow({
       type: "anime",
       statuses: ["ongoing"],
@@ -228,7 +239,12 @@ export default async function ExplorePage() {
   ]);
 
   const popularAll = trendingTabs[0]?.items ?? [];
-  const spotlight = (airing.length > 0 ? airing : popularAll).slice(0, 5);
+  const [spotlight, spotlightLabel] =
+    seasonal.length >= 3
+      ? [seasonal, "Season spotlight"]
+      : airing.length > 0
+        ? [airing.slice(0, 5), "Airing now"]
+        : [popularAll.slice(0, 5), "Most popular"];
   const hasTitles = popularAll.length > 0;
 
   return (
@@ -261,10 +277,7 @@ export default async function ExplorePage() {
         <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-4 pt-4 pb-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8">
           <div className="min-w-0 space-y-10">
             <h1 className="sr-only">Kanon Light home</h1>
-            <HomeSpotlight
-              items={spotlight}
-              label={airing.length > 0 ? "Season spotlight" : "Most popular"}
-            />
+            <HomeSpotlight items={spotlight} label={spotlightLabel} />
 
             {personal && <PersonalRows {...personal} />}
 
@@ -293,6 +306,33 @@ export default async function ExplorePage() {
                     label: "Anime",
                     items: airing,
                     href: "/season",
+                  },
+                ]}
+              />
+            )}
+
+            {mostInterested.items.length > 0 && (
+              <HomeShelf
+                id="most-interested"
+                icon={<Bookmark />}
+                heading="Most interested this week"
+                description={
+                  Object.keys(mostInterested.counts).length > 0
+                    ? "What members added to Plan to this week, then the most anticipated upcoming titles."
+                    : "The most anticipated upcoming titles. Add titles to Plan to and they show up here."
+                }
+                tabs={[
+                  {
+                    value: "all",
+                    label: "All",
+                    items: mostInterested.items,
+                    href: "/browse?sort=popularity",
+                    captions: Object.fromEntries(
+                      Object.entries(mostInterested.counts).map(([id, n]) => [
+                        id,
+                        `${n.toLocaleString("en-US")} interested`,
+                      ])
+                    ),
                   },
                 ]}
               />

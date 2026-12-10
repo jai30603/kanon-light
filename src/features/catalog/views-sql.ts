@@ -124,3 +124,32 @@ export function buildAnnouncedIdsQuery(
     ORDER BY x.entry DESC NULLS LAST, c.created_at DESC, c.id ASC
     LIMIT ${clampLimit(o.limit)}`;
 }
+
+export interface MostInterestedOptions extends CatalogFilterOptions {
+  limit: number;
+  days?: number;
+}
+
+/**
+ * "Most interested this week": titles the most members put on Plan to
+ * watch/read in the window (counted by distinct member, suspended members
+ * left out). Counts only; no member is named. Ties go to source popularity.
+ */
+export function buildMostInterestedIdsQuery(o: MostInterestedOptions): SQL {
+  const days = Math.max(1, Math.floor(o.days ?? TRENDING_WINDOW_DAYS));
+  const conds = [
+    sql`le.status = 'plan_to'`,
+    sql`le.updated_at > now() - make_interval(days => ${days}::int)`,
+    sql`p.is_suspended = false`,
+    ...catalogFilterConds(o),
+  ];
+  return sql`
+    SELECT le.title_id, count(DISTINCT le.user_id)::int AS interested
+    FROM library_entries le
+    JOIN profiles p ON p.id = le.user_id
+    JOIN titles t ON t.id = le.title_id
+    WHERE ${sql.join(conds, sql` AND `)}
+    GROUP BY le.title_id, t.source_popularity_rank
+    ORDER BY interested DESC, NULLIF(t.source_popularity_rank, 0) ASC NULLS LAST, le.title_id
+    LIMIT ${clampLimit(o.limit)}`;
+}

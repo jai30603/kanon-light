@@ -12,13 +12,11 @@ import type {
   ForYouItem,
   FreshVerdict,
   FriendsWatchingItem,
-  ProgressItem,
 } from "@/features/discovery/queries";
 
 export interface PersonalRowsProps {
   showWelcome: boolean;
   welcomeRatings: number;
-  continueWatching: ProgressItem[];
   forYou: ForYouItem[];
   freshVerdicts: FreshVerdict[];
   friendsWatching: FriendsWatchingItem[];
@@ -32,14 +30,6 @@ const viewAll = (href: string, label = "View all") => (
     {label} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
   </Link>
 );
-
-function progressText(item: ProgressItem): string | undefined {
-  if (item.progress === null) return undefined;
-  const unit = item.title.type === "anime" ? "Ep" : "Ch";
-  return item.total
-    ? `${unit} ${item.progress} of ${item.total}`
-    : `${unit} ${item.progress}`;
-}
 
 function timeAgo(iso: string): string {
   const mins = Math.max(
@@ -56,7 +46,6 @@ function timeAgo(iso: string): string {
 export function PersonalRows({
   showWelcome,
   welcomeRatings,
-  continueWatching,
   forYou,
   freshVerdicts,
   friendsWatching,
@@ -93,35 +82,6 @@ export function PersonalRows({
           <Button asChild className="glow-primary relative rounded-full">
             <Link href="/welcome">Start the quiz</Link>
           </Button>
-        </section>
-      )}
-
-      {continueWatching.length > 0 && (
-        <section
-          aria-labelledby="continue-heading"
-          className="reveal space-y-4"
-        >
-          <SectionHeading
-            id="continue-heading"
-            eyebrow="Pick up where you left off"
-            title="Continue watching & reading"
-            action={viewAll("/library")}
-          />
-          <PosterRail label="Continue watching and reading">
-            {continueWatching.map((item) => (
-              <PosterTile
-                key={item.title.id}
-                title={item.title}
-                progress={
-                  item.progress !== null && item.total
-                    ? item.progress / item.total
-                    : null
-                }
-                progressLabel={progressText(item)}
-                caption={progressText(item)}
-              />
-            ))}
-          </PosterRail>
         </section>
       )}
 
@@ -162,10 +122,10 @@ export function PersonalRows({
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {freshVerdicts.slice(0, 9).map((v) => (
               <li key={`${v.userId}-${v.title.id}`}>
-                <div className="glass flex items-center gap-3 rounded-[var(--radius-row)] border p-3">
+                <div className="glass hover:border-border-hover flex h-full gap-3 rounded-[var(--radius-row)] border p-3 transition-colors">
                   <Link
                     href={`/title/${v.title.slug}`}
-                    className="focus-visible:ring-ring w-12 shrink-0 rounded-lg focus:outline-none focus-visible:ring-2"
+                    className="focus-visible:ring-ring w-14 shrink-0 self-start rounded-lg focus:outline-none focus-visible:ring-2"
                     aria-label={v.title.title}
                   >
                     <GeneratedCover
@@ -177,10 +137,30 @@ export function PersonalRows({
                       aspectRatio="poster"
                       showTypeBadge={false}
                       showDetails={false}
+                      className="rounded-lg"
                     />
                   </Link>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/title/${v.title.slug}`}
+                        title={v.title.title}
+                        className="text-text hover:text-accent-fg line-clamp-2 text-sm leading-snug font-semibold transition-colors"
+                      >
+                        {v.title.title}
+                      </Link>
+                      <p className="text-muted mt-0.5 truncate text-[11px]">
+                        {[
+                          v.title.format ??
+                            v.title.type.charAt(0).toUpperCase() +
+                              v.title.type.slice(1),
+                          v.title.year,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <div className="mt-auto flex items-center gap-2">
                       <UserAvatar
                         name={v.displayName || v.username}
                         username={v.username}
@@ -189,21 +169,15 @@ export function PersonalRows({
                       />
                       <Link
                         href={`/u/${v.username}`}
-                        className="text-text-soft truncate text-xs font-semibold hover:underline"
+                        className="text-text-soft min-w-0 truncate text-xs font-semibold hover:underline"
                       >
                         {v.displayName || v.username}
                       </Link>
+                      <VerdictBadge verdict={v.verdict} size="sm" />
                       <span className="text-muted ml-auto shrink-0 text-[11px] tabular-nums">
                         {timeAgo(v.at)}
                       </span>
                     </div>
-                    <Link
-                      href={`/title/${v.title.slug}`}
-                      className="text-text hover:text-accent-fg block truncate text-sm font-semibold transition-colors"
-                    >
-                      {v.title.title}
-                    </Link>
-                    <VerdictBadge verdict={v.verdict} size="sm" />
                   </div>
                 </div>
               </li>

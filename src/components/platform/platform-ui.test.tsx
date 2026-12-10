@@ -76,7 +76,6 @@ describe("PersonalRows", () => {
       <PersonalRows
         showWelcome={false}
         welcomeRatings={0}
-        continueWatching={[]}
         forYou={[]}
         freshVerdicts={[]}
         friendsWatching={[]}
@@ -88,7 +87,6 @@ describe("PersonalRows", () => {
       <PersonalRows
         showWelcome
         welcomeRatings={3}
-        continueWatching={[{ title, progress: 6, total: 12 }]}
         forYou={[{ title, recommenders: 2, reason: "taste" }]}
         freshVerdicts={[]}
         friendsWatching={[{ title, friends: 1 }]}
@@ -96,7 +94,7 @@ describe("PersonalRows", () => {
     );
     expect(html).toContain('href="/welcome"');
     expect(html).toContain("3 done so far.");
-    expect(html).toContain("Ep 6 of 12");
+    expect(html).not.toContain("Continue watching");
     expect(html).toContain("Loved by 2 with your taste");
     expect(html).toContain("1 friend on it");
     expect(html).not.toContain("Fresh verdicts");

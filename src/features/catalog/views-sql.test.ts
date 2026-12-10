@@ -4,11 +4,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import {
   createPlatformDb,
+  insertProfile,
   insertTitle,
   runSql,
 } from "@/features/platform/test-db";
 import {
   buildAnnouncedIdsQuery,
+  buildMostInterestedIdsQuery,
   buildRecordTitleViewQuery,
   buildTrendingIdsQuery,
   PROMO_FORMATS,
@@ -175,5 +177,52 @@ describe("buildAnnouncedIdsQuery", () => {
       })
     );
     expect(rows.map((r) => r.title_id)).toEqual([newer, older, noId]);
+  });
+});
+
+describe("buildMostInterestedIdsQuery", () => {
+  async function planTo(
+    user: string,
+    title: string,
+    daysAgo = 0,
+    status = "plan_to"
+  ) {
+    await db.query(
+      `INSERT INTO library_entries (user_id, title_id, status, updated_at)
+       VALUES ($1, $2, $3, now() - make_interval(days => $4::int))`,
+      [user, title, status, daysAgo]
+    );
+  }
+
+  it("ranks titles by members who added them to Plan to this week", async () => {
+    const a = await insertProfile(db, "ia");
+    const b = await insertProfile(db, "ib");
+    const c = await insertProfile(db, "ic");
+    const banned = await insertProfile(db, "banned", { is_suspended: true });
+    const hot = await insertTitle(db, "hot-pick", { popularity: 40 });
+    const mild = await insertTitle(db, "mild-pick", { popularity: 5 });
+    const stale = await insertTitle(db, "stale-pick");
+    const watching = await insertTitle(db, "already-watching");
+    const hidden = await insertTitle(db, "hidden-pick", {
+      is_publishable: false,
+    });
+
+    await planTo(a, hot);
+    await planTo(b, hot);
+    await planTo(c, mild);
+    await planTo(banned, mild);
+    await planTo(banned, stale);
+    await planTo(a, stale, 9);
+    await planTo(b, watching, 0, "watching");
+    await planTo(a, hidden);
+
+    const rows = await runSql<{ title_id: string; interested: number }>(
+      db,
+      buildMostInterestedIdsQuery({ limit: 10, isDevMode: false })
+    );
+    expect(rows).toEqual([
+      { title_id: hot, interested: 2 },
+      { title_id: mild, interested: 1 },
+    ]);
   });
 });

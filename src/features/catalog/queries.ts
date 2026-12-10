@@ -15,6 +15,7 @@ import type { Title, MediaType } from "@/lib/types";
 import { EXCLUDED_GENRE_SLUGS } from "@/features/taste-card/genre-identity";
 import {
   buildAnnouncedIdsQuery,
+  buildMostInterestedIdsQuery,
   PROMO_FORMATS,
   buildTrendingIdsQuery,
 } from "@/features/catalog/views-sql";
@@ -523,6 +524,8 @@ export interface CatalogRowOptions {
   sort: CatalogRowSort;
   /** Leave out titles dated after this year (unreleased far-future entries). */
   maxYear?: number;
+  /** Leave out titles dated before this year (e.g. long-running shows). */
+  minYear?: number;
   /** Formats to leave out; defaults to promos (music videos, PVs, CMs). */
   excludeFormats?: readonly string[];
   limit?: number;
@@ -564,6 +567,9 @@ export async function listCatalogRow(
   }
   if (options.maxYear !== undefined) {
     conditions.push(sql`${schema.titles.year} <= ${options.maxYear}`);
+  }
+  if (options.minYear !== undefined) {
+    conditions.push(sql`${schema.titles.year} >= ${options.minYear}`);
   }
   const excludeFormats = options.excludeFormats ?? PROMO_FORMATS;
   if (excludeFormats.length) {
@@ -682,6 +688,46 @@ async function listTrendingRow(options: CatalogRowOptions): Promise<Title[]> {
   });
   const seen = new Set(viewed.map((t) => t.id));
   return [...viewed, ...fill.filter((t) => !seen.has(t.id))].slice(0, limit);
+}
+
+/**
+ * Home "Most interested this week": titles the most members added to Plan to
+ * in the last 7 days, with the member count. When fewer than `limit` qualify,
+ * the most anticipated upcoming titles fill the row (no count shown for
+ * those). Fails soft to the fill alone.
+ */
+export async function listMostInterestedRow(
+  limit = 12
+): Promise<{ items: Title[]; counts: Record<string, number> }> {
+  let interested: Title[] = [];
+  const counts: Record<string, number> = {};
+  try {
+    const rows = await queryRows<{ title_id: string; interested: number }>(
+      buildMostInterestedIdsQuery({
+        limit,
+        excludeFormats: PROMO_FORMATS,
+        isDevMode: isDevUnpublishedMode(),
+      })
+    );
+    for (const r of rows) counts[r.title_id] = Number(r.interested);
+    interested = await listTitlesByIdsInOrder(rows.map((r) => r.title_id));
+  } catch (err) {
+    logger.warn("catalog", "Most interested row unavailable", err);
+  }
+  if (interested.length >= limit) {
+    return { items: interested.slice(0, limit), counts };
+  }
+  const fill = await listCatalogRow({
+    statuses: ["upcoming"],
+    sort: "popular",
+    limit: Math.min(limit + interested.length, 48),
+  });
+  const seen = new Set(interested.map((t) => t.id));
+  const items = [...interested, ...fill.filter((t) => !seen.has(t.id))].slice(
+    0,
+    limit
+  );
+  return { items, counts };
 }
 
 /**

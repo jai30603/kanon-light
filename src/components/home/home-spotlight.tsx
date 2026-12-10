@@ -18,7 +18,7 @@ export interface HomeSpotlightProps {
   label: string;
 }
 
-/** Season spotlight carousel: one title at a time with a blurred cover backdrop. */
+/** Spotlight carousel: one title at a time with a blurred cover backdrop. */
 export function HomeSpotlight({ items, label }: HomeSpotlightProps) {
   const [index, setIndex] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
@@ -44,7 +44,7 @@ export function HomeSpotlight({ items, label }: HomeSpotlightProps) {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Season spotlight"
+      aria-label={label}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -109,6 +109,49 @@ export function HomeSpotlight({ items, label }: HomeSpotlightProps) {
               <Link href="/season">This season</Link>
             </Button>
           </div>
+          {count > 1 && (
+            <div className="flex items-center gap-3 pt-1">
+              <div className="flex items-center gap-1.5">
+                {items.map((t, i) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-label={`Show ${t.title}`}
+                    aria-current={i === index}
+                    onClick={() => setIndex(i)}
+                    className="focus-visible:ring-ring flex h-6 items-center rounded-full focus:outline-none focus-visible:ring-2"
+                  >
+                    <span
+                      className={cn(
+                        "block h-1.5 rounded-full transition-all motion-reduce:transition-none",
+                        i === index
+                          ? "bg-accent-fg w-6"
+                          : "bg-border-strong hover:bg-border-hover w-2.5"
+                      )}
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="ml-auto flex gap-2 md:ml-2">
+                <button
+                  type="button"
+                  aria-label="Previous title"
+                  onClick={() => go(-1)}
+                  className="border-border bg-background/70 text-text hover:border-border-hover focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2"
+                >
+                  <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next title"
+                  onClick={() => go(1)}
+                  className="border-border bg-background/70 text-text hover:border-border-hover focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2"
+                >
+                  <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <Link
@@ -127,54 +170,11 @@ export function HomeSpotlight({ items, label }: HomeSpotlightProps) {
             coverUrl={title.coverImageUrl}
             aspectRatio="poster"
             showTypeBadge={false}
+            showDetails={false}
             className="glow-soft rounded-[var(--radius-poster)] shadow-lg"
           />
         </Link>
       </div>
-
-      {count > 1 && (
-        <div className="absolute right-4 bottom-4 left-6 flex items-center justify-between gap-3 sm:left-8">
-          <div className="flex items-center gap-1.5">
-            {items.map((t, i) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-label={`Show ${t.title}`}
-                aria-current={i === index}
-                onClick={() => setIndex(i)}
-                className="focus-visible:ring-ring flex h-6 items-center rounded-full focus:outline-none focus-visible:ring-2"
-              >
-                <span
-                  className={cn(
-                    "block h-1.5 rounded-full transition-all motion-reduce:transition-none",
-                    i === index
-                      ? "bg-accent-fg w-6"
-                      : "bg-border-strong hover:bg-border-hover w-2.5"
-                  )}
-                />
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              aria-label="Previous title"
-              onClick={() => go(-1)}
-              className="border-border bg-background/70 text-text hover:border-border-hover focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2"
-            >
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Next title"
-              onClick={() => go(1)}
-              className="border-border bg-background/70 text-text hover:border-border-hover focus-visible:ring-ring flex h-9 w-9 items-center justify-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2"
-            >
-              <ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
     </section>
   );
 }
