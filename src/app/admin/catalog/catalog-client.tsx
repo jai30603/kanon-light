@@ -50,6 +50,11 @@ export function CatalogClient({
   const [typeFilter, setTypeFilter] = React.useState<string>("all");
   const [publishFilter, setPublishFilter] = React.useState<string>("all");
   const [isLoading, setIsLoading] = React.useState(false);
+  // Paging: the filters of the last search, so "Load more" asks for the next
+  // page of the same list even if the search box was edited since.
+  const [page, setPage] = React.useState(1);
+  const [isLoadingMore, setIsLoadingMore] = React.useState(false);
+  const appliedFilters = React.useRef({ q: "", type: "all", pub: "all" });
 
   // Edit Modal State
   const [editingTitle, setEditingTitle] =
@@ -70,6 +75,7 @@ export function CatalogClient({
   const fetchTitles = React.useCallback(
     async (q: string, type: string, pub: string) => {
       setIsLoading(true);
+      appliedFilters.current = { q, type, pub };
       try {
         const res = await listCatalogTitlesAction({
           query: q.trim() || undefined,
@@ -81,6 +87,7 @@ export function CatalogClient({
         if (res.success && res.data) {
           setTitles(res.data.titles);
           setTotal(res.data.total);
+          setPage(1);
         } else {
           toast({
             title: res.error || "Failed to load titles",
@@ -95,6 +102,36 @@ export function CatalogClient({
     },
     [toast]
   );
+
+  const handleLoadMore = async () => {
+    const { q, type, pub } = appliedFilters.current;
+    const nextPage = page + 1;
+    setIsLoadingMore(true);
+    try {
+      const res = await listCatalogTitlesAction({
+        query: q.trim() || undefined,
+        type: type === "all" ? undefined : type,
+        publishable: pub === "all" ? undefined : pub === "true",
+        limit: 50,
+        page: nextPage,
+      });
+      if (res.success && res.data) {
+        const more = res.data.titles;
+        setTitles((prev) => {
+          const seen = new Set(prev.map((t) => t.id));
+          return [...prev, ...more.filter((t) => !seen.has(t.id))];
+        });
+        setTotal(res.data.total);
+        setPage(nextPage);
+      } else {
+        toast({ title: res.error || "Failed to load titles", type: "danger" });
+      }
+    } catch {
+      toast({ title: "Failed to load titles", type: "danger" });
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -452,6 +489,22 @@ export function CatalogClient({
           </tbody>
         </table>
       </div>
+
+      {!isLoading && titles.length < total && (
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLoadMore}
+            disabled={isLoadingMore}
+          >
+            {isLoadingMore ? (
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            ) : null}
+            Load 50 more
+          </Button>
+        </div>
+      )}
 
       {/* Edit Title Dialog */}
       <Dialog

@@ -9,7 +9,8 @@ import {
   listCatalogTitlesSchema,
   type AdminUpdateTitleInput,
 } from "@/lib/validation/admin";
-import { eq, sql, desc, or, ilike } from "drizzle-orm";
+import { and, eq, sql, desc, or, ilike } from "drizzle-orm";
+import { escapeLikePattern } from "@/features/collections/rules";
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
 import { writeAuditLog } from "@/features/platform/audit";
@@ -74,18 +75,19 @@ export async function listCatalogTitlesAction(
     }
 
     if (query && query.trim().length > 0) {
-      const q = `%${query.trim()}%`;
+      // Escape LIKE wildcards so "100%" or "a_b" match literally.
+      const q = `%${escapeLikePattern(query.trim())}%`;
       conditions.push(
-        or(ilike(schema.titles.title, q), ilike(schema.titles.slug, q))
+        or(
+          ilike(schema.titles.title, q),
+          ilike(schema.titles.titleEnglish, q),
+          ilike(schema.titles.slug, q)
+        )!
       );
     }
 
-    const whereClause =
-      conditions.length === 0
-        ? undefined
-        : conditions.length === 1
-          ? conditions[0]
-          : sql`${conditions[0]} AND ${conditions[1]}`;
+    // Every filter applies together (type, published state and search).
+    const whereClause = conditions.length ? and(...conditions) : undefined;
 
     const [countResult] = await db
       .select({ count: sql<number>`count(*)::int` })

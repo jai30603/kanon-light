@@ -10,6 +10,7 @@ import {
 } from "@/lib/validation/admin";
 import { eq, sql, desc, or, ilike, inArray, isNull, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { escapeLikePattern } from "@/features/collections/rules";
 import { logger } from "@/lib/logger";
 
 export interface ActionResponse<T = unknown> {
@@ -74,21 +75,16 @@ export async function listUsersAction(
     }
 
     if (query && query.trim().length > 0) {
-      const q = `%${query.trim()}%`;
+      const q = `%${escapeLikePattern(query.trim())}%`;
       conditions.push(
         or(
           ilike(schema.profiles.username, q),
           ilike(schema.profiles.displayName, q)
-        )
+        )!
       );
     }
 
-    const whereClause =
-      conditions.length === 0
-        ? undefined
-        : conditions.length === 1
-          ? conditions[0]
-          : sql`${conditions[0]} AND ${conditions[1]}`;
+    const whereClause = conditions.length ? and(...conditions) : undefined;
 
     const [countResult] = await db
       .select({ count: sql<number>`count(*)::int` })
