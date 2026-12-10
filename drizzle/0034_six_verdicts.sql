@@ -2,14 +2,13 @@
 -- Kanon Light Manual Migration 0034: Expand Verdict System from 4 to 6 Tiers
 -- ==============================================================================
 -- Mapping (old smallint 1..4 -> new smallint 1..6):
---   4 (masterpiece) -> 5 (Peak,   weight 4)
---   3 (recommended) -> 4 (Solid,  weight 3)
---   2 (decent)      -> 3 (Decent, weight 2)
---   1 (skip)        -> 1 (Skip,   weight 0)
+--   4 (masterpiece) -> 5 (masterpiece, weight 4)
+--   3 (recommended) -> 4 (solid,       weight 3)
+--   2 (decent)      -> 3 (one_time,    weight 2)
+--   1 (skip)        -> 1 (skip,        weight 0)
 --   New tiers starting with 0 rows:
---   6 (GOAT, weight 5)
---   2 (Pass, weight 1)
---   Labels live in src/lib/verdict-config.ts only; the database stores 1..6.
+--   6 (goated,      weight 5)
+--   2 (not_for_me,  weight 1)
 --
 -- updated_at IS PRESERVED:
 --   The remap UPDATEs would otherwise fire ratings_updated_at_trigger and
@@ -122,46 +121,31 @@ BEGIN
     ALTER TABLE public.ratings ENABLE TRIGGER ratings_updated_at_trigger;
     ALTER TABLE public.reviews ENABLE TRIGGER reviews_updated_at_trigger;
 
-    -- 5. Recompute titles_verdict_summary from remapped ratings, for EVERY row.
-    --    5a. Titles with ratings: upsert exact counts (also creates any
-    --        missing summary row).
-    INSERT INTO public.titles_verdict_summary (
-      title_id, v1_count, v2_count, v3_count, v4_count, v5_count, v6_count, total_count, updated_at
-    )
-    SELECT
-      title_id,
-      COUNT(*) FILTER (WHERE verdict = 1)::int,
-      COUNT(*) FILTER (WHERE verdict = 2)::int,
-      COUNT(*) FILTER (WHERE verdict = 3)::int,
-      COUNT(*) FILTER (WHERE verdict = 4)::int,
-      COUNT(*) FILTER (WHERE verdict = 5)::int,
-      COUNT(*) FILTER (WHERE verdict = 6)::int,
-      COUNT(*)::int,
-      now()
-    FROM public.ratings
-    GROUP BY title_id
-    ON CONFLICT (title_id) DO UPDATE SET
-      v1_count = EXCLUDED.v1_count,
-      v2_count = EXCLUDED.v2_count,
-      v3_count = EXCLUDED.v3_count,
-      v4_count = EXCLUDED.v4_count,
-      v5_count = EXCLUDED.v5_count,
-      v6_count = EXCLUDED.v6_count,
-      total_count = EXCLUDED.total_count,
-      updated_at = now();
-
-    --    5b. Summary rows for titles with no ratings left: zero them, so a
-    --        stale old-scale count (e.g. v4 = Masterpiece) is not read as a
-    --        new-scale tier (v4 = Solid).
+    -- 5. Recompute titles_verdict_summary from remapped ratings
     UPDATE public.titles_verdict_summary s
     SET
-      v1_count = 0, v2_count = 0, v3_count = 0,
-      v4_count = 0, v5_count = 0, v6_count = 0,
-      total_count = 0,
+      v1_count = COALESCE(agg.v1, 0),
+      v2_count = COALESCE(agg.v2, 0),
+      v3_count = COALESCE(agg.v3, 0),
+      v4_count = COALESCE(agg.v4, 0),
+      v5_count = COALESCE(agg.v5, 0),
+      v6_count = COALESCE(agg.v6, 0),
+      total_count = COALESCE(agg.total, 0),
       updated_at = now()
-    WHERE NOT EXISTS (SELECT 1 FROM public.ratings r WHERE r.title_id = s.title_id)
-      AND (s.v1_count, s.v2_count, s.v3_count, s.v4_count, s.v5_count, s.v6_count, s.total_count)
-          IS DISTINCT FROM (0, 0, 0, 0, 0, 0, 0);
+    FROM (
+      SELECT
+        title_id,
+        COUNT(*) FILTER (WHERE verdict = 1)::int AS v1,
+        COUNT(*) FILTER (WHERE verdict = 2)::int AS v2,
+        COUNT(*) FILTER (WHERE verdict = 3)::int AS v3,
+        COUNT(*) FILTER (WHERE verdict = 4)::int AS v4,
+        COUNT(*) FILTER (WHERE verdict = 5)::int AS v5,
+        COUNT(*) FILTER (WHERE verdict = 6)::int AS v6,
+        COUNT(*)::int AS total
+      FROM public.ratings
+      GROUP BY title_id
+    ) agg
+    WHERE s.title_id = agg.title_id;
 
     -- 6. Invalidate cached Taste Circle pairs (if table exists)
     IF to_regclass('public.taste_pair_cache') IS NOT NULL THEN

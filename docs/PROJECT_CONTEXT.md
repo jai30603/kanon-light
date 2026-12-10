@@ -38,8 +38,8 @@ Claude Code (cloud session) is now the builder; Claude chat plans, writes tasks 
 
 The repo is `github.com/jai30603/kanon-light`, default branch `master` (there is no `main`). On a clean install every check passes: 111 test files, 1,173 tests, lint, format, tsc and build.
 
-- **Stack:** Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4, shadcn/Radix, Supabase (Postgres, Auth, RLS), Drizzle, pnpm, Vitest, PGlite (one test, `src/lib/verdict-six.test.ts`, loads 0034 directly; other SQL tests use hand-built mirror tables), Prettier with `prettier-plugin-tailwindcss`, ESLint.
-- **Layout:** `src/app/` routes · `src/features/<domain>/` queries, actions, schemas, tests · `src/components/` shared UI · `src/lib/` auth, rate limit, `verdict-config.ts`, mock data · `src/db/` Drizzle schema · `src/styles/tokens.css` design tokens · `drizzle/` hand-written SQL `0000`–`0034` (plus `0000a_phase2_patch.sql`) · `importer/` batch catalog and news importer · `scripts/` benchmarks.
+- **Stack:** Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4, shadcn/Radix, Supabase (Postgres, Auth, RLS), Drizzle, pnpm, Vitest, PGlite (one test, `src/lib/verdict-six.test.ts`, loads 0034 and 0036 directly; other SQL tests use hand-built mirror tables), Prettier with `prettier-plugin-tailwindcss`, ESLint.
+- **Layout:** `src/app/` routes · `src/features/<domain>/` queries, actions, schemas, tests · `src/components/` shared UI · `src/lib/` auth, rate limit, `verdict-config.ts`, mock data · `src/db/` Drizzle schema · `src/styles/tokens.css` design tokens · `drizzle/` hand-written SQL `0000`–`0036` (plus `0000a_phase2_patch.sql`) · `importer/` batch catalog and news importer · `scripts/` benchmarks and the read-only `check-0034-0036.sql`.
 - **Rules files:** `CLAUDE.md` (standing rules, wins on conflict) imports `AGENTS.md` (detailed architecture, tokens, feature specs, security). `AGENTS.md` is stale in places: old 4-tier verdicts, many feature switches default ON, section 14 heading says (0000–0033) without 0034; section 5 phase list skips Phase 9.
 - **Admin:** DB-backed, via `profiles.role`.
 - **Migrations:** applied manually in the Supabase SQL editor; there is no migration tracking table. Whether 0000–0033 are all applied in the live database is unconfirmed.
@@ -60,7 +60,7 @@ The cloud session runs in a disposable container cloned from GitHub. It cannot r
 
 ## Verdict system and migration 0034
 
-Verdicts have six tiers in code; migration `0034_six_verdicts.sql` is written and tested but NOT applied to the live database, and must not be until four checks below are cleared. The source of truth is `src/lib/verdict-config.ts`.
+Verdicts have six tiers in code. Migration `0034_six_verdicts.sql` IS applied to the live database (the owner confirmed on Dec 10, 2026 that the local `.env.local` database is production, and it already holds verdicts 5). It ran before the step 5 gap was found, so `0036_verdict_summary_recount.sql` fixes the summary rows it left behind. 0034 is now immutable. The source of truth is `src/lib/verdict-config.ts`.
 
 | Level | Key      | Label  | Taste weight | Old 4-tier value that maps here |
 | ----- | -------- | ------ | ------------ | ------------------------------- |
@@ -75,14 +75,15 @@ Taste Circle pair score per shared title is `5 - |a - b|`. UI: `VerdictBadge` ch
 
 **What 0034 does:** inside one transaction, guarded by "does `titles_verdict_summary.v5_count` exist": drops verdict CHECKs on `ratings` and `reviews`, adds `IN (1..6)` CHECKs, adds `v5_count`/`v6_count`, remaps rows in one `CASE`, recomputes `titles_verdict_summary`, clears the Taste Circle pair cache, then replaces `handle_verdict_summary_update()` for six columns. A rollback recipe is in the file header. The mapping and the rollback inversion are correct.
 
-**Checks before applying (open):**
+**Pre-apply checks (written before it turned out 0034 was already applied; findings from the Dec 10, 2026 review):**
 
 1. Cache table name: the table is `public.taste_pair_cache` (created in `0030_taste_circle_pair_cache.sql`), the same name 0034 clears. Likely resolved, confirm in 0034 checks.
 2. Triggers: the remap `UPDATE`s fire every trigger on `ratings` and `reviews`. If any bumps `updated_at`, writes feed events or sends notifications, all old ratings look freshly edited.
 3. Function parity: 0034 replaces the summary trigger function wholesale; any behaviour a later migration added would be lost.
 4. Other verdict columns, functions, views or CHECKs outside these three tables are unchecked.
+5. Step 5 gap (found Dec 10, 2026): 0034 recomputed summary rows only for titles that still had ratings, and did not create missing rows. A stale old Masterpiece count on an unrated title now reads as Solid. Fixed by 0036.
 
-**Apply order once cleared:** owner confirms the mapping → back up into a separate schema (`backup_0034`, not `public`, so the API cannot expose it) → run a read-only preflight script → apply 0034 in the SQL editor → browser check of title page verdict bar, title cards, library and review cards (Prompt 32c).
+**Next for the owner:** run the read-only `scripts/check-0034-0036.sql` in the SQL editor → apply `0036_verdict_summary_recount.sql` (safe to re-run; refuses to run without 0034) → run the check again; every `summary` row should be OK → browser check of title page verdict bar, title cards, library and review cards (Prompt 32c).
 
 ## Features and routes
 
@@ -160,16 +161,15 @@ These are the owner's to make; a builder that hits one must stop and ask, never 
 | Mobile verification                   | Provider and cost                                                                                                                                                            |
 | Real-money Cardverse                  | Whether it ever happens; needs legal and payments review first                                                                                                               |
 | Real covers                           | Owner said "use real covers for now": the `realCovers` switch defaults ON. Licensing is deferred, not settled.                                                               |
-| 0034 mapping                          | Recommended → Solid and decent → Decent assumed; owner to confirm before applying                                                                                            |
 
 Settled: the six verdict names (GOAT, Peak, Solid, Decent, Pass, Skip), renamed by the owner on Dec 10, 2026. Labels live only in code; the database stores 1..6.
 
 ## Roadmap and task queue
 
-The next task is a read-only check of the 0034 risks; nothing else starts until 0034 is applied and verified in the browser.
+0034 is already applied. The next step is the owner running the check script and 0036, then the browser check.
 
-1. **0034 checks (read-only):** cache table name, triggers on `ratings` and `reviews`, latest `handle_verdict_summary_update()` versus 0034, other verdict usages, and a read-only SQL preflight script for the owner.
-2. **Fix 0034 if needed**, then owner backs up, runs the preflight, applies.
+1. **0034 checks (read-only):** done Dec 10, 2026.
+2. **0036 summary recount:** written and tested; owner runs `scripts/check-0034-0036.sql`, applies 0036, runs the check again.
 3. **Prompt 32c:** browser check of the title page verdict bar, title cards, library and review cards after the migration; owner pastes screenshots.
 4. **Prompt 33, poster rights gate:** typographic poster default, cover gate enforced in `GeneratedCover`, per-title `rights_status`, admin switch default OFF, resolve `AGENTS.md` sections 14/15/16.
 5. **Housekeeping:** `AGENTS.md` numbering and stale 4-tier text, switches that default ON, `console.*` sweep (13 files in `src/`, 8 excluding tests; 22–23 including `importer/` and `scripts/`), add "copy output, never retype" to `CLAUDE.md`.
@@ -189,9 +189,8 @@ These are waiting on Jai, roughly in order:
 - [ ] Confirm whether the secret scan ran before `f741f1d` and earlier commits were pushed; if not, have Claude Code scan the full history.
 - [ ] Unzip the v4 prototype into `reference/` in the repo.
 - [ ] On the local machine: `git fetch`, `git status`, `git log --oneline origin/master..HEAD` to find any unpushed Antigravity work.
-- [ ] Confirm migrations 0000–0033 are applied in Supabase (the preflight script will help).
-- [ ] Confirm the 0034 mapping (masterpiece → Peak, recommended → Solid, decent → Decent).
-- [ ] Back up `ratings`, `reviews` and `titles_verdict_summary` into a `backup_0034` schema before applying 0034.
+- [ ] Run `scripts/check-0034-0036.sql` in Supabase and paste the result (also shows whether 0035 is applied).
+- [ ] Apply `drizzle/0036_verdict_summary_recount.sql`, then run the check again.
 - [ ] Confirm the database connection works again.
 - [ ] Apply `drizzle/0035_platform_v2.sql` in the Supabase SQL editor (after 0034), then turn on Platform v2 switches one at a time in Admin.
 - [ ] Review `docs/ECONOMY.md` before turning on the `economy` switch; coin name and mobile verification are still open.

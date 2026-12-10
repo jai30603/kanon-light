@@ -25,7 +25,7 @@ Kanon Light is a social platform for anime, manga, manhwa and novel fans.
 - `src/lib/`: auth, rate limit, URLs, `verdict-config.ts`, mock data (`src/lib/mock` only)
 - `src/db/`: Drizzle schema
 - `src/styles/tokens.css`: design tokens
-- `drizzle/`: hand-written SQL migrations (`0000`–`0034`)
+- `drizzle/`: hand-written SQL migrations (`0000`–`0036`)
 - `importer/`: separate batch catalog and news importer package
 - `scripts/`: benchmarks
 

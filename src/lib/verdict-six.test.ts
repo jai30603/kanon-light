@@ -303,10 +303,14 @@ describe("Six-Verdict System Configuration & Migration", () => {
     await pglite.close();
   });
 
-  it("recounts every summary row: zeroes stale rows for unrated titles and creates missing rows", async () => {
+  it("0036 recounts every summary row after 0034: zeroes stale rows for unrated titles and creates missing rows", async () => {
     const pglite = new PGlite();
     const migrationSql = fs.readFileSync(
       path.join(process.cwd(), "drizzle/0034_six_verdicts.sql"),
+      "utf-8"
+    );
+    const recountSql = fs.readFileSync(
+      path.join(process.cwd(), "drizzle/0036_verdict_summary_recount.sql"),
       "utf-8"
     );
 
@@ -371,6 +375,9 @@ describe("Six-Verdict System Configuration & Migration", () => {
     `);
 
     await pglite.exec(migrationSql);
+    await pglite.exec(recountSql);
+    // Safe to re-run: a second pass changes nothing.
+    await pglite.exec(recountSql);
 
     const summary = await pglite.query<{
       title_id: string;
@@ -419,6 +426,41 @@ describe("Six-Verdict System Configuration & Migration", () => {
         total_count: 1,
       },
     ]);
+
+    await pglite.close();
+  });
+
+  it("0036 refuses to run before 0034 and changes nothing", async () => {
+    const pglite = new PGlite();
+    const recountSql = fs.readFileSync(
+      path.join(process.cwd(), "drizzle/0036_verdict_summary_recount.sql"),
+      "utf-8"
+    );
+    const title = "10000000-0000-0000-0000-000000000009";
+    await pglite.exec(`
+      CREATE TABLE public.ratings (title_id uuid NOT NULL, verdict smallint NOT NULL);
+      CREATE TABLE public.titles_verdict_summary (
+        title_id uuid PRIMARY KEY,
+        v1_count integer NOT NULL DEFAULT 0,
+        v2_count integer NOT NULL DEFAULT 0,
+        v3_count integer NOT NULL DEFAULT 0,
+        v4_count integer NOT NULL DEFAULT 0,
+        total_count integer NOT NULL DEFAULT 0,
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+      INSERT INTO public.titles_verdict_summary (title_id, v4_count, total_count)
+      VALUES ('${title}', 1, 1);
+    `);
+
+    await expect(pglite.exec(recountSql)).rejects.toThrow(
+      /needs 0034_six_verdicts\.sql applied first/
+    );
+    await pglite.exec("ROLLBACK;").catch(() => undefined);
+
+    const rows = await pglite.query<{ v4_count: number; total_count: number }>(
+      "SELECT v4_count, total_count FROM public.titles_verdict_summary;"
+    );
+    expect(rows.rows).toEqual([{ v4_count: 1, total_count: 1 }]);
 
     await pglite.close();
   });
