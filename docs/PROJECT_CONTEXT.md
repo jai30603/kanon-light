@@ -60,7 +60,7 @@ The cloud session runs in a disposable container cloned from GitHub. It cannot r
 
 ## Verdict system and migration 0034
 
-Verdicts have six tiers in code. Migration `0034_six_verdicts.sql` IS applied to the live database (the owner confirmed on Dec 10, 2026 that the local `.env.local` database is production, and it already holds verdicts 5). It ran before the step 5 gap was found, so `0036_verdict_summary_recount.sql` fixes the summary rows it left behind. 0034 is now immutable. The source of truth is `src/lib/verdict-config.ts`.
+Verdicts have six tiers in code. Migration `0034_six_verdicts.sql` IS applied to the live database (the owner confirmed on Dec 10, 2026 that the local `.env.local` database is production, and it already holds verdicts 5). It ran before the step 5 gap was found, so `0036_verdict_summary_recount.sql` fixes the summary rows it left behind. 0034 is now immutable. The owner ran `scripts/check-0034-0036.sql` on Dec 10, 2026: every summary row matched the ratings (27 ratings, 16 rated titles, 16 summary rows, no stale or missing rows), so 0036 changes nothing on this database; it stays in the repo so the history matches any database that ran the old 0034. No `backup_0034` schema exists. The source of truth is `src/lib/verdict-config.ts`.
 
 | Level | Key      | Label  | Taste weight | Old 4-tier value that maps here |
 | ----- | -------- | ------ | ------------ | ------------------------------- |
@@ -83,7 +83,7 @@ Taste Circle pair score per shared title is `5 - |a - b|`. UI: `VerdictBadge` ch
 4. Other verdict columns, functions, views or CHECKs outside these three tables are unchecked.
 5. Step 5 gap (found Dec 10, 2026): 0034 recomputed summary rows only for titles that still had ratings, and did not create missing rows. A stale old Masterpiece count on an unrated title now reads as Solid. Fixed by 0036.
 
-**Next for the owner:** run the read-only `scripts/check-0034-0036.sql` in the SQL editor → apply `0036_verdict_summary_recount.sql` (safe to re-run; refuses to run without 0034) → run the check again; every `summary` row should be OK → browser check of title page verdict bar, title cards, library and review cards (Prompt 32c).
+**Next for the owner:** optionally apply `0036_verdict_summary_recount.sql` (a no-op here; safe to re-run; refuses to run without 0034) → browser check of title page verdict bar, title cards, library and review cards (Prompt 32c).
 
 ## Features and routes
 
@@ -104,7 +104,7 @@ The build produces the routes below; every feature that is not core needs an adm
 
 Not built yet: Cardverse, KanonNight/Canonverse, credits and takedown page, data-sources page, non-commercial notice page, poster rights gate.
 
-**Platform v2** (branch `claude/fervent-fermi-j36eqi`, commits `7b98e9c`…`fbd3979`): 21 switches in `app_settings.platform_features`, all OFF by default except `realCovers`; one migration, `0035_platform_v2.sql`, not yet applied. Covers discovery (welcome quiz, For You, charts, title extras), home and profile rows, season hub and episode check-ins, Kanongram Arena, Vibe and Clubs, tier lists, invites, spoiler shield, trusted critics, the economy, appeals, word filter, new-account limits, audit log, growth stats, guidelines, PWA and error boundaries. Details in `AGENTS.md` section 36. Out of scope by owner decision: mobile verification, Academy changes, Cardverse, Canonverse, Kanon Studio; Wrapped deferred.
+**Platform v2** (branch `claude/fervent-fermi-j36eqi`, commits `7b98e9c`…`fbd3979`): 21 switches in `app_settings.platform_features`, all OFF by default except `realCovers`; one migration, `0035_platform_v2.sql`, applied to the live database (confirmed by the check script on Dec 10, 2026). Covers discovery (welcome quiz, For You, charts, title extras), home and profile rows, season hub and episode check-ins, Kanongram Arena, Vibe and Clubs, tier lists, invites, spoiler shield, trusted critics, the economy, appeals, word filter, new-account limits, audit log, growth stats, guidelines, PWA and error boundaries. Details in `AGENTS.md` section 36. Out of scope by owner decision: mobile verification, Academy changes, Cardverse, Canonverse, Kanon Studio; Wrapped deferred.
 
 ## Design: tokens, prototype, design canvas
 
@@ -166,10 +166,10 @@ Settled: the six verdict names (GOAT, Peak, Solid, Decent, Pass, Skip), renamed 
 
 ## Roadmap and task queue
 
-0034 is already applied. The next step is the owner running the check script and 0036, then the browser check.
+0034 and 0035 are applied and the verdict summary is clean. The next step is the browser check.
 
 1. **0034 checks (read-only):** done Dec 10, 2026.
-2. **0036 summary recount:** written and tested; owner runs `scripts/check-0034-0036.sql`, applies 0036, runs the check again.
+2. **0036 summary recount:** written and tested; the check script found nothing to fix on the live database, so applying it is optional.
 3. **Prompt 32c:** browser check of the title page verdict bar, title cards, library and review cards after the migration; owner pastes screenshots.
 4. **Prompt 33, poster rights gate:** typographic poster default, cover gate enforced in `GeneratedCover`, per-title `rights_status`, admin switch default OFF, resolve `AGENTS.md` sections 14/15/16.
 5. **Housekeeping:** `AGENTS.md` numbering and stale 4-tier text, switches that default ON, `console.*` sweep (13 files in `src/`, 8 excluding tests; 22–23 including `importer/` and `scripts/`), add "copy output, never retype" to `CLAUDE.md`.
@@ -189,10 +189,11 @@ These are waiting on Jai, roughly in order:
 - [ ] Confirm whether the secret scan ran before `f741f1d` and earlier commits were pushed; if not, have Claude Code scan the full history.
 - [ ] Unzip the v4 prototype into `reference/` in the repo.
 - [ ] On the local machine: `git fetch`, `git status`, `git log --oneline origin/master..HEAD` to find any unpushed Antigravity work.
-- [ ] Run `scripts/check-0034-0036.sql` in Supabase and paste the result (also shows whether 0035 is applied).
-- [ ] Apply `drizzle/0036_verdict_summary_recount.sql`, then run the check again.
+- [x] Run `scripts/check-0034-0036.sql` in Supabase (Dec 10, 2026: all OK; 0034 and 0035 applied).
+- [ ] Optional: apply `drizzle/0036_verdict_summary_recount.sql` (no-op on the live database).
 - [ ] Confirm the database connection works again.
-- [ ] Apply `drizzle/0035_platform_v2.sql` in the Supabase SQL editor (after 0034), then turn on Platform v2 switches one at a time in Admin.
+- [x] Apply `drizzle/0035_platform_v2.sql` (already applied, confirmed Dec 10, 2026).
+- [ ] Turn on Platform v2 switches one at a time in Admin.
 - [ ] Review `docs/ECONOMY.md` before turning on the `economy` switch; coin name and mobile verification are still open.
 
 ## Links

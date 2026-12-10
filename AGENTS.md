@@ -22,7 +22,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - [12.1 Kanongram Hub Architecture & Top Section Strip](#121-kanongram-hub-architecture--top-section-strip)
     - [12.2 Canonical Trailers Surface & "New Releases" Tracking (`trailer_first_seen_at`)](#122-canonical-trailers-surface--new-releases-tracking-trailer_first_seen_at)
 13. [Content Security Policy (CSP) & Security Boundaries](#13-content-security-policy-csp--security-boundaries)
-14. [Database Migrations (0000–0035)](#14-database-migrations-00000035)
+14. [Database Migrations (0000–0036)](#14-database-migrations-00000036)
 15. [NOT-BUILDING-YET List (Strict Prohibition)](#15-not-building-yet-list-strict-prohibition)
 16. ["Where to Watch / Where to Read" & Streaming Links Architecture](#16-where-to-watch--where-to-read--streaming-links-architecture)
 17. [Verdict Share & Social Export Architecture](#17-verdict-share--social-export-architecture)
@@ -506,7 +506,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ---
 
-## 14. Database Migrations (0000–0035)
+## 14. Database Migrations (0000–0036)
 
 - Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0033_academy.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
@@ -514,7 +514,9 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **APPLIED MIGRATIONS ARE NEVER EDITED**: Once applied to any live database, a migration file is immutable. Any fixes, column alterations, or constraint updates strictly go into a new incremented numbered file (e.g. `0023_suspended_by_set_null.sql`).
 - **MIGRATION PREREQUISITE (0032)**: `drizzle/0032_user_badges.sql` must be executed manually in Supabase before deploying any frontend surfaces or queries that read `user_badges`.
 - **MIGRATION PREREQUISITE (0033)**: `drizzle/0033_academy.sql` must be executed manually in Supabase before deploying any frontend surfaces or queries that read academy tables.
-- **MIGRATION PREREQUISITE (0035)**: `drizzle/0035_platform_v2.sql` must be applied before turning on any Platform v2 switch (section 36). Every v2 query fails soft (empty or `null`) while it is missing.
+- **MIGRATION PREREQUISITE (0035)**: `drizzle/0035_platform_v2.sql` must be applied before turning on any Platform v2 switch (section 36). Every v2 query fails soft (empty or `null`) while it is missing. Applied to the live database (confirmed Dec 10, 2026).
+- **MIGRATION 0034 (applied, immutable)**: `drizzle/0034_six_verdicts.sql` moved verdicts to 1..6 and is applied to the live database. Do not edit it.
+- **MIGRATION 0036 (optional)**: `drizzle/0036_verdict_summary_recount.sql` recounts `titles_verdict_summary` from `ratings` (fixes rows the original 0034 step 5 skipped). It needs 0034, is safe to re-run, and was a no-op on the live database. `scripts/check-0034-0036.sql` is a read-only check of migration state and summary drift.
 
 ---
 
@@ -1579,7 +1581,7 @@ Built on branch `claude/fervent-fermi-j36eqi` after the owner asked for the full
 - **Every switch defaults OFF except `realCovers`** (the owner asked for real posters for now). Keys: `realCovers`, `onboarding`, `forYou`, `charts`, `titleSocial`, `homeV2`, `profileV2`, `seasonHub`, `checkins`, `arena`, `vibe`, `clubs`, `tierLists`, `invites`, `spoilerShield`, `trustedCritics`, `appeals`, `newAccountLimits`, `wordFilter`, `economy`, `pwa`.
 - A switched-off page renders `FeatureOff` and runs no feature queries. Every server action re-checks its switch and returns `code: "disabled"`.
 
-### Migration 0035 (`drizzle/0035_platform_v2.sql`)
+### Migration 0035 (`drizzle/0035_platform_v2.sql`, applied)
 
 Side tables so older code keeps working: `profile_extras`, `title_broadcasts`, `episode_checkins`, `episode_comments`, `arena_polls/options/votes`, `vibes`, `clubs`, `club_members`, `club_posts`, `club_replies`, `tier_lists`, `economy_ledger`, `economy_balances`, `user_inventory`, `suspension_appeals`, `moderation_audit_log`, plus `notifications.club_post_id` and the `club_reply` type. RLS is on with zero client policies. `club_post_id` is read and written with raw SQL only.
 
