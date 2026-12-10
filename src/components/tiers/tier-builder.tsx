@@ -130,6 +130,8 @@ export function TierBuilder({ initial }: TierBuilderProps) {
     setTiers(next);
   }
 
+  const unrankedCount = items.filter((i) => i.tierKey === POOL).length;
+
   function save(e: React.FormEvent) {
     e.preventDefault();
     requireAuth(async () => {
@@ -365,7 +367,17 @@ export function TierBuilder({ initial }: TierBuilderProps) {
         )}
       </section>
 
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {unrankedCount > 0 && (
+          <p
+            role="status"
+            className="text-text-secondary w-full text-right text-sm"
+          >
+            {unrankedCount === 1
+              ? "1 unranked title won't be saved. Pick a tier for it first."
+              : `${unrankedCount} unranked titles won't be saved. Pick a tier for each first.`}
+          </p>
+        )}
         {initial && (
           <Button
             type="button"
