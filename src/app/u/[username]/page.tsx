@@ -22,6 +22,7 @@ import { ProfileClientView } from "./profile-client";
 import { getPlatformFeatures } from "@/features/platform/config";
 import { getRightNow, getVerdictBreakdown } from "@/features/discovery/queries";
 import { ProfileHighlights } from "@/components/profile/profile-highlights";
+import { getTrustedCriticIds } from "@/features/platform/extras";
 import { Metadata } from "next";
 import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
@@ -211,6 +212,9 @@ export default async function ProfilePage({ params }: PageProps) {
   }
 
   const platformFeatures = await getPlatformFeatures();
+  const isTrustedCritic = platformFeatures.trustedCritics
+    ? (await getTrustedCriticIds([profile.id])).length > 0
+    : false;
   const canShowHighlights =
     platformFeatures.profileV2 &&
     !isPrivateRestricted &&
@@ -253,6 +257,7 @@ export default async function ProfilePage({ params }: PageProps) {
         collections={collections}
         tasteMatchPercent={tasteMatch?.matchPercent ?? null}
         isTasteTwin={tasteMatch?.isTasteTwin ?? false}
+        isTrustedCritic={isTrustedCritic}
         highlights={
           canShowHighlights ? (
             <ProfileHighlights

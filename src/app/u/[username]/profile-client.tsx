@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { TrustedCriticBadge } from "@/components/platform/trusted-critic-badge";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { UserProfile } from "@/lib/types";
@@ -74,6 +75,8 @@ export interface ProfileClientViewProps {
   isTasteTwin?: boolean;
   /** Server-rendered platform v2 row (verdict breakdown, Right now, level). */
   highlights?: React.ReactNode;
+  /** Admin-granted Trusted critic label. */
+  isTrustedCritic?: boolean;
 }
 
 export function ProfileClientView({
@@ -95,6 +98,7 @@ export function ProfileClientView({
   tasteMatchPercent = null,
   isTasteTwin = false,
   highlights,
+  isTrustedCritic = false,
 }: ProfileClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -238,6 +242,9 @@ export function ProfileClientView({
                     <h1 className="font-heading text-text text-2xl font-black sm:text-3xl">
                       {profile.displayName}
                     </h1>
+                    {isTrustedCritic && !profile.isSuspended && (
+                      <TrustedCriticBadge size="md" />
+                    )}
                     {profile.isPrivate && (
                       <span className="bg-surface-2 border-border text-muted flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px]">
                         <Lock className="h-2.5 w-2.5" />

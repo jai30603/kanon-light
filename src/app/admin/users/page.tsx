@@ -1,6 +1,8 @@
 import { requireAdminPage } from "@/features/admin/require-admin-page";
 import { listUsersAction } from "@/features/admin/users";
 import { UsersClient } from "./users-client";
+import { getPlatformFeatures } from "@/features/platform/config";
+import { getAllTrustedCriticIds } from "@/features/platform/extras";
 import { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +17,10 @@ export default async function AdminUsersPage() {
   const res = await listUsersAction({ limit: 50 });
   const users = res.data?.users || [];
   const total = res.data?.total || 0;
+  const features = await getPlatformFeatures();
+  const trustedCriticIds = features.trustedCritics
+    ? await getAllTrustedCriticIds()
+    : null;
 
   return (
     <div className="space-y-6">
@@ -31,6 +37,7 @@ export default async function AdminUsersPage() {
         initialUsers={users}
         initialTotal={total}
         currentAdminId={session.user.id}
+        trustedCriticIds={trustedCriticIds}
       />
     </div>
   );

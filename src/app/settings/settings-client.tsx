@@ -39,6 +39,8 @@ export interface SettingsClientProps {
   email: string;
   initialTab?: string;
   tasteMatchNotificationsEnabled?: boolean;
+  /** Extra privacy-tab sections from platform features (spoiler shield). */
+  extraPrivacy?: React.ReactNode;
 }
 
 export function SettingsClient({
@@ -46,6 +48,7 @@ export function SettingsClient({
   email,
   initialTab = "profile",
   tasteMatchNotificationsEnabled = true,
+  extraPrivacy,
 }: SettingsClientProps) {
   const { toast } = useToast();
   const router = useRouter();
@@ -935,6 +938,7 @@ export function SettingsClient({
               )}
             </div>
           </div>
+          {extraPrivacy}
         </TabsContent>
       </Tabs>
     </div>

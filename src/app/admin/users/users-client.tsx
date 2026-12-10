@@ -12,6 +12,7 @@ import {
   unsuspendUserAction,
   type AdminUserRow,
 } from "@/features/admin/users";
+import { adminSetTrustedCriticAction } from "@/features/platform/extras-actions";
 import {
   Dialog,
   DialogContent,
@@ -31,20 +32,51 @@ import {
   Lock,
   Globe,
   History,
+  BadgeCheck,
 } from "lucide-react";
 
 export interface UsersClientProps {
   initialUsers: AdminUserRow[];
   initialTotal: number;
   currentAdminId: string;
+  /** All trusted critic ids, or null when the switch is off. */
+  trustedCriticIds?: string[] | null;
 }
 
 export function UsersClient({
   initialUsers,
   initialTotal,
   currentAdminId,
+  trustedCriticIds = null,
 }: UsersClientProps) {
   const { toast } = useToast();
+  const [trusted, setTrusted] = React.useState<Set<string>>(
+    () => new Set(trustedCriticIds ?? [])
+  );
+
+  const handleToggleTrusted = async (u: AdminUserRow) => {
+    const next = !trusted.has(u.id);
+    const res = await adminSetTrustedCriticAction({
+      userId: u.id,
+      trusted: next,
+    });
+    if (!res.success) {
+      toast({ title: res.error || "Couldn't update", type: "danger" });
+      return;
+    }
+    setTrusted((prev) => {
+      const copy = new Set(prev);
+      if (next) copy.add(u.id);
+      else copy.delete(u.id);
+      return copy;
+    });
+    toast({
+      title: next
+        ? "Trusted critic label added"
+        : "Trusted critic label removed",
+      type: "success",
+    });
+  };
   const [users, setUsers] = React.useState<AdminUserRow[]>(initialUsers);
   const [total, setTotal] = React.useState(initialTotal);
   const [search, setSearch] = React.useState("");
@@ -364,6 +396,24 @@ export function UsersClient({
                               <History className="h-3.5 w-3.5" />
                             </Button>
                           )}
+
+                        {trustedCriticIds !== null && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleToggleTrusted(u)}
+                            aria-pressed={trusted.has(u.id)}
+                            title="Trusted critic label"
+                            className={
+                              trusted.has(u.id)
+                                ? "bg-violet/10 text-violet-fg rounded-full px-3 py-1 text-xs"
+                                : "hover:bg-surface-2 text-muted hover:text-text rounded-full px-3 py-1 text-xs"
+                            }
+                          >
+                            <BadgeCheck className="mr-1 h-3.5 w-3.5" />
+                            {trusted.has(u.id) ? "Trusted" : "Make trusted"}
+                          </Button>
+                        )}
 
                         <Link
                           href={`/u/${u.username}`}

@@ -1,3 +1,9 @@
+import {
+  getProfileExtras,
+  getTrustedCriticIds,
+} from "@/features/platform/extras";
+import { applySpoilerShield } from "@/features/platform/spoiler-shield";
+import { SpoilerShieldNotice } from "@/components/platform/spoiler-shield-notice";
 import { getPlatformFeatures } from "@/features/platform/config";
 import { getEpisodeStats } from "@/features/season/queries";
 import { EpisodeTracker } from "@/components/season/episode-tracker";
@@ -213,6 +219,20 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     }
   }
 
+  const viewerExtras = platformFeatures.spoilerShield
+    ? await getProfileExtras(session?.user.id)
+    : null;
+  const shield = applySpoilerShield(initialReviews, {
+    shieldOn: Boolean(viewerExtras?.spoilerShield),
+    viewerId: session?.user.id ?? null,
+    viewerStatus: userLibrary?.status ?? null,
+    keepId: targetReviewId,
+  });
+  initialReviews = shield.visible;
+  const trustedCriticIds = platformFeatures.trustedCritics
+    ? await getTrustedCriticIds(initialReviews.map((r) => r.userId))
+    : [];
+
   const reviewIds = initialReviews.map((r) => r.id);
   const reviewsSocialProof = await getBatchSocialProof({
     surface: "review_likes",
@@ -259,6 +279,12 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
         titleSocialProof={titleSocialProof}
         reviewsSocialProof={reviewsSocialProof}
         sidebarTop={<FollowedVerdictsCard verdicts={followedVerdicts} />}
+        trustedCriticIds={trustedCriticIds}
+        reviewsNotice={
+          shield.hiddenCount > 0 ? (
+            <SpoilerShieldNotice count={shield.hiddenCount} />
+          ) : null
+        }
         mainTop={
           episodeStats ? (
             <EpisodeTracker

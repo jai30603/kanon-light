@@ -370,6 +370,8 @@ export const CLIENT_ACTION_GATING_ALLOWLIST: Record<string, string> = {
     "Admin surface protected by requireAdmin route layout",
   "src/app/admin/platform-features-setting.tsx":
     "Admin surface protected by requireAdmin route layout",
+  "src/components/tiers/tier-admin-delete.tsx":
+    "Rendered only for admins; deleteTierListAction re-checks isAdmin",
   "src/components/vibe/vibe-card.tsx":
     "Remove button renders only for admins; adminRemoveVibeAction re-checks isAdmin",
   "src/app/admin/collections-directory-feature-switch.tsx":

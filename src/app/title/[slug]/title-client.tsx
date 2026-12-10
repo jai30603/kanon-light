@@ -98,6 +98,10 @@ export interface TitleClientViewProps {
   reviewsSocialProof?: Record<string, SocialProofDisplay>;
   /** Server-rendered platform v2 panels shown above the main column. */
   mainTop?: React.ReactNode;
+  /** Authors who carry the Trusted critic label. */
+  trustedCriticIds?: string[];
+  /** Shown above the reviews list (e.g. the spoiler shield note). */
+  reviewsNotice?: React.ReactNode;
   /** Server-rendered platform v2 panels shown at the top of the sidebar. */
   sidebarTop?: React.ReactNode;
 }
@@ -132,6 +136,8 @@ export function TitleClientView({
   reviewsSocialProof = {},
   mainTop,
   sidebarTop,
+  trustedCriticIds = [],
+  reviewsNotice,
 }: TitleClientViewProps) {
   const router = useRouter();
   const [showCollectionDialog, setShowCollectionDialog] = React.useState(false);
@@ -925,6 +931,8 @@ export function TitleClientView({
                 </p>
               </div>
 
+              {reviewsNotice}
+
               {reviews.length === 0 ? (
                 <div className="border-border bg-surface text-muted rounded-2xl border border-dashed p-8 text-center text-xs">
                   No community reviews logged yet. Be the first to share your
@@ -938,6 +946,9 @@ export function TitleClientView({
                       review={rev}
                       currentUser={currentUser}
                       socialProof={reviewsSocialProof?.[rev.id]}
+                      isTrustedCritic={Boolean(
+                        rev.userId && trustedCriticIds.includes(rev.userId)
+                      )}
                       isOwner={Boolean(
                         currentUser && currentUser.username === rev.username
                       )}

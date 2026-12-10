@@ -18,6 +18,7 @@ import {
 import { cn, formatCompactCount } from "@/lib/utils";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { useToast } from "@/components/ui/toast";
+import { TrustedCriticBadge } from "@/components/platform/trusted-critic-badge";
 import { CommentsSection } from "@/components/comments/comments-section";
 import type { CommentItem } from "@/features/comments/queries";
 import { validateDeepLinkParam } from "@/lib/validation/deep-links";
@@ -45,6 +46,8 @@ export interface ReviewCardProps {
   onLike?: () => Promise<void> | void;
   onDelete?: () => Promise<void> | void;
   socialProof?: SocialProofDisplay | null;
+  /** Shows the admin-granted Trusted critic label next to the author. */
+  isTrustedCritic?: boolean;
 }
 
 export function ReviewCard({
@@ -61,6 +64,7 @@ export function ReviewCard({
   onLike,
   onDelete,
   socialProof,
+  isTrustedCritic = false,
 }: ReviewCardProps) {
   const { toast } = useToast();
   const [isSpoilerHidden, setIsSpoilerHidden] = React.useState(
@@ -159,6 +163,7 @@ export function ReviewCard({
             >
               {review.displayName}
             </Link>
+            {isTrustedCritic && <TrustedCriticBadge className="w-fit" />}
             <span className="text-muted truncate font-mono text-[11px]">
               <Link
                 href={`/u/${review.username}`}

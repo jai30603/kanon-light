@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getCachedTasteCircleConfigSetting } from "@/features/admin/settings-query";
 import { SettingsClient } from "./settings-client";
+import { getPlatformFeatures } from "@/features/platform/config";
+import { getProfileExtras } from "@/features/platform/extras";
+import { SpoilerShieldSetting } from "@/components/platform/spoiler-shield-setting";
 import { SessionUser } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -50,6 +53,11 @@ export default async function SettingsPage(props: SettingsPageProps) {
     role: session.profile.role,
   };
 
+  const features = await getPlatformFeatures();
+  const extras = features.spoilerShield
+    ? await getProfileExtras(session.profile.id)
+    : null;
+
   const notificationsEnabled =
     tasteConfigRes?.value?.notificationsEnabled ?? true;
 
@@ -59,6 +67,11 @@ export default async function SettingsPage(props: SettingsPageProps) {
       email={session.user.email || ""}
       initialTab={initialTab}
       tasteMatchNotificationsEnabled={notificationsEnabled}
+      extraPrivacy={
+        extras ? (
+          <SpoilerShieldSetting initialEnabled={extras.spoilerShield} />
+        ) : null
+      }
     />
   );
 }
