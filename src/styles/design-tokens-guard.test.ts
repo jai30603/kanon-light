@@ -164,11 +164,11 @@ const TEXT_TOKENS = [
   "--danger",
   "--info",
   "--violet-fg",
-  "--verdict-goated-text",
-  "--verdict-masterpiece-text",
+  "--verdict-goat-text",
+  "--verdict-peak-text",
   "--verdict-solid-text",
-  "--verdict-one-time-text",
-  "--verdict-not-for-me-text",
+  "--verdict-decent-text",
+  "--verdict-pass-text",
   "--verdict-skip-text",
 ];
 
@@ -452,14 +452,7 @@ describe("Design tokens guard", () => {
   });
 
   describe("verdict chip", () => {
-    const TIERS = [
-      "goated",
-      "masterpiece",
-      "solid",
-      "one-time",
-      "not-for-me",
-      "skip",
-    ];
+    const TIERS = ["goat", "peak", "solid", "decent", "pass", "skip"];
 
     function parseRgba(value: string): [number, number, number, number] {
       const m = value.match(

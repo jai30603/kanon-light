@@ -54,14 +54,9 @@ describe("ProfileHighlights", () => {
         rightNow={[]}
       />
     );
-    const order = [
-      "Goated",
-      "Masterpiece",
-      "Solid",
-      "One Time",
-      "Not for Me",
-      "Skip",
-    ].map((l) => html.indexOf(l));
+    const order = ["GOAT", "Peak", "Solid", "Decent", "Pass", "Skip"].map((l) =>
+      html.indexOf(l)
+    );
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(html).toContain("4 rated");

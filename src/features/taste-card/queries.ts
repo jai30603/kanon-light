@@ -15,7 +15,7 @@ export interface CandidatePick {
   slug?: string;
   title: string;
   type: string;
-  source: "favorite" | "goated" | "masterpiece" | "solid" | "recommended";
+  source: "favorite" | "goat" | "peak" | "solid" | "recommended";
   verdict?: number | null;
 }
 
@@ -32,7 +32,7 @@ export interface TasteCardGenreStat {
   name: string;
   slug: string;
   count: number; // total rated titles in this genre
-  highCount: number; // rated Solid (4), Masterpiece (5), or Goated (6)
+  highCount: number; // rated Solid (4), Peak (5), or GOAT (6)
   verdictSum?: number; // sum of verdicts (1..6) for this genre
 }
 
@@ -60,11 +60,11 @@ export interface TasteCardData {
   };
   verdictPercentages: {
     skip: number;
-    not_for_me: number;
-    one_time: number;
+    pass: number;
+    decent: number;
     solid: number;
-    masterpiece: number;
-    goated: number;
+    peak: number;
+    goat: number;
   };
   totalRatings: number;
   totalReviews: number;
@@ -152,11 +152,11 @@ export async function getTasteCardData(
 
     const verdictPercentages = {
       skip: pct(verdictCounts[1]),
-      not_for_me: pct(verdictCounts[2]),
-      one_time: pct(verdictCounts[3]),
+      pass: pct(verdictCounts[2]),
+      decent: pct(verdictCounts[3]),
       solid: pct(verdictCounts[4]),
-      masterpiece: pct(verdictCounts[5]),
-      goated: pct(verdictCounts[6]),
+      peak: pct(verdictCounts[5]),
+      goat: pct(verdictCounts[6]),
     };
 
     // 3. Review count (matching profile page logic)
@@ -254,8 +254,8 @@ export async function getTasteCardData(
       totalRatings > 0 && topGenres[0] ? topGenres[0].count / totalRatings : 0;
 
     // 5. Candidate Top Picks: up to 12 titles
-    // For public card: NEVER read title_favorites; Masterpieces first, then Recommended.
-    // For own-user card: title_favorites first (with user's verdict if rated), then Masterpieces, then Recommended.
+    // For public card: NEVER read title_favorites; Peak and GOAT titles first, then Solid.
+    // For own-user card: title_favorites first (with user's verdict if rated), then Peak and GOAT titles, then Solid.
     const favPromise = publicCandidatesOnly
       ? Promise.resolve([])
       : db
@@ -355,7 +355,7 @@ export async function getTasteCardData(
           slug: m.slug,
           title: m.titleEnglish || m.title,
           type: m.type,
-          source: "masterpiece",
+          source: "peak",
           verdict: 5,
         });
       }

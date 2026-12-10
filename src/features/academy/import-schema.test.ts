@@ -22,18 +22,18 @@ function makeValidPayload() {
       {
         prompt: "What is Tier 4 on Kanon Light?",
         options: [
-          { id: "opt_a", text: "Masterpiece" },
+          { id: "opt_a", text: "Peak" },
           { id: "opt_b", text: "Recommended" },
           { id: "opt_c", text: "Decent" },
           { id: "opt_d", text: "Skip" },
         ],
         correctOptionId: "opt_a",
-        explanation: "Masterpiece is Tier 4.",
+        explanation: "Peak is Tier 4.",
       },
       {
         prompt: "What is Tier 1 on Kanon Light?",
         options: [
-          { id: "opt_a", text: "Masterpiece" },
+          { id: "opt_a", text: "Peak" },
           { id: "opt_b", text: "Skip" },
         ],
         correctOptionId: "opt_b",

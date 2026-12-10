@@ -21,11 +21,11 @@ describe("Verdict System Strict Isolation", () => {
 
     const expectedHexes = {
       "--verdict-skip": "#f07478",
-      "--verdict-not-for-me": "#f5aa74",
-      "--verdict-one-time": "#bdc5d3",
+      "--verdict-pass": "#f5aa74",
+      "--verdict-decent": "#bdc5d3",
       "--verdict-solid": "#86cbff",
-      "--verdict-masterpiece": "#c9b8ff",
-      "--verdict-goated": "#ffd166",
+      "--verdict-peak": "#c9b8ff",
+      "--verdict-goat": "#ffd166",
     };
 
     // Assert Dark Mode verdict fill colors
@@ -49,11 +49,11 @@ describe("Verdict System Strict Isolation", () => {
     // Assert dedicated text tokens exist for all 6 tiers in both themes
     const tierNames = [
       "skip",
-      "not-for-me",
-      "one-time",
+      "pass",
+      "decent",
       "solid",
-      "masterpiece",
-      "goated",
+      "peak",
+      "goat",
     ] as const;
     for (const tier of tierNames) {
       const regex = new RegExp(`--verdict-${tier}-text:\\s*#[0-9a-fA-F]{6};`);
@@ -74,18 +74,18 @@ describe("Verdict System Strict Isolation", () => {
     const configContent = fs.readFileSync(configPath, "utf-8");
 
     expect(configContent).toContain("var(--verdict-skip)");
-    expect(configContent).toContain("var(--verdict-not-for-me)");
-    expect(configContent).toContain("var(--verdict-one-time)");
+    expect(configContent).toContain("var(--verdict-pass)");
+    expect(configContent).toContain("var(--verdict-decent)");
     expect(configContent).toContain("var(--verdict-solid)");
-    expect(configContent).toContain("var(--verdict-masterpiece)");
-    expect(configContent).toContain("var(--verdict-goated)");
+    expect(configContent).toContain("var(--verdict-peak)");
+    expect(configContent).toContain("var(--verdict-goat)");
 
     expect(configContent).toContain("text-verdict-skip-text");
-    expect(configContent).toContain("text-verdict-not-for-me-text");
-    expect(configContent).toContain("text-verdict-one-time-text");
+    expect(configContent).toContain("text-verdict-pass-text");
+    expect(configContent).toContain("text-verdict-decent-text");
     expect(configContent).toContain("text-verdict-solid-text");
-    expect(configContent).toContain("text-verdict-masterpiece-text");
-    expect(configContent).toContain("text-verdict-goated-text");
+    expect(configContent).toContain("text-verdict-peak-text");
+    expect(configContent).toContain("text-verdict-goat-text");
 
     expect(configContent).not.toContain("var(--danger)");
     expect(configContent).not.toContain("var(--warning)");
@@ -211,14 +211,7 @@ describe("Verdict System Strict Isolation", () => {
       return match![1];
     }
 
-    const tiers = [
-      "skip",
-      "not-for-me",
-      "one-time",
-      "solid",
-      "masterpiece",
-      "goated",
-    ] as const;
+    const tiers = ["skip", "pass", "decent", "solid", "peak", "goat"] as const;
 
     // Test Dark Theme
     const darkSurfaces = [

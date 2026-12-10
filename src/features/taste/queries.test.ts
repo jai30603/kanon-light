@@ -310,7 +310,7 @@ describe("getTasteMatches Gate & Return Filtering (Mock-only)", () => {
       }),
     } as unknown as ReturnType<typeof db.select>);
 
-    // 3. Mock rating distribution query for viewer (11 of 12 are Masterpiece = 91.6% > 80%)
+    // 3. Mock rating distribution query for viewer (11 of 12 are Peak = 91.6% > 80%)
     mockedDb.select.mockReturnValueOnce({
       from: vi.fn().mockReturnValueOnce({
         innerJoin: vi.fn().mockReturnValueOnce({

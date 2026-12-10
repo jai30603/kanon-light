@@ -37,15 +37,15 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     expect(res39.key).not.toBe("harsh_critic");
   });
 
-  it("identifies The Masterpiece Collector (Masterpiece + Goated >= 30%)", () => {
+  it("identifies The Peak Collector (Peak + GOAT >= 30%)", () => {
     // Exactly at threshold 30%
     const input30: TasteTitleInput = {
       ...baseInput,
       verdictCounts: { 1: 15, 2: 10, 3: 15, 4: 30, 5: 20, 6: 10 },
     };
     const res30 = getTasteTitle(input30);
-    expect(res30.key).toBe("masterpiece_collector");
-    expect(res30.title).toBe("The Masterpiece Collector");
+    expect(res30.key).toBe("peak_collector");
+    expect(res30.title).toBe("The Peak Collector");
     expect(res30.sentence).toBe("Finds a masterpiece more often than most.");
 
     // Just below threshold 29%
@@ -54,11 +54,11 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
       verdictCounts: { 1: 15, 2: 10, 3: 16, 4: 30, 5: 20, 6: 9 },
     };
     const res29 = getTasteTitle(input29);
-    expect(res29.key).not.toBe("masterpiece_collector");
+    expect(res29.key).not.toBe("peak_collector");
   });
 
-  it("identifies The Optimist (Solid + Masterpiece + Goated >= 70% AND Skip <= 10%)", () => {
-    // Exactly 70% positive (45 Solid + 20 Masterpiece + 5 Goated), exactly 10% skip
+  it("identifies The Optimist (Solid + Peak + GOAT >= 70% AND Skip <= 10%)", () => {
+    // Exactly 70% positive (45 Solid + 20 Peak + 5 GOAT), exactly 10% skip
     const inputOpt: TasteTitleInput = {
       ...baseInput,
       verdictCounts: { 1: 10, 2: 10, 3: 10, 4: 45, 5: 20, 6: 5 },
@@ -223,7 +223,7 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
     expect(getTasteTitle(input9).key).not.toBe("genre_hopper");
   });
 
-  it("identifies The Fair Judge (One Time >= 40%)", () => {
+  it("identifies The Fair Judge (Decent >= 40%)", () => {
     const inputJudge: TasteTitleInput = {
       ...baseInput,
       verdictCounts: { 1: 15, 2: 10, 3: 40, 4: 20, 5: 10, 6: 5 },
@@ -252,20 +252,20 @@ describe("Taste Title Generator (Pure, deterministic)", () => {
   });
 
   it("strictly respects priority ordering when multiple conditions are met", () => {
-    // Both Harsh Critic (Skip 45%) AND Masterpiece Collector (Masterpiece+Goated 35%)
+    // Both Harsh Critic (Skip 45%) AND Peak Collector (Peak+GOAT 35%)
     const inputBoth: TasteTitleInput = {
       ...baseInput,
       verdictCounts: { 1: 45, 2: 5, 3: 5, 4: 10, 5: 25, 6: 10 },
     };
-    // Harsh Critic is rule #1, Masterpiece Collector is #2 -> Harsh Critic wins!
+    // Harsh Critic is rule #1, Peak Collector is #2 -> Harsh Critic wins!
     expect(getTasteTitle(inputBoth).key).toBe("harsh_critic");
 
-    // Both Masterpiece Collector (35%) AND Optimist (Pos 75%, Skip 5%)
+    // Both Peak Collector (35%) AND Optimist (Pos 75%, Skip 5%)
     const inputMpOpt: TasteTitleInput = {
       ...baseInput,
       verdictCounts: { 1: 5, 2: 10, 3: 10, 4: 40, 5: 25, 6: 10 },
     };
-    // Masterpiece Collector is #2, Optimist is #3 -> Masterpiece Collector wins!
-    expect(getTasteTitle(inputMpOpt).key).toBe("masterpiece_collector");
+    // Peak Collector is #2, Optimist is #3 -> Peak Collector wins!
+    expect(getTasteTitle(inputMpOpt).key).toBe("peak_collector");
   });
 });

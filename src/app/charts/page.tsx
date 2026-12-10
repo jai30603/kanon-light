@@ -81,7 +81,7 @@ function ScoreLine({ entry }: { entry: ChartEntry }) {
       <span className="text-text font-bold">{entry.score.toFixed(1)}</span>
       <span className="text-muted">
         {" "}
-        · {entry.votes} verdicts · {loved}% Masterpiece+
+        · {entry.votes} verdicts · {loved}% Peak+
       </span>
     </span>
   );

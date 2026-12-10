@@ -3,8 +3,7 @@ import { Crown, Gem, BadgeCheck, Eye, ThumbsDown, X } from "lucide-react";
 
 export type VerdictLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type VerdictKey =
-  "goated" | "masterpiece" | "solid" | "one_time" | "not_for_me" | "skip";
+export type VerdictKey = "goat" | "peak" | "solid" | "decent" | "pass" | "skip";
 
 export type LegacyVerdictKey =
   "masterpiece" | "recommended" | "decent" | "skip";
@@ -14,8 +13,8 @@ export interface VerdictTier {
   key: VerdictKey;
   label: string;
   shortLabel: string;
-  order: number; // 1 (best: Goated) .. 6 (worst: Skip)
-  weight: number; // 5 (Goated) .. 0 (Skip)
+  order: number; // 1 (best: GOAT) .. 6 (worst: Skip)
+  weight: number; // 5 (GOAT) .. 0 (Skip)
   icon: LucideIcon;
   token: string; // CSS custom property name
   colorVar: string; // var(--verdict-*)
@@ -32,51 +31,51 @@ export interface VerdictTier {
 
 /**
  * Single source of truth for the six verdict tiers, ordered best to worst.
- * DB storage uses smallint 1..6 (1: skip, 2: not_for_me, 3: one_time, 4: solid, 5: masterpiece, 6: goated)
+ * DB storage uses smallint 1..6 (1: skip, 2: pass, 3: decent, 4: solid, 5: peak, 6: goat)
  * so weight = level - 1 (0..5) and numeric ordering matches quality.
  */
 export const VERDICT_TIERS: readonly VerdictTier[] = [
   {
     level: 6,
-    key: "goated",
-    label: "Goated",
-    shortLabel: "Goated",
+    key: "goat",
+    label: "GOAT",
+    shortLabel: "GOAT",
     order: 1,
     weight: 5,
     icon: Crown,
-    token: "--verdict-goated",
-    colorVar: "var(--verdict-goated)",
+    token: "--verdict-goat",
+    colorVar: "var(--verdict-goat)",
     hex: "#FFD166",
     description: "All-time personal favorite. Essential, unforgettable.",
-    bgClass: "bg-verdict-goated/15",
-    textClass: "text-verdict-goated-text",
-    borderClass: "border-verdict-goated/40",
-    dotClass: "bg-verdict-goated",
+    bgClass: "bg-verdict-goat/15",
+    textClass: "text-verdict-goat-text",
+    borderClass: "border-verdict-goat/40",
+    dotClass: "bg-verdict-goat",
     badgeClass:
-      "bg-verdict-goated/15 text-verdict-goated-text border-verdict-goated/40",
+      "bg-verdict-goat/15 text-verdict-goat-text border-verdict-goat/40",
     chipClass:
-      "bg-verdict-goated-chip-bg border-verdict-goated-chip-border text-verdict-goated-text",
+      "bg-verdict-goat-chip-bg border-verdict-goat-chip-border text-verdict-goat-text",
   },
   {
     level: 5,
-    key: "masterpiece",
-    label: "Masterpiece",
+    key: "peak",
+    label: "Peak",
     shortLabel: "Peak",
     order: 2,
     weight: 4,
     icon: Gem,
-    token: "--verdict-masterpiece",
-    colorVar: "var(--verdict-masterpiece)",
+    token: "--verdict-peak",
+    colorVar: "var(--verdict-peak)",
     hex: "#C9B8FF",
     description: "Exceptional storytelling, artistry, and emotional impact.",
-    bgClass: "bg-verdict-masterpiece/15",
-    textClass: "text-verdict-masterpiece-text",
-    borderClass: "border-verdict-masterpiece/40",
-    dotClass: "bg-verdict-masterpiece",
+    bgClass: "bg-verdict-peak/15",
+    textClass: "text-verdict-peak-text",
+    borderClass: "border-verdict-peak/40",
+    dotClass: "bg-verdict-peak",
     badgeClass:
-      "bg-verdict-masterpiece/15 text-verdict-masterpiece-text border-verdict-masterpiece/40",
+      "bg-verdict-peak/15 text-verdict-peak-text border-verdict-peak/40",
     chipClass:
-      "bg-verdict-masterpiece-chip-bg border-verdict-masterpiece-chip-border text-verdict-masterpiece-text",
+      "bg-verdict-peak-chip-bg border-verdict-peak-chip-border text-verdict-peak-text",
   },
   {
     level: 4,
@@ -101,45 +100,45 @@ export const VERDICT_TIERS: readonly VerdictTier[] = [
   },
   {
     level: 3,
-    key: "one_time",
-    label: "One Time",
-    shortLabel: "1x",
+    key: "decent",
+    label: "Decent",
+    shortLabel: "Decent",
     order: 4,
     weight: 2,
     icon: Eye,
-    token: "--verdict-one-time",
-    colorVar: "var(--verdict-one-time)",
+    token: "--verdict-decent",
+    colorVar: "var(--verdict-decent)",
     hex: "#BDC5D3",
     description: "Worth watching or reading once, with moderate strengths.",
-    bgClass: "bg-verdict-one-time/15",
-    textClass: "text-verdict-one-time-text",
-    borderClass: "border-verdict-one-time/35",
-    dotClass: "bg-verdict-one-time",
+    bgClass: "bg-verdict-decent/15",
+    textClass: "text-verdict-decent-text",
+    borderClass: "border-verdict-decent/35",
+    dotClass: "bg-verdict-decent",
     badgeClass:
-      "bg-verdict-one-time/15 text-verdict-one-time-text border-verdict-one-time/35",
+      "bg-verdict-decent/15 text-verdict-decent-text border-verdict-decent/35",
     chipClass:
-      "bg-verdict-one-time-chip-bg border-verdict-one-time-chip-border text-verdict-one-time-text",
+      "bg-verdict-decent-chip-bg border-verdict-decent-chip-border text-verdict-decent-text",
   },
   {
     level: 2,
-    key: "not_for_me",
-    label: "Not for Me",
+    key: "pass",
+    label: "Pass",
     shortLabel: "Pass",
     order: 5,
     weight: 1,
     icon: ThumbsDown,
-    token: "--verdict-not-for-me",
-    colorVar: "var(--verdict-not-for-me)",
+    token: "--verdict-pass",
+    colorVar: "var(--verdict-pass)",
     hex: "#F5AA74",
     description: "Recognizable craft, but the tone or style did not click.",
-    bgClass: "bg-verdict-not-for-me/15",
-    textClass: "text-verdict-not-for-me-text",
-    borderClass: "border-verdict-not-for-me/40",
-    dotClass: "bg-verdict-not-for-me",
+    bgClass: "bg-verdict-pass/15",
+    textClass: "text-verdict-pass-text",
+    borderClass: "border-verdict-pass/40",
+    dotClass: "bg-verdict-pass",
     badgeClass:
-      "bg-verdict-not-for-me/15 text-verdict-not-for-me-text border-verdict-not-for-me/40",
+      "bg-verdict-pass/15 text-verdict-pass-text border-verdict-pass/40",
     chipClass:
-      "bg-verdict-not-for-me-chip-bg border-verdict-not-for-me-chip-border text-verdict-not-for-me-text",
+      "bg-verdict-pass-chip-bg border-verdict-pass-chip-border text-verdict-pass-text",
   },
   {
     level: 1,
@@ -177,25 +176,25 @@ export const VERDICT_CONFIG: Record<VerdictLevel, VerdictTier> = {
 };
 
 const BY_KEY: Record<VerdictKey, VerdictTier> = {
-  goated: VERDICT_TIERS[0],
-  masterpiece: VERDICT_TIERS[1],
+  goat: VERDICT_TIERS[0],
+  peak: VERDICT_TIERS[1],
   solid: VERDICT_TIERS[2],
-  one_time: VERDICT_TIERS[3],
-  not_for_me: VERDICT_TIERS[4],
+  decent: VERDICT_TIERS[3],
+  pass: VERDICT_TIERS[4],
   skip: VERDICT_TIERS[5],
 };
 
 const LEGACY_KEY_MAP: Record<LegacyVerdictKey, VerdictKey> = {
-  masterpiece: "masterpiece",
+  masterpiece: "peak",
   recommended: "solid",
-  decent: "one_time",
+  decent: "decent",
   skip: "skip",
 };
 
 const LEGACY_LEVEL_MAP: Record<1 | 2 | 3 | 4, VerdictLevel> = {
-  4: 5, // masterpiece -> masterpiece
+  4: 5, // masterpiece -> peak
   3: 4, // recommended -> solid
-  2: 3, // decent -> one_time
+  2: 3, // decent -> decent
   1: 1, // skip -> skip
 };
 
@@ -250,7 +249,7 @@ export function getVerdict(level: number | null | undefined): VerdictTier {
 }
 
 /**
- * Computes a 0..10 community score using monotonic tier weights (Skip=0 .. Goated=5).
+ * Computes a 0..10 community score using monotonic tier weights (Skip=0 .. GOAT=5).
  */
 export function calculateVerdictScore(
   counts: Partial<Record<VerdictLevel, number>>

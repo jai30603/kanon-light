@@ -143,7 +143,7 @@ describe("Taste Circle Real SQL Smoke Tests (PGlite)", () => {
       );
     }
 
-    // Viewer rates all 5 as Goated (6)
+    // Viewer rates all 5 as GOAT (6)
     for (let i = 0; i < 5; i++) {
       await pglite.query(
         "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 6)",
@@ -151,7 +151,7 @@ describe("Taste Circle Real SQL Smoke Tests (PGlite)", () => {
       );
     }
 
-    // userIdentical rates all 5 as Goated (6) -> points = 5 * 5 = 25
+    // userIdentical rates all 5 as GOAT (6) -> points = 5 * 5 = 25
     for (let i = 0; i < 5; i++) {
       await pglite.query(
         "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 6)",

@@ -14,15 +14,15 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     totalReviews: 8,
     verdictPercentages: {
       skip: 10,
-      not_for_me: 5,
-      one_time: 15,
+      pass: 5,
+      decent: 15,
       solid: 40,
-      masterpiece: 20,
-      goated: 10,
+      peak: 20,
+      goat: 10,
     },
     tasteTitle: {
-      key: "masterpiece_collector",
-      title: "The Masterpiece Collector",
+      key: "peak_collector",
+      title: "The Peak Collector",
       sentence: "Finds a masterpiece more often than most.",
     },
     selectedPicks: [
@@ -50,14 +50,14 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
 
     expect(text).toContain("Shinji Ikari (@shinji) on Kanon Light");
     expect(text).toContain(
-      'The Masterpiece Collector — "Finds a masterpiece more often than most."'
+      'The Peak Collector — "Finds a masterpiece more often than most."'
     );
     expect(text).toContain(
       "Top Picks: Neon Genesis Evangelion, Frieren: Beyond Journey's End, Monster"
     );
     expect(text).toContain("Top Genres: Psychological, Drama, Sci-Fi");
     expect(text).toContain(
-      "Verdicts: Goated 10% • Masterpiece 20% • Solid 40% • One Time 15% • Not for Me 5% • Skip 10%"
+      "Verdicts: GOAT 10% • Peak 20% • Solid 40% • Decent 15% • Pass 5% • Skip 10%"
     );
     expect(text).toContain("Stats: 42 rated • 8 reviews • Joined Nov 2026");
     expect(text).toContain("Taste Circle: 88% best match");
@@ -85,11 +85,11 @@ describe("Taste Card Text Generator (Pure plain text)", () => {
     const text = generateCardText(mockData, minimalToggles);
 
     expect(text).toContain("Shinji Ikari (@shinji) on Kanon Light");
-    expect(text).not.toContain("The Masterpiece Collector");
+    expect(text).not.toContain("The Peak Collector");
     expect(text).not.toContain("Top Picks:");
     expect(text).not.toContain("Top Genres:");
     expect(text).toContain(
-      "Verdicts: Goated 10% • Masterpiece 20% • Solid 40% • One Time 15% • Not for Me 5% • Skip 10%"
+      "Verdicts: GOAT 10% • Peak 20% • Solid 40% • Decent 15% • Pass 5% • Skip 10%"
     );
     expect(text).not.toContain("Stats:");
     expect(text).not.toContain("Taste Circle:");

@@ -62,14 +62,14 @@ The cloud session runs in a disposable container cloned from GitHub. It cannot r
 
 Verdicts have six tiers in code; migration `0034_six_verdicts.sql` is written and tested but NOT applied to the live database, and must not be until four checks below are cleared. The source of truth is `src/lib/verdict-config.ts`.
 
-| Level | Key           | Label       | Taste weight | Old 4-tier value that maps here |
-| ----- | ------------- | ----------- | ------------ | ------------------------------- |
-| 6     | `goated`      | Goated      | 5            | none (starts empty)             |
-| 5     | `masterpiece` | Masterpiece | 4            | 4 masterpiece                   |
-| 4     | `solid`       | Solid       | 3            | 3 recommended                   |
-| 3     | `one_time`    | One Time    | 2            | 2 decent                        |
-| 2     | `not_for_me`  | Not for Me  | 1            | none (starts empty)             |
-| 1     | `skip`        | Skip        | 0            | 1 skip                          |
+| Level | Key      | Label  | Taste weight | Old 4-tier value that maps here |
+| ----- | -------- | ------ | ------------ | ------------------------------- |
+| 6     | `goat`   | GOAT   | 5            | none (starts empty)             |
+| 5     | `peak`   | Peak   | 4            | 4 masterpiece                   |
+| 4     | `solid`  | Solid  | 3            | 3 recommended                   |
+| 3     | `decent` | Decent | 2            | 2 decent                        |
+| 2     | `pass`   | Pass   | 1            | none (starts empty)             |
+| 1     | `skip`   | Skip   | 0            | 1 skip                          |
 
 Taste Circle pair score per shared title is `5 - |a - b|`. UI: `VerdictBadge` chip, compact `VerdictSelector` bar, `verdict-meter`.
 
@@ -160,9 +160,9 @@ These are the owner's to make; a builder that hits one must stop and ask, never 
 | Mobile verification                   | Provider and cost                                                                                                                                                            |
 | Real-money Cardverse                  | Whether it ever happens; needs legal and payments review first                                                                                                               |
 | Real covers                           | Owner said "use real covers for now": the `realCovers` switch defaults ON. Licensing is deferred, not settled.                                                               |
-| 0034 mapping                          | Recommended → Solid and decent → One Time assumed; owner to confirm before applying                                                                                          |
+| 0034 mapping                          | Recommended → Solid and decent → Decent assumed; owner to confirm before applying                                                                                            |
 
-Settled: the six verdict names (Goated, Masterpiece, Solid, One Time, Not for Me, Skip).
+Settled: the six verdict names (GOAT, Peak, Solid, Decent, Pass, Skip), renamed by the owner on Dec 10, 2026. Labels live only in code; the database stores 1..6.
 
 ## Roadmap and task queue
 
@@ -190,7 +190,7 @@ These are waiting on Jai, roughly in order:
 - [ ] Unzip the v4 prototype into `reference/` in the repo.
 - [ ] On the local machine: `git fetch`, `git status`, `git log --oneline origin/master..HEAD` to find any unpushed Antigravity work.
 - [ ] Confirm migrations 0000–0033 are applied in Supabase (the preflight script will help).
-- [ ] Confirm the 0034 mapping (recommended → Solid, decent → One Time).
+- [ ] Confirm the 0034 mapping (masterpiece → Peak, recommended → Solid, decent → Decent).
 - [ ] Back up `ratings`, `reviews` and `titles_verdict_summary` into a `backup_0034` schema before applying 0034.
 - [ ] Confirm the database connection works again.
 - [ ] Apply `drizzle/0035_platform_v2.sql` in the Supabase SQL editor (after 0034), then turn on Platform v2 switches one at a time in Admin.

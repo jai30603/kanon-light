@@ -83,7 +83,7 @@ describe("/taste/group Page Rendering (Mock-only)", () => {
       {
         id: "t-1",
         slug: "masterpiece-title",
-        title: "Masterpiece Title",
+        title: "Peak Title",
         type: "anime" as const,
         year: 2024,
         coverImageUrl: null,

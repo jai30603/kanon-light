@@ -174,8 +174,8 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
     );
 
     // Seed User A ratings:
-    // Evangelion: 4 (Masterpiece)
-    // Frieren: 4 (Masterpiece)
+    // Evangelion: 4 (Peak)
+    // Frieren: 4 (Peak)
     // Monster: 3 (Recommended)
     // Bebop: 2 (Decent)
     // Unpub: 1 (Skip) -> Must be excluded in production mode!
@@ -395,7 +395,7 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
 
   it("verifies per-genre rated count and verdict sum in SQL, and ensures another user's data never leaks", async () => {
     // Seed ratings for User B on the same titles with different verdicts
-    // User B rates Bebop (Action) as Masterpiece (4) and Frieren (Drama) as Skip (1)
+    // User B rates Bebop (Action) as Peak (4) and Frieren (Drama) as Skip (1)
     await pglite.query(
       `INSERT INTO ratings (id, user_id, title_id, verdict)
        VALUES 
@@ -475,12 +475,12 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
     const actionA = genreMapA.get("action");
     expect(actionA?.count).toBe(1);
     expect(actionA?.highCount).toBe(0);
-    expect(actionA?.verdictSum).toBe(2); // User B's Masterpiece (4) on Bebop DID NOT leak!
+    expect(actionA?.verdictSum).toBe(2); // User B's Peak (4) on Bebop DID NOT leak!
   });
 
   it("candidate picks orders favorites first, then masterpieces, then recommended with de-duplication", async () => {
     // Favorites: Monster
-    // Masterpieces: Evangelion, Frieren
+    // Peak titles: Evangelion, Frieren
     // Recommended: Monster (already in favorites -> must be de-duplicated!)
     const favs = await pglite.query<{ id: string; title: string }>(
       `
@@ -527,7 +527,7 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
     for (const m of mps.rows) {
       if (!seen.has(m.id)) {
         seen.add(m.id);
-        candidates.push({ ...m, source: "masterpiece" });
+        candidates.push({ ...m, source: "peak" });
       }
     }
     for (const r of recs.rows) {
@@ -585,11 +585,11 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
       verdictCounts: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 0 },
       verdictPercentages: {
         skip: 0,
-        not_for_me: 0,
-        one_time: 25,
+        pass: 0,
+        decent: 25,
         solid: 25,
-        masterpiece: 50,
-        goated: 0,
+        peak: 50,
+        goat: 0,
       },
       totalRatings: 4,
       totalReviews: 2,
@@ -613,13 +613,13 @@ describe("Taste Card Data Layer Real SQL Tests (PGlite)", () => {
           id: title1Id,
           title: "Neon Genesis Evangelion",
           type: "anime",
-          source: "masterpiece",
+          source: "peak",
         },
         {
           id: title2Id,
           title: "Frieren: Beyond Journey's End",
           type: "anime",
-          source: "masterpiece",
+          source: "peak",
         },
       ],
       bestMatchPercent: pct, // strictly number only

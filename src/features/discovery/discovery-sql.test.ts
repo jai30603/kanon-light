@@ -36,7 +36,7 @@ async function users(n: number, prefix = "u"): Promise<string[]> {
 describe("buildChartQuery", () => {
   it("ranks by Bayesian score so a few perfect votes do not beat many great ones", async () => {
     const voters = await users(12);
-    const few = await insertTitle(db, "few-goated");
+    const few = await insertTitle(db, "few-goat");
     const many = await insertTitle(db, "many-masterpiece");
     await rate(db, voters[0], few, 6);
     await rate(db, voters[1], few, 6);
@@ -51,7 +51,7 @@ describe("buildChartQuery", () => {
         minVotes: 1,
       })
     );
-    expect(rows.map((r) => r.slug)).toEqual(["many-masterpiece", "few-goated"]);
+    expect(rows.map((r) => r.slug)).toEqual(["many-masterpiece", "few-goat"]);
   });
 
   it("applies the minimum votes, the time window, the type filter and the rights gate", async () => {

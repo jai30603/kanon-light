@@ -103,7 +103,7 @@ export function CreateCollectionDialog({
               id="col-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Masterpiece Cyberpunk, Top Shonen 2026..."
+              placeholder="e.g. Peak Cyberpunk, Top Shonen 2026..."
               maxLength={60}
               required
               autoFocus

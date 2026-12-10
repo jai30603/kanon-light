@@ -32,11 +32,11 @@ describe("Six-Verdict Shared UI Components", () => {
 
   it("VerdictBadge uses the tier's chip tokens: tinted fill, tinted border, verdict text token", () => {
     const keys: Record<number, string> = {
-      6: "goated",
-      5: "masterpiece",
+      6: "goat",
+      5: "peak",
       4: "solid",
-      3: "one-time",
-      2: "not-for-me",
+      3: "decent",
+      2: "pass",
       1: "skip",
     };
     for (const tier of listVerdictsInOrder("best")) {
@@ -56,7 +56,7 @@ describe("Six-Verdict Shared UI Components", () => {
       <VerdictBadge verdict={5} short className="extra-class" />
     );
     expect(html).toContain(">Peak<");
-    expect(html).toContain('aria-label="Masterpiece"');
+    expect(html).toContain('aria-label="Peak"');
     expect(html).toContain("extra-class");
   });
 
@@ -74,12 +74,12 @@ describe("Six-Verdict Shared UI Components", () => {
       expect(html).toContain(`title="${tier.label}"`);
     }
 
-    // Selected tier (Goated=6) has aria-pressed="true" and shows its word
+    // Selected tier (GOAT=6) has aria-pressed="true" and shows its word
     const pressedTrueMatches = html.match(/aria-pressed="true"/g) ?? [];
     const pressedFalseMatches = html.match(/aria-pressed="false"/g) ?? [];
     expect(pressedTrueMatches).toHaveLength(1);
     expect(pressedFalseMatches).toHaveLength(5);
-    expect(html).toContain("Goated");
+    expect(html).toContain("GOAT");
     expect(html).toContain("min-h-[44px]");
     expect(html).toContain("min-w-[44px]");
   });

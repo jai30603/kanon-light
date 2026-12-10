@@ -22,11 +22,11 @@ const mockTasteData: TasteCardData = {
   verdictCounts: { 1: 1, 2: 0, 3: 2, 4: 5, 5: 3, 6: 1 },
   verdictPercentages: {
     skip: 8,
-    not_for_me: 0,
-    one_time: 17,
+    pass: 0,
+    decent: 17,
     solid: 42,
-    masterpiece: 25,
-    goated: 8,
+    peak: 25,
+    goat: 8,
   },
   totalRatings: 12,
   totalReviews: 4,
@@ -52,7 +52,7 @@ const mockTasteData: TasteCardData = {
       id: "t2",
       title: "Monster",
       type: "manga",
-      source: "masterpiece",
+      source: "peak",
       slug: "monster",
       verdict: 5,
     },
@@ -68,7 +68,7 @@ const mockTasteData: TasteCardData = {
       id: "t4",
       title: "Akira",
       type: "anime",
-      source: "goated",
+      source: "goat",
       slug: "akira",
       verdict: 6,
     },
@@ -195,12 +195,12 @@ describe("Taste Card Builder & Presentation Tests", () => {
     );
 
     expect(text).toContain("Alice (@alice) on Kanon Light");
-    expect(text).toContain("The Masterpiece Collector");
+    expect(text).toContain("The Peak Collector");
     expect(text).toContain(
       "Top Picks: Steins;Gate, Monster, Cyberpunk: Edgerunners"
     );
     expect(text).toContain(
-      "Verdicts: Goated 8% • Masterpiece 25% • Solid 42% • One Time 17% • Not for Me 0% • Skip 8%"
+      "Verdicts: GOAT 8% • Peak 25% • Solid 42% • Decent 17% • Pass 0% • Skip 8%"
     );
     expect(text).toContain("Stats: 12 rated • 4 reviews • Joined Jan 2026");
     expect(text).toContain("Taste Circle: 88% best match");
@@ -564,7 +564,7 @@ describe("Taste Card Builder & Presentation Tests", () => {
       );
 
       expect(html).toContain(
-        "Favourites you haven&#x27;t rated Recommended or Masterpiece aren&#x27;t shown on the public card."
+        "Favourites you haven&#x27;t rated Solid, Peak or GOAT aren&#x27;t shown on the public card."
       );
     });
 

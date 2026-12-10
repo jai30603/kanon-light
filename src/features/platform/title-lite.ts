@@ -48,7 +48,7 @@ export function mapTitleLite(row: TitleLiteRow): TitleLite {
   };
 }
 
-/** 0..10 score from a mean verdict on the 1..6 scale (Skip=0 .. Goated=10). */
+/** 0..10 score from a mean verdict on the 1..6 scale (Skip=0 .. GOAT=10). */
 export function meanVerdictToScore(mean: number): number {
   return Math.max(0, Math.min(10, (mean - 1) * 2));
 }

@@ -42,7 +42,7 @@ Kanon Light is a social platform for anime, manga, manhwa and novel fans.
 ### Product rules
 
 - Never name another person on a Taste Card.
-- Verdicts are, best to worst: **Goated, Masterpiece, Solid, One Time, Not for Me, Skip** (source of truth: `src/lib/verdict-config.ts`).
+- Verdicts are, best to worst: **GOAT, Peak, Solid, Decent, Pass, Skip** (source of truth: `src/lib/verdict-config.ts`).
 - Real cover posters must go through a rights gate. The default is a generated typographic poster.
 
 ### Undecided: ask, don't choose

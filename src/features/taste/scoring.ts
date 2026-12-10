@@ -3,7 +3,7 @@
  *
  * Invariants:
  * - Pure functions only, zero database dependencies, zero app imports.
- * - Verdicts: smallint 1 to 6 (1: Skip .. 6: Goated).
+ * - Verdicts: smallint 1 to 6 (1: Skip .. 6: GOAT).
  * - Agreement per shared title: (5 - |a - b|) points out of 5.
  * - Match%: round(100 * sum(points) / (5 * n)), rounding half up.
  * - Ranking: Bayesian smoothed score (sum(points)/5 + k * b) / (n + k).
@@ -23,7 +23,7 @@ export const DEFAULT_RANKING_K = 5;
 /**
  * Calculates agreement points between two users' verdicts on a single shared title.
  * Points range from 0 to 3:
- * - 0: maximum disagreement (|a - b| = 3, e.g. Skip vs Masterpiece)
+ * - 0: maximum disagreement (|a - b| = 3, e.g. Skip vs Peak)
  * - 1: strong disagreement (|a - b| = 2)
  * - 2: mild agreement (|a - b| = 1)
  * - 3: exact agreement (|a - b| = 0)

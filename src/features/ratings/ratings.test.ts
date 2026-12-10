@@ -118,11 +118,11 @@ describe("Phase 5: Ratings & Verdict Validation", () => {
       expect(computeTenPointScore({ 1: 5, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 })).toBe(
         "0.0"
       );
-      // All Not for Me (2) -> ((2-1)/5)*10 = 2.0
+      // All Pass (2) -> ((2-1)/5)*10 = 2.0
       expect(computeTenPointScore({ 1: 0, 2: 5, 3: 0, 4: 0, 5: 0, 6: 0 })).toBe(
         "2.0"
       );
-      // All One Time (3) -> ((3-1)/5)*10 = 4.0
+      // All Decent (3) -> ((3-1)/5)*10 = 4.0
       expect(computeTenPointScore({ 1: 0, 2: 0, 3: 5, 4: 0, 5: 0, 6: 0 })).toBe(
         "4.0"
       );
@@ -130,11 +130,11 @@ describe("Phase 5: Ratings & Verdict Validation", () => {
       expect(computeTenPointScore({ 1: 0, 2: 0, 3: 0, 4: 5, 5: 0, 6: 0 })).toBe(
         "6.0"
       );
-      // All Masterpiece (5) -> ((5-1)/5)*10 = 8.0
+      // All Peak (5) -> ((5-1)/5)*10 = 8.0
       expect(computeTenPointScore({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 5, 6: 0 })).toBe(
         "8.0"
       );
-      // All Goated (6) -> ((6-1)/5)*10 = 10.0
+      // All GOAT (6) -> ((6-1)/5)*10 = 10.0
       expect(computeTenPointScore({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 5 })).toBe(
         "10.0"
       );
@@ -146,7 +146,7 @@ describe("Phase 5: Ratings & Verdict Validation", () => {
       expect(computeTenPointScore(dist)).toBe("5.4");
     });
 
-    it("correctly simulates trigger update on verdict shift (Masterpiece -> Goated)", () => {
+    it("correctly simulates trigger update on verdict shift (Peak -> GOAT)", () => {
       const state = { v1: 0, v2: 0, v3: 1, v4: 2, v5: 1, v6: 0, total: 4 }; // avg = 16/4 = 4.0 -> 6.0
       expect(
         computeTenPointScore({
