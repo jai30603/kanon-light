@@ -13,11 +13,20 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useToast } from "@/components/ui/toast";
 import { LibraryStatus } from "@/lib/types";
-import { Plus, Minus, Trash2, BookOpen, LayoutGrid, Rows3 } from "lucide-react";
+import {
+  Plus,
+  Minus,
+  Trash2,
+  BookOpen,
+  LayoutGrid,
+  Rows3,
+  CalendarDays,
+} from "lucide-react";
 import { usePlatformFeatures } from "@/components/ui/covers-context";
 import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 import { TitlePosterFrame } from "@/components/ui/title-card";
+import { LibraryDiary } from "@/components/library/library-diary";
 
 export type LibrarySort = "recent" | "title" | "progress";
 
@@ -80,19 +89,24 @@ function ProgressBar({ item }: { item: UserLibraryItem }) {
 interface LibraryClientProps {
   initialEntries: UserLibraryItem[];
   username: string;
+  /** Titles the user reviewed; used by the Diary view. */
+  reviewedTitleIds?: string[];
 }
 
 export function LibraryClient({
   initialEntries,
   username,
+  reviewedTitleIds = [],
 }: LibraryClientProps) {
   const { toast } = useToast();
   const [entries, setEntries] =
     React.useState<UserLibraryItem[]>(initialEntries);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [isPending, startTransition] = React.useTransition();
-  const { profileV2: upgrades } = usePlatformFeatures();
-  const [view, setView] = React.useState<"cards" | "posters">("cards");
+  const { profileV2: upgrades, diary: diaryOn } = usePlatformFeatures();
+  const [view, setView] = React.useState<"cards" | "posters" | "diary">(
+    "cards"
+  );
   const [sort, setSort] = React.useState<LibrarySort>("recent");
 
   // Status mapping for filter tabs
@@ -107,7 +121,23 @@ export function LibraryClient({
     }
     return upgrades ? sortLibrary(list, sort) : list;
   }, [entries, statusFilter, sort, upgrades]);
-  const activeView = upgrades ? view : "cards";
+  const activeView =
+    view === "diary"
+      ? diaryOn
+        ? "diary"
+        : "cards"
+      : upgrades
+        ? view
+        : "cards";
+  const viewOptions = [
+    { key: "cards", label: "Cards", icon: Rows3 },
+    ...(upgrades
+      ? [{ key: "posters", label: "Posters", icon: LayoutGrid } as const]
+      : []),
+    ...(diaryOn
+      ? [{ key: "diary", label: "Diary", icon: CalendarDays } as const]
+      : []),
+  ] as const;
 
   const counts = React.useMemo(() => {
     return {
@@ -263,39 +293,38 @@ export function LibraryClient({
           />
         </div>
 
-        {upgrades && entries.length > 0 && (
+        {(upgrades || diaryOn) && entries.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="text-text-secondary flex items-center gap-2 text-xs font-semibold">
-              Sort
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as LibrarySort)}
-                className="border-border bg-surface-2 text-text focus-visible:ring-ring min-h-10 rounded-full border px-3 text-base focus:outline-none focus-visible:ring-2 sm:text-xs"
-              >
-                <option value="recent">Recently updated</option>
-                <option value="title">Title A–Z</option>
-                <option value="progress">Most progress</option>
-              </select>
-            </label>
+            {upgrades && activeView !== "diary" ? (
+              <label className="text-text-secondary flex items-center gap-2 text-xs font-semibold">
+                Sort
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as LibrarySort)}
+                  className="border-border bg-surface-2 text-text focus-visible:ring-ring min-h-10 rounded-full border px-3 text-base focus:outline-none focus-visible:ring-2 sm:text-xs"
+                >
+                  <option value="recent">Recently updated</option>
+                  <option value="title">Title A–Z</option>
+                  <option value="progress">Most progress</option>
+                </select>
+              </label>
+            ) : (
+              <span />
+            )}
             <div
               role="group"
               aria-label="Library view"
               className="glass flex gap-1 rounded-full border p-1"
             >
-              {(
-                [
-                  { key: "cards", label: "Cards", icon: Rows3 },
-                  { key: "posters", label: "Posters", icon: LayoutGrid },
-                ] as const
-              ).map((opt) => (
+              {viewOptions.map((opt) => (
                 <button
                   key={opt.key}
                   type="button"
-                  aria-pressed={view === opt.key}
+                  aria-pressed={activeView === opt.key}
                   onClick={() => setView(opt.key)}
                   className={cn(
                     "focus-visible:ring-ring inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2",
-                    view === opt.key
+                    activeView === opt.key
                       ? "bg-primary text-primary-foreground"
                       : "text-text-secondary hover:text-text"
                   )}
@@ -329,6 +358,11 @@ export function LibraryClient({
               <p>No items in this section of your library.</p>
             )}
           </div>
+        ) : activeView === "diary" ? (
+          <LibraryDiary
+            entries={filteredEntries}
+            reviewedTitleIds={reviewedTitleIds}
+          />
         ) : activeView === "posters" ? (
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {filteredEntries.map((item) => {

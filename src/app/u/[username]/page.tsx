@@ -37,6 +37,7 @@ import { JsonLd, getProfilePageJsonLd } from "@/features/seo/json-ld";
 
 export const dynamic = "force-dynamic";
 
+import { getProfileVerdicts } from "@/features/profile/queries";
 import { parseProfileTab } from "@/features/profile/profile-tab";
 
 interface PageProps {
@@ -233,6 +234,14 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
   const profileEconomy = canShowEconomy
     ? await getProfileEconomy(profile.id)
     : null;
+  // Verdicts tab: same visibility as the library tab, behind its switch.
+  const profileVerdicts =
+    platformFeatures.profileVerdicts &&
+    !isPrivateRestricted &&
+    !isBlockedRestricted &&
+    (!profile.isSuspended || showFullSuspended)
+      ? await getProfileVerdicts(profile.id)
+      : null;
   const [verdictBreakdown, rightNow] = canShowHighlights
     ? await Promise.all([
         getVerdictBreakdown(profile.id),
@@ -264,7 +273,10 @@ export default async function ProfilePage({ params, searchParams }: PageProps) {
         initialIsPending={followRelationship.isPending}
         initialIsBlockedByMe={isBlockedByMe}
         initialIsBlockedByThem={isBlockedByThem}
-        initialTab={initialTab}
+        initialTab={
+          initialTab === "verdicts" && !profileVerdicts ? "library" : initialTab
+        }
+        verdicts={profileVerdicts}
         followersList={followersList}
         followingList={followingList}
         pendingRequests={pendingRequests}

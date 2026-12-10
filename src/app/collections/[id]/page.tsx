@@ -2,7 +2,11 @@ import * as React from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/get-user";
-import { getCollectionDetail } from "@/features/collections/queries";
+import {
+  getCollectionDetail,
+  getViewerCompletedTitleIds,
+} from "@/features/collections/queries";
+import { getPlatformFeatures } from "@/features/platform/config";
 import { getBatchSocialProof } from "@/features/social-proof/queries";
 import { CollectionClient } from "./collection-client";
 import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
@@ -120,6 +124,16 @@ export default async function CollectionPage({
   });
   const socialProof = socialProofMap[collection.id] || null;
 
+  // "% seen": only for signed-in viewers with the switch on.
+  const features = await getPlatformFeatures();
+  const viewerSeenTitleIds =
+    features.collectionProgress && session?.user.id
+      ? await getViewerCompletedTitleIds(
+          session.user.id,
+          collection.items.map((i) => i.titleId)
+        )
+      : null;
+
   const currentUser = session
     ? {
         id: session.user.id,
@@ -160,6 +174,7 @@ export default async function CollectionPage({
         currentUserId={session?.user.id || null}
         currentUser={currentUser}
         socialProof={socialProof}
+        viewerSeenTitleIds={viewerSeenTitleIds}
       />
     </div>
   );

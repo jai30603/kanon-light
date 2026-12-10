@@ -1,5 +1,10 @@
 /** Profile tabs that ?tab= may open. */
-export const PROFILE_TABS = ["library", "reviews", "collections"] as const;
+export const PROFILE_TABS = [
+  "library",
+  "reviews",
+  "verdicts",
+  "collections",
+] as const;
 
 export type ProfileTab = (typeof PROFILE_TABS)[number];
 

@@ -44,6 +44,7 @@ import {
   Check,
   AlertCircle,
   EyeOff,
+  CheckCircle2,
   Eye,
   Star,
   ShieldCheck,
@@ -51,6 +52,7 @@ import {
 } from "lucide-react";
 import { TitlePosterFrame } from "@/components/ui/title-card";
 import { cn, formatCompactCount } from "@/lib/utils";
+import { computeCollectionProgress } from "@/features/collections/progress";
 import { CommentsSection } from "@/components/comments/comments-section";
 import { SocialProofBadge } from "@/components/social/social-proof-badge";
 import type { SocialProofDisplay } from "@/features/social-proof/rules";
@@ -69,6 +71,8 @@ export interface CollectionClientProps {
     isSuspended?: boolean;
   } | null;
   socialProof?: SocialProofDisplay | null;
+  /** Completed title ids for the viewer; null hides the progress feature. */
+  viewerSeenTitleIds?: string[] | null;
 }
 
 export function CollectionClient({
@@ -76,6 +80,7 @@ export function CollectionClient({
   currentUserId,
   currentUser,
   socialProof,
+  viewerSeenTitleIds = null,
 }: CollectionClientProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -84,6 +89,18 @@ export function CollectionClient({
   const isAdmin = currentUser?.role === "admin";
 
   const [items, setItems] = React.useState(collection.items);
+  const seenSet = React.useMemo(
+    () => new Set(viewerSeenTitleIds ?? []),
+    [viewerSeenTitleIds]
+  );
+  const progress =
+    viewerSeenTitleIds === null
+      ? null
+      : computeCollectionProgress(
+          items.map((i) => i.titleId),
+          seenSet
+        );
+  const [fadeWatched, setFadeWatched] = React.useState(false);
   const [isLiked, setIsLiked] = React.useState(
     Boolean(collection.viewerHasLiked)
   );
@@ -588,6 +605,52 @@ export function CollectionClient({
           Collection Items ({items.length})
         </h2>
 
+        {progress && progress.total > 0 && (
+          <div
+            data-testid="collection-progress"
+            className="glass flex flex-col gap-3 rounded-[var(--radius-card)] border p-3.5 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="text-text text-xs font-semibold">
+                You&apos;ve completed {progress.seen} of {progress.total} (
+                {progress.percent}%)
+              </p>
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress.percent}
+                aria-label={`${progress.percent}% of this collection completed`}
+                className="bg-surface-2 h-1.5 w-full overflow-hidden rounded-full"
+              >
+                <div
+                  className="bg-gradient-brand h-full rounded-full"
+                  style={{ width: `${progress.percent}%` }}
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-pressed={fadeWatched}
+              onClick={() => setFadeWatched((v) => !v)}
+              disabled={progress.seen === 0}
+              className={cn(
+                "focus-visible:ring-ring inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50",
+                fadeWatched
+                  ? "border-primary bg-accent-soft text-accent-fg"
+                  : "border-border-strong text-text-secondary hover:text-text"
+              )}
+            >
+              {fadeWatched ? (
+                <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />
+              ) : (
+                <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+              Fade completed
+            </button>
+          </div>
+        )}
+
         {items.length === 0 ? (
           <Card className="border-border bg-surface p-8 text-center">
             <p className="text-muted text-xs">
@@ -605,7 +668,13 @@ export function CollectionClient({
             {items.map((item, idx) => (
               <div
                 key={item.id}
-                className="glass hover:border-border/80 group relative flex items-center justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs transition-colors"
+                data-seen={seenSet.has(item.titleId) ? "true" : undefined}
+                className={cn(
+                  "glass hover:border-border/80 group relative flex items-center justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-[inset_0_1px_0_var(--glass-highlight)] shadow-xs transition-[colors,opacity]",
+                  fadeWatched &&
+                    seenSet.has(item.titleId) &&
+                    "opacity-40 focus-within:opacity-100 hover:opacity-100"
+                )}
               >
                 <Link
                   href={`/title/${item.title.slug}`}
@@ -632,6 +701,15 @@ export function CollectionClient({
                       <TypeBadge type={item.title.type} size="sm" />
                       {item.title.year && (
                         <span className="font-mono">{item.title.year}</span>
+                      )}
+                      {progress && seenSet.has(item.titleId) && (
+                        <span className="text-success inline-flex items-center gap-0.5 font-semibold">
+                          <CheckCircle2
+                            aria-hidden="true"
+                            className="h-3 w-3"
+                          />
+                          Completed
+                        </span>
                       )}
                     </div>
                   </div>

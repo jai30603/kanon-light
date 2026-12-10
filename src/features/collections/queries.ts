@@ -874,3 +874,29 @@ export async function getCollectionsDirectory(
     isGlobalEnabled: true,
   };
 }
+
+/**
+ * Title ids from `titleIds` that the viewer marked completed. One indexed
+ * query; empty on error so the page still renders.
+ */
+export async function getViewerCompletedTitleIds(
+  viewerId: string,
+  titleIds: string[]
+): Promise<string[]> {
+  if (titleIds.length === 0) return [];
+  try {
+    const rows = await db
+      .select({ titleId: schema.libraryEntries.titleId })
+      .from(schema.libraryEntries)
+      .where(
+        and(
+          eq(schema.libraryEntries.userId, viewerId),
+          eq(schema.libraryEntries.status, "completed"),
+          inArray(schema.libraryEntries.titleId, titleIds)
+        )
+      );
+    return rows.map((r) => r.titleId);
+  } catch {
+    return [];
+  }
+}

@@ -48,6 +48,14 @@ export const PLATFORM_FEATURES = [
     defaultOn: false,
   },
   {
+    key: "unifiedSearch",
+    group: "Discovery",
+    label: "Search tabs",
+    description:
+      "The search dialog gets Titles, Collections and People tabs, and remembers recent searches in this browser only.",
+    defaultOn: false,
+  },
+  {
     key: "titleSocial",
     group: "Discovery",
     label: "Title page extras",
@@ -69,6 +77,30 @@ export const PLATFORM_FEATURES = [
     label: "Profile and library upgrades",
     description:
       "Verdict breakdown and Right now on profiles; poster view, sorting and progress bars in the library.",
+    defaultOn: false,
+  },
+  {
+    key: "collectionProgress",
+    group: "Home and profile",
+    label: "Collection progress",
+    description:
+      "Signed-in members see how much of a collection they have completed and can fade titles they finished.",
+    defaultOn: false,
+  },
+  {
+    key: "diary",
+    group: "Home and profile",
+    label: "Watch and read diary",
+    description:
+      "A Diary view in the library that groups your titles by the month you last updated them, with a Not reviewed yet filter.",
+    defaultOn: false,
+  },
+  {
+    key: "profileVerdicts",
+    group: "Home and profile",
+    label: "Verdicts tab on profiles",
+    description:
+      "A Verdicts tab on profiles listing every rated title, including ones without a written review.",
     defaultOn: false,
   },
   {

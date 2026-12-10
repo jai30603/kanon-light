@@ -6,6 +6,7 @@ describe("parseProfileTab", () => {
     expect(parseProfileTab("collections")).toBe("collections");
     expect(parseProfileTab(" Reviews ")).toBe("reviews");
     expect(parseProfileTab(["collections", "reviews"])).toBe("collections");
+    expect(parseProfileTab("verdicts")).toBe("verdicts");
   });
 
   it("falls back to Library for anything else", () => {

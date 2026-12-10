@@ -9,6 +9,13 @@ import {
   isDevUnpublishedMode,
 } from "@/features/catalog/queries";
 import { formatUserInitials } from "@/features/reviews/queries";
+import { queryRows } from "@/features/platform/run";
+import {
+  mapTitleLite,
+  type TitleLite,
+  type TitleLiteRow,
+} from "@/features/platform/title-lite";
+import { buildProfileVerdictsQuery } from "./verdicts-sql";
 
 export interface UserProfileResult {
   profile: UserProfile | null;
@@ -397,4 +404,34 @@ export async function getUserProfileData(
     isBlockedByMe: false,
     isBlockedByThem: false,
   };
+}
+
+export interface ProfileVerdictItem {
+  title: TitleLite;
+  verdict: VerdictLevel;
+  ratedAt: string;
+  hasReview: boolean;
+}
+
+/** Profile Verdicts tab: rated publishable titles, newest first. Empty on error. */
+export async function getProfileVerdicts(
+  userId: string
+): Promise<ProfileVerdictItem[]> {
+  try {
+    const rows = await queryRows<
+      TitleLiteRow & {
+        verdict: number;
+        rated_at: string | Date;
+        has_review: boolean;
+      }
+    >(buildProfileVerdictsQuery({ userId, isDevMode: isDevUnpublishedMode() }));
+    return rows.map((r) => ({
+      title: mapTitleLite(r),
+      verdict: Number(r.verdict) as VerdictLevel,
+      ratedAt: new Date(r.rated_at).toISOString(),
+      hasReview: Boolean(r.has_review),
+    }));
+  } catch {
+    return [];
+  }
 }

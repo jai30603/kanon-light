@@ -1,5 +1,7 @@
 "use client";
 
+import type { ProfileVerdictItem } from "@/features/profile/queries";
+import { PosterTile } from "@/components/platform/poster-tile";
 import type { ProfileTab } from "@/features/profile/profile-tab";
 import * as React from "react";
 import { TrustedCriticBadge } from "@/components/platform/trusted-critic-badge";
@@ -48,6 +50,7 @@ import {
   Flag,
   AlertOctagon,
   ChevronRight,
+  Gavel,
 } from "lucide-react";
 import { ReportDialog } from "@/components/reports/report-dialog";
 import { GeneratedCover } from "@/components/ui/generated-cover";
@@ -86,8 +89,10 @@ export interface ProfileClientViewProps {
     frameClassName: string | null;
     bannerClassName: string | null;
   } | null;
-  /** Tab to open first, from ?tab= (library, reviews or collections). */
+  /** Tab to open first, from ?tab= (library, reviews, verdicts or collections). */
   initialTab?: ProfileTab;
+  /** Verdicts tab rows; null hides the tab (switch off or not visible). */
+  verdicts?: ProfileVerdictItem[] | null;
 }
 
 export function ProfileClientView({
@@ -112,6 +117,7 @@ export function ProfileClientView({
   isTrustedCritic = false,
   economy = null,
   initialTab = "library",
+  verdicts = null,
 }: ProfileClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -692,6 +698,12 @@ export function ProfileClientView({
                   <MessageSquare className="h-3.5 w-3.5" />
                   <span>Reviews ({profile.recentReviews.length})</span>
                 </TabsTrigger>
+                {verdicts && (
+                  <TabsTrigger value="verdicts" className="gap-2 px-4">
+                    <Gavel className="h-3.5 w-3.5" />
+                    <span>Verdicts ({verdicts.length})</span>
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="collections" className="gap-2 px-4">
                   <FolderHeart className="h-3.5 w-3.5" />
                   <span>Collections ({collections.length})</span>
@@ -805,6 +817,35 @@ export function ProfileClientView({
                 </div>
               )}
             </TabsContent>
+
+            {verdicts && (
+              <TabsContent value="verdicts" className="space-y-4">
+                <span className="text-muted text-xs">
+                  Every title {isOwner ? "you've" : `@${profile.username} has`}{" "}
+                  rated, newest first
+                  {verdicts.length >= 60 ? " (latest 60)" : ""}.
+                </span>
+                {verdicts.length === 0 ? (
+                  <Card className="border-border bg-surface p-12 text-center">
+                    <p className="text-muted text-xs">No verdicts yet.</p>
+                  </Card>
+                ) : (
+                  <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                    {verdicts.map((v) => (
+                      <li key={v.title.id}>
+                        <PosterTile
+                          title={v.title}
+                          badge={
+                            <VerdictBadge verdict={v.verdict} short size="sm" />
+                          }
+                          caption={v.hasReview ? "Reviewed" : undefined}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </TabsContent>
+            )}
 
             {/* Collections Tab Content */}
             <TabsContent value="collections" className="space-y-4">

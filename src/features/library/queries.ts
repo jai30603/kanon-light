@@ -243,3 +243,16 @@ export async function getUserLibrary(
     totalCount: entries.length,
   };
 }
+
+/** Title ids the user has written a review for. Empty on error. */
+export async function getReviewedTitleIds(userId: string): Promise<string[]> {
+  try {
+    const rows = await db
+      .select({ titleId: schema.reviews.titleId })
+      .from(schema.reviews)
+      .where(eq(schema.reviews.userId, userId));
+    return rows.map((r) => r.titleId);
+  } catch {
+    return [];
+  }
+}
