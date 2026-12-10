@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatCompactCount } from "./utils";
+import { cn, formatCompactCount } from "./utils";
 
 describe("Social Metric Counts: formatCompactCount", () => {
   it("guards negatives, NaN, and non-numbers to '0'", () => {
@@ -30,5 +30,20 @@ describe("Social Metric Counts: formatCompactCount", () => {
     expect(formatCompactCount(999999)).toBe("1M");
     expect(formatCompactCount(1000000)).toBe("1M");
     expect(formatCompactCount(1200000)).toBe("1.2M");
+  });
+});
+
+describe("cn: named type steps", () => {
+  it("keeps the text colour when a named type step is added", () => {
+    expect(cn("text-text", "text-13")).toBe("text-text text-13");
+    expect(cn("text-verdict-goated-text", "text-15")).toBe(
+      "text-verdict-goated-text text-15"
+    );
+  });
+
+  it("merges named type steps with other font sizes, last one wins", () => {
+    expect(cn("text-sm", "text-13")).toBe("text-13");
+    expect(cn("text-22", "text-lg")).toBe("text-lg");
+    expect(cn("text-44", "text-32")).toBe("text-32");
   });
 });
