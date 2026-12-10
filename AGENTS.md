@@ -517,7 +517,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **MIGRATION PREREQUISITE (0035)**: `drizzle/0035_platform_v2.sql` must be applied before turning on any Platform v2 switch (section 36). Every v2 query fails soft (empty or `null`) while it is missing. Applied to the live database (confirmed Dec 10, 2026).
 - **MIGRATION 0034 (applied, immutable)**: `drizzle/0034_six_verdicts.sql` moved verdicts to 1..6 and is applied to the live database. Do not edit it.
 - **MIGRATION 0036 (optional)**: `drizzle/0036_verdict_summary_recount.sql` recounts `titles_verdict_summary` from `ratings` (fixes rows the original 0034 step 5 skipped). It needs 0034, is safe to re-run, and was a no-op on the live database. `scripts/check-0034-0036.sql` is a read-only check of migration state and summary drift.
-- **MIGRATION 0037 (not yet applied)**: `drizzle/0037_title_views.sql` adds `title_views_daily` (per-title daily view counts, RLS on, no client grants), an index on `external_ids(title_id)`, and turns stored `source_popularity_rank = 0` (the source's "not ranked yet") into `NULL`. Until it is applied, Trending falls back to popularity and view pings are ignored. Safe to re-run.
+- **MIGRATION 0037 (applied, immutable)**: `drizzle/0037_title_views.sql` adds `title_views_daily` (per-title daily view counts, RLS on, no client grants), an index on `external_ids(title_id)`, and turns stored `source_popularity_rank = 0` (the source's "not ranked yet") into `NULL`. Applied to the live database (Dec 10, 2026); fixes go in a new file. While the `viewTrending` switch is off, Trending uses popularity and view pings are ignored.
 
 ---
 

@@ -191,7 +191,8 @@ These are waiting on Jai, roughly in order:
 - [ ] On the local machine: `git fetch`, `git status`, `git log --oneline origin/master..HEAD` to find any unpushed Antigravity work.
 - [x] Run `scripts/check-0034-0036.sql` in Supabase (Dec 10, 2026: all OK; 0034 and 0035 applied).
 - [ ] Optional: apply `drizzle/0036_verdict_summary_recount.sql` (no-op on the live database).
-- [ ] Apply `drizzle/0037_title_views.sql` (daily title views for Trending, external_ids index, rank 0 → NULL), then turn on **Trending from site views** in Admin → Platform features.
+- [x] Apply `drizzle/0037_title_views.sql` (applied Dec 10, 2026).
+- [ ] Turn on **Trending from site views** in Admin → Platform features.
 - [ ] Confirm the database connection works again.
 - [x] Apply `drizzle/0035_platform_v2.sql` (already applied, confirmed Dec 10, 2026).
 - [ ] Turn on Platform v2 switches one at a time in Admin.
