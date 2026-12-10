@@ -36,8 +36,8 @@ describe("Social Metric Counts: formatCompactCount", () => {
 describe("cn: named type steps", () => {
   it("keeps the text colour when a named type step is added", () => {
     expect(cn("text-text", "text-13")).toBe("text-text text-13");
-    expect(cn("text-verdict-goated-text", "text-15")).toBe(
-      "text-verdict-goated-text text-15"
+    expect(cn("text-verdict-goat-text", "text-15")).toBe(
+      "text-verdict-goat-text text-15"
     );
   });
 

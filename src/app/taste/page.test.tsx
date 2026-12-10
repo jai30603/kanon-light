@@ -348,7 +348,7 @@ describe("/taste Page Rendering (Mock-only)", () => {
     const html = renderToStaticMarkup(jsx);
 
     // Strict privacy assertions: forbidden verdict tiers or fields must never leak into HTML
-    expect(html).not.toMatch(/\b(Skip|Decent|Recommended|Masterpiece)\b/);
+    expect(html).not.toMatch(/\b(Skip|Decent|Recommended|Peak)\b/);
     expect(html).not.toContain("rawPoints");
     expect(html).not.toContain("k_factor");
     expect(html).not.toContain("rankScore");
@@ -464,7 +464,7 @@ describe("/taste Page Rendering (Mock-only)", () => {
     const mockHotTakes = [
       {
         id: "t-1",
-        title: "Controversial Masterpiece",
+        title: "Controversial Peak",
         slug: "controversial-masterpiece",
         type: "anime" as const,
         year: 2023,
@@ -480,7 +480,7 @@ describe("/taste Page Rendering (Mock-only)", () => {
         year: 2020,
         coverImageUrl: null,
         viewerVerdict: 1 as const,
-        communityVerdictLabel: "Masterpiece" as const,
+        communityVerdictLabel: "Peak" as const,
       },
     ];
 
@@ -499,10 +499,10 @@ describe("/taste Page Rendering (Mock-only)", () => {
 
       expect(html).toContain("Your Hot Takes");
       expect(html).toContain('data-testid="hot-takes-section"');
-      expect(html).toContain("Controversial Masterpiece");
+      expect(html).toContain("Controversial Peak");
       expect(html).toContain("Community leans Skip");
       expect(html).toContain("Overrated Classic");
-      expect(html).toContain("Community leans Masterpiece");
+      expect(html).toContain("Community leans Peak");
       expect(html).toContain('href="/title/controversial-masterpiece"');
       expect(html).toContain('href="/title/overrated-classic"');
     });

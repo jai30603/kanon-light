@@ -24,7 +24,7 @@ export const ratings = pgTable(
     titleId: uuid("title_id")
       .notNull()
       .references(() => titles.id, { onDelete: "cascade" }),
-    verdict: smallint("verdict").notNull(), // 1: Skip, 2: Not for Me, 3: One Time, 4: Solid, 5: Masterpiece, 6: Goated
+    verdict: smallint("verdict").notNull(), // 1: Skip, 2: Pass, 3: Decent, 4: Solid, 5: Peak, 6: GOAT
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

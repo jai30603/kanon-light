@@ -94,16 +94,16 @@ All values live in `src/styles/tokens.css` and are mapped to Tailwind in the `@t
 - **Brand Red**: `#C54646` (`--brand-red`, fills only; not a text colour on dark)
 - **Six Verdict Tier Colors (FIXED & INDEPENDENT OF ACCENT)**: fills are the same in both themes; text tokens differ per theme.
 
-| Tier        | Fill (`--verdict-*`) | Dark text (`--verdict-*-text`) | Light text |
-| ----------- | -------------------- | ------------------------------ | ---------- |
-| Goated      | `#FFD166`            | `#FFD166`                      | `#8A6000`  |
-| Masterpiece | `#C9B8FF`            | `#C9B8FF`                      | `#5D43B8`  |
-| Solid       | `#86CBFF`            | `#86CBFF`                      | `#165E96`  |
-| One Time    | `#BDC5D3`            | `#BDC5D3`                      | `#485366`  |
-| Not for Me  | `#F5AA74`            | `#F5AA74`                      | `#964B18`  |
-| Skip        | `#F07478`            | `#F07478`                      | `#A8282C`  |
+| Tier   | Fill (`--verdict-*`) | Dark text (`--verdict-*-text`) | Light text |
+| ------ | -------------------- | ------------------------------ | ---------- |
+| GOAT   | `#FFD166`            | `#FFD166`                      | `#8A6000`  |
+| Peak   | `#C9B8FF`            | `#C9B8FF`                      | `#5D43B8`  |
+| Solid  | `#86CBFF`            | `#86CBFF`                      | `#165E96`  |
+| Decent | `#BDC5D3`            | `#BDC5D3`                      | `#485366`  |
+| Pass   | `#F5AA74`            | `#F5AA74`                      | `#964B18`  |
+| Skip   | `#F07478`            | `#F07478`                      | `#A8282C`  |
 
-- **CRITICAL RULE**: The six verdict colours stay fixed and independent. They must NEVER be reused for media types, post pills, avatars, the violet accent, or any other non-verdict meaning. Whenever a verdict colour is used as text, use `--verdict-*-text`. Labels come from `src/lib/verdict-config.ts` (Goated, Masterpiece, Solid, One Time, Not for Me, Skip).
+- **CRITICAL RULE**: The six verdict colours stay fixed and independent. They must NEVER be reused for media types, post pills, avatars, the violet accent, or any other non-verdict meaning. Whenever a verdict colour is used as text, use `--verdict-*-text`. Labels come from `src/lib/verdict-config.ts` (GOAT, Peak, Solid, Decent, Pass, Skip).
 - **Distinct Post Type Badge Colors (Non-Verdict & Collision-Free)**:
   - Dark: Review `#2ef2a8`, Verdict Share `#3b82f6`, Collection `#eab308`, Badge `#d946ef`, Text Post `#94a3b8` (`--post-*`)
   - Light: Review `#06684a`, Verdict Share `#1d4ed8`, Collection `#854d0e`, Badge `#a21caf`, Text Post `#475569`
@@ -212,7 +212,7 @@ To swap the brand accent (e.g. from Mint to another colour), edit only the accen
 - `--ring`: Focus ring indicator colour.
   - In dark mode, match `--primary` (e.g. `#2EF2A8`).
   - In light mode, match `--accent-fg` (e.g. `#06684A`) to guarantee sharp focus visibility on light backgrounds.
-- Do NOT edit the six verdict colours (`--verdict-goated`, `--verdict-masterpiece`, `--verdict-solid`, `--verdict-one-time`, `--verdict-not-for-me`, `--verdict-skip`), which stay strictly independent.
+- Do NOT edit the six verdict colours (`--verdict-goat`, `--verdict-peak`, `--verdict-solid`, `--verdict-decent`, `--verdict-pass`, `--verdict-skip`), which stay strictly independent.
 - Run `pnpm test src/styles` afterwards: the guard test recomputes every contrast ratio.
 
 ### Brand Assets & Logo System (`public/brand/`)

@@ -82,7 +82,7 @@ describe("Taste Compare Real SQL Live Query Tests (PGlite)", () => {
         "INSERT INTO titles (id, slug, title, type, is_publishable) VALUES ($1, $2, $3, 'anime', true)",
         [`10000000-0000-0000-0000-00000000000${i}`, `title-${i}`, `Title ${i}`]
       );
-      // Both rate Masterpiece (4)
+      // Both rate Peak (4)
       await pglite.query(
         "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 4)",
         [viewerId, `10000000-0000-0000-0000-00000000000${i}`]
@@ -109,14 +109,14 @@ describe("Taste Compare Real SQL Live Query Tests (PGlite)", () => {
     }
   });
 
-  it("calculates 0 points for opposite verdicts (Goated 6 vs Skip 1)", async () => {
+  it("calculates 0 points for opposite verdicts (GOAT 6 vs Skip 1)", async () => {
     const titleId = "10000000-0000-0000-0000-000000000010";
     await pglite.query(
       "INSERT INTO titles (id, slug, title, type, is_publishable) VALUES ($1, 'opposite-title', 'Opposite Title', 'manga', true)",
       [titleId]
     );
 
-    // Viewer rates Goated (6), userOpposite rates Skip (1)
+    // Viewer rates GOAT (6), userOpposite rates Skip (1)
     await pglite.query(
       "INSERT INTO ratings (id, user_id, title_id, verdict) VALUES (gen_random_uuid(), $1, $2, 6)",
       [viewerId, titleId]
@@ -141,7 +141,7 @@ describe("Taste Compare Real SQL Live Query Tests (PGlite)", () => {
     expect(row.target_verdict).toBe(1);
   });
 
-  it("calculates 2 points for mild agreement (Masterpiece 4 vs Recommended 3)", async () => {
+  it("calculates 2 points for mild agreement (Peak 4 vs Recommended 3)", async () => {
     const titleId = "10000000-0000-0000-0000-000000000020";
     await pglite.query(
       "INSERT INTO titles (id, slug, title, type, is_publishable) VALUES ($1, 'mild-title', 'Mild Title', 'anime', true)",

@@ -47,7 +47,7 @@ export const KANON_SAMPLE_EXAM_JSON = JSON.stringify(
     version: {
       title: "Kanon Light Verdict Foundations",
       description:
-        "Master the four core verdict tiers (Skip, Decent, Recommended, Masterpiece) and honest evaluation principles of Kanon Light.",
+        "Master the six verdict tiers (GOAT, Peak, Solid, Decent, Pass, Skip) and honest evaluation principles of Kanon Light.",
       timeLimitSeconds: 600,
       passPercent: 70,
       questionsServed: 3,
@@ -60,27 +60,27 @@ export const KANON_SAMPLE_EXAM_JSON = JSON.stringify(
         prompt:
           "Which verdict tier on Kanon Light represents the pinnacle honor, reserved strictly for genre-defining works?",
         options: [
-          { id: "opt_skip", text: "Skip" },
+          { id: "opt_peak", text: "Peak" },
+          { id: "opt_solid", text: "Solid" },
           { id: "opt_decent", text: "Decent" },
-          { id: "opt_rec", text: "Recommended" },
-          { id: "opt_masterpiece", text: "Masterpiece" },
+          { id: "opt_goat", text: "GOAT" },
         ],
-        correctOptionId: "opt_masterpiece",
+        correctOptionId: "opt_goat",
         explanation:
-          "Masterpiece (Tier 4, purple) is the highest verdict tier, reserved exclusively for extraordinary titles.",
+          "GOAT (Tier 6, gold) is the highest verdict tier, reserved exclusively for all-time favourites.",
       },
       {
         prompt:
-          "What are the four fixed verdict tiers used throughout Kanon Light to rate titles?",
+          "What are the six fixed verdict tiers used throughout Kanon Light to rate titles?",
         options: [
           { id: "opt_1", text: "Poor, Average, Good, Great" },
-          { id: "opt_2", text: "Skip, Decent, Recommended, Masterpiece" },
+          { id: "opt_2", text: "GOAT, Peak, Solid, Decent, Pass, Skip" },
           { id: "opt_3", text: "Bronze, Silver, Gold, Platinum" },
           { id: "opt_4", text: "Dislike, Neutral, Like, Favorite" },
         ],
         correctOptionId: "opt_2",
         explanation:
-          "Kanon Light uses four immutable tiers: Skip, Decent, Recommended, and Masterpiece.",
+          "Kanon Light uses six fixed tiers, best to worst: GOAT, Peak, Solid, Decent, Pass and Skip.",
       },
       {
         prompt:

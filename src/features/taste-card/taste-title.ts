@@ -15,11 +15,11 @@ export interface TasteTitleInput {
   totalRatings: number;
   verdictCounts: {
     1: number; // Skip
-    2: number; // Not for Me
-    3: number; // One Time
+    2: number; // Pass
+    3: number; // Decent
     4: number; // Solid
-    5: number; // Masterpiece
-    6: number; // Goated
+    5: number; // Peak
+    6: number; // GOAT
   };
   topGenres: GenreItem[];
   distinctGenreCount: number;
@@ -58,16 +58,16 @@ export const TASTE_TITLE_RULES: readonly TitleRuleDefinition[] = [
     predicate: ({ totalRatings, verdictCounts }) =>
       totalRatings > 0 && verdictCounts[1] / totalRatings >= 0.4,
   },
-  // 2. The Masterpiece Collector: (Masterpiece + Goated) >= 30%
+  // 2. The Peak Collector: (Peak + GOAT) >= 30%
   {
-    key: "masterpiece_collector",
-    title: "The Masterpiece Collector",
+    key: "peak_collector",
+    title: "The Peak Collector",
     sentence: "Finds a masterpiece more often than most.",
     predicate: ({ totalRatings, verdictCounts }) =>
       totalRatings > 0 &&
       (verdictCounts[5] + verdictCounts[6]) / totalRatings >= 0.3,
   },
-  // 3. The Optimist: (Solid + Masterpiece + Goated) >= 70% AND Skip <= 10%
+  // 3. The Optimist: (Solid + Peak + GOAT) >= 70% AND Skip <= 10%
   {
     key: "optimist",
     title: "The Optimist",
@@ -117,7 +117,7 @@ export const TASTE_TITLE_RULES: readonly TitleRuleDefinition[] = [
       return topShare < 0.2;
     },
   },
-  // 7. The Fair Judge: One Time >= 40%
+  // 7. The Fair Judge: Decent >= 40%
   {
     key: "fair_judge",
     title: "The Fair Judge",

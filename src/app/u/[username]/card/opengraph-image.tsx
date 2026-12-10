@@ -28,11 +28,11 @@ export type OgCardModel =
       totalReviews: number;
       verdictPercentages: {
         skip: number;
-        not_for_me: number;
-        one_time: number;
+        pass: number;
+        decent: number;
         solid: number;
-        masterpiece: number;
-        goated: number;
+        peak: number;
+        goat: number;
       };
       topPicks: string[];
       topGenres: string[];
@@ -431,21 +431,21 @@ export default async function Image({
                 }}
               />
             )}
-            {p.not_for_me > 0 && (
+            {p.pass > 0 && (
               <div
                 style={{
                   display: "flex",
-                  width: `${p.not_for_me}%`,
-                  backgroundColor: theme.verdicts.not_for_me,
+                  width: `${p.pass}%`,
+                  backgroundColor: theme.verdicts.pass,
                 }}
               />
             )}
-            {p.one_time > 0 && (
+            {p.decent > 0 && (
               <div
                 style={{
                   display: "flex",
-                  width: `${p.one_time}%`,
-                  backgroundColor: theme.verdicts.one_time,
+                  width: `${p.decent}%`,
+                  backgroundColor: theme.verdicts.decent,
                 }}
               />
             )}
@@ -458,21 +458,21 @@ export default async function Image({
                 }}
               />
             )}
-            {p.masterpiece > 0 && (
+            {p.peak > 0 && (
               <div
                 style={{
                   display: "flex",
-                  width: `${p.masterpiece}%`,
-                  backgroundColor: theme.verdicts.masterpiece,
+                  width: `${p.peak}%`,
+                  backgroundColor: theme.verdicts.peak,
                 }}
               />
             )}
-            {p.goated > 0 && (
+            {p.goat > 0 && (
               <div
                 style={{
                   display: "flex",
-                  width: `${p.goated}%`,
-                  backgroundColor: theme.verdicts.goated,
+                  width: `${p.goat}%`,
+                  backgroundColor: theme.verdicts.goat,
                 }}
               />
             )}
@@ -503,10 +503,10 @@ export default async function Image({
                     width: "9px",
                     height: "9px",
                     borderRadius: "9999px",
-                    backgroundColor: theme.verdicts.goated,
+                    backgroundColor: theme.verdicts.goat,
                   }}
                 />
-                <span>Goated {p.goated}%</span>
+                <span>GOAT {p.goat}%</span>
               </div>
               <div
                 style={{ display: "flex", alignItems: "center", gap: "5px" }}
@@ -516,10 +516,10 @@ export default async function Image({
                     width: "9px",
                     height: "9px",
                     borderRadius: "9999px",
-                    backgroundColor: theme.verdicts.masterpiece,
+                    backgroundColor: theme.verdicts.peak,
                   }}
                 />
-                <span>Masterpiece {p.masterpiece}%</span>
+                <span>Peak {p.peak}%</span>
               </div>
               <div
                 style={{ display: "flex", alignItems: "center", gap: "5px" }}
@@ -542,10 +542,10 @@ export default async function Image({
                     width: "9px",
                     height: "9px",
                     borderRadius: "9999px",
-                    backgroundColor: theme.verdicts.one_time,
+                    backgroundColor: theme.verdicts.decent,
                   }}
                 />
-                <span>One Time {p.one_time}%</span>
+                <span>Decent {p.decent}%</span>
               </div>
               <div
                 style={{ display: "flex", alignItems: "center", gap: "5px" }}
@@ -555,10 +555,10 @@ export default async function Image({
                     width: "9px",
                     height: "9px",
                     borderRadius: "9999px",
-                    backgroundColor: theme.verdicts.not_for_me,
+                    backgroundColor: theme.verdicts.pass,
                   }}
                 />
-                <span>Not for Me {p.not_for_me}%</span>
+                <span>Pass {p.pass}%</span>
               </div>
               <div
                 style={{ display: "flex", alignItems: "center", gap: "5px" }}

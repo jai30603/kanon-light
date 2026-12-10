@@ -51,7 +51,7 @@ describe("Public Taste Card - Parameter Parsing (Pure, deterministic)", () => {
       slug: "evangelion",
       title: "Evangelion",
       type: "anime",
-      source: "masterpiece",
+      source: "peak",
       verdict: 4,
     },
     {
@@ -59,7 +59,7 @@ describe("Public Taste Card - Parameter Parsing (Pure, deterministic)", () => {
       slug: "frieren",
       title: "Frieren",
       type: "anime",
-      source: "masterpiece",
+      source: "peak",
       verdict: 4,
     },
     {
@@ -273,7 +273,7 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
   it("verifies SQL public candidate picks never read title_favorites and order MP (4) then Rec (3)", async () => {
     // Seed 3 titles:
     // Title 1: In title_favorites ONLY (no rating)
-    // Title 2: Rated 4 (Masterpiece)
+    // Title 2: Rated 4 (Peak)
     // Title 3: Rated 3 (Recommended)
     const tFavOnly = "10000000-0000-0000-0000-000000000001";
     const tMp = "10000000-0000-0000-0000-000000000002";
@@ -283,7 +283,7 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
       INSERT INTO titles (id, slug, title, type, is_publishable)
       VALUES 
         ('${tFavOnly}', 'fav-only-show', 'Favorite Only Show', 'anime', true),
-        ('${tMp}', 'masterpiece-show', 'Masterpiece Show', 'anime', true),
+        ('${tMp}', 'masterpiece-show', 'Peak Show', 'anime', true),
         ('${tRec}', 'recommended-show', 'Recommended Show', 'anime', true);
 
       INSERT INTO title_favorites (id, user_id, title_id)
@@ -333,7 +333,7 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
     // 1. Favorite-only title never appears among public candidates!
     expect(candidates.map((c) => c.slug)).not.toContain("fav-only-show");
 
-    // 2. Ordered Masterpiece first, then Recommended
+    // 2. Ordered Peak first, then Recommended
     expect(candidates[0].slug).toBe("masterpiece-show");
     expect(candidates[0].verdict).toBe(4);
     expect(candidates[1].slug).toBe("recommended-show");
@@ -500,11 +500,11 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
         verdictCounts: { 1: 0, 2: 0, 3: 2, 4: 5, 5: 4, 6: 1 },
         verdictPercentages: {
           skip: 0,
-          not_for_me: 0,
-          one_time: 17,
+          pass: 0,
+          decent: 17,
           solid: 42,
-          masterpiece: 33,
-          goated: 8,
+          peak: 33,
+          goat: 8,
         },
         totalRatings: 12,
         totalReviews: 3,
@@ -519,7 +519,7 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
             slug: "show-1",
             title: "Show 1",
             type: "anime",
-            source: "masterpiece",
+            source: "peak",
             verdict: 4,
           },
         ],
@@ -575,11 +575,11 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
       verdictCounts: { 1: 0, 2: 0, 3: 2, 4: 5, 5: 4, 6: 1 },
       verdictPercentages: {
         skip: 0,
-        not_for_me: 0,
-        one_time: 17,
+        pass: 0,
+        decent: 17,
         solid: 42,
-        masterpiece: 33,
-        goated: 8,
+        peak: 33,
+        goat: 8,
       },
       totalRatings: 12,
       totalReviews: 3,
@@ -590,7 +590,7 @@ describe("Public Taste Card - Eligibility & Data Invariants (PGlite)", () => {
           slug: "show-1",
           title: "Show 1",
           type: "anime",
-          source: "masterpiece",
+          source: "peak",
           verdict: 4,
         },
       ],

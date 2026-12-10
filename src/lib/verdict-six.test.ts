@@ -17,19 +17,19 @@ describe("Six-Verdict System Configuration & Migration", () => {
     const ordered = listVerdictsInOrder("best");
     expect(ordered).toHaveLength(6);
     expect(ordered.map((t) => t.key)).toEqual([
-      "goated",
-      "masterpiece",
+      "goat",
+      "peak",
       "solid",
-      "one_time",
-      "not_for_me",
+      "decent",
+      "pass",
       "skip",
     ]);
     expect(ordered.map((t) => t.label)).toEqual([
-      "Goated",
-      "Masterpiece",
+      "GOAT",
+      "Peak",
       "Solid",
-      "One Time",
-      "Not for Me",
+      "Decent",
+      "Pass",
       "Skip",
     ]);
     expect(ordered.map((t) => t.hex)).toEqual([
@@ -42,11 +42,11 @@ describe("Six-Verdict System Configuration & Migration", () => {
     ]);
     expect(listVerdictsInOrder("worst").map((t) => t.key)).toEqual([
       "skip",
-      "not_for_me",
-      "one_time",
+      "pass",
+      "decent",
       "solid",
-      "masterpiece",
-      "goated",
+      "peak",
+      "goat",
     ]);
   });
 
@@ -62,21 +62,21 @@ describe("Six-Verdict System Configuration & Migration", () => {
         VERDICT_TIERS[i + 1].level
       );
     }
-    expect(getVerdictByKey("goated")?.weight).toBe(5);
+    expect(getVerdictByKey("goat")?.weight).toBe(5);
     expect(getVerdictByKey("skip")?.weight).toBe(0);
   });
 
   it("maps legacy 4-tier keys and levels to the 6-tier system", () => {
-    expect(mapLegacyVerdictKey("masterpiece")).toBe("masterpiece");
+    expect(mapLegacyVerdictKey("masterpiece")).toBe("peak");
     expect(mapLegacyVerdictKey("recommended")).toBe("solid");
-    expect(mapLegacyVerdictKey("decent")).toBe("one_time");
+    expect(mapLegacyVerdictKey("decent")).toBe("decent");
     expect(mapLegacyVerdictKey("skip")).toBe("skip");
 
     expect(mapLegacyVerdictLevel(4)).toBe(5);
     expect(mapLegacyVerdictLevel(3)).toBe(4);
     expect(mapLegacyVerdictLevel(2)).toBe(3);
     expect(mapLegacyVerdictLevel(1)).toBe(1);
-    expect(getVerdict(99).key).toBe("one_time");
+    expect(getVerdict(99).key).toBe("decent");
   });
 
   it("calculates aggregate 0..10 score cleanly including zero-count distributions", () => {

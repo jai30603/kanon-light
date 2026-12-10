@@ -207,7 +207,7 @@ describe("Shared Taste Summary Generator (Pure, deterministic)", () => {
       expect(res).not.toContain("Death Note");
       expect(res).not.toContain("Steins;Gate");
       expect(res).not.toContain("4");
-      expect(res).not.toContain("Masterpiece");
+      expect(res).not.toContain("Peak");
     });
   });
 
@@ -256,7 +256,7 @@ describe("Shared Taste Summary Generator (Pure, deterministic)", () => {
       const fixtureTitles = [
         "Attack on Titan",
         "Fullmetal Alchemist: Brotherhood",
-        "Masterpiece",
+        "Peak",
         "Skip",
       ];
 

@@ -106,7 +106,7 @@ export function TypeBadge({
   );
 }
 
-// Specialized VerdictBadge (6-tier: Goated, Masterpiece, Solid, One Time, Not for Me, Skip)
+// Specialized VerdictBadge (6-tier: GOAT, Peak, Solid, Decent, Pass, Skip)
 export function VerdictBadge({
   verdict,
   short = false,

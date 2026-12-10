@@ -58,7 +58,7 @@ describe("Taste Circle Scoring & Confidence Rules", () => {
     expect(matchPercent(15, 3, minTypeShared)).toBe(100);
   });
 
-  it("calculates both users all-Goated on 8 titles as 100%", () => {
+  it("calculates both users all-GOAT on 8 titles as 100%", () => {
     const verdictsA = [6, 6, 6, 6, 6, 6, 6, 6];
     const verdictsB = [6, 6, 6, 6, 6, 6, 6, 6];
     const points = verdictsA.reduce(
@@ -69,7 +69,7 @@ describe("Taste Circle Scoring & Confidence Rules", () => {
     expect(matchPercent(points, 8)).toBe(100);
   });
 
-  it("calculates one all-Goated against one all-Masterpiece on 8 as 80%", () => {
+  it("calculates one all-GOAT against one all-Peak on 8 as 80%", () => {
     const verdictsA = [6, 6, 6, 6, 6, 6, 6, 6];
     const verdictsB = [5, 5, 5, 5, 5, 5, 5, 5];
     // Each pair is |6-5|=1 -> 4 pts. 8 * 4 = 32 pts out of 40 (80%)
@@ -81,7 +81,7 @@ describe("Taste Circle Scoring & Confidence Rules", () => {
     expect(matchPercent(points, 8)).toBe(80);
   });
 
-  it("calculates one all-Masterpiece against (4,4,3,2,1,4,3,2) on 8 as 78%", () => {
+  it("calculates one all-Peak against (4,4,3,2,1,4,3,2) on 8 as 78%", () => {
     const verdictsA = [4, 4, 4, 4, 4, 4, 4, 4];
     const verdictsB = [4, 4, 3, 2, 1, 4, 3, 2];
     // Points: 5 + 5 + 4 + 3 + 2 + 5 + 4 + 3 = 31 pts out of 40 (77.5% -> 78% round half-up)
@@ -113,7 +113,7 @@ describe("Taste Circle Scoring & Confidence Rules", () => {
 
   describe("Low Variety Tag Rules", () => {
     it("does not tag users with under 10 ratings even if 100% same verdict", () => {
-      // 9 ratings, all Masterpiece (100%)
+      // 9 ratings, all Peak (100%)
       expect(isLowVariety([4, 4, 4, 4, 4, 4, 4, 4, 4])).toBe(false);
       expect(isLowVariety({ 4: 9 })).toBe(false);
     });

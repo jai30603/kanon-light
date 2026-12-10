@@ -29,7 +29,7 @@ export const CHART_PRIOR_WEIGHT = 2.5;
 
 /**
  * Kanon Charts. Score = Bayesian mean of (verdict - 1) on 0..5, so a title
- * with two Goated votes does not outrank one with two hundred Masterpieces.
+ * with two GOAT votes does not outrank one with two hundred Peak titles.
  * "week" and "month" count only verdicts given in that window.
  */
 export function buildChartQuery(o: ChartQueryOptions): SQL {
@@ -86,7 +86,7 @@ export interface ForYouOptions {
 }
 
 /**
- * For You: titles loved (Masterpiece or Goated) by the members whose verdicts
+ * For You: titles loved (Peak or GOAT) by the members whose verdicts
  * agree most with the viewer's, which the viewer has not rated or tracked.
  * Agreement per shared title is 5 - |a - b| (the Taste Circle scale).
  * Only public, non-suspended, non-opted-out members count; no names leave

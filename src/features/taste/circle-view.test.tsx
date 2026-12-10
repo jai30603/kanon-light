@@ -200,7 +200,7 @@ describe("Taste Circle View (Mock-only)", () => {
       );
 
       // Should not contain raw verdict labels
-      expect(html).not.toContain("Masterpiece");
+      expect(html).not.toContain("Peak");
       expect(html).not.toContain("Recommended");
       expect(html).not.toContain("Decent");
       expect(html).not.toContain("Skip");

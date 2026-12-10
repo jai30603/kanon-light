@@ -4,7 +4,7 @@
  * Rules:
  * - Pure function, zero database dependencies, zero app imports, zero AI.
  * - Input: shared titles with both verdicts and genres.
- * - "Both love" genres = genres of titles where BOTH verdicts are Solid (4), Masterpiece (5), or Goated (6),
+ * - "Both love" genres = genres of titles where BOTH verdicts are Solid (4), Peak (5), or GOAT (6),
  *   counted per genre; take the top 2 with at least 2 titles each.
  * - "Differ most" genre = highest mean disagreement (Math.abs(viewer - target)) with at least 2 shared titles.
  * - Output at most two short sentences, e.g. "You both love psychological and thriller." and "You differ most on romance."

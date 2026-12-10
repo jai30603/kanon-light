@@ -13,7 +13,7 @@ describe("Phase 6: Collections Validation & Business Rules", () => {
 
   it("validates create collection input", () => {
     const valid = createCollectionSchema.safeParse({
-      name: "Cyberpunk Masterpieces",
+      name: "Cyberpunk Peak titles",
       description: "Best sci-fi and dystopian cyberpunk anime.",
       isPublic: true,
       coverTitleId: sampleTitleId,

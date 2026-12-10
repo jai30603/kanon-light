@@ -124,7 +124,7 @@ describe("AcademyClient Component Tests", () => {
       true
     );
     expect(
-      prompts.some((p: string) => p.includes("four fixed verdict tiers"))
+      prompts.some((p: string) => p.includes("six fixed verdict tiers"))
     ).toBe(true);
   });
 

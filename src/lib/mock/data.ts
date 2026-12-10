@@ -432,11 +432,11 @@ export const MOCK_CURRENT_USER: UserProfile = {
   },
   verdictCounts: {
     1: 4, // Skip
-    2: 8, // Not for Me
-    3: 26, // One Time
+    2: 8, // Pass
+    3: 26, // Decent
     4: 78, // Solid
-    5: 30, // Masterpiece
-    6: 12, // Goated
+    5: 30, // Peak
+    6: 12, // GOAT
   },
   favorites: [
     MOCK_TITLES[0], // Frieren

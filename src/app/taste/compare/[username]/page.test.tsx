@@ -388,7 +388,7 @@ describe("/taste/compare/[username] Page Rendering (Mock-only)", () => {
       // Verify client component props never contain title names, title IDs, or verdicts
       expect(jsx.props.shareText).not.toContain("Steins;Gate");
       expect(jsx.props.shareText).not.toContain("Frieren");
-      expect(jsx.props.shareText).not.toContain("Masterpiece");
+      expect(jsx.props.shareText).not.toContain("Peak");
       expect(jsx.props.shareText).not.toContain("Recommended");
       expect(jsx.props.shareText).not.toContain("Decent");
       expect(jsx.props.shareText).not.toContain("Skip");

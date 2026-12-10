@@ -691,7 +691,7 @@ export function TasteCardBuilder({
                 data-testid="public-link-picks-warning"
                 className="text-muted text-center text-xs"
               >
-                Favourites you haven&apos;t rated Recommended or Masterpiece
+                Favourites you haven&apos;t rated Solid, Peak or GOAT
                 aren&apos;t shown on the public card.
               </p>
             )}
@@ -838,7 +838,7 @@ export function TasteCardBuilder({
                   <SwitchItem
                     id="switch-genres"
                     label="Favourite Genres"
-                    description="Top 3 genres from your recommended & peak titles"
+                    description="Top 3 genres from your Solid, Peak and GOAT titles"
                     checked={switches.showGenres}
                     onChange={(v) =>
                       setSwitches((s) => ({ ...s, showGenres: v }))
