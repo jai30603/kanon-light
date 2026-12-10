@@ -21,7 +21,7 @@ CREATE TABLE profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   username varchar(20) NOT NULL,
   display_name varchar(40),
-  avatar_color text NOT NULL DEFAULT 'text-primary',
+  avatar_color text NOT NULL DEFAULT 'text-cyan',
   is_private boolean NOT NULL DEFAULT false,
   is_suspended boolean NOT NULL DEFAULT false,
   role text NOT NULL DEFAULT 'user',

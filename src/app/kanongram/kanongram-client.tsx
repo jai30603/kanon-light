@@ -41,6 +41,7 @@ import { cn, formatCompactCount } from "@/lib/utils";
 import { NewsCard } from "@/components/news/news-card";
 import { SubmitNewsDialog } from "@/components/news/submit-news-dialog";
 import { KanongramNavStrip } from "@/components/kanongram/kanongram-nav-strip";
+import { KanongramSpaces } from "@/components/kanongram/kanongram-spaces";
 import type { SuggestedProfile } from "@/features/follows/queries";
 import type { NewsItemDTO, ListNewsResult } from "@/features/news/queries";
 import { useRequireAuth } from "@/hooks/use-require-auth";
@@ -540,6 +541,7 @@ export function KanongramClient({
           {/* VIEW: 1. COMMUNITY FEED TAB */}
           {activeTab === "community" && (
             <div className="space-y-6">
+              <KanongramSpaces active="feed" />
               {/* Feed Filter & Create Header Bar */}
               <div className="glass flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border p-3.5 shadow-[inset_0_1px_0_var(--glass-highlight)] sm:flex-row sm:items-center">
                 <div className="flex items-center justify-between gap-3">

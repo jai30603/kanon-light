@@ -5,6 +5,8 @@ import * as schema from "@/db/schema";
 import { eq, and, desc, sql, count, or } from "drizzle-orm";
 import { MediaType } from "@/lib/types";
 import { NotificationType } from "@/db/schema/notifications";
+import { queryRows } from "@/features/platform/run";
+import { buildClubReplyLinksQuery } from "@/features/clubs/sql";
 
 export interface NotificationItem {
   id: string;
@@ -30,6 +32,7 @@ export interface NotificationItem {
   collectionId?: string | null;
   conversationId?: string | null;
   isMessageRequest?: boolean;
+  clubName?: string | null;
   linkUrl?: string | null;
 }
 
@@ -68,6 +71,8 @@ export interface BuildNotificationLinkParams {
   commentId?: string | null;
   conversationId?: string | null;
   isMessageRequest?: boolean | null;
+  clubSlug?: string | null;
+  clubPostId?: string | null;
 }
 
 /**
@@ -78,6 +83,11 @@ export function buildNotificationLink(
 ): string | null {
   if (params.type === "taste_matches") {
     return "/taste";
+  }
+  if (params.type === "club_reply") {
+    return params.clubSlug && params.clubPostId
+      ? `/kanongram/clubs/${params.clubSlug}/post/${params.clubPostId}`
+      : "/kanongram/clubs";
   }
   if (params.type === "post_like") {
     return "/kanongram";
@@ -239,7 +249,37 @@ export async function getNotifications(options: {
   const hasMore = rows.length > limit;
   const pageRows = rows.slice(0, limit);
 
+  // club_post_id lives outside the Drizzle schema (migration 0035), so the
+  // club link is looked up with raw SQL. Fails soft before the migration.
+  const clubLinks = new Map<
+    string,
+    { postId: string; clubSlug: string; clubName: string }
+  >();
+  const clubIds = pageRows
+    .filter((r) => r.type === "club_reply")
+    .map((r) => r.id);
+  if (clubIds.length > 0) {
+    try {
+      const linkRows = await queryRows<{
+        notification_id: string;
+        post_id: string;
+        club_slug: string;
+        club_name: string;
+      }>(buildClubReplyLinksQuery(clubIds));
+      for (const l of linkRows) {
+        clubLinks.set(l.notification_id, {
+          postId: l.post_id,
+          clubSlug: l.club_slug,
+          clubName: l.club_name,
+        });
+      }
+    } catch {
+      // ignore: notification still renders, without a link
+    }
+  }
+
   const notifications: NotificationItem[] = pageRows.map((r) => {
+    const club = clubLinks.get(r.id);
     const isMessageRequest =
       r.type === "message" && r.participantStatus === "pending";
     const linkUrl = buildNotificationLink({
@@ -251,6 +291,8 @@ export async function getNotifications(options: {
       commentId: r.commentId,
       conversationId: r.conversationId,
       isMessageRequest,
+      clubSlug: club?.clubSlug ?? null,
+      clubPostId: club?.postId ?? null,
     });
 
     return {
@@ -281,6 +323,7 @@ export async function getNotifications(options: {
       conversationId: r.conversationId,
       collectionId: r.commentCollectionId ?? null,
       isMessageRequest,
+      clubName: club?.clubName ?? null,
       linkUrl,
     };
   });

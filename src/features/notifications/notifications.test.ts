@@ -339,6 +339,19 @@ describe("Phase 7: In-App Real-Time Notifications & Inbox", () => {
       expect(dbNotifications).toHaveLength(1);
     });
 
+    it("links a club reply to its post, or to the clubs page without one", () => {
+      expect(
+        buildNotificationLink({
+          type: "club_reply",
+          clubSlug: "frieren-fans",
+          clubPostId: "post-1",
+        })
+      ).toBe("/kanongram/clubs/frieren-fans/post/post-1");
+      expect(buildNotificationLink({ type: "club_reply" })).toBe(
+        "/kanongram/clubs"
+      );
+    });
+
     it("generates correct linkUrl for post_like, review comments, collection comments, and message chats", () => {
       expect(buildNotificationLink({ type: "post_like" })).toBe("/kanongram");
       expect(buildNotificationLink({ type: "taste_matches" })).toBe("/taste");

@@ -85,6 +85,9 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
       case "post_like":
         router.push("/kanongram");
         break;
+      case "club_reply":
+        router.push(n.linkUrl || "/kanongram/clubs");
+        break;
       case "comment":
       case "reply":
         if (n.linkUrl) {
@@ -219,6 +222,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                               "bg-rose text-white",
                             (n.type === "comment" ||
                               n.type === "reply" ||
+                              n.type === "club_reply" ||
                               (n.type === "message" && !isMsgRequest)) &&
                               "bg-cyan text-black",
                             n.type === "message" &&
@@ -241,6 +245,7 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                           )}
                           {(n.type === "comment" ||
                             n.type === "reply" ||
+                            n.type === "club_reply" ||
                             (n.type === "message" && !isMsgRequest)) && (
                             <MessageSquare className="h-2.5 w-2.5" />
                           )}
@@ -269,6 +274,20 @@ export function NotificationBell({ currentUsername }: NotificationBellProps) {
                         )}
                         {n.type === "new_follower" && (
                           <span>started following you.</span>
+                        )}
+                        {n.type === "club_reply" && (
+                          <span>
+                            replied to your post
+                            {n.clubName ? (
+                              <>
+                                {" in "}
+                                <span className="font-semibold">
+                                  {n.clubName}
+                                </span>
+                              </>
+                            ) : null}
+                            .
+                          </span>
                         )}
                         {n.type === "review_like" && (
                           <span>
