@@ -3,9 +3,17 @@ import type { PGlite } from "@electric-sql/pglite";
 import {
   createPlatformDb,
   insertProfile,
+  insertTitle,
   runSql,
 } from "@/features/platform/test-db";
-import { buildAwardQuery, buildPurchaseQuery, buildWalletQuery } from "./sql";
+import {
+  buildAwardQuery,
+  buildEquipQuery,
+  buildProfileEconomyQuery,
+  buildPurchaseQuery,
+  buildQualifyingCollectionQuery,
+  buildWalletQuery,
+} from "./sql";
 import {
   EARN_RULES,
   levelFromExp,
@@ -136,5 +144,88 @@ describe("levels", () => {
       current: 25,
       next: 100,
     });
+  });
+});
+
+describe("collection award qualification", () => {
+  async function collectionWith(
+    owner: string,
+    count: number,
+    opts: { isPublic?: boolean; publishable?: boolean } = {}
+  ): Promise<string> {
+    const c = await db.query<{ id: string }>(
+      `INSERT INTO collections (user_id, name, is_public) VALUES ($1, 'c', $2) RETURNING id`,
+      [owner, opts.isPublic ?? true]
+    );
+    const id = c.rows[0].id;
+    for (let i = 0; i < count; i++) {
+      const t = await insertTitle(db, `t-${id.slice(0, 6)}-${i}`, {
+        is_publishable: opts.publishable ?? true,
+      });
+      await db.query(
+        `INSERT INTO collection_items (collection_id, title_id, position) VALUES ($1, $2, $3)`,
+        [id, t, i]
+      );
+    }
+    return id;
+  }
+
+  it("needs a public collection, owned by the user, with 5 publishable titles", async () => {
+    const u = await insertProfile(db, "owner");
+    const other = await insertProfile(db, "other");
+    const ok = await collectionWith(u, 5);
+    const short = await collectionWith(u, 4);
+    const priv = await collectionWith(u, 6, { isPublic: false });
+    const gated = await collectionWith(u, 6, { publishable: false });
+
+    const q = (owner: string, id: string, dev = false) =>
+      runSql(db, buildQualifyingCollectionQuery(owner, id, dev));
+    expect(await q(u, ok)).toHaveLength(1);
+    expect(await q(other, ok)).toHaveLength(0);
+    expect(await q(u, short)).toHaveLength(0);
+    expect(await q(u, priv)).toHaveLength(0);
+    expect(await q(u, gated)).toHaveLength(0);
+    expect(await q(u, gated, true)).toHaveLength(1);
+  });
+});
+
+describe("equipping cosmetics", () => {
+  it("equips only owned items, clears with null, and shows on the profile", async () => {
+    const u = await insertProfile(db, "dresser");
+    expect(
+      await runSql(db, buildEquipQuery(u, "frame", "frame_aurora"))
+    ).toHaveLength(0);
+
+    await runSql(db, buildAwardQuery(u, "badge_earned", "badge:a"));
+    await runSql(db, buildAwardQuery(u, "badge_earned", "badge:b"));
+    await runSql(db, buildPurchaseQuery(u, "frame_aurora", 60));
+    expect(
+      await runSql(db, buildEquipQuery(u, "frame", "frame_aurora"))
+    ).toHaveLength(1);
+
+    const [eco] = await runSql<{
+      exp: number;
+      aura: number;
+      equipped_frame: string | null;
+    }>(db, buildProfileEconomyQuery(u));
+    expect(eco.equipped_frame).toBe("frame_aurora");
+    expect(Number(eco.exp)).toBe(0);
+
+    expect(await runSql(db, buildEquipQuery(u, "frame", null))).toHaveLength(1);
+    const [cleared] = await runSql<{ equipped_frame: string | null }>(
+      db,
+      buildProfileEconomyQuery(u)
+    );
+    expect(cleared.equipped_frame).toBeNull();
+  });
+
+  it("returns zeros for a member with no economy rows", async () => {
+    const u = await insertProfile(db, "fresh");
+    const [eco] = await runSql<{ exp: number; aura: number }>(
+      db,
+      buildProfileEconomyQuery(u)
+    );
+    expect(Number(eco.exp)).toBe(0);
+    expect(Number(eco.aura)).toBe(0);
   });
 });

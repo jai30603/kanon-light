@@ -20,6 +20,7 @@ import {
 import { evaluateBadgesForUser } from "@/features/badges/evaluate";
 import { ProfileClientView } from "./profile-client";
 import { getPlatformFeatures } from "@/features/platform/config";
+import { getProfileEconomy } from "@/features/economy/queries";
 import { getRightNow, getVerdictBreakdown } from "@/features/discovery/queries";
 import { ProfileHighlights } from "@/components/profile/profile-highlights";
 import { getTrustedCriticIds } from "@/features/platform/extras";
@@ -220,6 +221,14 @@ export default async function ProfilePage({ params }: PageProps) {
     !isPrivateRestricted &&
     !isBlockedRestricted &&
     (!profile.isSuspended || showFullSuspended);
+  const canShowEconomy =
+    platformFeatures.economy &&
+    !isPrivateRestricted &&
+    !isBlockedRestricted &&
+    !profile.isSuspended;
+  const profileEconomy = canShowEconomy
+    ? await getProfileEconomy(profile.id)
+    : null;
   const [verdictBreakdown, rightNow] = canShowHighlights
     ? await Promise.all([
         getVerdictBreakdown(profile.id),
@@ -258,6 +267,16 @@ export default async function ProfilePage({ params }: PageProps) {
         tasteMatchPercent={tasteMatch?.matchPercent ?? null}
         isTasteTwin={tasteMatch?.isTasteTwin ?? false}
         isTrustedCritic={isTrustedCritic}
+        economy={
+          profileEconomy
+            ? {
+                level: profileEconomy.level,
+                aura: profileEconomy.aura,
+                frameClassName: profileEconomy.frame?.className ?? null,
+                bannerClassName: profileEconomy.banner?.className ?? null,
+              }
+            : null
+        }
         highlights={
           canShowHighlights ? (
             <ProfileHighlights

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { TrustedCriticBadge } from "@/components/platform/trusted-critic-badge";
+import { LevelChip } from "@/components/economy/level-chip";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { UserProfile } from "@/lib/types";
@@ -77,6 +78,13 @@ export interface ProfileClientViewProps {
   highlights?: React.ReactNode;
   /** Admin-granted Trusted critic label. */
   isTrustedCritic?: boolean;
+  /** Level, aura and equipped cosmetics; null when the economy is off. */
+  economy?: {
+    level: number;
+    aura: number;
+    frameClassName: string | null;
+    bannerClassName: string | null;
+  } | null;
 }
 
 export function ProfileClientView({
@@ -99,6 +107,7 @@ export function ProfileClientView({
   isTasteTwin = false,
   highlights,
   isTrustedCritic = false,
+  economy = null,
 }: ProfileClientViewProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -225,14 +234,26 @@ export function ProfileClientView({
   return (
     <div className="animate-fade-up w-full flex-1 pb-16">
       {/* Profile Header Banner */}
-      <section className="border-border bg-surface/50 border-b px-4 py-8 sm:px-6">
-        <div className="mx-auto max-w-7xl">
+      <section className="border-border bg-surface/50 relative overflow-hidden border-b px-4 py-8 sm:px-6">
+        {economy?.bannerClassName && (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0",
+              economy.bannerClassName
+            )}
+          />
+        )}
+        <div className="relative mx-auto max-w-7xl">
           <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-left">
             <UserAvatar
               username={profile.username}
               avatarColor={profile.color}
               size="xl"
-              className="ring-border shadow-xl ring-2"
+              className={cn(
+                "shadow-xl",
+                economy?.frameClassName ?? "ring-border ring-2"
+              )}
             />
 
             <div className="min-w-0 flex-1 space-y-3">
@@ -262,6 +283,9 @@ export function ProfileClientView({
                     <span className="text-muted font-mono text-xs">
                       @{profile.username}
                     </span>
+                    {economy && (
+                      <LevelChip level={economy.level} aura={economy.aura} />
+                    )}
                     {typeof tasteMatchPercent === "number" && (
                       <Link
                         href={`/taste/compare/${profile.username}`}

@@ -123,3 +123,75 @@ export function buildLedgerHistoryQuery(userId: string, limit: number): SQL {
     LIMIT ${limit}
   `;
 }
+
+/**
+ * Returns one row when the collection is public, owned by the user and holds
+ * at least `minItems` titles that pass the rights gate.
+ */
+export function buildQualifyingCollectionQuery(
+  userId: string,
+  collectionId: string,
+  isDevMode: boolean,
+  minItems = 5
+): SQL {
+  const gate = isDevMode ? sql`true` : sql`t.is_publishable = true`;
+  return sql`
+    SELECT c.id
+    FROM collections c
+    WHERE c.id = ${collectionId}::uuid
+      AND c.user_id = ${userId}::uuid
+      AND c.is_public = true
+      AND (
+        SELECT count(*) FROM collection_items ci
+        JOIN titles t ON t.id = ci.title_id
+        WHERE ci.collection_id = c.id AND ${gate}
+      ) >= ${minItems}
+  `;
+}
+
+/** Owned shop item keys, oldest first. */
+export function buildInventoryQuery(userId: string): SQL {
+  return sql`
+    SELECT item_key, acquired_at FROM user_inventory
+    WHERE user_id = ${userId}::uuid
+    ORDER BY acquired_at ASC, item_key ASC
+  `;
+}
+
+/**
+ * Equips an owned item, or clears the slot when itemKey is null. Returns one
+ * row on success, none when the item is not owned.
+ */
+export function buildEquipQuery(
+  userId: string,
+  kind: "frame" | "banner",
+  itemKey: string | null
+): SQL {
+  const column = sql.raw(
+    kind === "frame" ? "equipped_frame" : "equipped_banner"
+  );
+  const owned =
+    itemKey === null
+      ? sql`true`
+      : sql`EXISTS (SELECT 1 FROM user_inventory i WHERE i.user_id = ${userId}::uuid AND i.item_key = ${itemKey})`;
+  return sql`
+    INSERT INTO profile_extras (user_id, ${column})
+    SELECT ${userId}::uuid, ${itemKey}::text WHERE ${owned}
+    ON CONFLICT (user_id) DO UPDATE SET ${column} = EXCLUDED.${column}, updated_at = now()
+    RETURNING user_id
+  `;
+}
+
+/** Public economy facts for a profile: level source, aura, cosmetics. */
+export function buildProfileEconomyQuery(userId: string): SQL {
+  return sql`
+    SELECT
+      coalesce(b.exp, 0) AS exp,
+      coalesce(b.aura, 0) AS aura,
+      x.equipped_frame,
+      x.equipped_banner
+    FROM (SELECT ${userId}::uuid AS id) u
+    LEFT JOIN economy_balances b ON b.user_id = u.id
+    LEFT JOIN profile_extras x ON x.user_id = u.id
+  `;
+}

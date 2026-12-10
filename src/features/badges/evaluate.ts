@@ -1,5 +1,6 @@
 import "server-only";
 
+import { awardBestEffort } from "@/features/economy/award";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -96,6 +97,10 @@ export async function evaluateBadgesForUser(
         const newlyAwarded = await db.transaction(async (tx) => {
           return await attemptAward(tx, userId, qualifying);
         });
+        // Each badge pays coins once (ledger dedupe on the badge key).
+        for (const key of newlyAwarded) {
+          await awardBestEffort(userId, "badge_earned", `badge:${key}`);
+        }
         return { newlyAwarded };
       } catch (err: unknown) {
         if (attempt === 0) {

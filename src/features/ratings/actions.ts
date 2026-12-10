@@ -1,5 +1,6 @@
 "use server";
 
+import { awardBestEffort } from "@/features/economy/award";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { requireActiveUser } from "@/lib/auth/active-user";
@@ -76,6 +77,9 @@ export async function rateTitleAction(
           updatedAt: new Date(),
         },
       });
+
+    // First rating of a title pays once (ledger dedupe on the title id).
+    await awardBestEffort(session.user.id, "rate_title", `title:${titleId}`);
 
     // Revalidate relevant pages
     revalidatePath(`/title/[slug]`, "page");

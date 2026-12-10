@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  awardAuraForLike,
+  awardCollectionIfQualifies,
+} from "@/features/economy/hooks";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/get-user";
@@ -169,6 +173,10 @@ export async function updateCollectionAction(
         updatedAt: new Date(),
       })
       .where(eq(schema.collections.id, collectionId));
+
+    if (isPublic) {
+      await awardCollectionIfQualifies(session.user.id, collectionId);
+    }
 
     revalidatePath(`/collections/${collectionId}`);
     revalidatePath(`/u/${session.profile.username}`);
@@ -344,6 +352,8 @@ export async function addTitleToCollectionAction(
         .set({ coverTitleId: titleId, updatedAt: new Date() })
         .where(eq(schema.collections.id, collectionId));
     }
+
+    await awardCollectionIfQualifies(session.user.id, collectionId);
 
     revalidatePath(`/collections/${collectionId}`);
     revalidatePath(`/u/${session.profile.username}`);
@@ -818,6 +828,10 @@ export async function toggleCollectionLikeAction(
         ),
       };
     });
+
+    if (txResult.shouldNotify) {
+      await awardAuraForLike(collection.userId, session.user.id);
+    }
 
     // Notify collection owner if not self and not blocked (outside tx so notif errors don't roll back like)
     if (txResult.shouldNotify) {

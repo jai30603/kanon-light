@@ -46,6 +46,7 @@ import {
 
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getPlatformFeatures } from "@/features/platform/config";
+import { awardDailyVisit } from "@/features/economy/hooks";
 import {
   getContinueWatching,
   getForYou,
@@ -65,6 +66,9 @@ async function loadPersonalRows() {
   ]);
   const userId = session?.user.id;
   if (!userId) return null;
+  if (features.economy && !session.profile?.isSuspended) {
+    await awardDailyVisit(userId);
+  }
   const [onboarding, continueWatching, forYou, freshVerdicts, friendsWatching] =
     await Promise.all([
       features.onboarding ? getOnboardingState(userId) : null,

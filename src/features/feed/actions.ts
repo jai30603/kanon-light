@@ -1,5 +1,6 @@
 "use server";
 
+import { awardAuraForLike } from "@/features/economy/hooks";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getGlobalFeed, FeedResult } from "./queries";
 import {
@@ -260,6 +261,8 @@ export async function togglePostLikeAction(
         postId,
       });
       liked = true;
+
+      await awardAuraForLike(targetPost.userId, session.user.id);
 
       // In-app notification for post author
       const notif = resolvePostLikeNotification({

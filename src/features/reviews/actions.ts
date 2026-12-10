@@ -1,5 +1,7 @@
 "use server";
 
+import { awardBestEffort } from "@/features/economy/award";
+import { awardAuraForLike } from "@/features/economy/hooks";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -181,6 +183,15 @@ export async function createReviewAction(
         sharedToFeed,
       };
     });
+
+    // A substantial review (120+ characters, the badge rule) pays once.
+    if (body.trim().length >= 120) {
+      await awardBestEffort(
+        session.user.id,
+        "review",
+        `review:${txResult.reviewId}`
+      );
+    }
 
     // Best-effort side effect: cache revalidation runs AFTER commit and must not fail the action
     try {
@@ -409,6 +420,8 @@ export async function toggleReviewLikeAction(
         reviewId,
       });
       liked = true;
+
+      await awardAuraForLike(targetReview.userId, session.user.id);
 
       // Create In-App Notification for review owner
       await createNotification({
