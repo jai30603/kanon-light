@@ -55,9 +55,12 @@ export function TierBoard({ tiers, items, className }: TierBoardProps) {
                       title={it.title.title}
                       type={it.title.type}
                       coverUrl={it.title.coverUrl}
-                      size="responsive"
+                      size="xs"
                     />
-                    <span className="sr-only">{it.title.title}</span>
+                    {/* Tiles are too small for the poster's own title text. */}
+                    <span className="text-text mt-1 line-clamp-2 block text-[11px] leading-tight font-semibold wrap-anywhere">
+                      {it.title.title}
+                    </span>
                   </Link>
                 </li>
               ))}

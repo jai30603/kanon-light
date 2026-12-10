@@ -337,7 +337,7 @@ export function GeneratedCover({
             <span className="border-border/80 bg-surface/80 text-text-secondary inline-flex w-fit items-center rounded-md border px-1.5 py-0.5 font-mono text-xs font-bold">
               {initials}
             </span>
-            <h4 className="font-heading text-text line-clamp-2 text-xs leading-tight font-bold tracking-tight">
+            <h4 className="font-heading text-text line-clamp-2 text-xs leading-tight font-bold tracking-tight wrap-anywhere">
               {title}
             </h4>
           </div>
@@ -355,7 +355,7 @@ export function GeneratedCover({
 
             <h3
               className={cn(
-                "font-heading text-text font-extrabold tracking-tight",
+                "font-heading text-text font-extrabold tracking-tight wrap-anywhere",
                 isLg
                   ? "line-clamp-4 text-xl leading-tight sm:text-2xl"
                   : "line-clamp-3 text-xs leading-snug sm:text-sm"

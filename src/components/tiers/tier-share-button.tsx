@@ -87,7 +87,7 @@ export function TierShareButton({
           }}
         >
           <div className="flex items-end justify-between gap-6">
-            <h1 className="font-heading text-text text-5xl font-black tracking-tight">
+            <h1 className="font-heading text-text min-w-0 text-5xl font-black tracking-tight wrap-anywhere">
               {name}
             </h1>
             <p className="text-text-secondary shrink-0 text-xl">@{username}</p>
@@ -114,7 +114,7 @@ export function TierShareButton({
                     {row.map((it) => (
                       <span
                         key={it.title}
-                        className="bg-surface-2 border-border text-text rounded-full border px-4 py-2 text-lg font-semibold"
+                        className="bg-surface-2 border-border text-text max-w-full rounded-full border px-4 py-2 text-lg font-semibold wrap-anywhere"
                       >
                         {it.title}
                       </span>
