@@ -4,7 +4,7 @@ export * from "./tenrai";
 export * from "./rss";
 
 import { JikanAdapter, type ExtractionErrorHandler } from "./jikan";
-import { TenraiAdapter } from "./tenrai";
+import { TenraiAdapter, type ImportOrder } from "./tenrai";
 
 export type ImportSourceType = "tenrai" | "jikan";
 
@@ -18,6 +18,7 @@ export function getImportSource(): ImportSourceType {
 export interface AdapterFactoryOptions {
   source?: ImportSourceType;
   onExtractionError?: ExtractionErrorHandler;
+  order?: ImportOrder;
 }
 
 export function createSourceAdapter(
@@ -25,7 +26,13 @@ export function createSourceAdapter(
 ): TenraiAdapter | JikanAdapter {
   const source = options?.source || getImportSource();
   if (source === "jikan") {
+    if (options?.order === "newest") {
+      throw new Error("Newest-first import is only supported for Tenrai.");
+    }
     return new JikanAdapter({ onExtractionError: options?.onExtractionError });
   }
-  return new TenraiAdapter({ onExtractionError: options?.onExtractionError });
+  return new TenraiAdapter({
+    onExtractionError: options?.onExtractionError,
+    order: options?.order,
+  });
 }

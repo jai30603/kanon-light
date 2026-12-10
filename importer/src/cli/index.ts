@@ -97,7 +97,10 @@ async function runSample(dryRun: boolean, source?: ImportSourceType) {
 
 async function runSmall(flags: Record<string, string | boolean>) {
   const db = getImporterDb();
-  const limit = flags.limit ? Number(flags.limit) : 300;
+  // --limit all removes the cap; --order newest walks newest titles first.
+  const limit =
+    flags.limit === "all" ? undefined : flags.limit ? Number(flags.limit) : 300;
+  const order = flags.order === "newest" ? "newest" : "popular";
   const resume = Boolean(flags.resume);
   const dryRun = Boolean(flags.dryRun);
   const targetType = flags.type as ImportType | undefined;
@@ -114,11 +117,33 @@ async function runSmall(flags: Record<string, string | boolean>) {
       dryRun,
       source,
       novelSubtype,
+      order,
     });
   } else {
-    await runPipeline(db, { type: "anime", limit, resume, dryRun, source });
-    await runPipeline(db, { type: "manga", limit, resume, dryRun, source });
-    await runPipeline(db, { type: "manhwa", limit, resume, dryRun, source });
+    await runPipeline(db, {
+      type: "anime",
+      limit,
+      resume,
+      dryRun,
+      source,
+      order,
+    });
+    await runPipeline(db, {
+      type: "manga",
+      limit,
+      resume,
+      dryRun,
+      source,
+      order,
+    });
+    await runPipeline(db, {
+      type: "manhwa",
+      limit,
+      resume,
+      dryRun,
+      source,
+      order,
+    });
     await runPipeline(db, {
       type: "novel",
       limit,
@@ -126,6 +151,7 @@ async function runSmall(flags: Record<string, string | boolean>) {
       dryRun,
       source,
       novelSubtype,
+      order,
     });
   }
 
@@ -400,7 +426,8 @@ Commands:
 
 Options:
   --dry-run           Preview normalization & resolution without writing to database
-  --limit <number>    Limit maximum titles to import
+  --limit <number>    Limit maximum titles to import ("all" for no limit)
+  --order newest      Import newest titles first (Tenrai only)
   --resume            Resume from last saved checkpoint
   --type <type>       Limit to 'anime', 'manga', 'manhwa', or 'novel'
         `);

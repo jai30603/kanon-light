@@ -184,4 +184,37 @@ describe("JikanAdapter novel fetching", () => {
       expect.anything()
     );
   });
+  it("walks newest titles first when order is newest", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [], pagination: { has_next_page: false } }),
+    } as unknown as Response);
+    const adapter = new TenraiAdapter({ order: "newest", rateLimitMs: 1 });
+    await adapter.fetchAnime(2, 25);
+    await adapter.fetchManga(1, 25);
+    await adapter.fetchManhwa(1, 25);
+    await adapter.fetchNovel(1, 25, "novel");
+    const urls = vi.mocked(global.fetch).mock.calls.map((c) => String(c[0]));
+    expect(urls).toEqual([
+      "https://api.tenrai.org/v4/anime?order_by=start_date&sort=desc&page=2&limit=25&sfw=true",
+      "https://api.tenrai.org/v4/manga?type=manga&order_by=start_date&sort=desc&page=1&limit=25&sfw=true",
+      "https://api.tenrai.org/v4/manga?type=manhwa&order_by=start_date&sort=desc&page=1&limit=25&sfw=true",
+      "https://api.tenrai.org/v4/manga?type=novel&order_by=start_date&sort=desc&page=1&limit=25&sfw=true",
+    ]);
+  });
+
+  it("keeps the popular top lists by default", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [], pagination: { has_next_page: false } }),
+    } as unknown as Response);
+    const adapter = new TenraiAdapter({ rateLimitMs: 1 });
+    expect(adapter.getOrder()).toBe("popular");
+    await adapter.fetchAnime(1, 25);
+    expect(String(vi.mocked(global.fetch).mock.calls[0][0])).toBe(
+      "https://api.tenrai.org/v4/top/anime?filter=bypopularity&page=1&limit=25&sfw=true"
+    );
+  });
 });

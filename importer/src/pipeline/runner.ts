@@ -1,3 +1,4 @@
+import type { ImportOrder } from "../adapters/tenrai";
 import { eq, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { schema } from "../db";
@@ -30,6 +31,8 @@ export interface RunnerOptions {
   resume?: boolean;
   dryRun?: boolean;
   novelSubtype?: "lightnovel" | "novel" | "both";
+  /** "newest" walks titles newest first (Tenrai only); checkpoints are kept apart. */
+  order?: ImportOrder;
 }
 
 export interface RunnerStats {
@@ -50,12 +53,14 @@ export async function runPipeline(
 ): Promise<RunnerStats> {
   const startTime = Date.now();
   const sourceId = options.source || getImportSource();
-  const operation = `import_${options.type}`;
+  const orderSuffix = options.order === "newest" ? "_newest" : "";
+  const operation = `import_${options.type}${orderSuffix}`;
 
   console.log(`\n========================================`);
   console.log(`▶ Starting import for: ${options.type.toUpperCase()}`);
   console.log(`  Source: ${sourceId.toUpperCase()}`);
   console.log(`  Limit: ${options.limit ?? "unlimited"}`);
+  console.log(`  Order: ${options.order ?? "popular"}`);
   console.log(`  Resume: ${options.resume ? "yes" : "no"}`);
   console.log(`  Dry Run: ${options.dryRun ? "yes" : "no"}`);
   if (options.type === "novel") {
@@ -78,6 +83,7 @@ export async function runPipeline(
         limit: options.limit,
         dryRun: options.dryRun,
         resume: options.resume,
+        order: options.order ?? "popular",
         novelSubtype:
           options.novelSubtype ??
           (options.type === "novel" ? "both" : undefined),
@@ -89,6 +95,7 @@ export async function runPipeline(
 
   const adapter = createSourceAdapter({
     source: sourceId,
+    order: options.order,
     onExtractionError: async ({ externalId, mediaType, error }) => {
       await recordIngestionError(db, {
         source: sourceId,
@@ -117,7 +124,7 @@ export async function runPipeline(
   if (options.type === "novel") {
     if (options.novelSubtype && options.novelSubtype !== "both") {
       passes.push({
-        operation: `import_novel_${options.novelSubtype}`,
+        operation: `import_novel_${options.novelSubtype}${orderSuffix}`,
         subtype: options.novelSubtype,
         targetCount: options.limit,
       });
@@ -126,12 +133,12 @@ export async function runPipeline(
       const half2 = options.limit ? Math.floor(options.limit / 2) : undefined;
       passes.push(
         {
-          operation: "import_novel_lightnovel",
+          operation: `import_novel_lightnovel${orderSuffix}`,
           subtype: "lightnovel",
           targetCount: half1,
         },
         {
-          operation: "import_novel_novel",
+          operation: `import_novel_novel${orderSuffix}`,
           subtype: "novel",
           targetCount: half2,
         }

@@ -14,7 +14,13 @@ export interface TenraiConfig {
   maxRetries?: number;
   timeoutMs?: number;
   onExtractionError?: ExtractionErrorHandler;
+  /** "popular" (default) walks the top lists; "newest" sorts by start date, newest first. */
+  order?: ImportOrder;
 }
+
+export type ImportOrder = "popular" | "newest";
+
+const NEWEST = "order_by=start_date&sort=desc";
 
 /**
  * Tenrai Adapter
@@ -24,12 +30,14 @@ export interface TenraiConfig {
  */
 export class TenraiAdapter {
   private baseUrl: string;
+  private order: ImportOrder;
   private rateLimiter: TokenBucketRateLimiter;
   private maxRetries: number;
   private timeoutMs: number;
   private onExtractionError?: ExtractionErrorHandler;
 
   constructor(options?: TenraiConfig) {
+    this.order = options?.order ?? "popular";
     this.baseUrl =
       options?.baseUrl ||
       process.env.TENRAI_BASE_URL ||
@@ -53,6 +61,10 @@ export class TenraiAdapter {
     this.timeoutMs =
       options?.timeoutMs ?? Number(process.env.IMPORT_TIMEOUT_MS || 25000);
     this.onExtractionError = options?.onExtractionError;
+  }
+
+  public getOrder(): ImportOrder {
+    return this.order;
   }
 
   public getBaseUrl(): string {
@@ -123,7 +135,10 @@ export class TenraiAdapter {
     page = 1,
     limit = 25
   ): Promise<JikanResponse<JikanAnimeItem>> {
-    const url = `${this.baseUrl}/top/anime?filter=bypopularity&page=${page}&limit=${limit}&sfw=true`;
+    const url =
+      this.order === "newest"
+        ? `${this.baseUrl}/anime?${NEWEST}&page=${page}&limit=${limit}&sfw=true`
+        : `${this.baseUrl}/top/anime?filter=bypopularity&page=${page}&limit=${limit}&sfw=true`;
     return fetchWithRetry<JikanResponse<JikanAnimeItem>>(url, {
       maxRetries: this.maxRetries,
       timeoutMs: this.timeoutMs,
@@ -135,7 +150,10 @@ export class TenraiAdapter {
     page = 1,
     limit = 25
   ): Promise<JikanResponse<JikanMangaItem>> {
-    const url = `${this.baseUrl}/top/manga?filter=bypopularity&page=${page}&limit=${limit}&sfw=true`;
+    const url =
+      this.order === "newest"
+        ? `${this.baseUrl}/manga?type=manga&${NEWEST}&page=${page}&limit=${limit}&sfw=true`
+        : `${this.baseUrl}/top/manga?filter=bypopularity&page=${page}&limit=${limit}&sfw=true`;
     return fetchWithRetry<JikanResponse<JikanMangaItem>>(url, {
       maxRetries: this.maxRetries,
       timeoutMs: this.timeoutMs,
@@ -147,7 +165,10 @@ export class TenraiAdapter {
     page = 1,
     limit = 25
   ): Promise<JikanResponse<JikanMangaItem>> {
-    const url = `${this.baseUrl}/top/manga?type=manhwa&page=${page}&limit=${limit}&sfw=true`;
+    const url =
+      this.order === "newest"
+        ? `${this.baseUrl}/manga?type=manhwa&${NEWEST}&page=${page}&limit=${limit}&sfw=true`
+        : `${this.baseUrl}/top/manga?type=manhwa&page=${page}&limit=${limit}&sfw=true`;
     return fetchWithRetry<JikanResponse<JikanMangaItem>>(url, {
       maxRetries: this.maxRetries,
       timeoutMs: this.timeoutMs,
@@ -181,7 +202,10 @@ export class TenraiAdapter {
     limit = 25,
     subtype: "lightnovel" | "novel" = "lightnovel"
   ): Promise<JikanResponse<JikanMangaItem>> {
-    const url = `${this.baseUrl}/top/manga?type=${subtype}&page=${page}&limit=${limit}&sfw=true`;
+    const url =
+      this.order === "newest"
+        ? `${this.baseUrl}/manga?type=${subtype}&${NEWEST}&page=${page}&limit=${limit}&sfw=true`
+        : `${this.baseUrl}/top/manga?type=${subtype}&page=${page}&limit=${limit}&sfw=true`;
     return fetchWithRetry<JikanResponse<JikanMangaItem>>(url, {
       maxRetries: this.maxRetries,
       timeoutMs: this.timeoutMs,
