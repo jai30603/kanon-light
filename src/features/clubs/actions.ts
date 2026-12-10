@@ -397,6 +397,8 @@ export async function toggleClubPinAction(input: {
   if (!guard.ok)
     return { success: false, error: guard.error, code: guard.code };
   const userId = guard.user.user.id;
+  if (!(await featureOn()))
+    return { success: false, error: FEATURE_OFF_ERROR, code: "disabled" };
   const parsed = clubPostIdSchema.safeParse(input);
   if (!parsed.success) return invalid("Invalid post.");
 
@@ -580,6 +582,8 @@ export async function setClubMemberRoleAction(input: {
   if (!guard.ok)
     return { success: false, error: guard.error, code: guard.code };
   const userId = guard.user.user.id;
+  if (!(await featureOn()))
+    return { success: false, error: FEATURE_OFF_ERROR, code: "disabled" };
   const parsed = setClubRoleSchema.safeParse(input);
   if (!parsed.success) return invalid("Invalid member.");
   const { clubId, role } = parsed.data;
@@ -623,6 +627,8 @@ export async function toggleClubHiddenAction(input: {
   if (!guard.ok)
     return { success: false, error: guard.error, code: guard.code };
   const userId = guard.user.user.id;
+  // Admin moderation stays available when the clubs switch is off,
+  // like deletes, so content can still be cleaned up.
   if (!(await isAdmin(userId)))
     return { success: false, error: "Admins only." };
   const parsed = clubIdSchema.safeParse(input);
