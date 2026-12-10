@@ -393,10 +393,17 @@ export function getPublishableCondition() {
  * unpublishable titles are allowed. In all other cases, titles.isPublishable must be true.
  * Returns generic { ok: false, error: "Title not found." } if missing or unpublishable (no oracle).
  */
-export async function assertWritableTitle(
-  titleId: string
-): Promise<
-  | { ok: true; title: { id: string; slug: string } }
+export async function assertWritableTitle(titleId: string): Promise<
+  | {
+      ok: true;
+      title: {
+        id: string;
+        slug: string;
+        type?: string;
+        episodes?: number | null;
+        chapters?: number | null;
+      };
+    }
   | { ok: false; error: string }
 > {
   const publishCond = getPublishableCondition();
@@ -406,7 +413,13 @@ export async function assertWritableTitle(
   }
 
   const [row] = await db
-    .select({ id: schema.titles.id, slug: schema.titles.slug })
+    .select({
+      id: schema.titles.id,
+      slug: schema.titles.slug,
+      type: schema.titles.type,
+      episodes: schema.titles.episodes,
+      chapters: schema.titles.chapters,
+    })
     .from(schema.titles)
     .where(and(...conditions))
     .limit(1);
@@ -871,6 +884,8 @@ export async function getGenres(): Promise<
       schema.titleGenres,
       eq(schema.genres.id, schema.titleGenres.genreId)
     )
+    // Award Winning is a tag, not a genre: keep it out of filters.
+    .where(notInArray(schema.genres.slug, [...EXCLUDED_GENRE_SLUGS]))
     .groupBy(schema.genres.id, schema.genres.slug, schema.genres.name)
     .orderBy(desc(count(schema.titleGenres.titleId)), asc(schema.genres.name));
 

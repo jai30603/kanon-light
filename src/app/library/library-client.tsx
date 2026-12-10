@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeLibraryProgress } from "@/features/library/progress";
 import { CollectionsHubNav } from "@/components/collections/collections-hub-nav";
 import * as React from "react";
 import Link from "next/link";
@@ -40,7 +41,8 @@ export function libraryTotal(item: UserLibraryItem): number | null {
 /** 0..1 completion, or null when the total is unknown. */
 export function libraryCompletion(item: UserLibraryItem): number | null {
   const total = libraryTotal(item);
-  if (!total) return item.status === "completed" ? 1 : null;
+  if (item.status === "completed") return 1;
+  if (!total) return null;
   return Math.min(1, Math.max(0, (item.rawEntry.progress ?? 0) / total));
 }
 
@@ -154,13 +156,21 @@ export function LibraryClient({
 
   const handleStatusChange = (titleId: string, newStatus: LibraryStatus) => {
     const previousEntries = [...entries];
-    // Optimistic update
+    // Optimistic update (the server applies the same progress rules)
     setEntries((prev) =>
       prev.map((e) =>
         e.title.id === titleId
           ? {
               ...e,
               status: newStatus,
+              rawEntry: {
+                ...e.rawEntry,
+                progress: normalizeLibraryProgress({
+                  status: newStatus,
+                  progress: e.rawEntry.progress,
+                  total: libraryTotal(e),
+                }),
+              },
               updatedAt: new Date().toISOString(),
             }
           : e
@@ -196,8 +206,21 @@ export function LibraryClient({
     const target = entries.find((e) => e.title.id === titleId);
     if (!target) return;
 
-    const currentProgress = target.rawEntry.progress ?? 0;
-    const newProgress = Math.max(0, currentProgress + delta);
+    const total = libraryTotal(target);
+    const currentProgress =
+      normalizeLibraryProgress({
+        status: target.status,
+        progress: target.rawEntry.progress,
+        total,
+      }) ?? 0;
+    const newProgress = Math.max(
+      0,
+      total ? Math.min(total, currentProgress + delta) : currentProgress + delta
+    );
+    if (newProgress === currentProgress) return;
+    // Reaching the last episode or chapter completes the title.
+    const newStatus: LibraryStatus =
+      total && newProgress === total && delta > 0 ? "completed" : target.status;
     const previousEntries = [...entries];
 
     // Optimistic update
@@ -206,6 +229,7 @@ export function LibraryClient({
         e.title.id === titleId
           ? {
               ...e,
+              status: newStatus,
               progress: `${newProgress} ${e.title.type === "anime" ? "eps" : "ch"}`,
               rawEntry: { ...e.rawEntry, progress: newProgress },
               updatedAt: new Date().toISOString(),
@@ -217,10 +241,17 @@ export function LibraryClient({
     startTransition(async () => {
       const res = await setLibraryStatusAction({
         titleId,
-        status: target.status,
+        status: newStatus,
         progress: newProgress,
       });
 
+      if (res.success && newStatus !== target.status) {
+        toast({
+          title: "Marked as completed",
+          description: `You finished ${target.title.title}.`,
+          type: "success",
+        });
+      }
       if (!res.success) {
         setEntries(previousEntries);
         toast({
@@ -399,7 +430,12 @@ export function LibraryClient({
                     </p>
                   </Link>
                   <p className="text-muted text-xs tabular-nums">
-                    {unit} {item.rawEntry.progress ?? 0}
+                    {unit}{" "}
+                    {normalizeLibraryProgress({
+                      status: item.status,
+                      progress: item.rawEntry.progress,
+                      total,
+                    }) ?? 0}
                     {total ? ` / ${total}` : ""}
                   </p>
                 </li>
@@ -409,8 +445,14 @@ export function LibraryClient({
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {filteredEntries.map((item) => {
-              const currentProgress = item.rawEntry.progress ?? 0;
               const isAnime = item.title.type === "anime";
+              const cardTotal = libraryTotal(item);
+              const currentProgress =
+                normalizeLibraryProgress({
+                  status: item.status,
+                  progress: item.rawEntry.progress,
+                  total: cardTotal,
+                }) ?? 0;
 
               return (
                 <div
@@ -460,6 +502,7 @@ export function LibraryClient({
                           <span className="text-text font-bold">
                             {currentProgress}
                           </span>
+                          {cardTotal ? ` / ${cardTotal}` : ""}
                         </span>
                         <div className="flex items-center gap-1">
                           <button
@@ -475,7 +518,11 @@ export function LibraryClient({
                           </button>
                           <button
                             type="button"
-                            disabled={isPending}
+                            disabled={
+                              isPending ||
+                              (cardTotal !== null &&
+                                currentProgress >= cardTotal)
+                            }
                             onClick={() =>
                               handleProgressChange(item.title.id, 1)
                             }

@@ -16,7 +16,10 @@ import { TypeBadge, VerdictBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Card } from "@/components/ui/card";
-import { VERDICT_CONFIG, VERDICT_LEVELS } from "@/lib/verdict-config";
+import {
+  VERDICT_CONFIG,
+  VERDICT_LEVELS_BEST_FIRST,
+} from "@/lib/verdict-config";
 import { toggleReviewLikeAction } from "@/features/reviews/actions";
 import { FollowButton } from "@/components/profile/follow-button";
 import { FollowListDialog } from "@/components/profile/follow-list-dialog";
@@ -151,7 +154,8 @@ export function ProfileClientView({
 
   const verdictFilterOptions = [
     { value: "all", label: "All" },
-    ...VERDICT_LEVELS.map((lvl) => ({
+    // Best to worst, like the breakdown above it.
+    ...VERDICT_LEVELS_BEST_FIRST.map((lvl) => ({
       value: String(lvl),
       label: VERDICT_CONFIG[lvl].label,
       count: profile.verdictCounts[lvl],

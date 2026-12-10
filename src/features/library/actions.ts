@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  normalizeLibraryProgress,
+  progressTotal,
+} from "@/features/library/progress";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { requireActiveUser } from "@/lib/auth/active-user";
@@ -42,12 +46,13 @@ export async function setLibraryStatusAction(
       };
     }
 
-    const { titleId, status, progress } = parseResult.data;
+    const { titleId, status } = parseResult.data;
 
-    // Rate limit: 60 library actions / hour per user
+    // Rate limit: 300 library actions / hour per user (each +/- episode
+    // click is one action, so 60 ran out while catching up on a show).
     const rateLimit = await checkRateLimit({
       key: `user:${session.user.id}:library`,
-      maxAttempts: 60,
+      maxAttempts: 300,
       windowMs: 60 * 60 * 1000,
     });
 
@@ -65,6 +70,17 @@ export async function setLibraryStatusAction(
       return { success: false, error: writable.error };
     }
 
+    // Completed fills the count; progress never goes past a known total.
+    const progress = normalizeLibraryProgress({
+      status,
+      progress: parseResult.data.progress,
+      total: progressTotal({
+        type: writable.title.type ?? "",
+        episodes: writable.title.episodes,
+        chapters: writable.title.chapters,
+      }),
+    });
+
     // Upsert library entry
     await db
       .insert(schema.libraryEntries)
@@ -72,13 +88,13 @@ export async function setLibraryStatusAction(
         userId: session.user.id,
         titleId,
         status,
-        progress: progress ?? null,
+        progress,
       })
       .onConflictDoUpdate({
         target: [schema.libraryEntries.userId, schema.libraryEntries.titleId],
         set: {
           status,
-          progress: progress ?? null,
+          progress,
           updatedAt: new Date(),
         },
       });

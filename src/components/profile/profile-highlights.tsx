@@ -117,6 +117,8 @@ export function ProfileHighlights({
                       type={item.title.type}
                       coverUrl={item.title.coverUrl}
                       size="responsive"
+                      aspectRatio="poster"
+                      showDetails={false}
                     />
                     {pct !== null && (
                       <div className="bg-surface-2 h-1 overflow-hidden rounded-full">

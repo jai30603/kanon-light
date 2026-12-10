@@ -1,4 +1,5 @@
 import "server-only";
+import { formatLibraryProgress } from "@/features/library/progress";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, and, or, desc, inArray, sql } from "drizzle-orm";
@@ -323,10 +324,13 @@ export async function getUserProfileData(
         authors: authorsByTitle.get(r.title.id) || [],
       });
 
-      const progressStr =
-        r.entry.progress !== null
-          ? `${r.entry.progress} ${r.title.type === "anime" ? "eps" : "ch"}`
-          : "—";
+      const progressStr = formatLibraryProgress({
+        status: r.entry.status,
+        progress: r.entry.progress,
+        type: r.title.type,
+        episodes: r.title.episodes,
+        chapters: r.title.chapters,
+      });
 
       return {
         title: mappedTitle,
