@@ -15,6 +15,7 @@ import type { Title, MediaType } from "@/lib/types";
 import { EXCLUDED_GENRE_SLUGS } from "@/features/taste-card/genre-identity";
 import {
   buildAnnouncedIdsQuery,
+  PROMO_FORMATS,
   buildTrendingIdsQuery,
 } from "@/features/catalog/views-sql";
 import { queryRows } from "@/features/platform/run";
@@ -522,6 +523,8 @@ export interface CatalogRowOptions {
   sort: CatalogRowSort;
   /** Leave out titles dated after this year (unreleased far-future entries). */
   maxYear?: number;
+  /** Formats to leave out; defaults to promos (music videos, PVs, CMs). */
+  excludeFormats?: readonly string[];
   limit?: number;
 }
 
@@ -561,6 +564,15 @@ export async function listCatalogRow(
   }
   if (options.maxYear !== undefined) {
     conditions.push(sql`${schema.titles.year} <= ${options.maxYear}`);
+  }
+  const excludeFormats = options.excludeFormats ?? PROMO_FORMATS;
+  if (excludeFormats.length) {
+    conditions.push(
+      sql`coalesce(lower(${schema.titles.format}), '') NOT IN (${sql.join(
+        excludeFormats.map((f) => sql`${f}`),
+        sql`, `
+      )})`
+    );
   }
 
   const seasonOrder = sql`CASE ${schema.titles.season}
@@ -622,6 +634,7 @@ async function listAnnouncedRow(options: CatalogRowOptions): Promise<Title[]> {
       buildAnnouncedIdsQuery({
         types: options.type ? [options.type] : options.types,
         statuses: options.statuses,
+        excludeFormats: options.excludeFormats ?? PROMO_FORMATS,
         excludeStatuses: options.excludeStatuses,
         limit: options.limit ?? 12,
         isDevMode: isDevUnpublishedMode(),
@@ -647,6 +660,7 @@ async function listTrendingRow(options: CatalogRowOptions): Promise<Title[]> {
       buildTrendingIdsQuery({
         types: options.type ? [options.type] : options.types,
         statuses: options.statuses,
+        excludeFormats: options.excludeFormats ?? PROMO_FORMATS,
         excludeStatuses: options.excludeStatuses,
         limit,
         isDevMode: isDevUnpublishedMode(),

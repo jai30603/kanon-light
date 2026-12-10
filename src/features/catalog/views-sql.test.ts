@@ -11,6 +11,7 @@ import {
   buildAnnouncedIdsQuery,
   buildRecordTitleViewQuery,
   buildTrendingIdsQuery,
+  PROMO_FORMATS,
 } from "./views-sql";
 
 const MIGRATION_0037 = fs.readFileSync(
@@ -123,6 +124,29 @@ describe("buildTrendingIdsQuery", () => {
       buildTrendingIdsQuery({ types: ["anime"], limit: 10, isDevMode: false })
     );
     expect(anime.map((r) => r.title_id)).toEqual([ranked, unranked]);
+  });
+
+  it("leaves out music videos, PVs and CMs but keeps titles with no format", async () => {
+    const show = await insertTitle(db, "a-show", { popularity: 1 });
+    const noFormat = await insertTitle(db, "no-format", { popularity: 2 });
+    const music = await insertTitle(db, "a-music-video", { popularity: 3 });
+    const pv = await insertTitle(db, "a-pv", { popularity: 4 });
+    await db.query(
+      `UPDATE titles SET format = CASE slug
+         WHEN 'a-show' THEN 'TV' WHEN 'a-music-video' THEN 'Music'
+         WHEN 'a-pv' THEN 'PV' ELSE NULL END`
+    );
+    for (const t of [show, noFormat, music, pv]) await viewsOn(t, 0, 1);
+
+    const rows = await runSql<{ title_id: string }>(
+      db,
+      buildTrendingIdsQuery({
+        excludeFormats: PROMO_FORMATS,
+        limit: 10,
+        isDevMode: false,
+      })
+    );
+    expect(rows.map((r) => r.title_id)).toEqual([show, noFormat]);
   });
 });
 

@@ -28,8 +28,16 @@ export function buildRecordTitleViewQuery(o: {
     RETURNING views`;
 }
 
+/**
+ * Source formats that are promos, not shows or books: music videos, PVs and
+ * commercials. Home rows leave them out so New releases shows real titles.
+ */
+export const PROMO_FORMATS = ["music", "pv", "cm"] as const;
+
 export interface CatalogFilterOptions {
   types?: MediaType[];
+  /** Leave out these formats (lowercase, compared case-insensitively). */
+  excludeFormats?: readonly string[];
   statuses?: string[];
   excludeStatuses?: string[];
   isDevMode: boolean;
@@ -49,6 +57,14 @@ function catalogFilterConds(o: CatalogFilterOptions): SQL[] {
   if (o.statuses?.length) conds.push(inList(sql`t.status`, o.statuses));
   if (o.excludeStatuses?.length) {
     conds.push(sql`NOT (${inList(sql`t.status`, o.excludeStatuses)})`);
+  }
+  if (o.excludeFormats?.length) {
+    conds.push(
+      sql`coalesce(lower(t.format), '') NOT IN (${sql.join(
+        o.excludeFormats.map((x) => sql`${x}`),
+        sql`, `
+      )})`
+    );
   }
   return conds;
 }
