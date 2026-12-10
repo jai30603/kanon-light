@@ -435,3 +435,35 @@ export async function getProfileVerdicts(
     return [];
   }
 }
+
+export interface HomeUserCounts {
+  ratings: number;
+  reviews: number;
+  collections: number;
+}
+
+/** Real counts for the home welcome card. Zeros on error. */
+export async function getHomeUserCounts(
+  userId: string
+): Promise<HomeUserCounts> {
+  try {
+    const rows = await queryRows<{
+      ratings: number;
+      reviews: number;
+      collections: number;
+    }>(sql`
+      SELECT
+        (SELECT count(*)::int FROM ratings WHERE user_id = ${userId}::uuid) AS ratings,
+        (SELECT count(*)::int FROM reviews WHERE user_id = ${userId}::uuid) AS reviews,
+        (SELECT count(*)::int FROM collections WHERE user_id = ${userId}::uuid) AS collections
+    `);
+    const r = rows[0];
+    return {
+      ratings: Number(r?.ratings ?? 0),
+      reviews: Number(r?.reviews ?? 0),
+      collections: Number(r?.collections ?? 0),
+    };
+  } catch {
+    return { ratings: 0, reviews: 0, collections: 0 };
+  }
+}

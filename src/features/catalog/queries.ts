@@ -1,8 +1,19 @@
 import "server-only";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc, asc, sql, inArray, count } from "drizzle-orm";
+import {
+  eq,
+  and,
+  desc,
+  asc,
+  sql,
+  inArray,
+  count,
+  notInArray,
+} from "drizzle-orm";
 import type { Title, MediaType } from "@/lib/types";
+import { EXCLUDED_GENRE_SLUGS } from "@/features/taste-card/genre-identity";
+import { communityScore, type VerdictLevel } from "@/lib/verdict-config";
 import { logger } from "@/lib/logger";
 
 export function isDevUnpublishedMode(): boolean {
@@ -49,10 +60,13 @@ function getDeterministicGradients(seed: string) {
   return GRADIENT_PRESETS[index];
 }
 
-function mapStatusToUi(status: string): "releasing" | "completed" | "upcoming" {
-  if (status === "finished") return "completed";
-  if (status === "ongoing") return "releasing";
-  return "upcoming";
+export function mapStatusToUi(
+  status: string
+): "releasing" | "completed" | "upcoming" {
+  if (status === "ongoing" || status === "hiatus") return "releasing";
+  if (status === "upcoming") return "upcoming";
+  // finished, cancelled and unknown carry no "coming soon" promise.
+  return "completed";
 }
 
 function formatEpisodesOrChapters(
@@ -116,17 +130,26 @@ export interface TitleRelations {
   altNames: string[];
   externalIds: Array<{ provider: string; externalId: string }>;
   streamingLinks: Array<{ id: string; platformName: string; url: string }>;
+  /** Real member verdict counts from titles_verdict_summary (zeros if none). */
+  verdictCounts?: Record<VerdictLevel, number>;
 }
+
+const EMPTY_VERDICT_COUNTS: Record<VerdictLevel, number> = {
+  1: 0,
+  2: 0,
+  3: 0,
+  4: 0,
+  5: 0,
+  6: 0,
+};
 
 export function mapRowToTitle(
   row: typeof schema.titles.$inferSelect,
   relations: Partial<TitleRelations> = {}
 ): Title {
   const gradients = getDeterministicGradients(row.slug || row.id);
-  const genres =
-    relations.genres && relations.genres.length > 0
-      ? relations.genres
-      : ["Action"];
+  const genres = relations.genres ?? [];
+  const verdictCounts = relations.verdictCounts ?? EMPTY_VERDICT_COUNTS;
   const studios = relations.studios || [];
   const authors = relations.authors || [];
   const altNames = relations.altNames || [];
@@ -147,7 +170,7 @@ export function mapRowToTitle(
     nativeTitle: row.titleNative || row.title,
     englishTitle: row.titleEnglish || undefined,
     altNames: altNames.length > 0 ? altNames : undefined,
-    year: row.year ?? 2024,
+    year: row.year ?? null,
     format: formatMediaFormat(row),
     season: row.season
       ? `${row.season.charAt(0).toUpperCase() + row.season.slice(1)} ${row.year ?? ""}`.trim()
@@ -163,9 +186,9 @@ export function mapRowToTitle(
         ? relations.studioLinks
         : undefined,
     authors: authors.length > 0 ? authors : undefined,
-    score: 8.5,
-    rank: row.sourcePopularityRank ?? 999,
-    popularity: row.sourcePopularityRank ?? 1000,
+    score: communityScore(verdictCounts),
+    rank: row.sourcePopularityRank ?? null,
+    popularity: row.sourcePopularityRank ?? null,
     coverImageUrl: row.coverSourceUrl,
     episodes: row.episodes,
     chapters: row.chapters,
@@ -184,14 +207,7 @@ export function mapRowToTitle(
         : undefined,
     coverGradient: gradients.cover,
     backdropGradient: gradients.backdrop,
-    verdictDistribution: {
-      1: 4,
-      2: 6,
-      3: 15,
-      4: 35,
-      5: 25,
-      6: 15,
-    },
+    verdictDistribution: { ...verdictCounts },
     totalReviews: 0,
     totalTracking: 0,
   };
@@ -221,6 +237,27 @@ async function fetchTitleRelations(
     });
   }
 
+  const summaryPromise = db
+    .select()
+    .from(schema.titlesVerdictSummary)
+    .where(inArray(schema.titlesVerdictSummary.titleId, titleIds))
+    .then((rows) => {
+      for (const r of rows) {
+        const rel = result.get(r.titleId);
+        if (rel) {
+          rel.verdictCounts = {
+            1: r.v1Count,
+            2: r.v2Count,
+            3: r.v3Count,
+            4: r.v4Count,
+            5: r.v5Count,
+            6: r.v6Count,
+          };
+        }
+      }
+    })
+    .catch(() => undefined);
+
   const genrePromise = db
     .select({
       titleId: schema.titleGenres.titleId,
@@ -228,10 +265,16 @@ async function fetchTitleRelations(
     })
     .from(schema.titleGenres)
     .innerJoin(schema.genres, eq(schema.titleGenres.genreId, schema.genres.id))
-    .where(inArray(schema.titleGenres.titleId, titleIds));
+    .where(
+      and(
+        inArray(schema.titleGenres.titleId, titleIds),
+        // Metadata tags such as "Award Winning" are not genres to show.
+        notInArray(schema.genres.slug, [...EXCLUDED_GENRE_SLUGS])
+      )
+    );
 
   if (!includeFull) {
-    const genreRows = await genrePromise;
+    const [genreRows] = await Promise.all([genrePromise, summaryPromise]);
     for (const r of genreRows) {
       result.get(r.titleId)?.genres.push(r.genreName);
     }
@@ -328,6 +371,7 @@ async function fetchTitleRelations(
     });
   }
 
+  await summaryPromise;
   return result;
 }
 
@@ -438,6 +482,87 @@ export async function listTrending(
   const relationsMap = await fetchTitleRelations(titleIds);
 
   return rows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
+}
+
+export type CatalogRowSort = "popular" | "newest" | "anticipated";
+
+export interface CatalogRowOptions {
+  type?: MediaType;
+  /** Several types at once (ignored when type is set). */
+  types?: MediaType[];
+  /** Raw titles.status values to include (e.g. ["ongoing"]). */
+  statuses?: string[];
+  /** Raw titles.status values to leave out (e.g. ["upcoming"]). */
+  excludeStatuses?: string[];
+  sort: CatalogRowSort;
+  /** Leave out titles dated after this year (unreleased far-future entries). */
+  maxYear?: number;
+  limit?: number;
+}
+
+/**
+ * Home and hub rows. "popular" = source popularity rank; "newest" = latest
+ * year and season first; "anticipated" = upcoming titles by popularity.
+ * Unranked titles always sort last.
+ */
+export async function listCatalogRow(
+  options: CatalogRowOptions
+): Promise<Title[]> {
+  const conditions = [];
+  const publishCond = getPublishableCondition();
+  if (publishCond) conditions.push(publishCond);
+  if (options.type) conditions.push(eq(schema.titles.type, options.type));
+  else if (options.types?.length) {
+    conditions.push(inArray(schema.titles.type, options.types));
+  }
+  if (options.statuses?.length) {
+    conditions.push(inArray(schema.titles.status, options.statuses));
+  }
+  if (options.excludeStatuses?.length) {
+    conditions.push(
+      sql`${schema.titles.status} NOT IN (${sql.join(
+        options.excludeStatuses.map((s) => sql`${s}`),
+        sql`, `
+      )})`
+    );
+  }
+  if (options.maxYear !== undefined) {
+    conditions.push(sql`${schema.titles.year} <= ${options.maxYear}`);
+  }
+
+  const seasonOrder = sql`CASE ${schema.titles.season}
+    WHEN 'fall' THEN 4 WHEN 'summer' THEN 3 WHEN 'spring' THEN 2
+    WHEN 'winter' THEN 1 ELSE 0 END`;
+  const rankLast = sql`${schema.titles.sourcePopularityRank} ASC NULLS LAST`;
+
+  const orderBy =
+    options.sort === "newest"
+      ? [
+          sql`${schema.titles.year} DESC NULLS LAST`,
+          sql`${seasonOrder} DESC`,
+          rankLast,
+          asc(schema.titles.id),
+        ]
+      : [
+          rankLast,
+          sql`${schema.titles.year} ${options.sort === "anticipated" ? sql`ASC` : sql`DESC`} NULLS LAST`,
+          asc(schema.titles.id),
+        ];
+
+  try {
+    const rows = await db
+      .select()
+      .from(schema.titles)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(...orderBy)
+      .limit(Math.min(Math.max(1, options.limit ?? 12), 48));
+    if (rows.length === 0) return [];
+    const relationsMap = await fetchTitleRelations(rows.map((r) => r.id));
+    return rows.map((r) => mapRowToTitle(r, relationsMap.get(r.id)));
+  } catch (err) {
+    logger.error("listCatalogRow failed", err);
+    return [];
+  }
 }
 
 /**

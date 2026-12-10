@@ -150,9 +150,11 @@ export function RatingBadge({
   score,
   className,
 }: {
-  score: number;
+  /** Community score; null or undefined renders nothing (no invented scores). */
+  score: number | null | undefined;
   className?: string;
 }) {
+  if (score == null) return null;
   return (
     <div
       className={cn(

@@ -265,3 +265,18 @@ export function calculateVerdictScore(
   const maxWeight = VERDICT_TIERS[0].weight; // 5
   return Math.max(0, Math.min(10, (weightedSum / (total * maxWeight)) * 10));
 }
+
+/** Fewer ratings than this and a title shows no community score. */
+export const MIN_SCORE_RATINGS = 3;
+
+/**
+ * Community score on the 0-10 scale, or null when too few members rated
+ * the title. Never invent a score for unrated titles.
+ */
+export function communityScore(
+  counts: Partial<Record<VerdictLevel, number>>
+): number | null {
+  const total = VERDICT_TIERS.reduce((n, t) => n + (counts[t.level] ?? 0), 0);
+  if (total < MIN_SCORE_RATINGS) return null;
+  return Math.round(calculateVerdictScore(counts) * 10) / 10;
+}

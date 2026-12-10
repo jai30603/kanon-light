@@ -19,7 +19,7 @@ export interface Title {
   nativeTitle: string;
   englishTitle?: string;
   altNames?: string[];
-  year: number;
+  year: number | null;
   format: string; // e.g., "TV (28 eps)", "Webtoon (200 ch)"
   season?: string;
   status: "releasing" | "completed" | "upcoming";
@@ -31,9 +31,10 @@ export interface Title {
   /** Studios with slugs, for links to /studio/[slug]. */
   studioLinks?: { slug: string; name: string }[];
   authors?: string[];
-  score: number; // e.g., 9.38
-  rank: number;
-  popularity: number;
+  /** Community score 0-10 from member verdicts; null below MIN_SCORE_RATINGS. */
+  score: number | null;
+  rank: number | null;
+  popularity: number | null;
   coverImageUrl?: string | null;
   episodes?: number | null;
   chapters?: number | null;

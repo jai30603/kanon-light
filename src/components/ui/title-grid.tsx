@@ -17,7 +17,7 @@ export function TitleGrid({
   const colClasses =
     columns === "compact"
       ? "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
-      : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
+      : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
 
   return (
     <div className={cn("grid gap-3.5 sm:gap-4", colClasses, className)}>

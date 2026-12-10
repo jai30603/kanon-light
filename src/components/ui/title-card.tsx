@@ -142,16 +142,43 @@ export function TitleCard({
       <div className="mt-2.5 space-y-1 px-1">
         <Link
           href={`/title/${title.slug}`}
-          className="text-text group-hover:text-accent-fg font-heading focus-visible:ring-ring block truncate rounded-sm text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2"
+          className="text-text group-hover:text-accent-fg font-heading focus-visible:ring-ring line-clamp-2 min-h-[2lh] rounded-sm text-xs leading-snug font-bold transition-colors focus:outline-none focus-visible:ring-2"
           title={title.title}
         >
           {title.title}
         </Link>
-        <div className="text-muted flex items-center justify-between font-mono text-xs">
-          <span className="truncate">{title.genres[0] || title.type}</span>
-          {title.rank && <span>#{title.rank}</span>}
+        <div className="text-muted flex items-center justify-between gap-2 text-xs">
+          <span className="truncate">
+            {title.genres.slice(0, 2).join(" · ") || title.format}
+          </span>
+          <TitleStatusLabel status={title.status} type={title.type} />
         </div>
       </div>
     </motion.div>
   );
+}
+
+/** Small text label for titles still airing/publishing or not out yet. */
+export function TitleStatusLabel({
+  status,
+  type,
+}: {
+  status: Title["status"];
+  type: Title["type"];
+}) {
+  if (status === "releasing") {
+    return (
+      <span className="text-accent-fg inline-flex shrink-0 items-center gap-1 font-semibold">
+        <span
+          aria-hidden="true"
+          className="bg-accent-fg size-1.5 rounded-full motion-safe:animate-pulse"
+        />
+        {type === "anime" ? "Airing" : "Publishing"}
+      </span>
+    );
+  }
+  if (status === "upcoming") {
+    return <span className="text-info shrink-0 font-semibold">Upcoming</span>;
+  }
+  return null;
 }
