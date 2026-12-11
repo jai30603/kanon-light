@@ -20,12 +20,12 @@ describe("Verdict System Strict Isolation", () => {
     const lightBlock = lightMatch![1];
 
     const expectedHexes = {
-      "--verdict-skip": "#f07478",
-      "--verdict-pass": "#f5aa74",
-      "--verdict-decent": "#bdc5d3",
-      "--verdict-solid": "#86cbff",
-      "--verdict-peak": "#c9b8ff",
-      "--verdict-goat": "#ffd166",
+      "--verdict-skip": "#ff5a65",
+      "--verdict-pass": "#ff8a3d",
+      "--verdict-decent": "#f2cc3d",
+      "--verdict-solid": "#4c9bff",
+      "--verdict-peak": "#b57bff",
+      "--verdict-goat": "#3ddc84",
     };
 
     // Assert Dark Mode verdict fill colors

@@ -33,12 +33,12 @@ describe("Six-Verdict System Configuration & Migration", () => {
       "Skip",
     ]);
     expect(ordered.map((t) => t.hex)).toEqual([
-      "#FFD166",
-      "#C9B8FF",
-      "#86CBFF",
-      "#BDC5D3",
-      "#F5AA74",
-      "#F07478",
+      "#3DDC84",
+      "#B57BFF",
+      "#4C9BFF",
+      "#F2CC3D",
+      "#FF8A3D",
+      "#FF5A65",
     ]);
     expect(listVerdictsInOrder("worst").map((t) => t.key)).toEqual([
       "skip",

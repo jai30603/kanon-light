@@ -1,4 +1,5 @@
 import * as React from "react";
+import Link from "next/link";
 import { TrendingUp } from "lucide-react";
 import type { Title } from "@/lib/types";
 import { TypeBadge } from "@/components/ui/badge";
@@ -18,6 +19,16 @@ const TYPE_NAMES: Record<Title["type"], string> = {
   novel: "novels",
 };
 
+/** Same slug rule the importer uses for genres (`generateSlug`). */
+export function genreSlug(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export interface TitleHeroProps {
   title: Title;
   counts: VerdictCounts;
@@ -26,6 +37,8 @@ export interface TitleHeroProps {
   trendingRank: number | null;
   /** The interactive action row (client island). */
   actions: React.ReactNode;
+  /** Studio pages to link from the meta line (studioPages switch). */
+  studioLinks?: { slug: string; name: string }[];
   /** Optional line under the actions (e.g. favourited by people you follow). */
   footer?: React.ReactNode;
 }
@@ -38,6 +51,7 @@ export function TitleHero({
   trendingRank,
   actions,
   footer,
+  studioLinks,
 }: TitleHeroProps) {
   const meta = getHeroMeta(title);
   const backdrop = showCoverBackdrop ? title.coverImageUrl : null;
@@ -100,18 +114,31 @@ export function TitleHero({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <TypeBadge type={title.type} size="default" />
-            <HeroMetaLine meta={meta} />
+            <Link
+              href={`/browse?type=${title.type}`}
+              aria-label={`Browse all ${TYPE_NAMES[title.type]}`}
+              className="focus-visible:ring-ring rounded-md transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2"
+            >
+              <TypeBadge type={title.type} size="default" />
+            </Link>
+            <HeroMetaLine
+              meta={meta}
+              links={Object.fromEntries(
+                (studioLinks ?? []).map((s) => [s.name, `/studio/${s.slug}`])
+              )}
+            />
           </div>
 
           {title.genres && title.genres.length > 0 && (
             <ul aria-label="Genres" className="flex flex-wrap gap-1.5">
               {title.genres.map((g) => (
-                <li
-                  key={g}
-                  className="border-border-strong text-text-soft rounded-full border px-3 py-1 text-xs"
-                >
-                  {g}
+                <li key={g}>
+                  <Link
+                    href={`/browse?genre=${genreSlug(g)}`}
+                    className="border-border-strong text-text-soft hover:border-border-hover hover:text-text focus-visible:ring-ring inline-flex rounded-full border px-3 py-1 text-xs transition-colors focus:outline-none focus-visible:ring-2"
+                  >
+                    {g}
+                  </Link>
                 </li>
               ))}
             </ul>

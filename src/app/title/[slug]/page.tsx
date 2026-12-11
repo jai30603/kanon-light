@@ -107,7 +107,7 @@ export async function generateMetadata({
   const { title, raw } = result;
 
   // Rights gating: A non-publishable title must never leak title or synopsis into head metadata
-  if (!raw.isPublishable) {
+  if (!raw.isPublishable && !isDevUnpublishedMode()) {
     return buildSeoMetadata({
       title: "Title Unavailable — Kanon Light",
       description: "This title is currently not available.",
@@ -331,6 +331,9 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
         counts={counts}
         showCoverBackdrop={platformFeatures.realCovers}
         trendingRank={trendingRank}
+        studioLinks={
+          platformFeatures.studioPages ? (title.studioLinks ?? []) : []
+        }
         actions={
           <TitleHeroActions
             title={title}

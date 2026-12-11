@@ -92,16 +92,16 @@ All values live in `src/styles/tokens.css` and are mapped to Tailwind in the `@t
 - **Violet Accent Family** (secondary accent, never a verdict meaning): `--violet` fill/border Dark `#8A63FF`, Light `#6D48E6`; `--violet-fg` text/icons Dark `#B7A2FF`, Light `#5B3FC4`
 - **Info**: Dark `#6DB9FF`, Light `#1A5D9E` (`--info`)
 - **Brand Red**: `#C54646` (`--brand-red`, fills only; not a text colour on dark)
-- **Six Verdict Tier Colors (FIXED & INDEPENDENT OF ACCENT)**: fills are the same in both themes; text tokens differ per theme.
+- **Six Verdict Tier Colors (FIXED & INDEPENDENT OF ACCENT)**: six separate hues (green, purple, blue, yellow, orange, red), never shades of one another. Fills are the same in both themes; text tokens differ per theme.
 
 | Tier   | Fill (`--verdict-*`) | Dark text (`--verdict-*-text`) | Light text |
 | ------ | -------------------- | ------------------------------ | ---------- |
-| GOAT   | `#FFD166`            | `#FFD166`                      | `#8A6000`  |
-| Peak   | `#C9B8FF`            | `#C9B8FF`                      | `#5D43B8`  |
-| Solid  | `#86CBFF`            | `#86CBFF`                      | `#165E96`  |
-| Decent | `#BDC5D3`            | `#BDC5D3`                      | `#485366`  |
-| Pass   | `#F5AA74`            | `#F5AA74`                      | `#964B18`  |
-| Skip   | `#F07478`            | `#F07478`                      | `#A8282C`  |
+| GOAT   | `#3DDC84`            | `#3DDC84`                      | `#116B34`  |
+| Peak   | `#B57BFF`            | `#B57BFF`                      | `#6B2FCF`  |
+| Solid  | `#4C9BFF`            | `#4C9BFF`                      | `#1A5BB5`  |
+| Decent | `#F2CC3D`            | `#F2CC3D`                      | `#735600`  |
+| Pass   | `#FF8A3D`            | `#FF8A3D`                      | `#A3460B`  |
+| Skip   | `#FF5A65`            | `#FF5A65`                      | `#B4161F`  |
 
 - **CRITICAL RULE**: The six verdict colours stay fixed and independent. They must NEVER be reused for media types, post pills, avatars, the violet accent, or any other non-verdict meaning. Whenever a verdict colour is used as text, use `--verdict-*-text`. Labels come from `src/lib/verdict-config.ts` (GOAT, Peak, Solid, Decent, Pass, Skip).
 - **Distinct Post Type Badge Colors (Non-Verdict & Collision-Free)**:

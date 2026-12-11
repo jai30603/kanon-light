@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Title, SessionUser } from "@/lib/types";
-import { VerdictDistribution } from "@/components/ui/verdict-meter";
+import type { Title, SessionUser } from "@/lib/types";
+import type { VerdictDistribution } from "@/components/ui/verdict-meter";
 import {
   Dialog,
   DialogContent,
@@ -11,22 +11,27 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { StoryExportCard, PostExportCard } from "./verdict-export-templates";
+import {
+  StoryExportCard,
+  PostExportCard,
+  buildShareCardModel,
+} from "./verdict-export-templates";
 import { shareVerdictToFeedAction } from "@/features/feed/actions";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import {
   Download,
   Share2,
   Rss,
-  Smartphone,
-  LayoutTemplate,
   Copy,
   Check,
   Loader2,
-  ExternalLink,
+  Smartphone,
+  LayoutTemplate,
 } from "lucide-react";
 import { toPng, toBlob } from "html-to-image";
 import { logger } from "@/lib/logger";
+import { SCORE_LABEL } from "@/lib/verdict-config";
+import { cn } from "@/lib/utils";
 
 export interface ShareVerdictDialogProps {
   open: boolean;
@@ -37,80 +42,170 @@ export interface ShareVerdictDialogProps {
   userVerdict?: number | null;
 }
 
+type CardKind = "story" | "post";
+
+const CARD_INFO: Record<
+  CardKind,
+  { label: string; size: string; w: number; h: number; scale: number }
+> = {
+  story: { label: "Story", size: "1080 × 1920", w: 1080, h: 1920, scale: 0.19 },
+  post: { label: "Post", size: "1080 × 1350", w: 1080, h: 1350, scale: 0.27 },
+};
+
+/** Clean link to the title page, without deep-link query strings. */
+export function titleShareUrl(origin: string, slug: string): string {
+  return `${origin.replace(/\/+$/, "")}/title/${slug}`;
+}
+
+/** The text that goes with a shared link or image. */
+export function buildShareText(
+  title: Title,
+  distribution: VerdictDistribution,
+  myVerdict: number | null | undefined
+): string {
+  const model = buildShareCardModel({ title, distribution, myVerdict });
+  const parts: string[] = [];
+  if (model.mine)
+    parts.push(`My verdict on ${title.title}: ${model.mine.label}.`);
+  else parts.push(`${title.title} on Kanon Light.`);
+  if (model.score !== null) {
+    parts.push(`${SCORE_LABEL} ${model.score.toFixed(1)}/10.`);
+  }
+  return parts.join(" ");
+}
+
+const noopSubscribe = () => () => {};
+
+async function renderCard(node: HTMLElement) {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+  // The card is already drawn at its full pixel size, so ratio 1 gives
+  // exactly the advertised dimensions.
+  return {
+    pixelRatio: 1,
+    cacheBust: true,
+    width: node.offsetWidth,
+    height: node.offsetHeight,
+  };
+}
+
 export function ShareVerdictDialog({
   open,
   onOpenChange,
   title,
   distribution,
+  currentUser,
   userVerdict,
 }: ShareVerdictDialogProps) {
   const { toast } = useToast();
-  const { requireAuth } = useRequireAuth();
-  const [activeTab, setActiveTab] = React.useState<"menu" | "story" | "post">(
-    "menu"
+  const { requireAuth, isAuthenticated } = useRequireAuth();
+  const [kind, setKind] = React.useState<CardKind>("story");
+  const [showMine, setShowMine] = React.useState(true);
+  const [busy, setBusy] = React.useState<"save" | "share" | "feed" | null>(
+    null
   );
-  const [isExporting, setIsExporting] = React.useState(false);
-  const [isSharingToFeed, setIsSharingToFeed] = React.useState(false);
-  const [copiedLink, setCopiedLink] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
+  const cardRef = React.useRef<HTMLDivElement>(null);
 
-  const storyRef = React.useRef<HTMLDivElement>(null);
-  const postRef = React.useRef<HTMLDivElement>(null);
+  const canNativeShare = React.useSyncExternalStore(
+    noopSubscribe,
+    () => typeof navigator.share === "function",
+    () => false
+  );
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      setActiveTab("menu");
-    }
-    onOpenChange(nextOpen);
-  };
+  const myVerdict = showMine ? userVerdict : null;
+  const info = CARD_INFO[kind];
+  const fileName = `kanon-${title.slug}-${kind}.png`;
+  const shareUrl =
+    typeof window !== "undefined"
+      ? titleShareUrl(window.location.origin, title.slug)
+      : "";
+  const shareText = buildShareText(title, distribution, myVerdict);
+  const signedIn = Boolean(currentUser) || isAuthenticated;
 
-  // Handler: Save PNG Download
-  const handleDownloadImage = async (type: "story" | "post") => {
-    const node = type === "story" ? storyRef.current : postRef.current;
+  const handleSave = async () => {
+    const node = cardRef.current;
     if (!node) return;
-
-    setIsExporting(true);
+    setBusy("save");
     try {
-      const dataUrl = await toPng(node, {
-        pixelRatio: 2,
-        cacheBust: true,
-      });
-
+      const dataUrl = await toPng(node, await renderCard(node));
       const link = document.createElement("a");
-      link.download = `kanon-${title.slug}-verdict-${type}.png`;
+      link.download = fileName;
       link.href = dataUrl;
       link.click();
-
       toast({
-        title: "Image Saved",
-        description: `Downloaded ${type === "story" ? "Story (9:16)" : "Post (3:4)"} image.`,
+        title: "Image saved",
+        description: `${info.label} card, ${info.size}.`,
         type: "success",
       });
     } catch (err) {
-      logger.error("Export error", err);
+      logger.error("Share card export failed", err);
       toast({
-        title: "Export Failed",
-        description: "Could not generate image. Please try again.",
+        title: "Could not make the image",
+        description: "Please try again.",
         type: "danger",
       });
     } finally {
-      setIsExporting(false);
+      setBusy(null);
     }
   };
 
-  // Handler: Share to Kanongram
-  const handleShareToFeed = () => {
-    requireAuth(async () => {
-      if (!userVerdict) {
+  const handleNativeShare = async () => {
+    const node = cardRef.current;
+    setBusy("share");
+    try {
+      if (node && navigator.canShare) {
+        const blob = await toBlob(node, await renderCard(node));
+        if (blob) {
+          const file = new File([blob], fileName, { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              text: shareText,
+              url: shareUrl,
+              files: [file],
+            });
+            return;
+          }
+        }
+      }
+      await navigator.share({
+        title: title.title,
+        text: shareText,
+        url: shareUrl,
+      });
+    } catch (err) {
+      if (!(err instanceof Error && err.name === "AbortError")) {
+        logger.error("Native share failed", err);
         toast({
-          title: "Rating Required",
-          description:
-            "You must rate this title first before sharing your verdict to Kanongram.",
+          title: "Could not open the share sheet",
+          description: "Copy the link instead.",
           type: "danger",
         });
-        return;
       }
+    } finally {
+      setBusy(null);
+    }
+  };
 
-      setIsSharingToFeed(true);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast({
+        title: "Could not copy",
+        description: shareUrl,
+        type: "danger",
+      });
+    }
+  };
+
+  const handleFeed = () => {
+    requireAuth(async () => {
+      if (!userVerdict) return;
+      setBusy("feed");
       try {
         const res = await shareVerdictToFeedAction({ titleId: title.id });
         if (!res.success) {
@@ -121,318 +216,193 @@ export function ShareVerdictDialog({
           });
         } else {
           toast({
-            title: "Verdict Shared to Kanongram",
-            description:
-              "Your verdict has been posted to the global community feed!",
+            title: "Shared to Kanongram",
+            description: "Your verdict is on the timeline.",
             type: "success",
           });
           onOpenChange(false);
         }
       } catch (err) {
-        logger.error("Share to Kanongram error", err);
+        logger.error("Share to Kanongram failed", err);
         toast({
-          title: "Error",
-          description: "An unexpected error occurred while sharing.",
+          title: "Something went wrong",
+          description: "Please try again.",
           type: "danger",
         });
       } finally {
-        setIsSharingToFeed(false);
+        setBusy(null);
       }
     });
   };
 
-  // Handler: Native Device Share Sheet with fallback
-  const handleNativeShare = async () => {
-    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
-    const shareTitle = `${title.title} — Community Verdict on Kanon`;
-    const shareText = `Check out the community consensus for ${title.title} on Kanon!`;
-
-    // Attempt file-based native share if supported
-    if (
-      typeof navigator !== "undefined" &&
-      navigator.share &&
-      storyRef.current
-    ) {
-      try {
-        const blob = await toBlob(storyRef.current, {
-          pixelRatio: 2,
-          cacheBust: true,
-        });
-
-        if (blob) {
-          const file = new File([blob], `kanon-${title.slug}-verdict.png`, {
-            type: "image/png",
-          });
-
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: shareTitle,
-              text: shareText,
-              url: shareUrl,
-              files: [file],
-            });
-            onOpenChange(false);
-            return;
-          }
-        }
-
-        // Fallback to text/URL share if file sharing is not supported
-        await navigator.share({
-          title: shareTitle,
-          text: shareText,
-          url: shareUrl,
-        });
-        onOpenChange(false);
-        return;
-      } catch (err) {
-        // Ignore user cancellation
-        if (err instanceof Error && err.name === "AbortError") {
-          return;
-        }
-      }
-    }
-
-    // Fallback: Copy link to clipboard
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
-      toast({
-        title: "Link Copied",
-        description: "Title link copied to clipboard.",
-        type: "success",
-      });
-    } catch {
-      toast({
-        title: "Share Failed",
-        description: "Could not share link. Please copy URL manually.",
-        type: "danger",
-      });
-    }
-  };
+  const Card = kind === "story" ? StoryExportCard : PostExportCard;
+  const feedDisabled = signedIn && !userVerdict;
 
   return (
-    <>
-      {/* Off-screen fixed container for html-to-image capture */}
-      <div
-        aria-hidden="true"
-        className="export-theme"
-        style={{
-          position: "fixed",
-          left: "-9999px",
-          top: "-9999px",
-          opacity: 0,
-          pointerEvents: "none",
-        }}
-      >
-        <StoryExportCard
-          ref={storyRef}
-          title={title}
-          distribution={distribution}
-        />
-        <PostExportCard
-          ref={postRef}
-          title={title}
-          distribution={distribution}
-        />
-      </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Share {title.title}</DialogTitle>
+        </DialogHeader>
 
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
-              {activeTab === "menu"
-                ? "Share Title & Verdict"
-                : activeTab === "story"
-                  ? "Export Story (9:16)"
-                  : "Export Post (3:4)"}
-            </DialogTitle>
-          </DialogHeader>
+        {open && (
+          <div
+            aria-hidden="true"
+            style={{
+              position: "fixed",
+              left: "-10000px",
+              top: 0,
+              pointerEvents: "none",
+            }}
+          >
+            <Card
+              ref={cardRef}
+              title={title}
+              distribution={distribution}
+              myVerdict={myVerdict}
+            />
+          </div>
+        )}
 
-          {/* Main Share Menu */}
-          {activeTab === "menu" && (
-            <div className="space-y-4 pt-2">
-              <p className="text-text-secondary text-xs">
-                Share this title&apos;s community consensus, export high-res
-                artwork, or post directly to Kanongram.
-              </p>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {/* 1. Export Story */}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("story")}
-                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-primary/40 group flex flex-col items-start rounded-2xl border p-4 text-left transition-all"
-                >
-                  <div className="bg-accent-soft text-accent-fg mb-2 flex h-9 w-9 items-center justify-center rounded-xl">
-                    <Smartphone className="h-5 w-5" />
-                  </div>
-                  <span className="text-text group-hover:text-accent-fg font-heading text-sm font-bold transition-colors">
-                    Export Story
-                  </span>
-                  <span className="text-muted mt-0.5 text-xs">
-                    1080x1920 (9:16) for social stories
-                  </span>
-                </button>
-
-                {/* 2. Export Post */}
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("post")}
-                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-primary/40 group flex flex-col items-start rounded-2xl border p-4 text-left transition-all"
-                >
-                  <div className="bg-accent-soft text-accent-fg mb-2 flex h-9 w-9 items-center justify-center rounded-xl">
-                    <LayoutTemplate className="h-5 w-5" />
-                  </div>
-                  <span className="text-text group-hover:text-accent-fg font-heading text-sm font-bold transition-colors">
-                    Export Post
-                  </span>
-                  <span className="text-muted mt-0.5 text-xs">
-                    1080x1350 (3:4) for social feeds
-                  </span>
-                </button>
-              </div>
-
-              <div className="border-border/60 space-y-2 border-t pt-3">
-                {/* 3. Post to Kanongram */}
-                <button
-                  type="button"
-                  onClick={handleShareToFeed}
-                  disabled={isSharingToFeed}
-                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-primary/40 group flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="bg-accent-soft text-accent-fg flex h-8 w-8 items-center justify-center rounded-xl">
-                      <Rss className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="text-text group-hover:text-accent-fg font-heading block text-xs font-bold transition-colors">
-                        Share to Kanongram
-                      </span>
-                      <span className="text-muted block text-[11px]">
-                        Share consensus to the global timeline
-                      </span>
-                    </div>
-                  </div>
-                  {isSharingToFeed ? (
-                    <Loader2 className="text-muted h-4 w-4 animate-spin" />
-                  ) : (
-                    <ExternalLink className="text-muted group-hover:text-accent-fg h-4 w-4 transition-colors" />
-                  )}
-                </button>
-
-                {/* 4. Native Device Share */}
-                <button
-                  type="button"
-                  onClick={handleNativeShare}
-                  className="bg-surface-2 hover:bg-surface-2/80 border-border hover:border-text/40 group flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="bg-surface text-text-secondary border-border flex h-8 w-8 items-center justify-center rounded-xl border">
-                      <Share2 className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="text-text font-heading block text-xs font-bold">
-                        Device Share / Copy Link
-                      </span>
-                      <span className="text-muted block text-[11px]">
-                        Trigger native share sheet or copy URL
-                      </span>
-                    </div>
-                  </div>
-                  {copiedLink ? (
-                    <Check className="text-success h-4 w-4" />
-                  ) : (
-                    <Copy className="text-muted group-hover:text-text h-4 w-4 transition-colors" />
-                  )}
-                </button>
+        <div className="grid gap-6 pt-2 sm:grid-cols-[auto_1fr]">
+          <div className="flex flex-col items-center gap-3">
+            <div
+              className="border-border overflow-hidden rounded-2xl border shadow-[var(--shadow-lg)]"
+              style={{
+                width: info.w * info.scale,
+                height: info.h * info.scale,
+              }}
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none origin-top-left select-none"
+                style={{ transform: `scale(${info.scale})` }}
+              >
+                <Card
+                  title={title}
+                  distribution={distribution}
+                  myVerdict={myVerdict}
+                />
               </div>
             </div>
-          )}
-
-          {/* Story Preview & Download */}
-          {activeTab === "story" && (
-            <div className="space-y-4 pt-2">
-              <div className="border-border bg-surface-2 relative mx-auto flex h-[360px] w-[202px] flex-col items-center justify-center overflow-hidden rounded-2xl border shadow-xl">
-                <div className="pointer-events-none absolute origin-center scale-[0.1875] transform-gpu select-none">
-                  <StoryExportCard title={title} distribution={distribution} />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setActiveTab("menu")}
-                  className="text-xs"
-                >
-                  Back
-                </Button>
-                <Button
-                  type="button"
-                  variant="default"
-                  disabled={isExporting}
-                  onClick={() => handleDownloadImage("story")}
-                  className="gap-1.5"
-                >
-                  {isExporting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Generating...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="h-4 w-4" />
-                      <span>Save Image (1080x1920)</span>
-                    </>
-                  )}
-                </Button>
-              </div>
+            <div
+              role="radiogroup"
+              aria-label="Card size"
+              className="bg-surface-2 border-border inline-flex rounded-full border p-1"
+            >
+              {(["story", "post"] as const).map((k) => {
+                const Icon = k === "story" ? Smartphone : LayoutTemplate;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === k}
+                    onClick={() => setKind(k)}
+                    className={cn(
+                      "focus-visible:ring-ring inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2",
+                      kind === k
+                        ? "bg-elevated text-text"
+                        : "text-muted hover:text-text"
+                    )}
+                  >
+                    <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+                    {CARD_INFO[k].label}
+                  </button>
+                );
+              })}
             </div>
-          )}
+          </div>
 
-          {/* Post Preview & Download */}
-          {activeTab === "post" && (
-            <div className="space-y-4 pt-2">
-              <div className="border-border bg-surface-2 relative mx-auto flex h-[337px] w-[270px] flex-col items-center justify-center overflow-hidden rounded-2xl border shadow-xl">
-                <div className="pointer-events-none absolute origin-center scale-[0.25] transform-gpu select-none">
-                  <PostExportCard title={title} distribution={distribution} />
-                </div>
-              </div>
+          <div className="flex flex-col gap-3">
+            <p className="text-text-secondary text-sm">
+              {info.label} card, {info.size}. Uses a generated cover, so it is
+              safe to post anywhere.
+            </p>
 
-              <div className="flex items-center justify-between gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setActiveTab("menu")}
-                  className="text-xs"
-                >
-                  Back
-                </Button>
-                <Button
-                  type="button"
-                  variant="default"
-                  disabled={isExporting}
-                  onClick={() => handleDownloadImage("post")}
-                  className="gap-1.5"
-                >
-                  {isExporting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Generating...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="h-4 w-4" />
-                      <span>Save Image (1080x1350)</span>
-                    </>
-                  )}
-                </Button>
-              </div>
+            {userVerdict ? (
+              <label className="border-border bg-surface-2 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 text-sm">
+                <span className="text-text font-medium">
+                  Show my verdict on the card
+                </span>
+                <input
+                  type="checkbox"
+                  checked={showMine}
+                  onChange={(e) => setShowMine(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--primary)]"
+                />
+              </label>
+            ) : null}
+
+            <Button
+              type="button"
+              onClick={handleSave}
+              disabled={busy !== null}
+              className="min-h-11 gap-2 rounded-full"
+            >
+              {busy === "save" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              Save image
+            </Button>
+
+            {canNativeShare && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleNativeShare}
+                disabled={busy !== null}
+                className="min-h-11 gap-2 rounded-full"
+              >
+                {busy === "share" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Share2 className="h-4 w-4" />
+                )}
+                Share image…
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCopy}
+              className="min-h-11 gap-2 rounded-full"
+            >
+              {copied ? (
+                <Check className="text-accent-fg h-4 w-4" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+              {copied ? "Copied" : "Copy link"}
+            </Button>
+
+            <div className="border-border/60 mt-1 border-t pt-3">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleFeed}
+                disabled={busy !== null || feedDisabled}
+                className="min-h-11 w-full justify-start gap-2 rounded-full"
+              >
+                {busy === "feed" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Rss className="text-accent-fg h-4 w-4" />
+                )}
+                Post my verdict to Kanongram
+              </Button>
+              {feedDisabled && (
+                <p className="text-muted px-3 pt-1 text-xs">
+                  Give it a verdict first, then you can post it.
+                </p>
+              )}
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

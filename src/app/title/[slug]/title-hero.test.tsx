@@ -270,7 +270,8 @@ describe("title page hero wiring", () => {
     expect(hero).toContain(
       "<TitleBreadcrumb items={getTitleBreadcrumb(title)} />"
     );
-    expect(hero).toContain("<HeroMetaLine meta={meta} />");
+    expect(hero).toContain("<HeroMetaLine");
+    expect(hero).toContain("meta={meta}");
     expect(actions).toContain("hasTrailer={Boolean(title.trailerYoutubeId)}");
     expect(actions).toContain(
       "onWatchTrailer={() => setShowTrailerModal(true)}"
@@ -420,5 +421,35 @@ describe("hero meta length", () => {
     );
     expect(meta.items).toEqual(["Manga", "2024"]);
     expect(meta.status).toBe("Ongoing");
+  });
+});
+
+describe("title hero links", () => {
+  it("opens the type, genre and studio pages", async () => {
+    const { genreSlug } = await import("./title-hero");
+    expect(genreSlug("Slice of Life")).toBe("slice-of-life");
+    expect(genreSlug("Sci-Fi")).toBe("sci-fi");
+    const fs = await import("node:fs");
+    const hero = fs.readFileSync("src/app/title/[slug]/title-hero.tsx", "utf8");
+    expect(hero).toContain("href={`/browse?type=${title.type}`}");
+    expect(hero).toContain("href={`/browse?genre=${genreSlug(g)}`}");
+    expect(hero).toContain("`/studio/${s.slug}`");
+  });
+
+  it("links a meta item when a link is given", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const { HeroMetaLine } = await import("./title-hero-parts");
+    const html = renderToString(
+      <HeroMetaLine
+        meta={{
+          items: ["TV", "Wit Studio"],
+          status: "Finished",
+          isReleased: true,
+        }}
+        links={{ "Wit Studio": "/studio/wit-studio" }}
+      />
+    );
+    expect(html).toContain('href="/studio/wit-studio"');
+    expect(html).not.toContain('href="TV"');
   });
 });

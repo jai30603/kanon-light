@@ -48,7 +48,14 @@ export function TitleBreadcrumb({ items }: { items: BreadcrumbItem[] }) {
   );
 }
 
-export function HeroMetaLine({ meta }: { meta: HeroMeta }) {
+export function HeroMetaLine({
+  meta,
+  links = {},
+}: {
+  meta: HeroMeta;
+  /** Item text -> page it opens (e.g. a studio name -> its studio page). */
+  links?: Record<string, string>;
+}) {
   if (meta.items.length === 0 && !meta.status) return null;
   return (
     <p className="text-text-soft flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -59,7 +66,16 @@ export function HeroMetaLine({ meta }: { meta: HeroMeta }) {
               •
             </span>
           )}
-          <span>{item}</span>
+          {links[item] ? (
+            <Link
+              href={links[item]}
+              className="text-accent-fg focus-visible:ring-ring rounded-sm hover:underline focus:outline-none focus-visible:ring-2"
+            >
+              {item}
+            </Link>
+          ) : (
+            <span>{item}</span>
+          )}
         </React.Fragment>
       ))}
       {meta.status && (
