@@ -44,6 +44,7 @@ import {
 } from "@/features/seo/json-ld";
 
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { getInterestStates } from "@/features/interest/queries";
 import { getPlatformFeatures } from "@/features/platform/config";
 import { awardDailyVisit } from "@/features/economy/hooks";
 import {
@@ -210,7 +211,7 @@ export default async function ExplorePage() {
   // Leave out far-future "releases" that are really announcements.
   const thisYear = new Date().getUTCFullYear();
   // Trending follows Kanon Light page views while the switch is on.
-  const { viewTrending } = await getPlatformFeatures();
+  const { viewTrending, interestFire } = await getPlatformFeatures();
   const trendingSort = viewTrending ? "trending" : "popular";
 
   const [
@@ -242,7 +243,7 @@ export default async function ExplorePage() {
       }))
     ),
     getGenres().catch(() => []),
-    listMostInterestedRow(12),
+    listMostInterestedRow(12, interestFire),
     // Spotlight: popular anime airing now that started this year or last,
     // so long runners (One Piece since 1999) don't headline "this season".
     listCatalogRow({
@@ -292,6 +293,14 @@ export default async function ExplorePage() {
     loadPersonalRows(),
     loadViewer(),
   ]);
+
+  // 🔥 counts for the Just announced cards (and whether the viewer fired).
+  const interestStates = interestFire
+    ? await getInterestStates(
+        comingSoon.map((t) => t.id),
+        (await getCurrentUser())?.user.id ?? null
+      )
+    : null;
 
   const popularAll = trendingTabs[0]?.items ?? [];
   const [spotlight, spotlightLabel] =
@@ -372,9 +381,11 @@ export default async function ExplorePage() {
                 icon={<Bookmark />}
                 heading="Most interested this week"
                 description={
-                  Object.keys(mostInterested.counts).length > 0
-                    ? "What members added to Plan to this week, then the most anticipated upcoming titles."
-                    : "The most anticipated upcoming titles. Add titles to Plan to and they show up here."
+                  interestFire
+                    ? "Upcoming titles with the most fires this week. Tap the fire on Just announced titles to vote."
+                    : Object.keys(mostInterested.counts).length > 0
+                      ? "What members added to Plan to this week, then the most anticipated upcoming titles."
+                      : "The most anticipated upcoming titles. Add titles to Plan to and they show up here."
                 }
                 tabs={[
                   {
@@ -385,7 +396,9 @@ export default async function ExplorePage() {
                     captions: Object.fromEntries(
                       Object.entries(mostInterested.counts).map(([id, n]) => [
                         id,
-                        `${n.toLocaleString("en-US")} interested`,
+                        interestFire
+                          ? `🔥 ${n.toLocaleString("en-US")}`
+                          : `${n.toLocaleString("en-US")} interested`,
                       ])
                     ),
                   },
@@ -393,7 +406,7 @@ export default async function ExplorePage() {
               />
             )}
 
-            <ComingSoonGrid items={comingSoon} />
+            <ComingSoonGrid items={comingSoon} interest={interestStates} />
 
             <HomeShelf
               id="new-releases"

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FireButton } from "@/components/interest/fire-button";
+import type { InterestState } from "@/features/interest/queries";
 import {
   ArrowRight,
   CalendarClock,
@@ -53,7 +55,14 @@ export function HomeSectionHeader({
 }
 
 /** Wide cards for titles that are announced but not out yet. */
-export function ComingSoonGrid({ items }: { items: Title[] }) {
+export function ComingSoonGrid({
+  items,
+  interest = null,
+}: {
+  items: Title[];
+  /** Fire counts per title id; null while the interestFire switch is off. */
+  interest?: Record<string, InterestState> | null;
+}) {
   if (items.length === 0) return null;
   return (
     <section aria-labelledby="coming-soon-heading" className="space-y-3">
@@ -61,7 +70,11 @@ export function ComingSoonGrid({ items }: { items: Title[] }) {
         id="coming-soon-heading"
         icon={CalendarClock}
         heading="Just announced"
-        description="Newly announced titles, newest first."
+        description={
+          interest
+            ? "Newly announced titles, newest first. Tap the fire if you're interested."
+            : "Newly announced titles, newest first."
+        }
         href="/season"
       />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
@@ -69,7 +82,16 @@ export function ComingSoonGrid({ items }: { items: Title[] }) {
           const when = t.season ?? (t.year ? String(t.year) : "Date TBA");
           const format = t.format?.replace(/\s*\(.*\)$/, "");
           return (
-            <li key={t.id}>
+            <li key={t.id} className="relative">
+              {interest && t.status === "upcoming" && (
+                <FireButton
+                  titleId={t.id}
+                  titleName={t.title}
+                  initialTotal={interest[t.id]?.total ?? 0}
+                  initialMine={interest[t.id]?.mine ?? false}
+                  className="absolute top-2 right-2 z-30"
+                />
+              )}
               <Link
                 href={`/title/${t.slug}`}
                 className="group focus-visible:ring-ring block rounded-[var(--radius-poster)] focus:outline-none focus-visible:ring-2"

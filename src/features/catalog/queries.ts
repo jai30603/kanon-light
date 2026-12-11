@@ -24,6 +24,7 @@ import {
   buildTopPlatformsQuery,
 } from "@/features/catalog/home-sql";
 import { queryRows } from "@/features/platform/run";
+import { listMostFired } from "@/features/interest/queries";
 import { communityScore, type VerdictLevel } from "@/lib/verdict-config";
 import { logger } from "@/lib/logger";
 
@@ -701,25 +702,32 @@ async function listTrendingRow(options: CatalogRowOptions): Promise<Title[]> {
  * those). Fails soft to the fill alone.
  */
 export async function listMostInterestedRow(
-  limit = 12
+  limit = 12,
+  useFires = false
 ): Promise<{ items: Title[]; counts: Record<string, number> }> {
   let interested: Title[] = [];
   const counts: Record<string, number> = {};
-  try {
-    const rows = await queryRows<{ title_id: string; interested: number }>(
-      buildMostInterestedIdsQuery({
-        // Upcoming titles only: interest is about what hasn't come out yet.
-        statuses: ["upcoming"],
-        limit,
-        excludeFormats: PROMO_FORMATS,
-        isDevMode: isDevUnpublishedMode(),
-      })
-    );
-    for (const r of rows) counts[r.title_id] = Number(r.interested);
+  if (useFires) {
+    // 🔥 votes on upcoming titles (migration 0038), this week first.
+    const rows = await listMostFired(limit);
+    for (const r of rows) counts[r.title_id] = Number(r.total);
     interested = await listTitlesByIdsInOrder(rows.map((r) => r.title_id));
-  } catch (err) {
-    logger.warn("catalog", "Most interested row unavailable", err);
-  }
+  } else
+    try {
+      const rows = await queryRows<{ title_id: string; interested: number }>(
+        buildMostInterestedIdsQuery({
+          // Upcoming titles only: interest is about what hasn't come out yet.
+          statuses: ["upcoming"],
+          limit,
+          excludeFormats: PROMO_FORMATS,
+          isDevMode: isDevUnpublishedMode(),
+        })
+      );
+      for (const r of rows) counts[r.title_id] = Number(r.interested);
+      interested = await listTitlesByIdsInOrder(rows.map((r) => r.title_id));
+    } catch (err) {
+      logger.warn("catalog", "Most interested row unavailable", err);
+    }
   if (interested.length >= limit) {
     return { items: interested.slice(0, limit), counts };
   }

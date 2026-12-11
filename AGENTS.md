@@ -22,7 +22,7 @@ This document defines the architecture, design principles, tech stack, roadmap, 
     - [12.1 Kanongram Hub Architecture & Top Section Strip](#121-kanongram-hub-architecture--top-section-strip)
     - [12.2 Canonical Trailers Surface & "New Releases" Tracking (`trailer_first_seen_at`)](#122-canonical-trailers-surface--new-releases-tracking-trailer_first_seen_at)
 13. [Content Security Policy (CSP) & Security Boundaries](#13-content-security-policy-csp--security-boundaries)
-14. [Database Migrations (0000–0037)](#14-database-migrations-00000037)
+14. [Database Migrations (0000–0038)](#14-database-migrations-00000038)
 15. [NOT-BUILDING-YET List (Strict Prohibition)](#15-not-building-yet-list-strict-prohibition)
 16. ["Where to Watch / Where to Read" & Streaming Links Architecture](#16-where-to-watch--where-to-read--streaming-links-architecture)
 17. [Verdict Share & Social Export Architecture](#17-verdict-share--social-export-architecture)
@@ -506,7 +506,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 
 ---
 
-## 14. Database Migrations (0000–0037)
+## 14. Database Migrations (0000–0038)
 
 - Migrations are defined as static SQL artifacts in `drizzle/` (`0000_phase2_profiles.sql` through `0033_academy.sql`).
 - **STRICT MANUAL APPLICATION**: Migrations are **ONLY EVER applied manually by the developer in the Supabase SQL Editor**.
@@ -518,6 +518,7 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 - **MIGRATION 0034 (applied, immutable)**: `drizzle/0034_six_verdicts.sql` moved verdicts to 1..6 and is applied to the live database. Do not edit it.
 - **MIGRATION 0036 (optional)**: `drizzle/0036_verdict_summary_recount.sql` recounts `titles_verdict_summary` from `ratings` (fixes rows the original 0034 step 5 skipped). It needs 0034, is safe to re-run, and was a no-op on the live database. `scripts/check-0034-0036.sql` is a read-only check of migration state and summary drift.
 - **MIGRATION 0037 (applied, immutable)**: `drizzle/0037_title_views.sql` adds `title_views_daily` (per-title daily view counts, RLS on, no client grants), an index on `external_ids(title_id)`, and turns stored `source_popularity_rank = 0` (the source's "not ranked yet") into `NULL`. Applied to the live database (Dec 10, 2026); fixes go in a new file. While the `viewTrending` switch is off, Trending uses popularity and view pings are ignored.
+- **MIGRATION 0038 (not applied yet)**: `drizzle/0038_title_interests.sql` adds `title_interests` (one 🔥 "Interested" vote per member per title, RLS on, no client grants). Apply it before turning on the `interestFire` switch; until then interest reads fail soft to empty.
 
 ---
 
@@ -1579,7 +1580,7 @@ Built on branch `claude/fervent-fermi-j36eqi` after the owner asked for the full
 
 - One row holds every switch; validated by `platformFeaturesSchema` (`src/features/platform/features.ts`), edited in Admin → Platform features, cached under `PLATFORM_FEATURES_CACHE_TAG`.
 - Server: `getPlatformFeatures()` / `isPlatformFeatureOn(key)` (`src/features/platform/config.ts`). Client: `usePlatformFeatures()` (`src/components/ui/covers-context.tsx`).
-- **Every switch defaults OFF except `realCovers`** (the owner asked for real posters for now). Keys: `realCovers`, `studioPages`, `unifiedSearch`, `collectionProgress`, `diary`, `profileVerdicts`, `onboarding`, `forYou`, `charts`, `titleSocial`, `homeV2`, `profileV2`, `seasonHub`, `checkins`, `arena`, `vibe`, `clubs`, `tierLists`, `invites`, `spoilerShield`, `trustedCritics`, `appeals`, `newAccountLimits`, `wordFilter`, `economy`, `pwa`, `viewTrending`.
+- **Every switch defaults OFF except `realCovers`** (the owner asked for real posters for now). Keys: `realCovers`, `studioPages`, `unifiedSearch`, `collectionProgress`, `diary`, `profileVerdicts`, `onboarding`, `forYou`, `charts`, `titleSocial`, `homeV2`, `profileV2`, `seasonHub`, `checkins`, `arena`, `vibe`, `clubs`, `tierLists`, `invites`, `spoilerShield`, `trustedCritics`, `appeals`, `newAccountLimits`, `wordFilter`, `economy`, `pwa`, `viewTrending`, `interestFire`.
 - A switched-off page renders `FeatureOff` and runs no feature queries. Every server action re-checks its switch and returns `code: "disabled"`.
 
 ### Migration 0035 (`drizzle/0035_platform_v2.sql`, applied)
@@ -1622,6 +1623,8 @@ Also: spoiler shield (hides spoiler reviews on title pages for members who turn 
 ### Home page and live catalog rows
 
 - The home page (`src/app/page.tsx`, `revalidate = 0`) is rebuilt from the live catalog on every request through `listCatalogRow` (`src/features/catalog/queries.ts`): spotlight (popular airing anime), Trending (type tabs), Airing now (shown from 4 titles), Just announced (`sort: "announced"`: upcoming titles, newest source entry first, i.e. highest numeric `external_ids.external_id`), New releases (not upcoming, year up to this year, latest year and season first), news, trailers and a sidebar.
-- **Trending from views** (`viewTrending` switch, default OFF): title pages render `TitleViewBeacon`, which posts `{ titleId }` to `POST /api/views` once per browser per title per UTC day (`localStorage` key `kl-viewed:<id>`). The route checks the switch, a same-origin `Origin`, zod, and `checkRateLimit` (120/hour per IP), then upserts `title_views_daily` (`buildRecordTitleViewQuery`, publishable titles only). It always answers 204 and fails soft. No user id or IP is stored. Trending = most views over the last 7 days (`buildTrendingIdsQuery`), filled with popular titles. SQL builders: `src/features/catalog/views-sql.ts`, tested on PGlite with the real 0037.
+- **Trending from views** (`viewTrending` switch, default OFF): title pages render `TitleViewBeacon`, which posts `{ titleId }` to `POST /api/views` once per browser per title per UTC day (`localStorage` key `kl-viewed:<id>`). The route checks the switch, a same-origin `Origin`, zod, and `checkRateLimit` (120/hour per IP), then upserts `title_views_daily` (`buildRecordTitleViewQuery`, publishable titles only). It always answers 204 and fails soft. No user id or IP is stored. Trending = most views over the last 7 days (`buildTrendingIdsQuery`), filled with popular titles. SQL builders: `src/features/catalog/views-sql.ts`, tested on PGlite with the real 0037. Trending leaves out upcoming titles and scores views + 5 × favourites added + 3 × ratings given or changed over the 7 days (`TRENDING_WEIGHTS`; suspended members' favourites and ratings left out).
+- **Interested fire** (`interestFire` switch, default OFF, needs 0038): members tap the fire (`FireButton`) on upcoming titles in Just announced and on upcoming title pages. `toggleTitleInterestAction` follows the action pattern (switch, zod, rate limit 120/hour, `assertWritableTitle`) and toggles in one statement that only accepts visible upcoming titles. The home Most interested row then ranks upcoming titles by fires added this week, then all fires (`src/features/interest/sql.ts`, tested on PGlite with the real 0038); while the switch is off it uses Plan to adds this week. Both rows show upcoming titles only.
+- **Home rows**: a "Watch on <service>" row for every streaming service with 6+ visible titles (`listStreamingRows`, `src/features/catalog/home-sql.ts`), popular anime, manga, manhwa and novel rows, and sidebar panels for Where to watch and Browse by genre.
 - Source rank 0 means "unranked": the importer stores `NULL` (`positiveRank`), and catalog rows sort `NULLIF(rank, 0)`.
 - **Importer refresh**: `import:small --refresh` re-imports the newest titles (default 200 per type) on its own checkpoint (`_newest_refresh`), so new announcements and status changes (upcoming → airing → finished) arrive without moving a running newest-first backfill.

@@ -39,7 +39,7 @@ Claude Code (cloud session) is now the builder; Claude chat plans, writes tasks 
 The repo is `github.com/jai30603/kanon-light`, default branch `master` (there is no `main`). On a clean install every check passes: 111 test files, 1,173 tests, lint, format, tsc and build.
 
 - **Stack:** Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4, shadcn/Radix, Supabase (Postgres, Auth, RLS), Drizzle, pnpm, Vitest, PGlite (one test, `src/lib/verdict-six.test.ts`, loads 0034 and 0036 directly; other SQL tests use hand-built mirror tables), Prettier with `prettier-plugin-tailwindcss`, ESLint.
-- **Layout:** `src/app/` routes · `src/features/<domain>/` queries, actions, schemas, tests · `src/components/` shared UI · `src/lib/` auth, rate limit, `verdict-config.ts`, mock data · `src/db/` Drizzle schema · `src/styles/tokens.css` design tokens · `drizzle/` hand-written SQL `0000`–`0037` (plus `0000a_phase2_patch.sql`) · `importer/` batch catalog and news importer · `scripts/` benchmarks and the read-only `check-0034-0036.sql`.
+- **Layout:** `src/app/` routes · `src/features/<domain>/` queries, actions, schemas, tests · `src/components/` shared UI · `src/lib/` auth, rate limit, `verdict-config.ts`, mock data · `src/db/` Drizzle schema · `src/styles/tokens.css` design tokens · `drizzle/` hand-written SQL `0000`–`0038` (plus `0000a_phase2_patch.sql`) · `importer/` batch catalog and news importer · `scripts/` benchmarks and the read-only `check-0034-0036.sql`.
 - **Rules files:** `CLAUDE.md` (standing rules, wins on conflict) imports `AGENTS.md` (detailed architecture, tokens, feature specs, security). `AGENTS.md` is stale in places: old 4-tier verdicts, many feature switches default ON, section 14 heading says (0000–0033) without 0034; section 5 phase list skips Phase 9.
 - **Admin:** DB-backed, via `profiles.role`.
 - **Migrations:** applied manually in the Supabase SQL editor; there is no migration tracking table. Whether 0000–0033 are all applied in the live database is unconfirmed.
@@ -192,6 +192,7 @@ These are waiting on Jai, roughly in order:
 - [x] Run `scripts/check-0034-0036.sql` in Supabase (Dec 10, 2026: all OK; 0034 and 0035 applied).
 - [ ] Optional: apply `drizzle/0036_verdict_summary_recount.sql` (no-op on the live database).
 - [x] Apply `drizzle/0037_title_views.sql` (applied Dec 10, 2026).
+- [ ] Apply `drizzle/0038_title_interests.sql`, then turn on **Interested fire button** in Admin → Platform features.
 - [x] Turn on **Trending from site views** in Admin → Platform features (on since Dec 10, 2026).
 - [ ] Confirm the database connection works again.
 - [x] Apply `drizzle/0035_platform_v2.sql` (already applied, confirmed Dec 10, 2026).

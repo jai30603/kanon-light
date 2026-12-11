@@ -56,6 +56,14 @@ export const PLATFORM_FEATURES = [
     defaultOn: false,
   },
   {
+    key: "interestFire",
+    group: "Discovery",
+    label: "Interested fire button",
+    description:
+      "Members tap the fire on upcoming titles to show interest. The home Most interested row ranks upcoming titles by fires this week. Needs migration 0038.",
+    defaultOn: false,
+  },
+  {
     key: "unifiedSearch",
     group: "Discovery",
     label: "Search tabs",

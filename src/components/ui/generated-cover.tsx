@@ -298,11 +298,6 @@ export function GeneratedCover({
             onError={() => setHasImageError(true)}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
-          {/* Bottom vignette, only when text sits on the poster. Without
-              text it just washes the image out (pale in light mode). */}
-          {showDetails && (
-            <div className="from-background/85 via-background/15 pointer-events-none absolute inset-0 bg-gradient-to-t to-transparent" />
-          )}
         </>
       ) : (
         <>

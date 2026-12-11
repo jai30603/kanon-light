@@ -35,6 +35,8 @@ import {
   getPublicCollectionsFeaturingTitle,
 } from "@/features/collections/queries";
 import { getCurrentUser } from "@/lib/auth/get-user";
+import { getInterestStates } from "@/features/interest/queries";
+import { FireButton } from "@/components/interest/fire-button";
 import { SessionUser } from "@/lib/types";
 import { TitleClientView } from "./title-client";
 import { DevBanner } from "@/components/layout/dev-banner";
@@ -204,6 +206,34 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     platformFeatures.checkins && title.type === "anime"
       ? await getEpisodeStats(title.id, session?.user.id ?? null)
       : null;
+  // 🔥 "Interested" vote, only while the title hasn't come out.
+  const interestCard =
+    platformFeatures.interestFire && title.status === "upcoming"
+      ? await (async () => {
+          const states = await getInterestStates(
+            [title.id],
+            session?.user.id ?? null
+          );
+          return (
+            <section
+              aria-label="Interest"
+              className="border-border bg-surface flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border p-4"
+            >
+              <p className="text-text-secondary text-sm">
+                Not out yet. Tap the fire if you&apos;re interested; the most
+                fired titles show on the home page.
+              </p>
+              <FireButton
+                variant="pill"
+                titleId={title.id}
+                titleName={title.title}
+                initialTotal={states[title.id]?.total ?? 0}
+                initialMine={states[title.id]?.mine ?? false}
+              />
+            </section>
+          );
+        })()
+      : null;
   const followedVerdicts =
     platformFeatures.titleSocial && session?.user.id
       ? await getFollowedVerdicts(session.user.id, title.id)
@@ -288,7 +318,8 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
           ) : null
         }
         mainTop={
-          episodeStats ? (
+          interestCard ??
+          (episodeStats ? (
             <EpisodeTracker
               titleId={title.id}
               slug={title.slug}
@@ -296,7 +327,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
               viewerProgress={userLibrary?.progress ?? null}
               stats={episodeStats}
             />
-          ) : undefined
+          ) : undefined)
         }
       />
     </div>

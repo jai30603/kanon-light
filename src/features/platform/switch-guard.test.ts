@@ -12,6 +12,7 @@ const FILES = [
   "clubs/actions.ts",
   "discovery/actions.ts",
   "economy/actions.ts",
+  "interest/actions.ts",
   "platform/extras-actions.ts",
   "safety/actions.ts",
   "season/actions.ts",
