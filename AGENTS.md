@@ -1621,6 +1621,16 @@ Also: spoiler shield (hides spoiler reviews on title pages for members who turn 
 - Error boundaries (`error.tsx` at root, Kanongram, title, profile, admin, plus `global-error.tsx`) show a digest, never the error message. In Next 16 the prop is `retry`, not `reset`.
 - PWA: `src/app/manifest.ts` is always served. `public/sw.js` is registered only when `pwa` is on, and unregistered when it is off. It caches the offline page and hashed `/_next/static` assets only, never user data.
 
+### Title page (desktop redesign)
+
+- `src/app/title/[slug]/page.tsx` is a server page. The interactive parts are small client islands: `TitleHeroActions` (library, Rate it, trailer, favourite, collection, share), `TitleSectionNav` (sticky in-page tabs), `TitleStory`, `EpisodeTracker` and `TitleCommunity` (verdict panel and reviews). Data loads in two parallel batches.
+- **Kanon Score** is the name of the 0-10 community score (`SCORE_LABEL` in `src/lib/verdict-config.ts`; `tierForScore` gives the "Leans Peak" tier). It shows from `MIN_SCORE_RATINGS` verdicts and is hidden on upcoming titles, which also get no verdict panel and no episodes card.
+- Episodes card: released anime only (`checkins` switch). Each number opens that episode's discussion; one button marks the next episode watched; highlights show the most discussed and most watched episodes and the viewer's next one.
+- Reviews: Top / Newest, verdict filter and a hide-spoilers switch, client-side over the loaded reviews (`review-filters.ts`); the form opens from "Write a review".
+- "More like this" (`buildRecommendationsQuery`, `src/features/catalog/recommend-sql.ts`): same type, most shared genres, then Kanon Score, then popularity; leaves out upcoming titles, promo clips and the title's own franchise.
+- Trending chip: the title's rank in this week's trending list for its type (`getTrendingRank`), only with the `viewTrending` switch.
+- Native `<select>` is replaced by the themed `Select` (`src/components/ui/select.tsx`, Radix). Switch strips (tabs, pills, header nav) use the `scrollbar-none` utility so no scrollbar shows.
+
 ### Home page and live catalog rows
 
 - The home page (`src/app/page.tsx`, `revalidate = 0`) is rebuilt from the live catalog on every request through `listCatalogRow` (`src/features/catalog/queries.ts`): spotlight (popular airing anime), Trending (type tabs), Airing now (shown from 4 titles), Just announced (`sort: "announced"`: upcoming titles, newest source entry first, i.e. highest numeric `external_ids.external_id`), New releases (not upcoming, year up to this year, latest year and season first), news, trailers and a sidebar.

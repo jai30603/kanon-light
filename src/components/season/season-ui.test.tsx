@@ -47,3 +47,39 @@ describe("groupByLocalDay", () => {
     ).toEqual(["a", "b"]);
   });
 });
+
+describe("episode card helpers", () => {
+  const stat = (
+    episode: number,
+    o: Partial<{
+      checkins: number;
+      comments: number;
+      viewerChecked: boolean;
+    }> = {}
+  ) => ({
+    episode,
+    checkins: 0,
+    comments: 0,
+    viewerChecked: false,
+    ...o,
+  });
+
+  it("counts watched episodes from progress or the last check-in", async () => {
+    const { watchedUpTo } = await import("./episode-tracker");
+    expect(watchedUpTo(null, [])).toBe(0);
+    expect(watchedUpTo(3, [stat(5, { viewerChecked: true })])).toBe(5);
+    expect(watchedUpTo(8, [stat(5, { viewerChecked: true })])).toBe(8);
+  });
+
+  it("picks the most discussed and most watched episodes, ignoring zeros", async () => {
+    const { topEpisode } = await import("./episode-tracker");
+    const stats = [
+      stat(1, { checkins: 9 }),
+      stat(4, { comments: 3 }),
+      stat(7, { comments: 3, checkins: 2 }),
+    ];
+    expect(topEpisode(stats, "comments")?.episode).toBe(4);
+    expect(topEpisode(stats, "checkins")?.episode).toBe(1);
+    expect(topEpisode([stat(2)], "comments")).toBeNull();
+  });
+});

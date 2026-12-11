@@ -74,6 +74,8 @@ export interface Review {
   content: string;
   isSpoiler: boolean;
   createdAt: string;
+  /** Exact time for sorting (createdAt is a "3d ago" label). */
+  createdAtIso?: string;
   likes: number;
   replies: number;
   userId?: string;

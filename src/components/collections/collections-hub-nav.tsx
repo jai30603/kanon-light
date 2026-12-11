@@ -27,7 +27,10 @@ export function CollectionsHubNav({
   return (
     <nav
       aria-label="Collections sections"
-      className={cn("flex gap-2 overflow-x-auto pb-1", className)}
+      className={cn(
+        "flex scrollbar-none gap-2 overflow-x-auto overflow-y-hidden pb-1",
+        className
+      )}
     >
       {links.map((link) => {
         const Icon = link.icon;

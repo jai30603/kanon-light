@@ -95,7 +95,7 @@ export default async function StudioPage({
       {typesWithTitles.length > 1 && (
         <nav
           aria-label="Filter by type"
-          className="glass flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border p-1"
+          className="glass flex w-fit max-w-full scrollbar-none gap-1 overflow-x-auto overflow-y-hidden rounded-full border p-1"
         >
           {[{ key: undefined, label: "All" }, ...typesWithTitles].map((t) => {
             const active = t.key === type;

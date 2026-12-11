@@ -19,3 +19,15 @@ describe("communityScore", () => {
     expect(Number.isInteger(expected * 10)).toBe(true);
   });
 });
+
+describe("tierForScore", () => {
+  it("maps a 0-10 score to the verdict tier it sits in", async () => {
+    const { tierForScore } = await import("@/lib/verdict-config");
+    expect(tierForScore(10).label).toBe("GOAT");
+    expect(tierForScore(8.4).label).toBe("Peak");
+    expect(tierForScore(6).label).toBe("Solid");
+    expect(tierForScore(4.9).label).toBe("Decent");
+    expect(tierForScore(2.6).label).toBe("Pass");
+    expect(tierForScore(0.4).label).toBe("Skip");
+  });
+});

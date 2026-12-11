@@ -94,7 +94,7 @@ export function Header({
           {/* Page icons (md and up). Labels are tooltips; the active item shows its label. */}
           <nav
             aria-label="Main Navigation"
-            className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto md:flex lg:gap-1.5"
+            className="hidden min-w-0 flex-1 scrollbar-none items-center justify-center gap-1 overflow-x-auto overflow-y-hidden md:flex lg:gap-1.5"
           >
             {navLinks.map((link) => {
               const Icon = link.icon;

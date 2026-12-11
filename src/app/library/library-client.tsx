@@ -28,6 +28,7 @@ import { GeneratedCover } from "@/components/ui/generated-cover";
 import { cn } from "@/lib/utils";
 import { TitlePosterFrame } from "@/components/ui/title-card";
 import { LibraryDiary } from "@/components/library/library-diary";
+import { Select } from "@/components/ui/select";
 
 export type LibrarySort = "recent" | "title" | "progress";
 
@@ -327,18 +328,20 @@ export function LibraryClient({
         {(upgrades || diaryOn) && entries.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             {upgrades && activeView !== "diary" ? (
-              <label className="text-text-secondary flex items-center gap-2 text-xs font-semibold">
-                Sort
-                <select
+              <div className="text-text-secondary flex items-center gap-2 text-xs font-semibold">
+                <span aria-hidden="true">Sort</span>
+                <Select
+                  aria-label="Sort library"
                   value={sort}
-                  onChange={(e) => setSort(e.target.value as LibrarySort)}
-                  className="border-border bg-surface-2 text-text focus-visible:ring-ring min-h-10 rounded-full border px-3 text-base focus:outline-none focus-visible:ring-2 sm:text-xs"
-                >
-                  <option value="recent">Recently updated</option>
-                  <option value="title">Title A–Z</option>
-                  <option value="progress">Most progress</option>
-                </select>
-              </label>
+                  onValueChange={(v) => setSort(v as LibrarySort)}
+                  size="sm"
+                  options={[
+                    { value: "recent", label: "Recently updated" },
+                    { value: "title", label: "Title A–Z" },
+                    { value: "progress", label: "Most progress" },
+                  ]}
+                />
+              </div>
             ) : (
               <span />
             )}

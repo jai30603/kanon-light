@@ -133,6 +133,7 @@ export async function getTitleReviews(
       content: r.review.body,
       isSpoiler: r.review.containsSpoilers,
       createdAt: timeAgo(r.review.createdAt),
+      createdAtIso: new Date(r.review.createdAt).toISOString(),
       likes: r.review.likeCount,
       replies: r.review.commentCount ?? 0,
       commentCount: r.review.commentCount ?? 0,

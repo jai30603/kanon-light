@@ -69,7 +69,7 @@ export default async function VibePage({
         <main className="min-w-0 space-y-6">
           <nav
             aria-label="Filter by mood"
-            className="flex gap-2 overflow-x-auto pb-1"
+            className="flex scrollbar-none gap-2 overflow-x-auto overflow-y-hidden pb-1"
           >
             <Link
               href="/kanongram/vibe"

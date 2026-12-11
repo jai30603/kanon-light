@@ -131,6 +131,14 @@
    Redesign effects: glass, gradient, glow, aurora and motion.
    Colours come from palette tokens (Settings → Appearance).
    ========================================================================== */
+/* Switch strips (tabs, pills): scroll sideways when tight, never show a bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility glass {
   background-color: var(--glass);
   border-color: var(--glass-border);

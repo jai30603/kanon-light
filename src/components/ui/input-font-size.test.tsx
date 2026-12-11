@@ -125,7 +125,7 @@ describe("Mobile 16px Font Size on Inputs (text-base md:text-sm)", () => {
     expect(html).toContain("Search titles within catalog...");
   });
 
-  it("renders native sort select in BrowseClient with text-base and md:text-sm classes", () => {
+  it("renders the themed sort dropdown in BrowseClient with text-base and md:text-sm classes", () => {
     const html = renderToString(
       <BrowseClient
         initialItems={[]}
@@ -140,7 +140,8 @@ describe("Mobile 16px Font Size on Inputs (text-base md:text-sm)", () => {
     );
     expect(html).toContain("text-base");
     expect(html).toContain("md:text-sm");
-    expect(html).toContain("<select");
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('aria-label="Sort titles"');
     expect(html).toContain("Recently Added");
   });
 });

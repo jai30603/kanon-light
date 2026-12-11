@@ -14,7 +14,8 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   getTitleBySlug,
-  getRelatedTitles,
+  getRecommendations,
+  getTrendingRank,
   isDevUnpublishedMode,
   getUserTitleFavorite,
   getTitleFavoritesCount,
@@ -40,7 +41,17 @@ import { FireButton } from "@/components/interest/fire-button";
 import { getFranchise } from "@/features/franchise/queries";
 import { FranchiseSection } from "@/components/title/franchise-section";
 import { SessionUser } from "@/lib/types";
-import { TitleClientView } from "./title-client";
+import { TitleRow } from "@/components/ui/title-row";
+import { SocialProofBadge } from "@/components/social/social-proof-badge";
+import { cleanSynopsis } from "@/lib/utils";
+import { summaryToCounts } from "./title-community-data";
+import { TitleHero } from "./title-hero";
+import { TitleHeroActions } from "./title-hero-actions";
+import { TitleSectionNav, type TitleSection } from "./title-section-nav";
+import { TitleStory } from "./title-story";
+import { TitleCommunity } from "./title-community";
+import { TitleSidebar } from "./title-sidebar";
+import { getHeroMeta } from "./hero-facts";
 import { DevBanner } from "@/components/layout/dev-banner";
 import { getCachedSeoIndexingSetting } from "@/features/admin/settings-query";
 import {
@@ -163,8 +174,8 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
       }
     : null;
 
+  const viewerId = session?.user.id ?? null;
   const [
-    related,
     userRating,
     userLibrary,
     verdictSummary,
@@ -174,8 +185,8 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     initialIsFavorite,
     initialFavoritesCount,
     titleSocialProofMap,
+    platformFeatures,
   ] = await Promise.all([
-    getRelatedTitles(title.id, 6),
     getUserRating(title.id, session?.user.id),
     getUserTitleLibraryStatus(title.id, session?.user.id),
     getTitleVerdictSummary(title.id),
@@ -199,51 +210,47 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
       viewerId: session?.user.id,
       verb: "Favorited",
     }),
+    getPlatformFeatures(),
   ]);
 
   const titleSocialProof = titleSocialProofMap[title.id] || null;
+  const meta = getHeroMeta(title);
+  const isUpcoming = !meta.isReleased;
+  // Episodes: anime that is airing or finished, never upcoming announcements.
+  const showEpisodes =
+    platformFeatures.checkins && title.type === "anime" && !isUpcoming;
 
-  const platformFeatures = await getPlatformFeatures();
-  const episodeStats =
-    platformFeatures.checkins && title.type === "anime"
-      ? await getEpisodeStats(title.id, session?.user.id ?? null)
-      : null;
-  const franchiseEntries = platformFeatures.franchise
-    ? await getFranchise(title.id)
-    : [];
+  const [
+    episodeStats,
+    franchiseEntries,
+    trendingRank,
+    followedVerdicts,
+    viewerExtras,
+    interestStates,
+    recommendationPool,
+  ] = await Promise.all([
+    showEpisodes ? getEpisodeStats(title.id, viewerId) : Promise.resolve(null),
+    platformFeatures.franchise ? getFranchise(title.id) : Promise.resolve([]),
+    platformFeatures.viewTrending && !isUpcoming
+      ? getTrendingRank(title.id, title.type)
+      : Promise.resolve(null),
+    platformFeatures.titleSocial && viewerId
+      ? getFollowedVerdicts(viewerId, title.id)
+      : Promise.resolve([]),
+    platformFeatures.spoilerShield
+      ? getProfileExtras(session?.user.id)
+      : Promise.resolve(null),
+    platformFeatures.interestFire && isUpcoming
+      ? getInterestStates([title.id], viewerId)
+      : Promise.resolve(null),
+    getRecommendations(title.id, { limit: 24 }),
+  ]);
 
-  // 🔥 "Interested" vote, only while the title hasn't come out.
-  const interestCard =
-    platformFeatures.interestFire && title.status === "upcoming"
-      ? await (async () => {
-          const states = await getInterestStates(
-            [title.id],
-            session?.user.id ?? null
-          );
-          return (
-            <section
-              aria-label="Interest"
-              className="border-border bg-surface flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border p-4"
-            >
-              <p className="text-text-secondary text-sm">
-                Not out yet. Tap the fire if you&apos;re interested; the most
-                fired titles show on the home page.
-              </p>
-              <FireButton
-                variant="pill"
-                titleId={title.id}
-                titleName={title.title}
-                initialTotal={states[title.id]?.total ?? 0}
-                initialMine={states[title.id]?.mine ?? false}
-              />
-            </section>
-          );
-        })()
-      : null;
-  const followedVerdicts =
-    platformFeatures.titleSocial && session?.user.id
-      ? await getFollowedVerdicts(session.user.id, title.id)
-      : [];
+  // The franchise has its own row, so leave its titles out of "More like this".
+  const franchiseIds = new Set(franchiseEntries.map((e) => e.title.id));
+  const recommendations = recommendationPool
+    .filter((t) => !franchiseIds.has(t.id))
+    .slice(0, 12);
 
   let initialReviews = reviewsResult.items;
   if (targetReviewId && !initialReviews.some((r) => r.id === targetReviewId)) {
@@ -256,35 +263,52 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     }
   }
 
-  const viewerExtras = platformFeatures.spoilerShield
-    ? await getProfileExtras(session?.user.id)
-    : null;
   const shield = applySpoilerShield(initialReviews, {
     shieldOn: Boolean(viewerExtras?.spoilerShield),
-    viewerId: session?.user.id ?? null,
+    viewerId,
     viewerStatus: userLibrary?.status ?? null,
     keepId: targetReviewId,
   });
   initialReviews = shield.visible;
-  const trustedCriticIds = platformFeatures.trustedCritics
-    ? await getTrustedCriticIds(initialReviews.map((r) => r.userId))
-    : [];
-
-  const reviewIds = initialReviews.map((r) => r.id);
-  const reviewsSocialProof = await getBatchSocialProof({
-    surface: "review_likes",
-    targetIds: reviewIds,
-    viewerId: session?.user.id,
-    verb: "Liked",
-  });
+  const [trustedCriticIds, reviewsSocialProof] = await Promise.all([
+    platformFeatures.trustedCritics
+      ? getTrustedCriticIds(initialReviews.map((r) => r.userId))
+      : Promise.resolve([]),
+    getBatchSocialProof({
+      surface: "review_likes",
+      targetIds: initialReviews.map((r) => r.id),
+      viewerId: session?.user.id,
+      verb: "Liked",
+    }),
+  ]);
 
   const siteUrl = getSiteUrl();
   const hasDeepLink = hasDeepLinkParams(resolvedSearchParams);
   const isEligibleForStructuredData =
     Boolean(siteUrl) && result.raw.isPublishable && !hasDeepLink;
 
+  const counts = summaryToCounts(verdictSummary);
+  const synopsis = cleanSynopsis(title.synopsis);
+  const showFranchise = franchiseEntries.length > 1;
+  const sections: TitleSection[] = [
+    { id: "overview", label: "Overview" },
+    ...(episodeStats ? [{ id: "episodes", label: "Episodes" }] : []),
+    ...(isUpcoming ? [] : [{ id: "verdict", label: "Verdict" }]),
+    { id: "reviews", label: "Reviews", count: initialReviews.length },
+    ...(showFranchise
+      ? [
+          {
+            id: "franchise",
+            label: "Franchise",
+            count: franchiseEntries.length,
+          },
+        ]
+      : []),
+    { id: "details", label: "Details" },
+  ];
+
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="animate-fade-up flex flex-1 flex-col pb-16">
       {platformFeatures.viewTrending && <TitleViewBeacon titleId={title.id} />}
       {isEligibleForStructuredData && siteUrl && (
         <JsonLd
@@ -301,36 +325,73 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
           attributionText || "Data via Jikan / MyAnimeList (development only)"
         }
       />
-      <TitleClientView
+
+      <TitleHero
         title={title}
-        currentUser={currentUser}
-        initialUserRating={userRating}
-        initialLibraryStatus={userLibrary?.status || null}
-        initialLibraryProgress={userLibrary?.progress ?? null}
-        verdictSummary={verdictSummary}
-        initialReviews={initialReviews}
-        relatedTitles={related}
-        initialUserCollections={userCollections}
-        featuredInCollections={featuredCollections}
-        initialIsFavorite={initialIsFavorite}
-        initialFavoritesCount={initialFavoritesCount}
-        titleSocialProof={titleSocialProof}
-        reviewsSocialProof={reviewsSocialProof}
-        sidebarTop={<FollowedVerdictsCard verdicts={followedVerdicts} />}
-        franchise={
-          franchiseEntries.length > 1 ? (
-            <FranchiseSection entries={franchiseEntries} />
+        counts={counts}
+        showCoverBackdrop={platformFeatures.realCovers}
+        trendingRank={trendingRank}
+        actions={
+          <TitleHeroActions
+            title={title}
+            currentUser={currentUser}
+            initialLibraryStatus={userLibrary?.status || null}
+            initialIsFavorite={initialIsFavorite}
+            initialFavoritesCount={initialFavoritesCount}
+            collections={userCollections}
+            distribution={counts}
+            userVerdict={userRating}
+            canRate={!isUpcoming}
+          />
+        }
+        footer={
+          titleSocialProof ? (
+            <SocialProofBadge proof={titleSocialProof} verb="Favorited" />
           ) : null
         }
-        trustedCriticIds={trustedCriticIds}
-        reviewsNotice={
-          shield.hiddenCount > 0 ? (
-            <SpoilerShieldNotice count={shield.hiddenCount} />
-          ) : null
-        }
-        mainTop={
-          interestCard ??
-          (episodeStats ? (
+      />
+      <TitleSectionNav sections={sections} />
+
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-12 gap-8 px-6 py-8">
+        <div className="col-span-8 min-w-0 space-y-8">
+          {interestStates && (
+            <section
+              aria-label="Interest"
+              className="border-border bg-surface flex items-center justify-between gap-3 rounded-[var(--radius-card)] border p-4"
+            >
+              <p className="text-text-secondary text-sm">
+                Not out yet. Tap the fire if you&apos;re interested; the most
+                fired titles show on the home page.
+              </p>
+              <FireButton
+                variant="pill"
+                titleId={title.id}
+                titleName={title.title}
+                initialTotal={interestStates[title.id]?.total ?? 0}
+                initialMine={interestStates[title.id]?.mine ?? false}
+              />
+            </section>
+          )}
+
+          <section
+            id="overview"
+            aria-labelledby="story-heading"
+            className="scroll-mt-32"
+          >
+            <h2
+              id="story-heading"
+              className="font-heading text-text mb-2 text-lg font-bold"
+            >
+              Story
+            </h2>
+            {synopsis ? (
+              <TitleStory text={synopsis} />
+            ) : (
+              <p className="text-text-secondary text-sm">No synopsis yet.</p>
+            )}
+          </section>
+
+          {episodeStats && (
             <EpisodeTracker
               titleId={title.id}
               slug={title.slug}
@@ -338,9 +399,53 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
               viewerProgress={userLibrary?.progress ?? null}
               stats={episodeStats}
             />
-          ) : undefined)
-        }
-      />
+          )}
+
+          <TitleCommunity
+            title={title}
+            currentUser={currentUser}
+            summary={verdictSummary}
+            initialUserVerdict={userRating}
+            initialReviews={initialReviews}
+            reviewsSocialProof={reviewsSocialProof}
+            trustedCriticIds={trustedCriticIds}
+            pinnedReviewId={targetReviewId}
+            canRate={!isUpcoming}
+            reviewsNotice={
+              shield.hiddenCount > 0 ? (
+                <SpoilerShieldNotice count={shield.hiddenCount} />
+              ) : null
+            }
+          />
+        </div>
+
+        <div className="col-span-4">
+          <TitleSidebar
+            title={title}
+            studioLinks={
+              platformFeatures.studioPages ? (title.studioLinks ?? []) : []
+            }
+            collections={featuredCollections}
+            top={<FollowedVerdictsCard verdicts={followedVerdicts} />}
+          />
+        </div>
+
+        {showFranchise && (
+          <div id="franchise" className="col-span-12 scroll-mt-32">
+            <FranchiseSection entries={franchiseEntries} />
+          </div>
+        )}
+
+        {recommendations.length > 0 && (
+          <div className="col-span-12">
+            <TitleRow
+              title="More like this"
+              subtitle="Shares the most genres, ranked by members' verdicts"
+              items={recommendations}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

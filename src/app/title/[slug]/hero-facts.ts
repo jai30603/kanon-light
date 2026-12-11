@@ -98,3 +98,54 @@ export function getTitleBreadcrumb(title: Title): BreadcrumbItem[] {
     { label: title.title },
   ];
 }
+
+export interface HeroMeta {
+  /** Format, season or year, length and credits, in that order. */
+  items: string[];
+  /** Catalog status label, shown with a dot; null when unknown. */
+  status: string | null;
+  /** True when the title is out (airing or finished). */
+  isReleased: boolean;
+}
+
+function creditsValue(title: Title): string | null {
+  if (title.type === "anime") return studioValue(title);
+  const authors = (title.studiosOrAuthors ?? []).filter((s) => s.trim());
+  if (authors.length === 0) return null;
+  return authors.length > 2
+    ? `${authors.slice(0, 2).join(", ")} +${authors.length - 2}`
+    : authors.join(", ");
+}
+
+/**
+ * One line of facts under the title: "TV · Spring 2013 · 25 eps · 24 min/ep
+ * · Wit Studio", plus the status. Only facts with data are returned.
+ */
+/** "TV (25 eps)" -> "TV": the length is shown on its own. */
+export function cleanFormat(format: string | null | undefined): string {
+  return (format ?? "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+}
+
+export function getHeroMeta(title: Title): HeroMeta {
+  const items: string[] = [];
+  const format = cleanFormat(title.format);
+  if (format) items.push(format);
+  const when = title.season?.trim() || (title.year ? String(title.year) : "");
+  if (when) items.push(when);
+  const length = lengthValue(title);
+  // Some sources put the status in the length text ("Ongoing"): skip it.
+  if (
+    length &&
+    !/^(ongoing|unknown|finished|publishing|airing|tba|\?)$/i.test(length)
+  ) {
+    items.push(length);
+  }
+  const credits = creditsValue(title);
+  if (credits) items.push(credits);
+  const raw = (title.rawStatus ?? title.status ?? "").trim().toLowerCase();
+  return {
+    items,
+    status: statusValue(title),
+    isReleased: raw !== "upcoming" && raw !== "",
+  };
+}

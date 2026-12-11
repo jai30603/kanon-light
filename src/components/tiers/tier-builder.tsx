@@ -35,6 +35,7 @@ import {
   type PickedTitle,
 } from "@/components/platform/title-picker";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 const POOL = "__pool";
 
@@ -186,19 +187,20 @@ export function TierBuilder({ initial }: TierBuilderProps) {
       <label className="sr-only" htmlFor={`tier-${it.title.id}`}>
         Tier for {it.title.title}
       </label>
-      <select
+      <Select
         id={`tier-${it.title.id}`}
         value={it.tierKey}
-        onChange={(e) => setTier(it.title.id, e.target.value)}
-        className="border-border bg-surface text-text focus-visible:ring-ring h-9 w-full rounded-lg border px-1 text-base focus:outline-none focus-visible:ring-2 sm:h-8 sm:text-xs"
-      >
-        <option value={POOL}>Unranked</option>
-        {tiers.map((t) => (
-          <option key={t.key} value={t.key}>
-            {t.label || "(untitled)"}
-          </option>
-        ))}
-      </select>
+        onValueChange={(v) => setTier(it.title.id, v)}
+        size="sm"
+        className="w-full px-2"
+        options={[
+          { value: POOL, label: "Unranked" },
+          ...tiers.map((t) => ({
+            value: t.key,
+            label: t.label || "(untitled)",
+          })),
+        ]}
+      />
       <div className="flex justify-between">
         <button
           type="button"

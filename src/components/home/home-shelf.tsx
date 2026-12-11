@@ -78,7 +78,7 @@ export function HomeShelf({
         <div
           role="tablist"
           aria-label={`${heading} by type`}
-          className="flex gap-1.5 overflow-x-auto pb-1"
+          className="flex scrollbar-none gap-1.5 overflow-x-auto overflow-y-hidden pb-1"
         >
           {tabs.map((t) => (
             <button

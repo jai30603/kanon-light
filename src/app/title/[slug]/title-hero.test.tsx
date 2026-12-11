@@ -7,7 +7,7 @@ import type { Title } from "@/lib/types";
 import { getHeroFacts, getTitleBreadcrumb } from "./hero-facts";
 import {
   HeroActionPills,
-  HeroFactTiles,
+  HeroMetaLine,
   TitleBreadcrumb,
 } from "./title-hero-parts";
 
@@ -128,23 +128,6 @@ describe("title hero fact tiles", () => {
     );
     expect(all).not.toContain("Source");
   });
-
-  it("renders one tile per fact and nothing when there are no facts", () => {
-    const html = renderToStaticMarkup(
-      <HeroFactTiles
-        facts={[
-          { label: "Status", value: "Airing" },
-          { label: "Length", value: "12 eps" },
-        ]}
-      />
-    );
-    expect(html).toContain('data-fact="Status"');
-    expect(html).toContain('data-fact="Length"');
-    expect(html).not.toContain('data-fact="Studio"');
-    expect(html).toContain("<dt");
-    expect(html).toContain("<dd");
-    expect(renderToStaticMarkup(<HeroFactTiles facts={[]} />)).toBe("");
-  });
 });
 
 describe("title hero breadcrumb", () => {
@@ -167,7 +150,7 @@ describe("title hero breadcrumb", () => {
 describe("title hero action pills", () => {
   const noop = vi.fn();
 
-  it("renders Watch trailer, Add to collection and Share as 44px pills", () => {
+  it("renders Watch trailer, Add to collection and Share as 44px round buttons", () => {
     const html = renderToStaticMarkup(
       <HeroActionPills
         hasTrailer
@@ -254,7 +237,7 @@ describe("title hero action pills", () => {
     expect(onWatchTrailer).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps library status first and the favourite toggle before Share", () => {
+  it("keeps library status first and the favourite toggle before the icon buttons", () => {
     const html = renderToStaticMarkup(
       <HeroActionPills
         hasTrailer
@@ -266,44 +249,176 @@ describe("title hero action pills", () => {
       />
     );
     expect(html.indexOf("LIBRARY")).toBeLessThan(html.indexOf("Watch trailer"));
-    expect(html.indexOf("Add to collection")).toBeLessThan(
+    expect(html.indexOf("Watch trailer")).toBeLessThan(
       html.indexOf("FAVOURITE")
     );
-    expect(html.indexOf("FAVOURITE")).toBeLessThan(html.indexOf("Share"));
+    expect(html.indexOf("FAVOURITE")).toBeLessThan(
+      html.indexOf("Add to collection")
+    );
   });
 });
 
 describe("title page hero wiring", () => {
-  const source = readFileSync(join(__dirname, "title-client.tsx"), "utf8");
+  const actions = readFileSync(
+    join(__dirname, "title-hero-actions.tsx"),
+    "utf8"
+  );
+  const hero = readFileSync(join(__dirname, "title-hero.tsx"), "utf8");
+  const page = readFileSync(join(__dirname, "page.tsx"), "utf8");
 
-  it("uses the hero parts and keeps the trailer, collection, favourite and share behaviour", () => {
-    expect(source).toContain(
+  it("keeps the trailer, collection, favourite, share and library behaviour", () => {
+    expect(hero).toContain(
       "<TitleBreadcrumb items={getTitleBreadcrumb(title)} />"
     );
-    expect(source).toContain("<HeroFactTiles facts={getHeroFacts(title)} />");
-    expect(source).toContain("hasTrailer={Boolean(title.trailerYoutubeId)}");
-    expect(source).toContain(
+    expect(hero).toContain("<HeroMetaLine meta={meta} />");
+    expect(actions).toContain("hasTrailer={Boolean(title.trailerYoutubeId)}");
+    expect(actions).toContain(
       "onWatchTrailer={() => setShowTrailerModal(true)}"
     );
-    expect(source).toMatch(
+    expect(actions).toMatch(
       /onAddToCollection=\{\(\) => \{\s*requireAuth\(\(\) => \{\s*setShowCollectionDialog\(true\);/
     );
-    expect(source).toContain("onShare={() => setShowShareDialog(true)}");
-    expect(source).toContain("onClick={handleToggleFavorite}");
-    expect(source).toContain("<StatusSelect");
-    expect(source).toContain("<AddToCollectionDialog");
-    expect(source).toContain("<ShareVerdictDialog");
-    expect(source).toContain("open={showTrailerModal}");
+    expect(actions).toContain("onShare={() => setShowShareDialog(true)}");
+    expect(actions).toContain("onClick={handleToggleFavorite}");
+    expect(actions).toContain("<StatusSelect");
+    expect(actions).toContain("<AddToCollectionDialog");
+    expect(actions).toContain("<ShareVerdictDialog");
+    expect(actions).toContain("open={showTrailerModal}");
   });
 
-  it("drops the duplicated status, duration and episode chips from the hero", () => {
-    const hero = source.slice(
-      source.indexOf("{/* Backdrop & Cinematic Hero Header */}"),
-      source.indexOf("{/* Main Content Layout */}")
+  it("drops the autoplaying background trailer from the hero", () => {
+    expect(hero).not.toContain("<iframe");
+    expect(actions.match(/<iframe/g)).toHaveLength(1);
+    expect(actions).toContain("{showTrailerModal && (");
+  });
+
+  it("shows episodes only for released anime and hides the score for upcoming titles", () => {
+    expect(page).toMatch(
+      /platformFeatures\.checkins && title\.type === "anime" && !isUpcoming/
     );
-    expect(hero.length).toBeGreaterThan(0);
-    expect(hero).not.toContain("{title.durationMinutes}m");
-    expect(hero).not.toContain("{title.episodes} eps");
-    expect(hero).not.toContain("{title.status}");
+    expect(hero).toContain(
+      "{meta.isReleased && <KanonScoreBadge counts={counts} />}"
+    );
+    expect(page).toContain("canRate={!isUpcoming}");
+  });
+
+  it("is a server page with small client islands", () => {
+    expect(page).not.toContain('"use client"');
+    expect(hero).not.toContain('"use client"');
+    expect(actions.startsWith('"use client"')).toBe(true);
+  });
+});
+
+describe("title hero meta line", () => {
+  it("lists format, season, length and studio for anime", async () => {
+    const { getHeroMeta } = await import("./hero-facts");
+    const meta = getHeroMeta(
+      makeTitle({
+        format: "TV",
+        season: "Spring 2013",
+        episodes: 25,
+        durationMinutes: 24,
+        studios: ["Wit Studio"],
+        rawStatus: "finished",
+      })
+    );
+    expect(meta.items).toEqual([
+      "TV",
+      "Spring 2013",
+      "25 eps · 24 min/ep",
+      "Wit Studio",
+    ]);
+    expect(meta.status).toBe("Finished");
+    expect(meta.isReleased).toBe(true);
+  });
+
+  it("credits up to two authors for print titles and marks upcoming ones", async () => {
+    const { getHeroMeta } = await import("./hero-facts");
+    const meta = getHeroMeta(
+      makeTitle({
+        type: "manga",
+        format: "Manga",
+        year: 1989,
+        chapters: 380,
+        studiosOrAuthors: ["Miura", "Studio Gaga", "Mori"],
+        rawStatus: "upcoming",
+      })
+    );
+    expect(meta.items).toEqual([
+      "Manga",
+      "1989",
+      "380 ch",
+      "Miura, Studio Gaga +1",
+    ]);
+    expect(meta.isReleased).toBe(false);
+  });
+});
+
+describe("title hero rate link and meta line markup", () => {
+  it("adds a Rate it link to the verdict panel only when given", () => {
+    const noop = vi.fn();
+    const withRate = renderToStaticMarkup(
+      <HeroActionPills
+        hasTrailer={false}
+        onWatchTrailer={noop}
+        onAddToCollection={noop}
+        onShare={noop}
+        rateHref="#verdict"
+      />
+    );
+    expect(withRate).toContain('href="#verdict"');
+    expect(withRate).toContain("Rate it");
+    const without = renderToStaticMarkup(
+      <HeroActionPills
+        hasTrailer={false}
+        onWatchTrailer={noop}
+        onAddToCollection={noop}
+        onShare={noop}
+      />
+    );
+    expect(without).not.toContain("Rate it");
+  });
+
+  it("renders the facts with separators and the status, and nothing when empty", () => {
+    const html = renderToStaticMarkup(
+      <HeroMetaLine
+        meta={{ items: ["TV", "2013"], status: "Finished", isReleased: true }}
+      />
+    );
+    expect(html).toContain("TV");
+    expect(html).toContain("2013");
+    expect(html).toContain("data-status");
+    expect(html).toContain("Finished");
+    expect(
+      renderToStaticMarkup(
+        <HeroMetaLine meta={{ items: [], status: null, isReleased: false }} />
+      )
+    ).toBe("");
+  });
+});
+
+describe("cleanFormat", () => {
+  it("drops a trailing count in brackets", async () => {
+    const { cleanFormat } = await import("./hero-facts");
+    expect(cleanFormat("TV (25 eps)")).toBe("TV");
+    expect(cleanFormat("Light Novel (330 ch)")).toBe("Light Novel");
+    expect(cleanFormat("Movie")).toBe("Movie");
+    expect(cleanFormat(null)).toBe("");
+  });
+});
+
+describe("hero meta length", () => {
+  it("skips a length that is really a status word", async () => {
+    const { getHeroMeta } = await import("./hero-facts");
+    const meta = getHeroMeta(
+      makeTitle({
+        type: "manga",
+        format: "Manga",
+        episodesOrChapters: "Ongoing",
+        rawStatus: "ongoing",
+      })
+    );
+    expect(meta.items).toEqual(["Manga", "2024"]);
+    expect(meta.status).toBe("Ongoing");
   });
 });

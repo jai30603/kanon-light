@@ -1,13 +1,20 @@
 import * as React from "react";
 import Link from "next/link";
-import { ChevronRight, FolderHeart, Play, Share2 } from "lucide-react";
+import {
+  ChevronRight,
+  FolderHeart,
+  Play,
+  Share2,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { BreadcrumbItem, HeroFact } from "./hero-facts";
+import { cn } from "@/lib/utils";
+import type { BreadcrumbItem, HeroMeta } from "./hero-facts";
 
 export function TitleBreadcrumb({ items }: { items: BreadcrumbItem[] }) {
   return (
     <nav aria-label="Breadcrumb" className="text-13 text-text-soft">
-      <ol className="flex flex-wrap items-center justify-center gap-1 md:justify-start">
+      <ol className="flex flex-wrap items-center gap-1">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
@@ -41,27 +48,48 @@ export function TitleBreadcrumb({ items }: { items: BreadcrumbItem[] }) {
   );
 }
 
-export function HeroFactTiles({ facts }: { facts: HeroFact[] }) {
-  if (facts.length === 0) return null;
+export function HeroMetaLine({ meta }: { meta: HeroMeta }) {
+  if (meta.items.length === 0 && !meta.status) return null;
   return (
-    <dl className="flex flex-wrap justify-center gap-2.5 md:justify-start">
-      {facts.map((fact) => (
-        <div
-          key={fact.label}
-          data-fact={fact.label}
-          className="rounded-row border-border bg-surface-2 flex min-w-[110px] flex-col gap-0.5 border px-4 py-2.5 text-left"
-        >
-          <dt className="text-text-secondary text-[11px] font-semibold tracking-[0.1em] uppercase">
-            {fact.label}
-          </dt>
-          <dd className="text-15 text-text font-semibold">{fact.value}</dd>
-        </div>
+    <p className="text-text-soft flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      {meta.items.map((item, i) => (
+        <React.Fragment key={`${i}-${item}`}>
+          {i > 0 && (
+            <span aria-hidden="true" className="text-muted">
+              •
+            </span>
+          )}
+          <span>{item}</span>
+        </React.Fragment>
       ))}
-    </dl>
+      {meta.status && (
+        <>
+          {meta.items.length > 0 && (
+            <span aria-hidden="true" className="text-muted">
+              •
+            </span>
+          )}
+          <span
+            data-status
+            className={cn(
+              "inline-flex items-center gap-1.5 font-medium",
+              meta.isReleased ? "text-accent-fg" : "text-[var(--warning)]"
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-current"
+            />
+            {meta.status}
+          </span>
+        </>
+      )}
+    </p>
   );
 }
 
-const PILL = "min-h-11 gap-1.5 px-5 font-semibold";
+const PILL = "min-h-11 gap-1.5 rounded-full px-5 font-semibold";
+const ICON_PILL = "min-h-11 min-w-11 rounded-full px-0";
 
 export interface HeroActionPillsProps {
   hasTrailer: boolean;
@@ -70,11 +98,16 @@ export interface HeroActionPillsProps {
   onShare: () => void;
   /** Rendered first (library status). */
   leading?: React.ReactNode;
-  /** Rendered between Add to collection and Share (favourite toggle). */
+  /** Rendered after Watch trailer (favourite toggle). */
   favorite?: React.ReactNode;
+  /** Where "Rate it" jumps to (the verdict panel); hidden when absent. */
+  rateHref?: string;
 }
 
-/** Hero action row: Watch trailer (only with a trailer), Add to collection, Share. */
+/**
+ * Hero action row: library status, Rate it, Watch trailer (only with a
+ * trailer), favourite, then icon buttons for Add to collection and Share.
+ */
 export function HeroActionPills({
   hasTrailer,
   onWatchTrailer,
@@ -82,14 +115,24 @@ export function HeroActionPills({
   onShare,
   leading,
   favorite,
+  rateHref,
 }: HeroActionPillsProps) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
+    <div className="flex flex-wrap items-center gap-2.5">
       {leading}
+      {rateHref && (
+        <a
+          href={rateHref}
+          className="border-border-strong bg-surface/60 text-text hover:bg-surface-2 focus-visible:ring-ring inline-flex min-h-11 items-center gap-1.5 rounded-full border px-5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2"
+        >
+          <Sparkles aria-hidden="true" className="text-accent-fg h-4 w-4" />
+          Rate it
+        </a>
+      )}
       {hasTrailer && (
         <Button
           type="button"
-          variant="default"
+          variant="outline"
           onClick={onWatchTrailer}
           className={PILL}
         >
@@ -97,24 +140,26 @@ export function HeroActionPills({
           <span>Watch trailer</span>
         </Button>
       )}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onAddToCollection}
-        className={PILL}
-      >
-        <FolderHeart aria-hidden="true" className="h-4 w-4" />
-        <span>Add to collection</span>
-      </Button>
       {favorite}
       <Button
         type="button"
         variant="outline"
+        onClick={onAddToCollection}
+        title="Add to collection"
+        className={ICON_PILL}
+      >
+        <FolderHeart aria-hidden="true" className="h-4 w-4" />
+        <span className="sr-only">Add to collection</span>
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
         onClick={onShare}
-        className={PILL}
+        title="Share"
+        className={ICON_PILL}
       >
         <Share2 aria-hidden="true" className="h-4 w-4" />
-        <span>Share</span>
+        <span className="sr-only">Share</span>
       </Button>
     </div>
   );

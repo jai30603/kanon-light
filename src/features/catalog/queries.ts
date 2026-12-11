@@ -24,6 +24,7 @@ import {
   buildTopPlatformsQuery,
 } from "@/features/catalog/home-sql";
 import { queryRows } from "@/features/platform/run";
+import { buildRecommendationsQuery } from "./recommend-sql";
 import { listMostFired } from "@/features/interest/queries";
 import { communityScore, type VerdictLevel } from "@/lib/verdict-config";
 import { logger } from "@/lib/logger";
@@ -1294,5 +1295,56 @@ export async function getTitleFavoritesCount(titleId: string): Promise<number> {
   } catch (err) {
     logger.error("getTitleFavoritesCount error", err);
     return 0;
+  }
+}
+
+/**
+ * "If you liked this" for a title page: same type, most shared genres, best
+ * community score (see buildRecommendationsQuery). Fails soft to [].
+ */
+export async function getRecommendations(
+  titleId: string,
+  options: { limit?: number; excludeIds?: string[] } = {}
+): Promise<Title[]> {
+  try {
+    const rows = await queryRows<{ title_id: string }>(
+      buildRecommendationsQuery({
+        titleId,
+        limit: options.limit ?? 12,
+        isDevMode: isDevUnpublishedMode(),
+        excludeIds: options.excludeIds,
+      })
+    );
+    return await listTitlesByIdsInOrder(rows.map((r) => r.title_id));
+  } catch (error) {
+    logger.warn("catalog", "Recommendations unavailable", error);
+    return [];
+  }
+}
+
+/**
+ * The title's place in this week's trending list for its type (1-based), or
+ * null outside the top 48 or without any trending signal. Fails soft.
+ */
+export async function getTrendingRank(
+  titleId: string,
+  type: MediaType
+): Promise<number | null> {
+  try {
+    const rows = await queryRows<{ title_id: string; score: number }>(
+      buildTrendingIdsQuery({
+        limit: 48,
+        types: [type],
+        excludeStatuses: ["upcoming"],
+        isDevMode: isDevUnpublishedMode(),
+      })
+    );
+    const index = rows.findIndex(
+      (r) => r.title_id === titleId && Number(r.score) > 0
+    );
+    return index >= 0 ? index + 1 : null;
+  } catch (error) {
+    logger.warn("catalog", "Trending rank unavailable", error);
+    return null;
   }
 }

@@ -33,7 +33,7 @@ export function SegmentedControl<T extends string = string>({
     <div
       role="radiogroup"
       className={cn(
-        "bg-surface-2 border-border inline-flex max-w-full items-center overflow-x-auto rounded-full border p-1",
+        "bg-surface-2 border-border inline-flex max-w-full scrollbar-none items-center overflow-x-auto overflow-y-hidden rounded-full border p-1",
         size === "sm" ? "h-8 text-xs" : "h-9 text-xs",
         className
       )}

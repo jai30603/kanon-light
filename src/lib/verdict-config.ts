@@ -280,3 +280,21 @@ export function communityScore(
   if (total < MIN_SCORE_RATINGS) return null;
   return Math.round(calculateVerdictScore(counts) * 10) / 10;
 }
+
+/**
+ * Name of the 0-10 community score, the way IMDb has its star rating.
+ * The owner chose "Kanon Score". Change it here only.
+ */
+export const SCORE_NAME = "Kanon";
+
+/** Full label shown next to the number: "Kanon Score". */
+export const SCORE_LABEL = `${SCORE_NAME} Score`;
+
+/**
+ * The verdict tier a community score sits in: the score is the average tier
+ * weight (0 Skip .. 5 GOAT) times 2, so halving and rounding gives the tier.
+ */
+export function tierForScore(score: number): VerdictTier {
+  const weight = Math.max(0, Math.min(5, Math.round(score / 2)));
+  return VERDICT_TIERS.find((t) => t.weight === weight) ?? VERDICT_TIERS[5];
+}

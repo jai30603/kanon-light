@@ -51,7 +51,10 @@ export function KanongramSpaces({
   return (
     <nav
       aria-label="Kanongram spaces"
-      className={cn("flex gap-2 overflow-x-auto pb-1", className)}
+      className={cn(
+        "flex scrollbar-none gap-2 overflow-x-auto overflow-y-hidden pb-1",
+        className
+      )}
     >
       {SPACES.filter((s) => keys.includes(s.key)).map((s) => {
         const Icon = s.icon;

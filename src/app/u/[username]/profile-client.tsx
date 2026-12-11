@@ -693,7 +693,7 @@ export function ProfileClientView({
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
           <Tabs defaultValue={initialTab} className="space-y-6">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-              <TabsList className="h-10 max-w-full justify-start overflow-x-auto">
+              <TabsList className="h-10 max-w-full scrollbar-none justify-start overflow-x-auto overflow-y-hidden">
                 <TabsTrigger value="library" className="gap-2 px-4">
                   <Bookmark className="h-3.5 w-3.5" />
                   <span>Library ({profile.libraryItems.length})</span>

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BookOpen, Loader2, Search, X } from "lucide-react";
 import { logger } from "@/lib/logger";
+import { Select } from "@/components/ui/select";
 
 export interface BrowseClientProps {
   initialItems: Title[];
@@ -191,14 +192,17 @@ export function BrowseClient({
           {/* Sort Filter */}
           <div className="flex items-center gap-2">
             <span className="text-muted text-xs">Sort:</span>
-            <select
-              value={currentSort}
-              onChange={(e) => updateFilters("sort", e.target.value)}
-              className="bg-surface-2 border-border text-text focus:border-primary cursor-pointer rounded-xl border px-3 py-1.5 text-base focus:outline-none md:text-sm"
-            >
-              <option value="latest">Recently Added</option>
-              <option value="title">Alphabetical (A-Z)</option>
-            </select>
+            <Select
+              aria-label="Sort titles"
+              value={currentSort === "title" ? "title" : "latest"}
+              onValueChange={(v) => updateFilters("sort", v)}
+              size="sm"
+              className="md:text-sm"
+              options={[
+                { value: "latest", label: "Recently Added" },
+                { value: "title", label: "Alphabetical (A-Z)" },
+              ]}
+            />
           </div>
         </div>
 
