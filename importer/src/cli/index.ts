@@ -8,6 +8,14 @@ import {
   getImportSource,
   type ImportSourceType,
 } from "../adapters";
+import {
+  buildDeleteRelationsQuery,
+  buildInsertRelationsQuery,
+  buildMarkRelationsCheckedQuery,
+  buildPendingRelationTitlesQuery,
+  buildRelationsTableExistsQuery,
+  parseRelations,
+} from "../../../src/features/franchise/relations";
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -259,6 +267,84 @@ async function runStreamingImport(dryRun: boolean) {
   );
 }
 
+/**
+ * Fetches franchise links (Sequel, Prequel, Adaptation, ...) for catalog
+ * titles and stores them in title_relations (migration 0039). Never-checked
+ * titles go first, then titles not checked for 30 days. Exits quietly
+ * while 0039 isn't applied, so the scheduled import doesn't loop on it.
+ */
+async function runRelationsImport(flags: Record<string, string | boolean>) {
+  const db = getImporterDb();
+  const dryRun = Boolean(flags["dry-run"] || flags.dryRun);
+  const limitFlag = flags.limit;
+  const limit =
+    limitFlag === "all"
+      ? 100000
+      : Math.max(1, Number.parseInt(String(limitFlag ?? "300"), 10) || 300);
+  const types =
+    typeof flags.type === "string" ? [flags.type.toLowerCase().trim()] : [];
+
+  const [exists] = (await db.execute(
+    buildRelationsTableExistsQuery()
+  )) as unknown as { ok: boolean }[];
+  if (!exists?.ok) {
+    console.log(
+      "\nℹ title_relations doesn't exist yet. Apply drizzle/0039_title_relations.sql, then run this again."
+    );
+    await closeImporterDb();
+    return;
+  }
+
+  const pending = (await db.execute(
+    buildPendingRelationTitlesQuery({ limit, types })
+  )) as unknown as {
+    title_id: string;
+    title: string;
+    type: string;
+    external_id: string;
+    domain: string;
+  }[];
+  console.log(
+    `\n▶ Fetching franchise links for ${pending.length} titles${dryRun ? " (dry run)" : ""}...`
+  );
+
+  const adapter = createSourceAdapter({ source: getImportSource() });
+  let saved = 0;
+  let failed = 0;
+  for (const t of pending) {
+    const malId = Number.parseInt(t.external_id, 10);
+    const kind = t.domain === "screen" ? "anime" : "manga";
+    try {
+      const rows = parseRelations(await adapter.fetchRelations(kind, malId));
+      if (dryRun) {
+        console.log(`  ${t.title}: ${rows.length} links`);
+        continue;
+      }
+      await db.transaction(async (tx) => {
+        await tx.execute(buildDeleteRelationsQuery(t.title_id));
+        if (rows.length > 0) {
+          await tx.execute(buildInsertRelationsQuery(t.title_id, rows));
+        }
+        await tx.execute(
+          buildMarkRelationsCheckedQuery(t.title_id, rows.length)
+        );
+      });
+      saved += rows.length;
+    } catch (err) {
+      failed++;
+      console.warn(
+        `  Failed to fetch links for "${t.title}":`,
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
+  await closeImporterDb();
+  console.log(
+    `\n✨ Franchise links done: ${saved} links saved for ${pending.length - failed}/${pending.length} titles.`
+  );
+}
+
 async function runTrailersImport(dryRun: boolean) {
   const db = getImporterDb();
   const activeSource = getImportSource();
@@ -395,6 +481,11 @@ async function main() {
         await runTrailersImport(dryRun);
         break;
 
+      case "import:relations":
+      case "relations":
+        await runRelationsImport(flags);
+        break;
+
       case "import:streaming":
       case "streaming":
         await runStreamingImport(dryRun);
@@ -433,6 +524,8 @@ Usage:
 Commands:
   import:news         Import/sync RSS news from Anime News Network
   import:streaming    Import/sync official streaming links for catalog anime
+  import:relations    Fetch franchise links (seasons, adaptations) for catalog
+                      titles; 300 per run by default (--limit N | all)
   import:sample       Import top 10 anime, 5 manga, 5 manhwa
   import:small        Import up to 300 per type (or specify --limit N)
   quality             Run database integrity and quality audit

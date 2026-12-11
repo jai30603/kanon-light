@@ -64,6 +64,14 @@ export const PLATFORM_FEATURES = [
     defaultOn: false,
   },
   {
+    key: "franchise",
+    group: "Catalog",
+    label: "Franchise lineage",
+    description:
+      "Show every season, movie and adaptation of a title in release order on its page (anime, manga, manhwa and novels). Needs migration 0039 and the import:relations step.",
+    defaultOn: false,
+  },
+  {
     key: "unifiedSearch",
     group: "Discovery",
     label: "Search tabs",

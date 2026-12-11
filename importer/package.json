@@ -8,6 +8,7 @@
     "import:small": "tsx src/cli/index.ts import:small",
     "import:streaming": "tsx src/cli/index.ts import:streaming",
     "import:trailers": "tsx src/cli/index.ts import:trailers",
+    "import:relations": "tsx src/cli/index.ts import:relations",
     "import:news": "tsx src/cli/index.ts import:news",
     "quality": "tsx src/cli/index.ts quality",
     "runs": "tsx src/cli/index.ts runs",

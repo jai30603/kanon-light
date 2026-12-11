@@ -5,6 +5,8 @@ import type {
   JikanMangaItem,
   JikanResponse,
 } from "./jikan";
+import { fetchRelationGroups } from "./relations";
+import type { SourceRelationGroup } from "../../../src/features/franchise/relations";
 
 export interface TenraiConfig {
   baseUrl?: string;
@@ -101,6 +103,18 @@ export class TenraiAdapter {
       }
       throw error;
     }
+  }
+
+  /** Relation list (Sequel, Prequel, Adaptation, ...) for one title. */
+  public async fetchRelations(
+    kind: "anime" | "manga",
+    id: number
+  ): Promise<SourceRelationGroup[]> {
+    return fetchRelationGroups(this.baseUrl, kind, id, {
+      maxRetries: this.maxRetries,
+      timeoutMs: this.timeoutMs,
+      rateLimiter: this.rateLimiter,
+    });
   }
 
   public async fetchMangaById(id: number): Promise<JikanMangaItem> {

@@ -105,6 +105,8 @@ export interface TitleClientViewProps {
   reviewsNotice?: React.ReactNode;
   /** Server-rendered platform v2 panels shown at the top of the sidebar. */
   sidebarTop?: React.ReactNode;
+  /** Server-rendered franchise lineage, shown below the synopsis. */
+  franchise?: React.ReactNode;
 }
 
 const subscribeToReducedMotion = (callback: () => void) => {
@@ -137,6 +139,7 @@ export function TitleClientView({
   reviewsSocialProof = {},
   mainTop,
   sidebarTop,
+  franchise,
   trustedCriticIds = [],
   reviewsNotice,
 }: TitleClientViewProps) {
@@ -769,6 +772,8 @@ export function TitleClientView({
                 )}
               </div>
             </section>
+
+            {franchise}
 
             {/* Verdict Gauge Section (Top of main reviews area) */}
             <section className="space-y-3">

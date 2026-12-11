@@ -1,4 +1,6 @@
 import { fetchWithRetry } from "./base";
+import { fetchRelationGroups } from "./relations";
+import type { SourceRelationGroup } from "../../../src/features/franchise/relations";
 
 export interface JikanPagination {
   last_visible_page: number;
@@ -204,6 +206,17 @@ export class JikanAdapter {
       }
       throw error;
     }
+  }
+
+  /** Relation list (Sequel, Prequel, Adaptation, ...) for one title. */
+  public async fetchRelations(
+    kind: "anime" | "manga",
+    id: number
+  ): Promise<SourceRelationGroup[]> {
+    return fetchRelationGroups(this.baseUrl, kind, id, {
+      maxRetries: 3,
+      timeoutMs: 25000,
+    });
   }
 
   public async fetchMangaById(id: number): Promise<JikanMangaItem> {

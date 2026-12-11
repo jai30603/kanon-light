@@ -37,6 +37,8 @@ import {
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getInterestStates } from "@/features/interest/queries";
 import { FireButton } from "@/components/interest/fire-button";
+import { getFranchise } from "@/features/franchise/queries";
+import { FranchiseSection } from "@/components/title/franchise-section";
 import { SessionUser } from "@/lib/types";
 import { TitleClientView } from "./title-client";
 import { DevBanner } from "@/components/layout/dev-banner";
@@ -206,6 +208,10 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     platformFeatures.checkins && title.type === "anime"
       ? await getEpisodeStats(title.id, session?.user.id ?? null)
       : null;
+  const franchiseEntries = platformFeatures.franchise
+    ? await getFranchise(title.id)
+    : [];
+
   // 🔥 "Interested" vote, only while the title hasn't come out.
   const interestCard =
     platformFeatures.interestFire && title.status === "upcoming"
@@ -311,6 +317,11 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
         titleSocialProof={titleSocialProof}
         reviewsSocialProof={reviewsSocialProof}
         sidebarTop={<FollowedVerdictsCard verdicts={followedVerdicts} />}
+        franchise={
+          franchiseEntries.length > 1 ? (
+            <FranchiseSection entries={franchiseEntries} />
+          ) : null
+        }
         trustedCriticIds={trustedCriticIds}
         reviewsNotice={
           shield.hiddenCount > 0 ? (

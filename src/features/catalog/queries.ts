@@ -622,7 +622,7 @@ export async function listCatalogRow(
 }
 
 /** Titles by id, in the order given. Missing ids are skipped. */
-async function listTitlesByIdsInOrder(ids: string[]): Promise<Title[]> {
+export async function listTitlesByIdsInOrder(ids: string[]): Promise<Title[]> {
   if (ids.length === 0) return [];
   const rows = await db
     .select()
