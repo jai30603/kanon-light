@@ -39,6 +39,8 @@ export interface TitleHeroActionsProps {
   userVerdict: VerdictLevel | null;
   /** Upcoming titles can't be rated yet, so there is no Rate it link. */
   canRate: boolean;
+  /** The viewer's own review, for the share card quote. */
+  myReview?: { content: string; isSpoiler: boolean } | null;
 }
 
 export function TitleHeroActions({
@@ -51,6 +53,7 @@ export function TitleHeroActions({
   distribution,
   userVerdict,
   canRate,
+  myReview,
 }: TitleHeroActionsProps) {
   const { toast } = useToast();
   const { requireAuth } = useRequireAuth();
@@ -194,6 +197,7 @@ export function TitleHeroActions({
         distribution={distribution}
         currentUser={currentUser}
         userVerdict={userVerdict}
+        myReview={myReview}
       />
       {title.trailerYoutubeId && (
         <Dialog open={showTrailerModal} onOpenChange={setShowTrailerModal}>

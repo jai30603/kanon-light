@@ -552,7 +552,12 @@ The Kanon Light brand identity uses a geometric emblem consisting of a ring with
 ## 17. Verdict Share & Social Export Architecture
 
 - **Verdict Share Card (`VerdictSharePostCard`)**: Clean canvas rendering the user's logged verdict, community score badge, and distribution breakdown.
-- **Social Export Dialog (`ShareVerdictDialog`)**: Client-side PNG export generating 9:16 Instagram Story and 1:1 Square Post cards via `html-to-image`. Strictly uses `GeneratedCover` with pure CSS/SVG gradients (zero external image assets).
+- **Social Export Dialog (`ShareVerdictDialog`)**: Client-side PNG export (`html-to-image`) of a 1080x1920 Story and a 1080x1350 Post card. `share-card-model.ts` (pure) decides everything the cards show; `verdict-export-templates.tsx` only draws.
+  - The card leads with "@username's verdict" and glows in that tier's colour. It adds a hot take line (2+ tiers from at least 3 other verdicts), one line of the sharer's own spoiler-free review (max 140 characters), and the Kanon Score with the verdict mix.
+  - The poster (`SharePoster`) is drawn from type and gradients. `cover_source_url` is never used.
+  - The Story card has a QR code (`qr-code.tsx`, `qrcode-generator`) to the title page.
+- **Shared links**: copied links carry `?from=<username>` unless the sharer is private. With the `invites` switch on, the title page shows `SharedByBanner` linking to `/join/<username>` (same eligibility as invites, hidden for the sharer). The canonical URL stays clean.
+- **Link previews** (`sharePreviews` switch, default OFF): `/title/[slug]/share-image` draws a 1200x630 image (title, Kanon Score, verdict mix) and title metadata points to it. 404 while off or for hidden titles. It lives outside `/api` because `robots.txt` blocks `/api`.
 
 ---
 
@@ -1581,7 +1586,7 @@ Built on branch `claude/fervent-fermi-j36eqi` after the owner asked for the full
 
 - One row holds every switch; validated by `platformFeaturesSchema` (`src/features/platform/features.ts`), edited in Admin → Platform features, cached under `PLATFORM_FEATURES_CACHE_TAG`.
 - Server: `getPlatformFeatures()` / `isPlatformFeatureOn(key)` (`src/features/platform/config.ts`). Client: `usePlatformFeatures()` (`src/components/ui/covers-context.tsx`).
-- **Every switch defaults OFF except `realCovers`** (the owner asked for real posters for now). Keys: `realCovers`, `studioPages`, `unifiedSearch`, `collectionProgress`, `diary`, `profileVerdicts`, `onboarding`, `forYou`, `charts`, `titleSocial`, `homeV2`, `profileV2`, `seasonHub`, `checkins`, `arena`, `vibe`, `clubs`, `tierLists`, `invites`, `spoilerShield`, `trustedCritics`, `appeals`, `newAccountLimits`, `wordFilter`, `economy`, `pwa`, `viewTrending`, `interestFire`, `franchise`.
+- **Every switch defaults OFF except `realCovers`** (the owner asked for real posters for now). Keys: `realCovers`, `studioPages`, `unifiedSearch`, `collectionProgress`, `diary`, `profileVerdicts`, `onboarding`, `forYou`, `charts`, `titleSocial`, `homeV2`, `profileV2`, `seasonHub`, `checkins`, `arena`, `vibe`, `clubs`, `tierLists`, `invites`, `sharePreviews`, `spoilerShield`, `trustedCritics`, `appeals`, `newAccountLimits`, `wordFilter`, `economy`, `pwa`, `viewTrending`, `interestFire`, `franchise`.
 - A switched-off page renders `FeatureOff` and runs no feature queries. Every server action re-checks its switch and returns `code: "disabled"`.
 
 ### Migration 0035 (`drizzle/0035_platform_v2.sql`, applied)

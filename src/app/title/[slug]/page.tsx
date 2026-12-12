@@ -4,7 +4,12 @@ import {
 } from "@/features/platform/extras";
 import { applySpoilerShield } from "@/features/platform/spoiler-shield";
 import { SpoilerShieldNotice } from "@/components/platform/spoiler-shield-notice";
-import { getPlatformFeatures } from "@/features/platform/config";
+import {
+  getPlatformFeatures,
+  isPlatformFeatureOn,
+} from "@/features/platform/config";
+import { getInviteTarget } from "@/features/invites/queries";
+import { SharedByBanner, parseSharedBy } from "./shared-by-banner";
 import { TitleViewBeacon } from "@/components/catalog/title-view-beacon";
 import { getEpisodeStats } from "@/features/season/queries";
 import { EpisodeTracker } from "@/components/season/episode-tracker";
@@ -72,6 +77,7 @@ interface PageProps {
     review?: string | string[];
     comment?: string | string[];
     comments?: string | string[];
+    from?: string | string[];
   }>;
 }
 
@@ -137,7 +143,7 @@ export async function generateMetadata({
     `Discover community reviews and ratings for ${title.title} on Kanon Light.`
   );
 
-  return buildSeoMetadata({
+  const metadata = buildSeoMetadata({
     title: `${title.title} (${typeLabel}) — Kanon Light`,
     description,
     pathname: `/title/${title.slug}`,
@@ -145,6 +151,20 @@ export async function generateMetadata({
     masterIndexingAllowed,
     siteUrl,
   });
+  if (!(await isPlatformFeatureOn("sharePreviews"))) return metadata;
+
+  // Pasted links show a drawn card for this title instead of the brand image.
+  const image = {
+    url: `/title/${title.slug}/share-image`,
+    width: 1200,
+    height: 630,
+    alt: `${title.title} on Kanon Light`,
+  };
+  return {
+    ...metadata,
+    openGraph: { ...metadata.openGraph, images: [image] },
+    twitter: { ...metadata.twitter, images: [image] },
+  };
 }
 
 export default async function TitlePage({ params, searchParams }: PageProps) {
@@ -216,6 +236,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
   const titleSocialProof = titleSocialProofMap[title.id] || null;
   const meta = getHeroMeta(title);
   const isUpcoming = !meta.isReleased;
+  const sharedByName = parseSharedBy(resolvedSearchParams.from);
   // Episodes: anime that is airing or finished, never upcoming announcements.
   const showEpisodes =
     platformFeatures.checkins && title.type === "anime" && !isUpcoming;
@@ -228,6 +249,7 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     viewerExtras,
     interestStates,
     recommendationPool,
+    sharedBy,
   ] = await Promise.all([
     showEpisodes ? getEpisodeStats(title.id, viewerId) : Promise.resolve(null),
     platformFeatures.franchise ? getFranchise(title.id) : Promise.resolve([]),
@@ -244,7 +266,12 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
       ? getInterestStates([title.id], viewerId)
       : Promise.resolve(null),
     getRecommendations(title.id, { limit: 24 }),
+    platformFeatures.invites && sharedByName
+      ? getInviteTarget(sharedByName)
+      : Promise.resolve(null),
   ]);
+
+  const showSharedBy = sharedBy !== null && sharedBy.id !== viewerId;
 
   // The franchise has its own row, so leave its titles out of "More like this".
   const franchiseIds = new Set(franchiseEntries.map((e) => e.title.id));
@@ -288,6 +315,9 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
     Boolean(siteUrl) && result.raw.isPublishable && !hasDeepLink;
 
   const counts = summaryToCounts(verdictSummary);
+  const ownReview = currentUser
+    ? initialReviews.find((r) => r.username === currentUser.username)
+    : undefined;
   const synopsis = cleanSynopsis(title.synopsis);
   const showFranchise = franchiseEntries.length > 1;
   const sections: TitleSection[] = [
@@ -345,11 +375,27 @@ export default async function TitlePage({ params, searchParams }: PageProps) {
             distribution={counts}
             userVerdict={userRating}
             canRate={!isUpcoming}
+            myReview={
+              ownReview
+                ? { content: ownReview.content, isSpoiler: ownReview.isSpoiler }
+                : null
+            }
           />
         }
         footer={
-          titleSocialProof ? (
-            <SocialProofBadge proof={titleSocialProof} verb="Favorited" />
+          titleSocialProof || showSharedBy ? (
+            <div className="flex flex-wrap items-center gap-3">
+              {showSharedBy && sharedBy && (
+                <SharedByBanner
+                  username={sharedBy.username}
+                  displayName={sharedBy.displayName}
+                  avatarColor={sharedBy.avatarColor}
+                />
+              )}
+              {titleSocialProof && (
+                <SocialProofBadge proof={titleSocialProof} verb="Favorited" />
+              )}
+            </div>
           ) : null
         }
       />

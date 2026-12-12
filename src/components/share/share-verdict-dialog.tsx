@@ -11,11 +11,14 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { StoryExportCard, PostExportCard } from "./verdict-export-templates";
 import {
-  StoryExportCard,
-  PostExportCard,
   buildShareCardModel,
-} from "./verdict-export-templates";
+  buildShareText,
+  titleShareUrl,
+  type ShareReview,
+} from "./share-card-model";
+import { getSiteUrl } from "@/features/seo/rules";
 import { shareVerdictToFeedAction } from "@/features/feed/actions";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import {
@@ -30,7 +33,6 @@ import {
 } from "lucide-react";
 import { toPng, toBlob } from "html-to-image";
 import { logger } from "@/lib/logger";
-import { SCORE_LABEL } from "@/lib/verdict-config";
 import { cn } from "@/lib/utils";
 
 export interface ShareVerdictDialogProps {
@@ -40,6 +42,8 @@ export interface ShareVerdictDialogProps {
   distribution: VerdictDistribution;
   currentUser?: SessionUser | null;
   userVerdict?: number | null;
+  /** The viewer's own review, quoted on the card when it has no spoilers. */
+  myReview?: ShareReview | null;
 }
 
 type CardKind = "story" | "post";
@@ -51,28 +55,6 @@ const CARD_INFO: Record<
   story: { label: "Story", size: "1080 × 1920", w: 1080, h: 1920, scale: 0.19 },
   post: { label: "Post", size: "1080 × 1350", w: 1080, h: 1350, scale: 0.27 },
 };
-
-/** Clean link to the title page, without deep-link query strings. */
-export function titleShareUrl(origin: string, slug: string): string {
-  return `${origin.replace(/\/+$/, "")}/title/${slug}`;
-}
-
-/** The text that goes with a shared link or image. */
-export function buildShareText(
-  title: Title,
-  distribution: VerdictDistribution,
-  myVerdict: number | null | undefined
-): string {
-  const model = buildShareCardModel({ title, distribution, myVerdict });
-  const parts: string[] = [];
-  if (model.mine)
-    parts.push(`My verdict on ${title.title}: ${model.mine.label}.`);
-  else parts.push(`${title.title} on Kanon Light.`);
-  if (model.score !== null) {
-    parts.push(`${SCORE_LABEL} ${model.score.toFixed(1)}/10.`);
-  }
-  return parts.join(" ");
-}
 
 const noopSubscribe = () => () => {};
 
@@ -97,6 +79,7 @@ export function ShareVerdictDialog({
   distribution,
   currentUser,
   userVerdict,
+  myReview,
 }: ShareVerdictDialogProps) {
   const { toast } = useToast();
   const { requireAuth, isAuthenticated } = useRequireAuth();
@@ -117,11 +100,24 @@ export function ShareVerdictDialog({
   const myVerdict = showMine ? userVerdict : null;
   const info = CARD_INFO[kind];
   const fileName = `kanon-${title.slug}-${kind}.png`;
-  const shareUrl =
-    typeof window !== "undefined"
-      ? titleShareUrl(window.location.origin, title.slug)
-      : "";
-  const shareText = buildShareText(title, distribution, myVerdict);
+  // Links carry who shared them, so the title page can offer a taste invite.
+  // Private profiles cannot be invited, so their links stay plain.
+  const from =
+    currentUser && !currentUser.isPrivate ? currentUser.username : null;
+  const siteUrl = getSiteUrl();
+  const origin =
+    siteUrl ?? (typeof window !== "undefined" ? window.location.origin : "");
+  const shareUrl = origin ? titleShareUrl(origin, title.slug, from) : "";
+  const cardInput = {
+    title,
+    distribution,
+    myVerdict,
+    username: myVerdict ? (currentUser?.username ?? null) : null,
+    review: myReview ?? null,
+    shareUrl: shareUrl || null,
+    siteUrl,
+  };
+  const shareText = buildShareText(buildShareCardModel(cardInput), title.title);
   const signedIn = Boolean(currentUser) || isAuthenticated;
 
   const handleSave = async () => {
@@ -255,12 +251,7 @@ export function ShareVerdictDialog({
               pointerEvents: "none",
             }}
           >
-            <Card
-              ref={cardRef}
-              title={title}
-              distribution={distribution}
-              myVerdict={myVerdict}
-            />
+            <Card ref={cardRef} {...cardInput} />
           </div>
         )}
 
@@ -278,11 +269,7 @@ export function ShareVerdictDialog({
                 className="pointer-events-none origin-top-left select-none"
                 style={{ transform: `scale(${info.scale})` }}
               >
-                <Card
-                  title={title}
-                  distribution={distribution}
-                  myVerdict={myVerdict}
-                />
+                <Card {...cardInput} />
               </div>
             </div>
             <div
@@ -316,8 +303,9 @@ export function ShareVerdictDialog({
 
           <div className="flex flex-col gap-3">
             <p className="text-text-secondary text-sm">
-              {info.label} card, {info.size}. Uses a generated cover, so it is
-              safe to post anywhere.
+              {info.label} card, {info.size}. It uses a drawn poster, never a
+              real cover, so it is safe to post anywhere.
+              {kind === "story" ? " The QR code opens this title." : ""}
             </p>
 
             {userVerdict ? (

@@ -180,6 +180,14 @@ export const PLATFORM_FEATURES = [
     defaultOn: false,
   },
   {
+    key: "sharePreviews",
+    group: "Create and share",
+    label: "Title link previews",
+    description:
+      "Links to a title pasted in WhatsApp, Discord or X show a drawn card with its name, Kanon Score and verdict mix instead of the Kanon Light image.",
+    defaultOn: false,
+  },
+  {
     key: "spoilerShield",
     group: "Safety and trust",
     label: "Spoiler shield",

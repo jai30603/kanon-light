@@ -650,6 +650,11 @@ export function TitleCommunity({
         distribution={counts}
         currentUser={currentUser}
         userVerdict={userVerdict}
+        myReview={
+          ownReview
+            ? { content: ownReview.content, isSpoiler: ownReview.isSpoiler }
+            : null
+        }
       />
     </>
   );

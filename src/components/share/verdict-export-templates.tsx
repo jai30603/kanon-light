@@ -2,335 +2,360 @@
 
 import * as React from "react";
 import type { Title } from "@/lib/types";
-import type { VerdictDistribution } from "@/components/ui/verdict-meter";
-import { GeneratedCover } from "@/components/ui/generated-cover";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { BrandMark } from "@/components/ui/brand-mark";
-import { getSiteUrl } from "@/features/seo/rules";
-import {
-  SCORE_LABEL,
-  communityScore,
-  VERDICT_CONFIG,
-  listVerdictsInOrder,
-  tierForScore,
-  type VerdictLevel,
-  type VerdictTier,
-} from "@/lib/verdict-config";
-import { cleanFormat } from "@/app/title/[slug]/hero-facts";
+import { SCORE_LABEL, type VerdictTier } from "@/lib/verdict-config";
 import { cn } from "@/lib/utils";
+import {
+  buildShareCardModel,
+  type ShareCardInput,
+  type ShareCardModel,
+} from "./share-card-model";
+import { QrCode } from "./qr-code";
 
-export interface VerdictExportData {
-  title: Title;
-  distribution: VerdictDistribution;
-  /** The viewer's own verdict (1..6). Shown as "My verdict" when set. */
-  myVerdict?: number | null;
+export type VerdictExportData = ShareCardInput;
+
+/** Tint of a colour for glows and fills (works with CSS variables). */
+function tint(color: string, percent: number): string {
+  return `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 }
 
-const TYPE_LABEL: Record<Title["type"], string> = {
-  anime: "Anime",
-  manga: "Manga",
-  manhwa: "Manhwa",
-  novel: "Novel",
-};
-
-export interface ShareCardModel {
-  score: number | null;
-  total: number;
-  leans: VerdictTier | null;
-  /** Best first, with whole-number percentages. */
-  rows: { tier: VerdictTier; count: number; percent: number }[];
-  mine: VerdictTier | null;
-  meta: string[];
-  host: string | null;
+/** Lettering size: the longest word must fit, then the whole title. */
+function titleSize(name: string, big: boolean, tight: boolean): number {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length), 1);
+  const [width, max, min] = big
+    ? [820, tight ? 136 : 190, tight ? 64 : 72]
+    : [340, 96, 36];
+  const byWord = width / (longest * 0.82);
+  const byLength = max * Math.min(1, Math.sqrt(16 / name.length));
+  return Math.round(Math.max(min, Math.min(max, byWord, byLength)));
 }
 
-/** Everything a share card shows, worked out once (and unit tested). */
-export function buildShareCardModel({
-  title,
-  distribution,
-  myVerdict,
-}: VerdictExportData): ShareCardModel {
-  const tiers = listVerdictsInOrder("best");
-  const total = tiers.reduce((n, t) => n + (distribution[t.level] || 0), 0);
-  const score = communityScore(distribution);
-  const rows = tiers.map((tier) => {
-    const count = distribution[tier.level] || 0;
-    return {
-      tier,
-      count,
-      percent: total > 0 ? Math.round((count / total) * 100) : 0,
-    };
-  });
-  const meta = [TYPE_LABEL[title.type]];
-  if (title.year) meta.push(String(title.year));
-  const format = cleanFormat(title.format);
-  if (format && format !== TYPE_LABEL[title.type]) meta.push(format);
-  if (title.studiosOrAuthors?.[0]) meta.push(title.studiosOrAuthors[0]);
-  return {
-    score,
-    total,
-    leans: score === null ? null : tierForScore(score),
-    rows,
-    mine: myVerdict
-      ? (VERDICT_CONFIG[myVerdict as VerdictLevel] ?? null)
-      : null,
-    meta,
-    host: shareHost(getSiteUrl()),
-  };
-}
-
-/** Host for the footer: only a real site, never localhost or a dev URL. */
-export function shareHost(siteUrl: string | null): string | null {
-  if (!siteUrl) return null;
-  try {
-    const host = new URL(siteUrl).host;
-    if (/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host)) return null;
-    return host.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
-}
-
-function Backdrop() {
+function Backdrop({ accent }: { accent: string }) {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
       <div
-        className="absolute -top-[20%] -left-[25%] h-[70%] w-[90%] rounded-full opacity-40 blur-[120px]"
-        style={{ background: "var(--primary)" }}
+        className="absolute -top-[18%] -left-[20%] h-[65%] w-[95%] rounded-full blur-[130px]"
+        style={{ background: tint(accent, 55) }}
       />
       <div
-        className="absolute -right-[30%] -bottom-[15%] h-[60%] w-[90%] rounded-full opacity-35 blur-[140px]"
-        style={{ background: "var(--violet)" }}
+        className="absolute -right-[30%] -bottom-[20%] h-[55%] w-[90%] rounded-full blur-[150px]"
+        style={{ background: tint("var(--violet)", 35) }}
       />
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, transparent 0%, var(--background) 92%)",
+            "linear-gradient(180deg, transparent 0%, var(--background) 85%)",
         }}
       />
     </div>
   );
 }
 
-function Cover({ title, className }: { title: Title; className: string }) {
+/**
+ * The card's own poster: big title lettering on a gradient in the card's
+ * colour. Built from type, never from a real cover image.
+ */
+export function SharePoster({
+  title,
+  model,
+  big,
+  className,
+}: {
+  title: Title;
+  model: ShareCardModel;
+  big: boolean;
+  className?: string;
+}) {
+  const accent = model.accent;
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-[32px] border-2",
+        "relative flex flex-col justify-between overflow-hidden rounded-[36px]",
+        big ? "p-12" : "p-9",
         className
       )}
       style={{
-        borderColor: "var(--border-strong)",
-        boxShadow: "0 40px 90px -20px rgba(0, 0, 0, 0.75)",
+        background: `linear-gradient(155deg, ${accent} 0%, ${tint(accent, 45)} 45%, var(--surface) 100%)`,
+        backgroundColor: "var(--surface)",
+        boxShadow: `0 40px 100px -24px ${tint(accent, 55)}, 0 0 0 2px ${tint(accent, 60)}`,
       }}
     >
-      <GeneratedCover
-        id={title.id}
-        title={title.title}
-        type={title.type}
-        year={title.year}
-        format={title.format}
-        size="lg"
-        aspectRatio="poster"
-        showTypeBadge={false}
-        showDetails={false}
-        className="h-full w-full"
-      />
-    </div>
-  );
-}
-
-function ScoreBlock({ model, big }: { model: ShareCardModel; big: boolean }) {
-  if (model.score === null) {
-    return (
-      <div className="flex items-center gap-6">
-        <BrandMark size={big ? 96 : 72} variant="dark" title="" />
-        <div>
-          <p
-            className={cn(
-              "font-heading text-text font-black",
-              big ? "text-7xl" : "text-5xl"
-            )}
-          >
-            Not scored yet
-          </p>
-          <p
-            className={cn(
-              "text-text-secondary mt-2",
-              big ? "text-3xl" : "text-2xl"
-            )}
-          >
-            {SCORE_LABEL} after 3 verdicts
-          </p>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="flex items-center gap-7">
-      <BrandMark size={big ? 120 : 88} variant="dark" title="" />
-      <div>
-        <p className="flex items-baseline gap-3 leading-none">
-          <span
-            className={cn(
-              "font-heading text-text font-black tabular-nums",
-              big ? "text-[168px]" : "text-[120px]"
-            )}
-          >
-            {model.score.toFixed(1)}
-          </span>
-          <span
-            className={cn(
-              "text-text-secondary font-bold",
-              big ? "text-5xl" : "text-4xl"
-            )}
-          >
-            /10
-          </span>
-        </p>
-        <p
-          className={cn(
-            "text-text-secondary mt-3 flex items-center gap-4",
-            big ? "text-3xl" : "text-2xl"
-          )}
-        >
-          <span>
-            {SCORE_LABEL} · {model.total.toLocaleString()}{" "}
-            {model.total === 1 ? "verdict" : "verdicts"}
-          </span>
-        </p>
-        {model.leans && (
-          <span
-            className={cn(
-              "mt-5 inline-flex items-center rounded-full border-2 font-bold",
-              model.leans.chipClass,
-              big ? "px-6 py-2 text-3xl" : "px-5 py-1.5 text-2xl"
-            )}
-          >
-            Members say: {model.leans.label}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Distribution({ model, big }: { model: ShareCardModel; big: boolean }) {
-  return (
-    <div className="space-y-6">
+      <svg
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full"
+        viewBox="0 0 200 300"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        {[40, 70, 100, 130, 160].map((r) => (
+          <circle
+            key={r}
+            cx="170"
+            cy="40"
+            r={r}
+            fill="none"
+            style={{ stroke: "var(--background)" }}
+            strokeOpacity={0.12}
+            strokeWidth={1.2}
+          />
+        ))}
+      </svg>
       <div
         className={cn(
-          "flex w-full overflow-hidden rounded-full",
-          big ? "h-7" : "h-6"
+          "relative flex items-center justify-between font-bold tracking-[0.25em] uppercase",
+          big ? "text-2xl" : "text-xl"
         )}
-        style={{ background: "var(--surface-2)" }}
+        style={{ color: "var(--background)" }}
       >
-        {model.total > 0 &&
-          model.rows
-            .filter((r) => r.count > 0)
-            .map((r) => (
-              <div
-                key={r.tier.level}
-                style={{
-                  width: `${(r.count / model.total) * 100}%`,
-                  background: r.tier.colorVar,
-                }}
-              />
-            ))}
+        <span>{model.typeLabel}</span>
+        {title.year ? <span>{title.year}</span> : null}
       </div>
-      <div className="grid grid-cols-3 gap-x-8 gap-y-4">
-        {model.rows.map((r) => (
-          <div
-            key={r.tier.level}
-            className={cn(
-              "flex items-center justify-between",
-              big ? "text-3xl" : "text-2xl"
-            )}
-          >
-            <span className="text-text-soft flex items-center gap-3 font-semibold">
-              <span
-                className={cn("rounded-full", big ? "h-5 w-5" : "h-4 w-4")}
-                style={{ background: r.tier.colorVar }}
-              />
-              {r.tier.label}
-            </span>
-            <span className="text-text font-bold tabular-nums">
-              {r.percent}%
-            </span>
-          </div>
-        ))}
-      </div>
+      <p
+        className="font-heading text-text relative line-clamp-6 leading-[0.98] font-black tracking-tight break-words uppercase"
+        style={{ fontSize: titleSize(title.title, big, Boolean(model.quote)) }}
+      >
+        {title.title}
+      </p>
     </div>
   );
 }
 
-function MyVerdict({ tier, big }: { tier: VerdictTier; big: boolean }) {
-  const Icon = tier.icon;
+function VerdictHero({
+  model,
+  mine,
+  big,
+}: {
+  model: ShareCardModel;
+  mine: VerdictTier;
+  big: boolean;
+}) {
+  const Icon = mine.icon;
   return (
-    <div
-      className={cn(
-        "flex items-center gap-6 rounded-[28px] border-2",
-        big ? "px-9 py-7" : "px-7 py-5"
-      )}
-      style={{
-        borderColor: tier.colorVar,
-        background: "var(--surface)",
-      }}
-    >
-      <span
+    <div>
+      <p
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-2xl",
-          big ? "h-20 w-20" : "h-16 w-16"
+          "text-text-soft font-semibold",
+          big ? "text-3xl" : "text-2xl"
         )}
-        style={{ background: tier.colorVar }}
+      >
+        {model.username ? `@${model.username}'s verdict` : "My verdict"}
+      </p>
+      <p
+        className={cn(
+          "font-heading mt-2 flex items-center gap-5 leading-none font-black",
+          big ? "text-[132px]" : "text-[96px]"
+        )}
+        style={{ color: mine.colorVar }}
       >
         <Icon
           aria-hidden="true"
-          className={big ? "h-11 w-11" : "h-9 w-9"}
-          style={{ color: "var(--background)" }}
+          className={big ? "h-24 w-24" : "h-[72px] w-[72px]"}
+          strokeWidth={2.5}
         />
-      </span>
-      <div>
-        <p
-          className={cn(
-            "text-text-secondary font-semibold tracking-[0.2em] uppercase",
-            big ? "text-2xl" : "text-xl"
-          )}
-        >
-          My verdict
-        </p>
-        <p
-          className={cn(
-            "font-heading font-black",
-            tier.textClass,
-            big ? "text-7xl" : "text-5xl"
-          )}
-        >
-          {tier.label}
-        </p>
-      </div>
+        {mine.label}
+      </p>
     </div>
   );
 }
 
-function Footer({ host, big }: { host: string | null; big: boolean }) {
+function HotTakeLine({ model, big }: { model: ShareCardModel; big: boolean }) {
+  if (!model.hotTake) return null;
+  const { mine, members } = model.hotTake;
   return (
     <div
       className={cn(
-        "border-border text-text-secondary relative flex items-center justify-between border-t",
-        big ? "pt-9 text-3xl" : "pt-7 text-2xl"
+        "inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[28px] border-2 font-bold",
+        big ? "px-7 py-3 text-3xl" : "px-6 py-2.5 text-2xl"
       )}
+      style={{
+        borderColor: tint("var(--danger)", 70),
+        background: tint("var(--danger)", 14),
+      }}
     >
-      <span>Rate it on Kanon Light</span>
-      <span className="text-accent-fg font-bold">
-        {host ?? "Anime · Manga · Manhwa · Novels"}
+      <span className="text-text">Hot take</span>
+      <span className="text-text-secondary font-semibold">
+        I say <span style={{ color: mine.colorVar }}>{mine.label}</span>,
+        members say{" "}
+        <span style={{ color: members.colorVar }}>{members.label}</span>
       </span>
     </div>
   );
 }
 
-/** 9:16 story card (1080 x 1920). Generated cover only, never a real poster. */
+function Quote({ text, big }: { text: string; big: boolean }) {
+  return (
+    <blockquote
+      className={cn(
+        "text-text border-l-[6px] pl-7 leading-snug font-medium italic",
+        big ? "text-4xl" : "text-[28px]"
+      )}
+      style={{ borderColor: "var(--border-strong)" }}
+    >
+      “{text}”
+    </blockquote>
+  );
+}
+
+function Community({ model, big }: { model: ShareCardModel; big: boolean }) {
+  return (
+    <div
+      className={cn(
+        "border-border space-y-5 rounded-[32px] border-2",
+        big ? "p-9" : "p-7"
+      )}
+      style={{ background: tint("var(--surface)", 85) }}
+    >
+      <div className="flex items-center gap-6">
+        <BrandMark size={big ? 84 : 68} variant="dark" title="" />
+        {model.score === null ? (
+          <div>
+            <p
+              className={cn(
+                "font-heading text-text font-black",
+                big ? "text-5xl" : "text-4xl"
+              )}
+            >
+              Not scored yet
+            </p>
+            <p
+              className={cn(
+                "text-text-secondary",
+                big ? "text-2xl" : "text-xl"
+              )}
+            >
+              {SCORE_LABEL} after 3 verdicts
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-1 items-center justify-between gap-6">
+            <div>
+              <p className="flex items-baseline gap-2 leading-none">
+                <span
+                  className={cn(
+                    "font-heading text-text font-black tabular-nums",
+                    big ? "text-[88px]" : "text-[72px]"
+                  )}
+                >
+                  {model.score.toFixed(1)}
+                </span>
+                <span
+                  className={cn(
+                    "text-text-secondary font-bold",
+                    big ? "text-3xl" : "text-2xl"
+                  )}
+                >
+                  /10
+                </span>
+              </p>
+              <p
+                className={cn(
+                  "text-text-secondary mt-2",
+                  big ? "text-2xl" : "text-xl"
+                )}
+              >
+                {SCORE_LABEL} · {model.total.toLocaleString()}{" "}
+                {model.total === 1 ? "verdict" : "verdicts"}
+              </p>
+            </div>
+            {model.leans && (
+              <span
+                className={cn(
+                  "rounded-full border-2 font-bold whitespace-nowrap",
+                  model.leans.chipClass,
+                  big ? "px-6 py-2 text-2xl" : "px-5 py-1.5 text-xl"
+                )}
+              >
+                Members say: {model.leans.label}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      {model.total > 0 && (
+        <>
+          <div
+            className={cn(
+              "flex w-full overflow-hidden rounded-full",
+              big ? "h-6" : "h-5"
+            )}
+            style={{ background: "var(--surface-2)" }}
+          >
+            {model.rows
+              .filter((r) => r.count > 0)
+              .map((r) => (
+                <div
+                  key={r.tier.level}
+                  style={{
+                    width: `${(r.count / model.total) * 100}%`,
+                    background: r.tier.colorVar,
+                  }}
+                />
+              ))}
+          </div>
+          <div className="grid grid-cols-3 gap-x-8 gap-y-3">
+            {model.rows.map((r) => (
+              <div
+                key={r.tier.level}
+                className={cn(
+                  "flex items-center justify-between",
+                  big ? "text-2xl" : "text-xl"
+                )}
+              >
+                <span className="text-text-soft flex items-center gap-3 font-semibold">
+                  <span
+                    className={cn(
+                      "rounded-full",
+                      big ? "h-4 w-4" : "h-3.5 w-3.5"
+                    )}
+                    style={{ background: r.tier.colorVar }}
+                  />
+                  {r.tier.label}
+                </span>
+                <span className="text-text font-bold tabular-nums">
+                  {r.percent}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Footer({
+  model,
+  big,
+  withQr,
+}: {
+  model: ShareCardModel;
+  big: boolean;
+  withQr: boolean;
+}) {
+  const qrUrl = withQr ? model.shareUrl : null;
+  return (
+    <div className="flex items-center justify-between gap-8">
+      <div className="space-y-2">
+        <BrandLogo size="lg" markVariant="dark" />
+        <p className={cn("text-text-secondary", big ? "text-3xl" : "text-2xl")}>
+          {qrUrl ? "Scan to give your verdict" : "Give your verdict"}
+        </p>
+        <p
+          className={cn(
+            "text-accent-fg font-bold",
+            big ? "text-3xl" : "text-2xl"
+          )}
+        >
+          {model.host ?? "Anime · Manga · Manhwa · Novels"}
+        </p>
+      </div>
+      {qrUrl && <QrCode text={qrUrl} pixels={big ? 200 : 160} />}
+    </div>
+  );
+}
+
+/** 9:16 story card (1080 x 1920). Generated poster only, never a real cover. */
 export const StoryExportCard = React.forwardRef<
   HTMLDivElement,
   VerdictExportData
@@ -341,41 +366,34 @@ export const StoryExportCard = React.forwardRef<
     <div
       ref={ref}
       style={{ width: "1080px", height: "1920px" }}
-      className="export-theme bg-background text-text relative flex flex-col overflow-hidden px-20 pt-20 pb-16 font-sans select-none"
+      className="export-theme bg-background text-text relative flex flex-col gap-10 overflow-hidden p-20 font-sans select-none"
     >
-      <Backdrop />
-      <div className="relative flex items-center justify-between">
-        <BrandLogo size="lg" markVariant="dark" />
-        <span className="border-border-strong text-text-soft rounded-full border-2 px-6 py-2 text-2xl font-bold tracking-[0.2em] uppercase">
-          {TYPE_LABEL[title.type]}
-        </span>
+      <Backdrop accent={model.accent} />
+
+      <SharePoster title={title} model={model} big className="min-h-0 flex-1" />
+
+      <div className="relative space-y-8">
+        {model.mine ? (
+          <VerdictHero model={model} mine={model.mine} big />
+        ) : (
+          <p className="font-heading text-text text-[84px] leading-none font-black">
+            What&apos;s your verdict?
+          </p>
+        )}
+        <HotTakeLine model={model} big />
+        {model.quote && <Quote text={model.quote} big />}
+        <Community model={model} big />
       </div>
 
-      <div className="relative mt-14 flex flex-col items-center text-center">
-        <Cover
-          title={title}
-          className={model.mine ? "h-[560px] w-[392px]" : "h-[720px] w-[504px]"}
-        />
-        <h1 className="font-heading text-text mt-12 line-clamp-2 max-w-[920px] text-[76px] leading-[1.05] font-black tracking-tight">
-          {title.title}
-        </h1>
-        <p className="text-text-secondary mt-5 text-3xl">
-          {model.meta.join("  ·  ")}
-        </p>
-      </div>
-
-      <div className="relative mt-auto space-y-10">
-        <ScoreBlock model={model} big />
-        {model.total > 0 && <Distribution model={model} big />}
-        {model.mine && <MyVerdict tier={model.mine} big />}
-        <Footer host={model.host} big />
+      <div className="relative">
+        <Footer model={model} big withQr />
       </div>
     </div>
   );
 });
 StoryExportCard.displayName = "StoryExportCard";
 
-/** 4:5 feed card (1080 x 1350). Generated cover only, never a real poster. */
+/** 4:5 feed card (1080 x 1350). Generated poster only, never a real cover. */
 export const PostExportCard = React.forwardRef<
   HTMLDivElement,
   VerdictExportData
@@ -386,35 +404,36 @@ export const PostExportCard = React.forwardRef<
     <div
       ref={ref}
       style={{ width: "1080px", height: "1350px" }}
-      className="export-theme bg-background text-text relative flex flex-col overflow-hidden p-16 font-sans select-none"
+      className="export-theme bg-background text-text relative flex flex-col gap-8 overflow-hidden p-16 font-sans select-none"
     >
-      <Backdrop />
-      <div className="relative flex items-center justify-between">
-        <BrandLogo size="lg" markVariant="dark" />
-        <span className="border-border-strong text-text-soft rounded-full border-2 px-5 py-1.5 text-xl font-bold tracking-[0.2em] uppercase">
-          {TYPE_LABEL[title.type]}
-        </span>
-      </div>
+      <Backdrop accent={model.accent} />
 
-      <div className="relative mt-12 flex gap-12">
-        <Cover title={title} className="h-[520px] w-[364px] shrink-0" />
-        <div className="flex min-w-0 flex-col justify-center gap-8">
-          <div>
-            <h1 className="font-heading text-text line-clamp-3 text-6xl leading-[1.05] font-black tracking-tight">
-              {title.title}
-            </h1>
-            <p className="text-text-secondary mt-4 text-2xl">
-              {model.meta.join("  ·  ")}
+      <div className="relative flex gap-10">
+        <SharePoster
+          title={title}
+          model={model}
+          big={false}
+          className="h-[640px] w-[427px] shrink-0"
+        />
+        <div className="flex min-w-0 flex-col justify-center gap-6">
+          {model.mine ? (
+            <VerdictHero model={model} mine={model.mine} big={false} />
+          ) : (
+            <p className="font-heading text-text text-[76px] leading-none font-black">
+              What&apos;s your verdict?
             </p>
-          </div>
-          {model.mine && <MyVerdict tier={model.mine} big={false} />}
+          )}
+          <p className="text-text-secondary text-2xl">
+            {model.meta.join(" · ")}
+          </p>
+          <HotTakeLine model={model} big={false} />
+          {model.quote && <Quote text={model.quote} big={false} />}
         </div>
       </div>
 
       <div className="relative mt-auto space-y-8">
-        <ScoreBlock model={model} big={false} />
-        {model.total > 0 && <Distribution model={model} big={false} />}
-        <Footer host={model.host} big={false} />
+        <Community model={model} big={false} />
+        <Footer model={model} big={false} withQr={false} />
       </div>
     </div>
   );
