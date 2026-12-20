@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CalendarDays, ChevronLeft, ChevronRight, Tv } from "lucide-react";
+import { ChevronLeft, ChevronRight, Tv } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/get-user";
 import { getPlatformFeatures } from "@/features/platform/config";
+import { getInterestStates } from "@/features/interest/queries";
 import { getAiringSchedule, getSeasonTitles } from "@/features/season/queries";
 import {
   parseSeason,
@@ -10,11 +11,9 @@ import {
   seasonOf,
   shiftSeason,
 } from "@/features/season/schedule";
-import { PageHeader } from "@/components/platform/page-header";
 import { FeatureOff } from "@/components/platform/feature-off";
-import { PosterGrid } from "@/components/platform/poster-rail";
-import { PosterTile } from "@/components/platform/poster-tile";
-import { AiringSchedule } from "@/components/season/airing-schedule";
+import { AiringWeek } from "@/components/season/airing-week";
+import { SeasonBrowser } from "@/components/season/season-browser";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 
@@ -26,13 +25,8 @@ export const metadata: Metadata = {
     "This season's anime and a weekly airing calendar in your time zone.",
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  watching: "Watching",
-  completed: "Completed",
-  plan_to: "Plan to watch",
-  on_hold: "On hold",
-  dropped: "Dropped",
-};
+const navButton =
+  "border-border-strong bg-surface text-text-secondary hover:border-border-hover hover:text-text focus-visible:ring-ring inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 sm:px-4";
 
 export default async function SeasonPage({
   searchParams,
@@ -57,64 +51,66 @@ export default async function SeasonPage({
       : Promise.resolve([]),
     view === "schedule" ? getAiringSchedule(viewerId) : Promise.resolve([]),
   ]);
+  const interest = features.interestFire
+    ? await getInterestStates(
+        titles
+          .filter((t) => t.airingStatus === "upcoming")
+          .map((t) => t.title.id),
+        viewerId
+      )
+    : null;
 
   const prev = shiftSeason(chosen, -1);
   const next = shiftSeason(chosen, 1);
-  const seasonHref = (s: { season: string; year: number }, v?: string) =>
-    `/season?season=${s.season}&year=${s.year}${v ? `&view=${v}` : ""}`;
+  const seasonHref = (s: { season: string; year: number }) =>
+    `/season?season=${s.season}&year=${s.year}&view=season`;
 
   return (
-    <div className="animate-fade-up mx-auto max-w-[1240px] space-y-8 px-4 pt-4 pb-16 sm:px-6 lg:px-8">
-      <PageHeader
-        icon={CalendarDays}
-        eyebrow="Season hub"
-        title={seasonLabel(chosen)}
-        description="Everything airing this season, and a weekly calendar in your own time zone. Check in each episode from the title page."
-        actions={
-          <div className="flex items-center gap-1">
-            <Link
-              href={seasonHref(prev, "season")}
-              aria-label={`Previous season: ${seasonLabel(prev)}`}
-              className="border-border-strong hover:bg-surface-2 focus-visible:ring-ring flex min-h-11 min-w-11 items-center justify-center rounded-full border focus:outline-none focus-visible:ring-2"
-            >
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+    <div className="animate-fade-up mx-auto max-w-[1240px] space-y-6 px-4 pt-4 pb-16 sm:px-6 lg:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <h1 className="font-heading text-text text-3xl font-black tracking-tight sm:text-4xl">
+          {seasonLabel(chosen)}
+        </h1>
+        <nav aria-label="Change season" className="flex items-center gap-2">
+          <Link
+            href={seasonHref(prev)}
+            aria-label={`Previous season: ${seasonLabel(prev)}`}
+            className={navButton}
+          >
+            <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+            <span className="hidden sm:inline">{seasonLabel(prev)}</span>
+          </Link>
+          {!isCurrent && (
+            <Link href="/season" className={cn(navButton, "px-4")}>
+              This season
             </Link>
-            {!isCurrent && (
-              <Link
-                href="/season"
-                className="border-border-strong hover:bg-surface-2 text-text focus-visible:ring-ring flex min-h-11 items-center rounded-full border px-4 text-xs font-semibold focus:outline-none focus-visible:ring-2"
-              >
-                This season
-              </Link>
-            )}
-            <Link
-              href={seasonHref(next, "season")}
-              aria-label={`Next season: ${seasonLabel(next)}`}
-              className="border-border-strong hover:bg-surface-2 focus-visible:ring-ring flex min-h-11 min-w-11 items-center justify-center rounded-full border focus:outline-none focus-visible:ring-2"
-            >
-              <ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-          </div>
-        }
-      />
+          )}
+          <Link
+            href={seasonHref(next)}
+            aria-label={`Next season: ${seasonLabel(next)}`}
+            className={navButton}
+          >
+            <span className="hidden sm:inline">{seasonLabel(next)}</span>
+            <ChevronRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        </nav>
+      </header>
 
       {isCurrent && (
         <nav
           aria-label="Season views"
-          className="glass flex w-fit gap-1 rounded-full border p-1"
+          className="glass flex w-full gap-1 rounded-full border p-1 sm:w-fit"
         >
           {[
-            { key: "schedule", label: "Airing calendar" },
-            { key: "season", label: "All this season" },
+            { key: "schedule", label: "Airing this week", href: "/season" },
+            { key: "season", label: "All shows", href: seasonHref(chosen) },
           ].map((v) => (
             <Link
               key={v.key}
-              href={
-                v.key === "schedule" ? "/season" : seasonHref(chosen, "season")
-              }
+              href={v.href}
               aria-current={view === v.key ? "page" : undefined}
               className={cn(
-                "focus-visible:ring-ring inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2",
+                "focus-visible:ring-ring inline-flex min-h-11 flex-1 items-center justify-center rounded-full px-5 text-sm font-semibold whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2",
                 view === v.key
                   ? "bg-primary text-primary-foreground"
                   : "text-text-secondary hover:bg-surface-2 hover:text-text"
@@ -130,11 +126,11 @@ export default async function SeasonPage({
         schedule.length === 0 ? (
           <EmptyState
             icon={Tv}
-            title="No airing schedule yet"
-            description="The calendar fills in as the catalog importer records broadcast times."
+            title="No airing times yet"
+            description="Broadcast times show up here once they are known. Until then, look through all shows this season."
           />
         ) : (
-          <AiringSchedule items={schedule} />
+          <AiringWeek items={schedule} />
         )
       ) : titles.length === 0 ? (
         <EmptyState
@@ -143,31 +139,11 @@ export default async function SeasonPage({
           description="Try another season."
         />
       ) : (
-        <PosterGrid>
-          {titles.map((t) => (
-            <PosterTile
-              key={t.title.id}
-              title={t.title}
-              badge={
-                t.viewerStatus ? (
-                  <span className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 text-[10px] font-bold shadow-md">
-                    {STATUS_LABEL[t.viewerStatus] ?? "In list"}
-                  </span>
-                ) : undefined
-              }
-              caption={
-                <span className="tabular-nums">
-                  {t.episodes
-                    ? `${t.episodes} eps`
-                    : t.airingStatus === "ongoing"
-                      ? "Airing"
-                      : "Episodes TBA"}
-                  {t.verdicts > 0 ? ` · ${t.verdicts} verdicts` : ""}
-                </span>
-              }
-            />
-          ))}
-        </PosterGrid>
+        <SeasonBrowser
+          key={`${chosen.season}-${chosen.year}`}
+          shows={titles}
+          interest={interest}
+        />
       )}
     </div>
   );

@@ -34,12 +34,40 @@ export interface BroadcastSlot {
   timeZone: string;
 }
 
-export interface SeasonTitle {
+interface ShowFacts {
   title: TitleLite;
   episodes: number | null;
-  airingStatus: string;
-  verdicts: number;
+  /** Source popularity rank, 1 = most popular; null when not ranked. */
+  popularity: number | null;
+  genres: string[];
+  /** 0-10 community score; null until enough members rated it. */
+  score: number | null;
   viewerStatus: string | null;
+}
+
+type ShowRow = TitleLiteRow & {
+  episodes: number | null;
+  popularity: number | null;
+  genres: string[] | null;
+  score: number | null;
+  viewer_status: string | null;
+};
+
+const toNumber = (v: number | null) => (v === null ? null : Number(v));
+
+function mapShow(r: ShowRow): ShowFacts {
+  return {
+    title: mapTitleLite(r),
+    episodes: toNumber(r.episodes),
+    popularity: toNumber(r.popularity),
+    genres: r.genres ?? [],
+    score: toNumber(r.score),
+    viewerStatus: r.viewer_status,
+  };
+}
+
+export interface SeasonTitle extends ShowFacts {
+  airingStatus: string;
   slot: BroadcastSlot | null;
 }
 
@@ -67,28 +95,19 @@ export async function getSeasonTitles(
     "seasonTitles",
     async () => {
       const rows = await queryRows<
-        TitleLiteRow &
-          SlotRow & {
-            airing_status: string;
-            episodes: number | null;
-            verdicts: number;
-            viewer_status: string | null;
-          }
+        ShowRow & SlotRow & { airing_status: string }
       >(
         buildSeasonTitlesQuery({
           season,
           year,
-          limit: 120,
+          limit: 400,
           isDevMode: isDevUnpublishedMode(),
           viewerId,
         })
       );
       return rows.map((r) => ({
-        title: mapTitleLite(r),
-        episodes: r.episodes === null ? null : Number(r.episodes),
+        ...mapShow(r),
         airingStatus: r.airing_status,
-        verdicts: Number(r.verdicts),
-        viewerStatus: r.viewer_status,
         slot: mapSlot(r),
       }));
     },
@@ -96,11 +115,8 @@ export async function getSeasonTitles(
   );
 }
 
-export interface ScheduleItem {
-  title: TitleLite;
-  episodes: number | null;
+export interface ScheduleItem extends ShowFacts {
   slot: BroadcastSlot;
-  viewerStatus: string | null;
 }
 
 export async function getAiringSchedule(
@@ -109,10 +125,7 @@ export async function getAiringSchedule(
   return safe(
     "airingSchedule",
     async () => {
-      const rows = await queryRows<
-        TitleLiteRow &
-          SlotRow & { episodes: number | null; viewer_status: string | null }
-      >(
+      const rows = await queryRows<ShowRow & SlotRow>(
         buildAiringScheduleQuery({
           isDevMode: isDevUnpublishedMode(),
           viewerId,
@@ -121,16 +134,7 @@ export async function getAiringSchedule(
       );
       return rows.flatMap((r) => {
         const slot = mapSlot(r);
-        return slot
-          ? [
-              {
-                title: mapTitleLite(r),
-                episodes: r.episodes === null ? null : Number(r.episodes),
-                slot,
-                viewerStatus: r.viewer_status,
-              },
-            ]
-          : [];
+        return slot ? [{ ...mapShow(r), slot }] : [];
       });
     },
     []

@@ -7,10 +7,26 @@ import {
   publishableCheck,
   titleLiteColumns,
 } from "@/features/platform/title-lite";
+import { PROMO_FORMATS } from "@/features/catalog/views-sql";
+import { RECOMMEND_MIN_VERDICTS } from "@/features/catalog/recommend-sql";
 
 export type SeasonName = "winter" | "spring" | "summer" | "fall";
 
-/** Anime of one season, most popular first, with the viewer's list status. */
+/** Popularity (0 means "not ranked"), genres and the 0-10 community score. */
+const showFacts = sql`
+  NULLIF(t.source_popularity_rank, 0) AS popularity,
+  (SELECT coalesce(json_agg(g.name ORDER BY g.name), '[]'::json)
+     FROM title_genres tg JOIN genres g ON g.id = tg.genre_id
+     WHERE tg.title_id = t.id) AS genres,
+  CASE WHEN coalesce(s.total_count, 0) >= ${RECOMMEND_MIN_VERDICTS}
+    THEN round(((s.v2_count + 2 * s.v3_count + 3 * s.v4_count + 4 * s.v5_count + 5 * s.v6_count)::numeric
+      / (5 * s.total_count)) * 100) / 10
+  END::float AS score`;
+
+/**
+ * Anime of one season, most popular first, with the viewer's list status.
+ * Music videos, PVs and ads are left out.
+ */
 export function buildSeasonTitlesQuery(o: {
   season: SeasonName;
   year: number;
@@ -23,7 +39,7 @@ export function buildSeasonTitlesQuery(o: {
     : sql`NULL::text`;
   return sql`
     SELECT ${titleLiteColumns("t")}, t.status AS airing_status, t.episodes,
-           coalesce(s.total_count, 0)::int AS verdicts,
+           ${showFacts},
            ${viewerStatus} AS viewer_status,
            b.day_of_week, b.time_local, b.timezone
     FROM titles t
@@ -32,8 +48,12 @@ export function buildSeasonTitlesQuery(o: {
     WHERE t.type = 'anime'
       AND lower(t.season) = ${o.season}
       AND t.year = ${o.year}
+      AND coalesce(lower(t.format), '') NOT IN (${sql.join(
+        PROMO_FORMATS.map((f) => sql`${f}`),
+        sql`, `
+      )})
       AND ${publishableCheck(o.isDevMode)}
-    ORDER BY t.source_popularity_rank ASC NULLS LAST, t.id ASC
+    ORDER BY NULLIF(t.source_popularity_rank, 0) ASC NULLS LAST, t.id ASC
     LIMIT ${o.limit}
   `;
 }
@@ -48,15 +68,16 @@ export function buildAiringScheduleQuery(o: {
     ? sql`(SELECT le.status FROM library_entries le WHERE le.user_id = ${o.viewerId}::uuid AND le.title_id = t.id)`
     : sql`NULL::text`;
   return sql`
-    SELECT ${titleLiteColumns("t")}, t.episodes,
+    SELECT ${titleLiteColumns("t")}, t.episodes, ${showFacts},
            b.day_of_week, b.time_local, b.timezone,
            ${viewerStatus} AS viewer_status
     FROM title_broadcasts b
     JOIN titles t ON t.id = b.title_id
+    LEFT JOIN titles_verdict_summary s ON s.title_id = t.id
     WHERE t.type = 'anime'
       AND t.status = 'ongoing'
       AND ${publishableCheck(o.isDevMode)}
-    ORDER BY b.day_of_week ASC, b.time_local ASC NULLS LAST, t.source_popularity_rank ASC NULLS LAST, t.id ASC
+    ORDER BY b.day_of_week ASC, b.time_local ASC NULLS LAST, NULLIF(t.source_popularity_rank, 0) ASC NULLS LAST, t.id ASC
     LIMIT ${o.limit}
   `;
 }

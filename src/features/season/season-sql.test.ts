@@ -76,6 +76,57 @@ describe("season hub SQL", () => {
   });
 });
 
+describe("season show facts", () => {
+  const season = buildSeasonTitlesQuery({
+    season: "fall",
+    year: 2026,
+    limit: 50,
+    isDevMode: false,
+    viewerId: null,
+  });
+
+  it("returns genres, and a score only from three verdicts", async () => {
+    const t = await insertTitle(db, "rated", { season: "fall", year: 2026 });
+    const few = await insertTitle(db, "few", { season: "fall", year: 2026 });
+    await db.query(
+      `WITH g AS (INSERT INTO genres (slug, name) VALUES ('drama', 'Drama'), ('action', 'Action') RETURNING id)
+       INSERT INTO title_genres (title_id, genre_id) SELECT $1, id FROM g`,
+      [t]
+    );
+    await db.query(
+      `INSERT INTO titles_verdict_summary (title_id, v5_count, v6_count, total_count)
+       VALUES ($1, 2, 2, 4), ($2, 0, 2, 2)`,
+      [t, few]
+    );
+    const rows = await runSql<{
+      slug: string;
+      genres: string[];
+      score: number | null;
+    }>(db, season);
+    const by = Object.fromEntries(rows.map((r) => [r.slug, r]));
+    expect(by.rated.genres).toEqual(["Action", "Drama"]);
+    expect(by.rated.score).toBe(9);
+    expect(by.few.genres).toEqual([]);
+    expect(by.few.score).toBeNull();
+  });
+
+  it("leaves out promo clips and puts unranked shows last", async () => {
+    const fall = { season: "fall", year: 2026 };
+    await insertTitle(db, "unranked", { ...fall, popularity: 0 });
+    await insertTitle(db, "ranked", { ...fall, popularity: 900 });
+    const pv = await insertTitle(db, "pv", fall);
+    await db.query(`UPDATE titles SET format = 'PV' WHERE id = $1`, [pv]);
+    const rows = await runSql<{ slug: string; popularity: number | null }>(
+      db,
+      season
+    );
+    expect(rows.map((r) => [r.slug, r.popularity])).toEqual([
+      ["ranked", 900],
+      ["unranked", null],
+    ]);
+  });
+});
+
 describe("episode SQL", () => {
   it("counts check-ins and comments per episode and flags the viewer's own", async () => {
     const viewer = await insertProfile(db, "viewer");

@@ -192,8 +192,8 @@ These are waiting on Jai, roughly in order:
 - [x] Run `scripts/check-0034-0036.sql` in Supabase (Dec 10, 2026: all OK; 0034 and 0035 applied).
 - [ ] Optional: apply `drizzle/0036_verdict_summary_recount.sql` (no-op on the live database).
 - [x] Apply `drizzle/0037_title_views.sql` (applied Dec 10, 2026).
-- [ ] Apply `drizzle/0038_title_interests.sql`, then turn on **Interested fire button** in Admin → Platform features.
-- [ ] Apply `drizzle/0039_title_relations.sql`. The daily scheduled import then fetches franchise links for 300 titles a day (or run `pnpm --filter kanon-importer import:relations --limit all` once). Turn on **Franchise lineage** in Admin → Platform features once titles show their seasons.
+- [x] Apply `drizzle/0038_title_interests.sql` (applied Dec 12, 2026), then turn on **Interested fire button** in Admin → Platform features.
+- [x] Apply `drizzle/0039_title_relations.sql` (applied Dec 12, 2026). The daily scheduled import then fetches franchise links for 300 titles a day (or run `pnpm --filter kanon-importer import:relations --limit all` once). Turn on **Franchise lineage** in Admin → Platform features once titles show their seasons.
 - [x] Turn on **Trending from site views** in Admin → Platform features (on since Dec 10, 2026).
 - [ ] Confirm the database connection works again.
 - [x] Apply `drizzle/0035_platform_v2.sql` (already applied, confirmed Dec 10, 2026).

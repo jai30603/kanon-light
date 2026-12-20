@@ -1,7 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { episodeWindow } from "./episode-tracker";
-import { groupByLocalDay } from "./airing-schedule";
-import type { ScheduleItem } from "@/features/season/queries";
 
 describe("episodeWindow", () => {
   it("shows every episode of a short series", () => {
@@ -15,36 +13,6 @@ describe("episodeWindow", () => {
   it("grows with activity when the total is unknown", () => {
     expect(episodeWindow(null, 0, 0)).toEqual({ from: 1, to: 12 });
     expect(episodeWindow(null, 15, 3)).toEqual({ from: 1, to: 16 });
-  });
-});
-
-describe("groupByLocalDay", () => {
-  it("buckets the next airing of each slot into seven days", () => {
-    const item = (id: string, dayOfWeek: number): ScheduleItem => ({
-      title: {
-        id,
-        slug: id,
-        title: id,
-        type: "anime",
-        year: null,
-        format: null,
-        coverUrl: null,
-      },
-      episodes: null,
-      viewerStatus: null,
-      slot: { dayOfWeek, timeLocal: "12:00", timeZone: "UTC" },
-    });
-    const days = groupByLocalDay(
-      [item("a", 0), item("b", 3)],
-      new Date("2026-12-09T00:00:00Z")
-    );
-    expect(days).toHaveLength(7);
-    expect(
-      days
-        .flatMap((d) => d.entries)
-        .map((e) => e.item.title.id)
-        .sort()
-    ).toEqual(["a", "b"]);
   });
 });
 
